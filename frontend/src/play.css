@@ -1,0 +1,164 @@
+.stage-menu:has(.games-open) button {
+  padding-inline: 10px;
+}
+.stage-menu .games-open {
+  color: var(--green);
+}
+.stage-menu .games-open:hover {
+  background: var(--mint);
+}
+.dialog-body > .play {
+  padding: 0;
+}
+.play .section-head h2 {
+  overflow-wrap: anywhere;
+}
+.play .section-head button {
+  flex-shrink: 0;
+}
+.game-bar {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: calc(100% - 36px);
+  padding: 4px 6px 4px 14px;
+  margin: 5px auto 12px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--text);
+  font-weight: 520;
+  font-variant-numeric: tabular-nums;
+}
+.game-bar > svg {
+  color: var(--green);
+}
+.game-bar div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 9px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.game-bar b {
+  font-weight: 650;
+}
+.dialog-body > .play .move-list button {
+  align-items: flex-start;
+  justify-content: flex-start;
+  border-radius: 13px;
+  gap: 4px;
+  padding: 15px;
+}
+.dialog-body > .play .move-list b {
+  font-size: 14px;
+}
+.dialog-body > .play .move-list small {
+  font-size: 12px;
+}
+.game-symbol {
+  padding: 8px;
+  margin-bottom: 6px;
+  border-radius: 11px;
+  color: var(--green);
+  background: var(--mint);
+}
+.game-symbol.ball {
+  background: #eee6ff;
+  color: #6843b0;
+}
+.game-symbol.laser {
+  background: #ffe9e3;
+  color: #b2391b;
+}
+.game-symbol.theremin {
+  background: #e4edff;
+  color: #245bbd;
+}
+@media (max-width: 370px) {
+  .dialog-body > .play .move-list button {
+    padding: 10px;
+  }
+}
+.game-bar button {
+  flex: none;
+  background: var(--mint);
+  padding: 6px 10px;
+  min-height: 32px;
+}
+.wall-grid:has(.card-game) {
+  grid-auto-rows: minmax(248px, 1fr);
+}
+.card-facts:has(.card-game) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 6px;
+  overflow-wrap: anywhere;
+}
+.card-game {
+  grid-column: 1 / -1;
+  font-family: Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 520px) {
+  .card-facts:has(.card-game) {
+    font-size: 11px;
+  }
+  .card-facts:has(.card-game) .battery svg {
+    display: none;
+  }
+}
+.pip-game {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 10px;
+  color: var(--green);
+}
+.stage:has(.game-bar) .agent:not(.open) .prompts {
+  display: none;
+}
+@media (max-width: 740px), (min-width: 741px) and (max-width: 935px) and (orientation: landscape) {
+  .stage-menu:has(.games-open) button {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .stage-menu:has(.games-open) svg {
+    display: none;
+  }
+  .game-bar {
+    font-size: 12px;
+    gap: 6px;
+    padding-left: 9px;
+    margin-block: 2px 9px;
+    max-width: calc(100% - 24px);
+  }
+  .game-bar button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 345px) {
+  .stage-menu:has(.games-open) button {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+  .game-bar > svg {
+    display: none;
+  }
+}
+@media (max-width: 700px) and (max-height: 745px) {
+  .workspace:has(.panel:not([hidden])) .stage:has(.game-bar) .zoom {
+    display: flex;
+    bottom: 4px;
+  }
+  .stage:has(.game-bar) .zoom button + button {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+  .stage:has(.game-bar) .orbit-hint {
+    display: none;
+  }
+}

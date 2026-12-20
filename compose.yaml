@@ -1,0 +1,59 @@
+services:
+  dashboard:
+    build: .
+    restart: unless-stopped
+    init: true
+    network_mode: host
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes: [memory:/data]
+    environment:
+      - DUCK_ID
+      - DUCK_NAME
+      - DUCK_PORT
+      - DUCK_ORIGIN
+      - DUCK_COLOR
+      - DUCK_MODE
+      - DUCK_HOST
+      - DUCK_ROBOT_ID
+      - DUCK_SETUP_CODE
+      - DUCK_ALLOW_MOTION
+      - DUCK_OWNER_TOKEN
+      - STRANDS_MODEL_ID
+      - AWS_REGION
+      - AWS_BEARER_TOKEN_BEDROCK
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+      - AWS_SESSION_TOKEN
+      - DUCK_BLUETOOTH
+      - DUCK_FRAME_RECEIVER
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging: &logging
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-autoupdate", "run"]
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      - TUNNEL_TOKEN
+    depends_on:
+      dashboard:
+        condition: service_healthy
+    logging: *logging
+volumes:
+  memory:

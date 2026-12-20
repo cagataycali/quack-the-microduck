@@ -1,0 +1,401 @@
+import type { Shell } from './model'
+
+export type Guest = { name: string; control: boolean; expires: number }
+export type Session = {
+  authenticated: boolean
+  preview: boolean
+  has_keys: boolean
+  name: string
+  color: Shell
+  guest: Guest | null
+}
+export type Generation = {
+  levels: string[]
+  output: number | null
+  can_set_verbosity: boolean
+  fast_supported: boolean
+  tier: string
+  effort: string
+  verbosity: string
+}
+export type Provider = {
+  generation: Generation
+  id: string
+  label: string
+  model: string
+  key: '' | 'optional' | 'required'
+  has_key: boolean
+  url: string | null
+  region: string | null
+}
+type Site = {
+  name: string
+  id: string
+  origin: string
+  mode: Mode
+  sounds: string[]
+  lights: string[]
+  preview: boolean
+  with_posture: string[]
+  reach: Reach
+}
+type Range = [low: number, high: number]
+/** How far the duck's head and body go, from its model and its trained range, and its top walking speed. */
+export type Reach = {
+  head: Record<'yaw' | 'pitch' | 'roll' | 'neck', Range>
+  body: Record<'height' | 'roll' | 'pitch', Range>
+  speed: number
+}
+export type Settings = Site & {
+  guest: null
+  agent: { provider: string; locked: boolean; options: Provider[] }
+  personality: string
+  agent_gestures: boolean
+  agent_moves: boolean
+  agent_camera: boolean
+}
+
+export type Access = Settings | (Site & { guest: Guest })
+
+export type Mode = 'sim' | 'robot'
+export type Move = {
+  name: string
+  label: string
+  seconds: number
+  about: string
+  source: string
+
+  trusted: boolean
+  travel: number
+  height: number
+}
+
+export type About = {
+  id: string
+  name: string
+  color: Shell
+  mode: Mode
+  allow_motion: boolean
+  version: { daemon_version?: string; api_version?: number }
+  client_version: number
+  expressions: string[]
+  moves: Move[]
+}
+
+export type Spot = [number, number]
+export type GameName = 'ball' | 'laser' | 'solo' | 'theremin'
+
+export type Playing = {
+  ball?: {
+    alone: boolean
+    phase: string | null
+    at: Spot | null
+    r: number | null
+
+    target: [number, number] | null
+    kicks: number | null
+    camera: string | null
+  }
+  laser?: { at: Spot | null; target: [number, number] | null; camera: string | null }
+  theremin?: { hz: number | null; hand: number | null; note: string | null }
+  solo?: object
+  follow?: { target: [number, number] | null; what: string | null; camera: string | null }
+  chorale?: { part: string | number | null; voices: number | null }
+}
+export type Pose = { x: number; y: number; yaw: number }
+
+export type Grid = {
+  res_m: number
+  origin: [number, number]
+  width: number
+  height: number
+  cells: string
+  keyframes: Pose[]
+  pose?: Pose | null
+}
+type View<T> = {
+  age?: number | null
+  info?: Record<string, unknown>
+  seen: T | null
+  trouble: string | null
+}
+export type Sense = 'map' | 'depth' | 'pad' | 'updates' | 'diagnostics' | 'imu'
+export type Progress = {
+  component: string
+  phase: string
+  percent?: number
+  detail?: string
+  received: number
+}
+
+export type Live = {
+  locomotion?: string | null
+  updates?: { progress: Record<string, Progress>; error?: string }
+  diagnostics?: Record<string, unknown>
+  imu?: View<Record<string, unknown>>
+  online: boolean
+  error: string
+  policy: string | null
+  joints: number[] | null
+
+  targets?: number[] | null
+  velocities?: number[] | null
+  currents_ma?: number[] | null
+  readiness: { homed: boolean | null; enabled: boolean | null; sitting: boolean | null }
+  head: number[] | null
+  sim_pose: number[] | null
+
+  sim_body: Body | null
+  t: number
+  loop: { hz: number; missed: number } | null
+  move: { applied: number[]; requested: number[]; limited_by: string[]; source?: string } | null
+  safety: { fallen: boolean; picked_up: boolean; limp: boolean; gravity: number[] } | null
+  health: {
+    healthy?: boolean
+    reason?: string
+    cpu_temp_c?: number
+    motors?: { max_c: number; hottest?: string }
+    battery?: { percent: number; volts: number }
+  }
+  seat: boolean | null
+  games: GameName[]
+  play: Playing
+
+  sees: { label: string; box: [number, number, number, number]; score: number }[]
+
+  stance: { height: number; roll: number; pitch: number; open: number }
+  light: { on: boolean; color: string; level: number } | null
+
+  volume: number | null
+  petted: boolean
+
+  sim_room: [number, number, number, number] | null
+
+  map?: View<{ pose?: Pose; lost?: string; collecting: boolean; keyframes: number }>
+  depth?: View<{ rows: number; cols: number; mm: (number | null)[] }>
+  pad?: { imu?: View<Record<string, unknown>> } & View<{
+    dropped?: number
+    name: string
+    held: string[]
+    axes: Record<string, number>
+    last: string
+  }>
+  camera: boolean
+
+  collecting: boolean
+  capture_error: boolean
+  recording: number | null
+
+  cue: [number, string] | null
+  control: {
+    epoch: number
+    stamp: number
+    armed: boolean
+    paused: boolean
+    pause_reason: string
+    busy: boolean
+    holder: string | null
+    guest: boolean
+    driving: boolean
+    blocked: string | null
+    effect: string | null
+    combo: { steps: string[]; at: number } | null
+    holding: boolean
+    keep: boolean
+  }
+}
+export type Body = [number | null, number, number, number, number]
+export type Duck = About & Live
+
+export type DuckSettings = {
+  id: string
+  name: string
+  color: Shell
+  mode: Mode
+  host: string
+  robot_id: string
+  has_setup: boolean
+  allow_motion: boolean
+  locked: boolean
+}
+export type Friend = {
+  id: number
+  name: string
+  ducks: string[]
+  control: boolean
+  supervised: boolean
+  hours: number
+  joined: boolean
+  expires: number
+  seen: number
+  online: boolean
+}
+
+export type Policy = {
+  video: string
+  slot: string
+  mode: string
+  id: string
+  sha: string
+  name: string
+  label: string
+  about: string
+  author: string
+  url: string
+  likes: number
+  official: boolean
+  seconds: number | null
+  seated: boolean
+  command: number[]
+  problem: string
+}
+export type Result = { id: string; name: string; ok: boolean; text: string }
+export type Channel = 'chat' | 'voice' | 'telegram' | 'thinker'
+export type Row = {
+  id: number
+  ts: number
+  kind: string
+  parts?: Part[]
+  actor: string
+  text: string
+  channel: Channel
+  duck: string
+}
+export type VoiceOption = {
+  id: string
+  label: string
+  model: string
+  voice: string
+  voices: string[]
+  key: boolean
+  has_key: boolean
+}
+type Service = { on: boolean; state: 'off' | 'starting' | 'on' | 'error'; error: string }
+export type DuckAudio = {
+  slug: string
+  name: string
+  paired: boolean
+  listening: boolean
+  connected: boolean
+  active: boolean
+  error: string
+}
+export type AgentsInfo = {
+  locked: boolean
+  model: boolean
+  voice: {
+    provider: string
+    active: boolean
+    error: string
+    ready: boolean
+    devices: DuckAudio[]
+    options: VoiceOption[]
+  }
+  telegram: Service & { has_token: boolean; username: string; people: { id: number; name: string }[] }
+  thinkers: Record<
+    string,
+    Service & {
+      senses: boolean
+      listening: boolean
+      live: string
+      video: boolean
+      minutes: number
+      gestures: boolean
+      telegram: boolean
+      photos: boolean
+      thinking: boolean
+      next: number
+      last: string
+      last_at: number
+      thoughts: Row[]
+    }
+  >
+  notes: { id: number; ts: number; text: string }[]
+  max_notes: number
+}
+export type KeyInfo = { id: string; label: string; created: number }
+export type Frame = { key: string; label: string }
+type Tool = { id?: string; name: string; input?: string; images?: Frame[]; ms?: number }
+export type ToolEvent = Tool & { type: 'tool'; ok: boolean; text: string }
+export type CallPart = ToolEvent | (Tool & { type: 'tool_start' })
+export type Part = CallPart | { type: 'frames'; images: Frame[] } | { type: 'text'; text: string }
+export type ChatEvent = { type: 'error' | 'done' | 'busy'; text: string } | Part
+
+export const err = (e: unknown) => (e instanceof Error ? e.message : 'Connection interrupted')
+export const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replaceAll('_', ' ')
+export const nowLabel = (ts: number) =>
+  new Date(ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+export const fmt = (value: number | null | undefined, unit = '', digits = 0) =>
+  value == null || !Number.isFinite(value) ? '—' : value.toFixed(digits) + unit
+
+const patience = (path: string) =>
+  path.startsWith('moves') ? 150_000 : path.startsWith('firmware') ? 35_000 : 8000
+
+async function request(path: string, body?: unknown, method?: string, signal?: AbortSignal) {
+  const r = await fetch('/api/' + path, {
+    method: method || (body === undefined ? 'GET' : 'POST'),
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: signal ?? AbortSignal.timeout(patience(path)),
+  })
+  if (r.status === 401 && !['auth/token', 'auth/status', 'auth/join'].includes(path))
+    window.dispatchEvent(new Event('locked'))
+  if (!r.ok) {
+    const detail = (await r.json().catch(() => ({}))).detail
+    throw new Error(typeof detail === 'string' ? detail : 'Request failed (' + r.status + ')')
+  }
+  return r
+}
+export async function api<T>(path: string, body?: unknown, method?: string): Promise<T> {
+  return (await request(path, body, method)).json()
+}
+
+export type Answer<T> = { result: T; job?: undefined } | { job: string }
+
+export async function settle<T>(duck: string, answer: Answer<T>): Promise<T> {
+  while (answer.job !== undefined) answer = await api<Answer<T>>(`firmware/${duck}/jobs/${answer.job}`)
+  return answer.result
+}
+
+export const tell = async <T>(duck: string, call: string, params: object = {}, peer = '') =>
+  settle(duck, await api<Answer<T>>('firmware/' + duck, { call, params, peer }))
+
+export const fill = async (duck: string, slot: string, id: string, sha: string) =>
+  settle(duck, await api<Answer<{ text: string }>>(`firmware/${duck}/slot`, { slot, id, sha }))
+
+export async function ask(
+  message: string,
+  peer: string,
+  picture: boolean,
+  onEvent: (e: ChatEvent) => void,
+) {
+  const controller = new AbortController()
+  const watchdog = () => window.setTimeout(() => controller.abort(), 60_000)
+  let timer = watchdog()
+  let reader: ReadableStreamDefaultReader<string> | undefined
+  let buffer = ''
+  try {
+    const response = await request('chat/stream', { message, peer, picture }, 'POST', controller.signal)
+    reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
+    for (;;) {
+      const { value, done } = await reader.read()
+      window.clearTimeout(timer)
+      timer = watchdog()
+      if (done) throw new Error('Agent connection closed')
+      buffer += value
+      const lines = buffer.split('\n')
+      buffer = lines.pop()!
+      for (const line of lines) {
+        if (!line) continue
+        const event: ChatEvent = JSON.parse(line)
+        if (event.type === 'busy') continue
+        if (event.type === 'error') throw new Error(event.text)
+        onEvent(event)
+        if (event.type === 'done') return
+      }
+    }
+  } finally {
+    window.clearTimeout(timer)
+    await reader?.cancel()
+  }
+}

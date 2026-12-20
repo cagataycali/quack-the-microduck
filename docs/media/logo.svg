@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128" shape-rendering="crispEdges" role="img" aria-labelledby="t">
+  <title id="t">Duck the Mini</title>
+  <style>
+    .a { animation-duration: 6s; animation-iteration-count: infinite; animation-timing-function: steps(1, end); }
+    .eye { animation-name: blink; transform-origin: 16px 14px; }
+    @keyframes blink { 0%, 30% { transform: scaleY(1); } 31%, 33% { transform: scaleY(.17); } 34%, 100% { transform: scaleY(1); } }
+    .pupil { animation-name: look; }
+    @keyframes look { 0%, 44% { transform: translateX(0); } 45%, 56% { transform: translateX(-2px); } 57%, 66% { transform: translateX(2px); } 67%, 100% { transform: translateX(0); } }
+    .jaw { animation-name: quack; }
+    @keyframes quack { 0%, 78% { transform: translateY(0); } 79%, 82% { transform: translateY(2px); } 83%, 86% { transform: translateY(0); } 87%, 90% { transform: translateY(2px); } 91%, 100% { transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .a { animation: none; } }
+  </style>
+  <rect width="32" height="32" rx="7" fill="#111813" shape-rendering="geometricPrecision"/>
+  <path fill="#fff7db" d="M8 6h16v3h3v10H5V9h3z"/>
+  <path fill="#41454a" d="M10 10h12v2h2v7H8v-7h2z"/>
+  <g class="a eye">
+    <path fill="#ffa817" d="M13 11h6v6h-6z"/>
+    <path class="a pupil" fill="#000" d="M15 13h2v2h-2z"/>
+  </g>
+  <path fill="#ffa817" d="M4 18h24v3H4z"/>
+  <path class="a jaw" fill="#ffa817" d="M6 23h20v3H6z"/>
+</svg>

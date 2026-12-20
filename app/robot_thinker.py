@@ -1,0 +1,141 @@
+import asyncio
+import time
+from collections import deque
+
+from . import astra, providers
+from .control import seats
+from .live_thinker import convert, express
+from .protocol import TRACKS, Refused
+
+__all__ = ["convert", "observe", "react"]
+
+
+def available(thinker, owner):
+    c = thinker.control
+    if (
+        not owner
+        or owner.guest
+        or c.owner is not owner
+        or not c.armed(owner)
+        or not thinker.allowed("gestures")
+        or not thinker.store.allows("agent_gestures")
+        or c.driver
+        or c.games
+        or c.show
+        or c.stopping
+        or c.busy
+        or c.blocked()
+        or time.monotonic() < c.effect_until
+    ):
+        return []
+    return [name for name in c.device.expressions() if name in TRACKS and not seats(name)]
+
+
+async def react(thinker, choice, clip, sampled, link):
+    c = thinker.control
+    owner, epoch, name = c.owner, c.epoch, c.cfg.name
+    expressions = available(thinker, owner) or ["observe"]
+    thinker.thinking = True
+    try:
+        try:
+            result, seen = await astra.react(choice, clip, expressions, thinker.store.shared(limit=6), name)
+        except Refused:
+            raise
+        except Exception as exc:
+            raise Refused(providers.explain("OpenAI", exc)) from None
+        if (
+            thinker.bridge() is not link
+            or not thinker.allowed("senses")
+            or providers.saved(thinker.fleet.cfg, thinker.store) != choice
+            or name != c.cfg.name
+        ):
+            return
+        if result.expression == "stop":
+            await c.stop("Thinker")
+            return
+        if time.monotonic() - sampled > 30:
+            return
+        if (
+            epoch == c.epoch
+            and result.expression in available(thinker, owner)
+            and result.expression in expressions
+            and c.device.snapshot()
+        ):
+            await express(c, owner, epoch, choice, result, seen)
+        else:
+            thinker.store.add(
+                "thinker",
+                "thought",
+                result.message,
+                "thinker",
+                name,
+                parts=[{"type": "text", "text": result.message}],
+            )
+        thinker.last = result.message
+        thinker.last_at = time.time()
+    finally:
+        thinker.thinking = False
+
+
+async def observe(thinker, ready):
+    choice = providers.saved(thinker.fleet.cfg, thinker.store)
+    if not astra.supported(choice):
+        raise Refused("Select GPT-6.3 Astra for device audio and video.")
+    c = thinker.control
+    link = thinker.bridge()
+    c.request_link()
+    await thinker.telegram.wake(camera=True, control=c)
+    if not c.device.snapshot():
+        raise Refused("Waiting for this duck’s camera.")
+    frames = deque(maxlen=astra.SAMPLES)
+    audio = bytearray()
+    next_turn = 0
+    rate = 0
+    job = None
+    async with link.listen_for_thinker() as stream:
+        thinker.listening = True
+        try:
+            ready()
+            while True:
+                try:
+                    source, sound = await asyncio.wait_for(stream.get(), 3)
+                except TimeoutError:
+                    raise Refused("Waiting for audio from this duck’s microphone.") from None
+                if source != rate:
+                    rate = source
+                    frames.clear()
+                    audio.clear()
+                audio.extend(convert(rate, sound))
+                if len(audio) < astra.PCM_BYTES:
+                    continue
+                if thinker.bridge() is not link or not thinker.allowed("senses"):
+                    return
+                c.request_link()
+                image = c.device.snapshot()
+                if not image:
+                    raise Refused("Lost the duck camera. Waiting for fresh pictures.")
+                now = time.monotonic()
+                if frames and now - frames[-1][0] > 1:
+                    frames.clear()
+                frames.append((now, image, bytes(audio[: astra.PCM_BYTES])))
+                del audio[: astra.PCM_BYTES]
+                if job and job.done():
+                    job.result()
+                    job = None
+                if len(frames) < astra.SAMPLES or now < next_turn or job:
+                    continue
+                if not astra.SECONDS - 1 <= now - frames[0][0] <= astra.SECONDS + 1:
+                    continue
+                if all(frame is image for _, frame, _ in frames):
+                    raise Refused("The duck camera stopped updating.")
+                clip = astra.Clip(
+                    [frame for _, frame, _ in frames], b"".join(chunk for _, _, chunk in frames)
+                )
+                next_turn = now + astra.SECONDS
+                thinker.next = time.time() + astra.SECONDS
+                job = asyncio.create_task(react(thinker, choice, clip, now, link))
+        finally:
+            thinker.listening = False
+            if job:
+                job.cancel()
+                await asyncio.gather(job, return_exceptions=True)

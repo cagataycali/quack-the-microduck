@@ -1,0 +1,271 @@
+import hashlib
+import secrets
+import sqlite3
+import time
+from collections import deque
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from fido2.server import Fido2Server, reject_cross_origin
+from fido2.utils import websafe_encode
+from fido2.webauthn import (
+    AttestedCredentialData,
+    AuthenticationResponse,
+    PublicKeyCredentialRpEntity,
+    PublicKeyCredentialUserEntity,
+    UserVerificationRequirement,
+)
+from pydantic import BaseModel, ConfigDict, Field
+
+from .config import LOCAL, Config
+from .guests import allowed
+from .store import Store
+
+
+class SignIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    token: str = Field(max_length=512)
+
+
+class Join(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    code: str = Field(min_length=1, max_length=100)
+
+
+class Finish(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    ticket: str = Field(max_length=100)
+    credential: dict
+    label: str = Field(default="My device", min_length=1, max_length=50)
+
+
+class Gate:
+    max_age = 12 * 3600
+
+    def __init__(self, cfg: Config, store: Store):
+        self.cfg = cfg
+        self.store = store
+        self.guests = self.fleet = None
+        self.cookie = ("__Host-" if cfg.secure else "") + f"duck-{cfg.slug}"
+        self.guest_cookie = self.cookie + "-guest"
+        self.sessions = {}
+        self.pending = {}
+        self.attempts = deque()
+        self.server = Fido2Server(
+            PublicKeyCredentialRpEntity(id=cfg.rp, name=f"{cfg.name} · MicroDuck"),
+            verify_origin=lambda origin: origin == cfg.origin,
+            verify_top_origin=reject_cross_origin,
+        )
+
+    def host_ok(self, req):
+        if req.headers.get("host") != self.cfg.authority:
+            return False
+        if self.cfg.preview:
+            return (
+                req.client is not None
+                and req.client.host in LOCAL
+                and not any(
+                    h in req.headers
+                    for h in ("forwarded", "cf-connecting-ip", "x-forwarded-for", "x-forwarded-host")
+                )
+            )
+        return True
+
+    def check_token(self, value: str):
+        return bool(self.cfg.owner and value.isascii() and secrets.compare_digest(value, self.cfg.owner))
+
+    def identity(self, req):
+        if self.cfg.preview and self.host_ok(req):
+            return "preview"
+        header = req.headers.get("authorization", "")
+        if header.startswith("Bearer ") and self.check_token(header[7:]):
+            return "service"
+        token = req.cookies.get(self.cookie)
+        if token and self.sessions.get(token, 0) > time.monotonic():
+            return token
+        return None
+
+    def visitor(self, req):
+        token = req.cookies.get(self.guest_cookie)
+        return self.guests.find("session", token) if token and self.guests else None
+
+    def admit(self, req):
+        if not self.host_ok(req):
+            return 403
+        if req.headers.get("origin") not in (None, self.cfg.origin):
+            return 403
+        path = req.url.path
+        if not path.startswith("/api/"):
+            return
+        who = self.identity(req)
+        if req.method not in ("GET", "HEAD") and who != "service":
+            if req.headers.get("origin") != self.cfg.origin:
+                return 403
+        if path in {
+            "/api/health",
+            "/api/auth/status",
+            "/api/auth/token",
+            "/api/auth/join",
+            "/api/auth/login/begin",
+            "/api/auth/login/finish",
+        }:
+            return
+        if not who:
+            if not self.visitor(req):
+                return 401
+            if not allowed(req.method, path):
+                return 403
+
+    def limit(self):
+        now = time.monotonic()
+        while self.attempts and now - self.attempts[0] > 60:
+            self.attempts.popleft()
+        if len(self.attempts) >= 60:
+            raise HTTPException(429, "Too many login attempts. Try again in a minute.")
+        self.attempts.append(now)
+
+    def remember(self, response, name, value, seconds):
+        response.set_cookie(
+            name, value, max_age=seconds, path="/", httponly=True, secure=self.cfg.secure, samesite="strict"
+        )
+
+    def session(self, response: Response):
+        now = time.monotonic()
+        self.sessions = {k: exp for k, exp in self.sessions.items() if exp > now}
+        if len(self.sessions) >= 64:
+            self.sessions.pop(next(iter(self.sessions)))
+        token = secrets.token_urlsafe(32)
+        self.sessions[token] = now + self.max_age
+        self.remember(response, self.cookie, token, self.max_age)
+        return {"ok": True}
+
+    def router(self):
+        router = APIRouter(prefix="/api/auth")
+
+        @router.get("/status")
+        async def status(req: Request):
+            owner = bool(self.identity(req))
+            guest = None if owner else self.visitor(req)
+            return {
+                "authenticated": owner or guest is not None,
+                "preview": self.cfg.preview,
+                "guest": {"name": guest.name, "control": guest.control, "expires": guest.expires}
+                if guest
+                else None,
+                "has_keys": bool(self.store.keys()),
+                "name": self.cfg.name,
+                "color": self.fleet.first.cfg.color,
+            }
+
+        @router.post("/join")
+        async def join(body: Join, response: Response):
+            self.limit()
+            guest, token = self.guests.redeem(body.code)
+            if guest is None:
+                raise HTTPException(
+                    404, "This invitation was already used or has run out. Ask for a new one."
+                )
+            self.remember(response, self.guest_cookie, token, guest.hours * 3600)
+            return {"ok": True}
+
+        @router.post("/token")
+        async def token(body: SignIn, response: Response):
+            self.limit()
+            if not self.check_token(body.token):
+                raise HTTPException(401, "Invalid owner token")
+            return self.session(response)
+
+        @router.post("/logout")
+        async def logout(req: Request, response: Response):
+            if self.identity(req):
+                self.sessions.pop(req.cookies.get(self.cookie), None)
+                response.delete_cookie(
+                    self.cookie, path="/", secure=self.cfg.secure, httponly=True, samesite="strict"
+                )
+            elif guest := self.visitor(req):
+                self.fleet.dismiss(guest)
+                self.guests.remove(guest.id, "Left")
+                response.delete_cookie(
+                    self.guest_cookie, path="/", secure=self.cfg.secure, httponly=True, samesite="strict"
+                )
+            return {"ok": True}
+
+        @router.get("/credentials")
+        async def keys():
+            return [
+                {"id": k["id"], "label": k["label"], "created": k["created"]} for k in self.store.keys()
+            ]
+
+        @router.delete("/credentials/{key}")
+        async def remove(key: str):
+            if not self.store.remove_key(key):
+                raise HTTPException(404, "Passkey not found")
+            self.sessions.clear()
+            self.pending.clear()
+            self.store.add("owner", "access", "Removed a passkey and signed out all browsers")
+            return {"ok": True}
+
+        @router.post("/{operation}/begin")
+        async def begin(operation: Literal["register", "login"], req: Request):
+            self.limit()
+            if self.cfg.preview:
+                raise HTTPException(403, "Passkeys are disabled in local preview")
+            credentials = [AttestedCredentialData(k["data"]) for k in self.store.keys()]
+            opts = {"credentials": credentials, "user_verification": UserVerificationRequirement.REQUIRED}
+            account = None
+            if operation == "register":
+                account = self.identity(req)
+                if not account:
+                    raise HTTPException(401, "Sign in first")
+                uid = hashlib.sha256(f"{self.cfg.slug}@{self.cfg.rp}".encode()).digest()
+                user = PublicKeyCredentialUserEntity(
+                    id=uid, name=f"owner@{self.cfg.rp}", display_name=self.cfg.name
+                )
+                options, state = self.server.register_begin(user, **opts)
+            else:
+                if not credentials:
+                    raise HTTPException(409, "Use the owner token to enroll a device first")
+                options, state = self.server.authenticate_begin(**opts)
+            now = time.monotonic()
+            self.pending = {k: v for k, v in self.pending.items() if v[0] > now}
+            ticket = secrets.token_urlsafe(32)
+            self.pending[ticket] = (now + 90, operation, account, state)
+            return {"ticket": ticket, "options": dict(options)["publicKey"]}
+
+        @router.post("/{operation}/finish")
+        async def finish(
+            operation: Literal["register", "login"], body: Finish, req: Request, response: Response
+        ):
+            self.limit()
+            pending = self.pending.pop(body.ticket, None)
+            if not pending or pending[0] < time.monotonic() or pending[1] != operation:
+                raise HTTPException(400, "Challenge expired. Try again.")
+            _, _, account, state = pending
+            try:
+                if operation == "register":
+                    if not account or account != self.identity(req):
+                        raise ValueError("session changed")
+                    data = self.server.register_complete(state, body.credential)
+                    cred = data.credential_data
+                    if not cred or len(self.store.keys()) >= 20:
+                        raise ValueError("cannot store passkey")
+                    key_id = websafe_encode(cred.credential_id)
+                    self.store.add_key(key_id, body.label, bytes(cred), data.counter)
+                    self.store.add("owner", "access", "Added a passkey")
+                    return {"ok": True}
+                rows = self.store.keys()
+                login = AuthenticationResponse.from_dict(body.credential)
+                cred = self.server.authenticate_complete(
+                    state, [AttestedCredentialData(k["data"]) for k in rows], login
+                )
+                key = websafe_encode(cred.credential_id)
+                previous = next(k["counter"] for k in rows if k["id"] == key)
+                count = login.response.authenticator_data.counter
+                if previous and count <= previous:
+                    raise ValueError("unexpected signature counter")
+                self.store.change_count(key, count)
+            except (ValueError, KeyError, TypeError, AttributeError, IndexError, sqlite3.IntegrityError):
+                raise HTTPException(400, "Passkey verification failed") from None
+            return self.session(response)
+
+        return router

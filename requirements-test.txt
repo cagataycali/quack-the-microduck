@@ -1,0 +1,3 @@
+-r requirements-robot.txt
+pytest>=8,<10
+PyYAML>=6,<7

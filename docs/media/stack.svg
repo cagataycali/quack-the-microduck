@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-labelledby="t d">
+  <title id="t">How Duck the Mini fits together</title>
+  <desc id="d">People reach the dashboard through a Cloudflare Tunnel. One Linux machine runs the dashboard, FastAPI, Strands agents, SQLite and MuJoCo. It talks to every MicroDuck over WebRTC on the local network, to model providers for the agents, and to Hugging Face for moves and datasets.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1d2b22; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .h { font-size: 19px; font-weight: 700; }
+    .b { font-size: 14px; font-weight: 650; }
+    .s { font-size: 11.5px; fill: #5b6660; }
+    .tag { font-size: 10.5px; fill: #0f7a3e; letter-spacing: .04em; }
+    .card { fill: #fff; stroke: #dfe4dc; }
+    .wire { stroke: #b9c6bc; stroke-width: 2; fill: none; }
+    .flow { stroke: #12803f; stroke-width: 2.5; fill: none; stroke-dasharray: 6 10; animation: flow 1.2s linear infinite; }
+    .back { stroke: #f39b00; stroke-width: 2.5; fill: none; stroke-dasharray: 6 10; animation: flow 1.2s linear infinite reverse; }
+    @keyframes flow { to { stroke-dashoffset: -32; } }
+    .bob { animation: bob 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+    .bob.two { animation-delay: -.5s; } .bob.three { animation-delay: -1s; }
+    @keyframes bob { 0%, 100% { transform: rotate(-3deg) translateY(0); } 50% { transform: rotate(3deg) translateY(-3px); } }
+    .glow { animation: glow 2.4s ease-in-out infinite; }
+    @keyframes glow { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+    .chip { fill: #f1f6f1; stroke: #cfe3d4; }
+    .chip.lit { animation: lit 6s ease-in-out infinite; }
+    @keyframes lit { 0%, 12%, 100% { fill: #f1f6f1; } 6% { fill: #d9f0df; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <defs>
+    <symbol id="duck" viewBox="0 0 60 82">
+      <rect x="17" y="62" width="9" height="13" rx="2" fill="#292b2b"/>
+      <rect x="34" y="62" width="9" height="13" rx="2" fill="#292b2b"/>
+      <rect x="13" y="73" width="16" height="6" rx="3" fill="#ffa000"/>
+      <rect x="31" y="73" width="16" height="6" rx="3" fill="#ffa000"/>
+      <rect x="14" y="40" width="32" height="25" rx="8" style="fill: var(--shell, #ffefd0)"/>
+      <rect x="27" y="27" width="7" height="15" rx="2" fill="#292b2b"/>
+      <rect x="6" y="5" width="48" height="27" rx="12" style="fill: var(--shell, #ffefd0)"/>
+      <rect x="32" y="8" width="21" height="21" rx="8" fill="#5e6264"/>
+      <circle cx="43" cy="18" r="6.5" fill="#ffa000"/>
+      <circle cx="43.5" cy="18" r="3" fill="#1b1d1e"/>
+      <rect x="4" y="28" width="52" height="6" rx="3" fill="#ffa000"/>
+    </symbol>
+  </defs>
+
+  <rect x="1" y="1" width="958" height="468" rx="22" fill="#f6f8f4" stroke="#e1e6de"/>
+  <text x="32" y="46" class="h">How it fits together</text>
+  <text x="32" y="68" class="s">One small Linux machine runs everything. The ducks keep the final say over how they move.</text>
+
+  <!-- people -->
+  <g>
+    <rect x="32" y="110" width="176" height="62" rx="14" class="card"/>
+    <text x="50" y="137" class="b">Browser</text><text x="50" y="157" class="s">drive, chat, talk, watch</text>
+    <rect x="32" y="196" width="176" height="62" rx="14" class="card"/>
+    <text x="50" y="223" class="b">Phone</text><text x="50" y="243" class="s">the same dashboard, or Telegram</text>
+    <rect x="32" y="282" width="176" height="62" rx="14" class="card"/>
+    <text x="50" y="309" class="b">Friends</text><text x="50" y="329" class="s">invited with a time-limited link</text>
+  </g>
+  <path d="M208 141 H258 M208 227 H258 M208 313 H258" class="wire"/>
+  <path d="M208 141 H258 M208 227 H258 M208 313 H258" class="flow"/>
+
+  <!-- tunnel -->
+  <rect x="258" y="110" width="34" height="234" rx="17" fill="#e8f3eb" stroke="#bcdcc6"/>
+  <text transform="translate(280 227) rotate(-90)" text-anchor="middle" class="tag">CLOUDFLARE TUNNEL · HTTPS</text>
+  <path d="M292 227 H336" class="wire"/><path d="M292 227 H336" class="flow"/>
+
+  <!-- the box -->
+  <rect x="336" y="92" width="292" height="330" rx="18" fill="#fff" stroke="#12803f" stroke-width="2"/>
+  <text x="356" y="122" class="b">Duck the Mini</text>
+  <text x="608" y="122" text-anchor="end" class="tag">ONE PROCESS</text>
+  <g>
+    <rect x="356" y="138" width="252" height="44" rx="10" class="chip lit"/>
+    <text x="372" y="157" class="b" style="font-size:13px">Dashboard</text><text x="372" y="173" class="s">Preact, three.js digital twin</text>
+    <rect x="356" y="190" width="252" height="44" rx="10" class="chip lit" style="animation-delay:1s"/>
+    <text x="372" y="209" class="b" style="font-size:13px">FastAPI</text><text x="372" y="225" class="s">driving, safety checks, telemetry</text>
+    <rect x="356" y="242" width="252" height="44" rx="10" class="chip lit" style="animation-delay:2s"/>
+    <text x="372" y="261" class="b" style="font-size:13px">Strands agents</text><text x="372" y="277" class="s">chat, voice, Telegram, Thinker</text>
+    <rect x="356" y="294" width="252" height="44" rx="10" class="chip lit" style="animation-delay:3s"/>
+    <text x="372" y="313" class="b" style="font-size:13px">SQLite</text><text x="372" y="329" class="s">one shared memory, recorded runs</text>
+    <rect x="356" y="346" width="252" height="44" rx="10" class="chip lit" style="animation-delay:4s"/>
+    <text x="372" y="365" class="b" style="font-size:13px">MuJoCo</text><text x="372" y="381" class="s">rehearsals and the team arena</text>
+  </g>
+  <text x="482" y="410" text-anchor="middle" class="s">runs the simulator too, no robot needed</text>
+
+  <!-- models -->
+  <rect x="680" y="92" width="248" height="70" rx="14" class="card"/>
+  <text x="698" y="117" class="b">Model providers</text>
+  <text x="698" y="136" class="s">Anthropic · OpenAI · Gemini · Bedrock</text>
+  <text x="698" y="152" class="s">Ollama · any OpenAI-compatible server</text>
+  <path d="M628 127 H680" class="wire"/><path d="M628 127 H680" class="flow"/>
+
+  <!-- ducks -->
+  <rect x="680" y="180" width="248" height="172" rx="14" class="card"/>
+  <text x="698" y="206" class="b">Your MicroDucks</text>
+  <text x="910" y="206" text-anchor="end" class="tag">WEBRTC · LAN</text>
+  <g class="bob"><use href="#duck" x="700" y="214" width="60" height="82"/></g>
+  <g class="bob two" style="--shell:#86c9ee"><use href="#duck" x="774" y="214" width="60" height="82"/></g>
+  <g class="bob three" style="--shell:#c1b0ee"><use href="#duck" x="848" y="214" width="60" height="82"/></g>
+  <text x="698" y="320" class="s">robotd runs the walking policy and</text>
+  <text x="698" y="336" class="s">checks every command on the duck</text>
+  <path d="M628 236 H680" class="wire"/><path d="M628 236 H680" class="flow"/>
+  <path d="M628 262 H680" class="wire"/><path d="M628 262 H680" class="back"/>
+
+  <!-- hugging face -->
+  <rect x="680" y="370" width="248" height="52" rx="14" class="card"/>
+  <text x="698" y="393" class="b">Hugging Face</text>
+  <text x="698" y="411" class="s">trained moves in, recorded runs out</text>
+  <path d="M628 396 H680" class="wire"/><path d="M628 396 H680" class="flow"/>
+
+  <!-- legend -->
+  <circle cx="38" cy="446" r="4" fill="#12803f" class="glow"/>
+  <text x="48" y="450" class="s">commands and requests</text>
+  <circle cx="196" cy="446" r="4" fill="#f39b00" class="glow"/>
+  <text x="206" y="450" class="s">video and sound from the duck's camera and microphone</text>
+</svg>

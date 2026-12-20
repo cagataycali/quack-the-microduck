@@ -1,0 +1,50 @@
+name: Something went wrong
+description: A problem with the dashboard, an agent, the simulator or a real duck
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to report this. The [troubleshooting guide](https://github.com/cagataycali/duck-the-mini/blob/main/docs/troubleshooting.md) may already have the answer.
+
+        Please leave out setup codes, pairing keys, tokens, API keys and addresses. Report security problems privately instead, as [SECURITY.md](https://github.com/cagataycali/duck-the-mini/blob/main/SECURITY.md) describes.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - In the simulator
+        - On a real MicroDuck
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead. Copy the dashboard's or the agent's message if there was one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: |
+        1. Run make demo
+        2. Open Controls
+        3. ...
+  - type: input
+    id: commit
+    attributes:
+      label: Dashboard commit
+      description: The output of `git rev-parse --short HEAD`
+  - type: input
+    id: robot
+    attributes:
+      label: Robot software version
+      description: On a real duck, **Care** shows it as **Robot software**.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Logs, screenshots, or for movement problems a run from **Run dataset**. Check them for private information first.
