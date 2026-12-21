@@ -1,0 +1,158 @@
+/* motion.css: scenes, clips and the site's small movements, on the tokens in duck.css.
+   A scene (docs/hooks/motion.py) is the dashboard's 3D twin beside the chat that moved it, drawn like the dashboard's
+   own chat: your request in mint on the right, a tool card that turns from Running to Done, the reply in grey.
+   Everything moves with transform and opacity, and nothing moves under reduced motion. */
+
+/* ------------------------------------------------------------------ 1. scene */
+.md-typeset .scene, .scene {
+  --stage-h: 23rem;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(15rem, 1fr);
+  width: auto; max-width: none; margin: 1.8em 0; border: 1px solid var(--line); border-radius: var(--r-4); overflow: hidden;
+  background: var(--panel); box-shadow: var(--shadow-1); isolation: isolate;
+}
+.md-typeset .scene--solo, .scene--solo { grid-template-columns: minmax(0, 1fr); }
+.md-typeset .scene--hero, .scene--hero { --stage-h: 31rem; grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 1fr); box-shadow: var(--shadow-2); }
+.scene__stage {
+  position: relative; min-height: var(--stage-h);
+  background: radial-gradient(60% 55% at 50% 62%, color-mix(in srgb, var(--mint) 60%, transparent), transparent 72%), var(--paper);
+}
+.scene__stage canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .6s var(--ease);
+}
+.scene__stage canvas.dragging { cursor: grabbing; }
+.scene.is-live .scene__stage canvas { opacity: 1; }
+.scene__stage::after { /* a soft shimmer while the model loads */
+  content: ""; position: absolute; left: 50%; top: 50%; width: 3.2rem; height: 3.2rem; margin: -1.6rem 0 0 -1.6rem;
+  border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent); border-top-color: var(--accent);
+  animation: scene-spin .9s linear infinite; transition: opacity .3s;
+}
+.scene.is-live .scene__stage::after, .scene:not(.is-armed) .scene__stage::after, .scene.is-failed .scene__stage::after { opacity: 0; animation: none; }
+@keyframes scene-spin { to { transform: rotate(1turn); } }
+
+.scene__hint {
+  position: absolute; left: .8rem; top: .8rem; z-index: 1; padding: .2rem .55rem; border-radius: 999px;
+  font: 500 var(--fs-meta)/1.5 var(--sans); color: var(--sub); background: color-mix(in srgb, var(--panel) 82%, transparent);
+  border: 1px solid var(--line); pointer-events: none; opacity: 0; transition: opacity .4s var(--ease) .8s;
+}
+.scene.is-live .scene__hint { opacity: 1; }
+.scene.is-touched .scene__hint { opacity: 0; transition-delay: 0s; }
+
+/* the play button and the hairline that shows how far the scene has gone */
+.scene__controls {
+  position: absolute; left: .8rem; bottom: .8rem; z-index: 2; display: flex; align-items: center; gap: .55rem;
+}
+.scene__btn {
+  display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; cursor: pointer;
+  color: var(--ink); background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--edge);
+  box-shadow: var(--shadow-1); transition: transform var(--fast) var(--ease), border-color var(--fast);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.scene__btn:hover { border-color: var(--accent); transform: scale(1.06); }
+.scene__btn svg { width: .8rem; height: .8rem; fill: currentColor; }
+.scene__progress { position: relative; width: 4.5rem; height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+.scene__progress i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(var(--done, 0)); }
+
+/* the movement pad, lit while a key is held */
+.scene__keys {
+  position: absolute; right: .9rem; bottom: .9rem; z-index: 1;
+  display: grid; grid-template-columns: repeat(3, 1.75rem); gap: .25rem;
+}
+.scene__keys kbd {
+  display: grid; place-items: center; height: 1.75rem; border-radius: 6px; font: 600 .62rem var(--mono);
+  color: var(--sub); background: var(--panel); border: 1px solid var(--edge); box-shadow: 0 2px 0 var(--edge);
+  transition: background var(--fast), color var(--fast), transform var(--fast), box-shadow var(--fast);
+}
+.scene__keys kbd.is-down { background: var(--accent); color: var(--on-green); border-color: var(--accent); transform: translateY(2px); box-shadow: 0 0 0 4px var(--glow); }
+
+/* ------------------------------------------------------------------ 2. the chat beside it */
+.scene__chat {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: .75rem; min-width: 0;
+  max-height: var(--stage-h); padding: 3rem 1rem .9rem; border-left: 1px solid var(--line); background: var(--control); overflow: hidden;
+}
+/* The chat's title bar, as in the dashboard: who you are talking to, and that it is the simulator. */
+.scene__head {
+  position: absolute; inset: 0 0 auto; z-index: 1; display: flex; align-items: center; gap: .5rem; height: 2.4rem; padding: 0 1rem;
+  border-bottom: 1px solid var(--line); background: var(--control); font-size: .68rem;
+}
+.scene__head b { color: var(--ink); font-weight: 650; }
+.scene__head span { display: inline-flex; align-items: center; gap: .35rem; margin-left: auto; font: 500 var(--fs-meta) var(--mono); color: var(--sub); }
+.scene__head span::before { content: ""; width: .42rem; height: .42rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--glow); }
+/* Earlier lines scroll away under a soft edge, as in the dashboard's chat. */
+.scene__log { flex: none; mask-image: linear-gradient(to bottom, transparent, #000 2.2rem); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 2.2rem); }
+/* ol and li in the selectors outweigh Material's list rules, inside articles and on the landing page alike. */
+.scene ol.scene__log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.scene ol.scene__log > li { margin: 0; padding: 0; font-size: .7rem; line-height: 1.45; }
+.scene__you, .scene__duck { display: flex; }
+.scene__you { justify-content: flex-end; }
+.scene__you span, .scene__duck span { max-width: 92%; padding: .45rem .7rem; border-radius: 14px; text-align: left; }
+.scene__you span { background: var(--mint); color: var(--ink); border-bottom-right-radius: 5px; }
+.scene__duck span { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-bottom-left-radius: 5px; }
+.scene ol.scene__log > li.scene__tool {
+  display: flex; align-items: center; gap: .5rem; padding: .45rem .7rem; border-radius: 10px;
+  background: var(--panel); border: 1px solid var(--line);
+}
+.scene__tool b { color: var(--ink); font-weight: 600; }
+.scene__tool em { margin-left: auto; font: 500 var(--fs-meta) var(--mono); font-style: normal; color: var(--sub); white-space: nowrap; }
+.scene__tool em::after { content: "Running"; }
+.scene__tool.is-done em::after { content: attr(data-done); }
+.scene__tool i { position: relative; flex: none; width: .9rem; height: .9rem; border-radius: 50%; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.scene__tool i::after { content: ""; position: absolute; inset: .27rem; border-radius: 50%; background: var(--accent); animation: scene-pulse 1s ease-in-out infinite; }
+.scene__tool.is-done i { background: var(--accent); }
+.scene__tool.is-done i::after { inset: .22rem .2rem .3rem .3rem; border-radius: 0; background: none; animation: none;
+  border: solid var(--on-green); border-width: 0 2px 2px 0; transform: rotate(40deg) translate(-1px, -1px); width: .2rem; height: .38rem; }
+@keyframes scene-pulse { 50% { transform: scale(.55); opacity: .55; } }
+
+/* Before the player starts, every line shows, so the chat reads without JavaScript. */
+.scene.is-armed .scene__log > li:not(.is-shown) { display: none; }
+.scene.is-armed .scene__log > li.is-shown { animation: scene-pop .34s var(--ease) both; }
+@keyframes scene-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+
+.scene__composer {
+  display: flex; align-items: center; gap: .5rem; min-height: 2.1rem; padding: .3rem .35rem .3rem .8rem;
+  border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: .7rem;
+  transition: border-color var(--fast), box-shadow var(--fast);
+}
+.scene.is-typing .scene__composer { border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow); }
+.scene__ask { color: var(--sub); }
+.scene__typed { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scene__typed:empty { display: none; }
+.scene.is-typing .scene__ask { display: none; }
+.scene.is-typing .scene__typed::after { content: ""; display: inline-block; width: 1.5px; height: 1em; margin-left: 1px; vertical-align: -.15em; background: var(--accent); animation: scene-caret .9s steps(1) infinite; }
+@keyframes scene-caret { 50% { opacity: 0; } }
+.scene__send { flex: none; width: 1.5rem; height: 1.5rem; margin-left: auto; border-radius: 50%; background: var(--accent); opacity: .35; transition: opacity var(--fast);
+  -webkit-mask: radial-gradient(circle, #000 64%, transparent 65%); }
+.scene.is-typing .scene__send { opacity: 1; }
+
+.scene.is-restarting .scene__stage canvas, .scene.is-restarting .scene__log { opacity: 0; transition: opacity .28s; }
+.scene .scene__log { transition: opacity .4s var(--ease); }
+.md-typeset .scene > figcaption {
+  grid-column: 1 / -1; margin: 0; padding: .6rem 1rem; max-width: none; text-align: left;
+  font-size: .66rem; font-style: normal; color: var(--sub); border-top: 1px solid var(--line); background: var(--panel);
+}
+
+@media (max-width: 44.9375em) {
+  .md-typeset .scene, .scene, .md-typeset .scene--hero, .scene--hero { --stage-h: 17rem; grid-template-columns: minmax(0, 1fr); }
+  /* A fixed height, so the page below does not move as the chat fills. */
+  .scene__chat { height: 16rem; border-left: 0; border-top: 1px solid var(--line); }
+}
+
+/* ------------------------------------------------------------------ 3. clips of the dashboard */
+.md-typeset .clip { margin: 1.8em 0; }
+.clip__frame {
+  border: 1px solid var(--line); border-radius: var(--r-3); overflow: hidden; background: var(--control); box-shadow: var(--shadow-1);
+}
+.clip__frame video { display: block; width: 100%; height: auto; }
+.md-typeset .clip > figcaption { max-width: none; margin: .6rem 0 0; text-align: left; font-size: .66rem; font-style: normal; color: var(--sub); }
+
+/* ------------------------------------------------------------------ 4. arrivals */
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--ease) var(--beat, 0ms), transform .7s var(--ease) var(--beat, 0ms); }
+.reveal.is-in { opacity: 1; transform: none; }
+/* Each page eases in after an instant navigation. */
+.md-content__inner { animation: page-in .38s var(--ease) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
+  .scene__stage::after { animation: none; }
+}

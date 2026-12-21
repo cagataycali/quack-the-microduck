@@ -1,0 +1,202 @@
+site_name: Quack the MicroDuck
+site_url: https://cagataycali.github.io/quack-the-microduck/
+site_description: "A friendly home for your MicroDucks: walk them, talk to them and teach them new tricks. A dashboard and Strands agents for Pollen Robotics MicroDucks, with a simulator so you can start without a robot."
+repo_url: https://github.com/cagataycali/quack-the-microduck
+repo_name: cagataycali/quack-the-microduck
+edit_uri: edit/main/docs/
+copyright: >-
+  Quack the MicroDuck · <a href="https://github.com/cagataycali/quack-the-microduck/blob/main/LICENSE">MIT licensed</a> ·
+  the duck's 3D shape in screenshots and clips is <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> by Pollen Robotics ·
+  an independent project, not made, endorsed or supported by Pollen Robotics
+
+# handover.md holds private notes and never becomes part of the site (tests/test_docs.py checks this line).
+# hooks/ is build code.
+exclude_docs: |
+  handover.md
+  hooks/
+  overrides/
+
+extra_css:
+  - stylesheets/duck.css
+  - stylesheets/landing.css
+  - stylesheets/motion.css
+
+extra_javascript:
+  - js/docs.js
+
+nav:
+  - Home: index.md
+  - Get started:
+      - Quickstart: quickstart.md
+      - Use the dashboard: dashboard.md
+      - Everything the robot can do: robot.md
+  - Guides:
+      - Several ducks, friends and moves: flock.md
+      - Pair a phone: phones.md
+      - Agents: agents.md
+      - Run dataset: dataset.md
+      - Team arena: arena.md
+  - Real ducks:
+      - Deployment and commissioning: deployment.md
+      - Prepare a MicroDuck: microduck-setup.md
+      - Talk through a MicroDuck: duck-audio.md
+      - Firmware compatibility: research.md
+      - Troubleshooting: troubleshooting.md
+  - Reference:
+      - How it works: architecture.md
+      - Agent tools: reference/tools.md
+      - HTTP API: reference/api.md
+      - Settings: reference/settings.md
+  - Project:
+      - Contributing: project/contributing.md
+      - Security: project/security.md
+      - Credits and licenses: project/credits.md
+
+theme:
+  name: material
+  custom_dir: docs/overrides
+  language: en
+  logo: media/quack-icon.svg
+  favicon: media/quack-icon.svg
+  icon:
+    repo: fontawesome/brands/github
+    edit: material/pencil-outline
+  font:
+    text: Inter
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Follow the system
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - content.code.copy
+    - content.action.edit
+    - search.suggest
+    - search.highlight
+    - search.share
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: "#"
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.betterem
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+plugins:
+  - search:
+      lang: en
+
+hooks:
+  - docs/hooks/gen.py     # reference pages from the code, project pages from the root files, links that leave docs/
+  - docs/hooks/opener.py  # page opener (eyebrow, dek, chips), GitHub alerts, the footer's build ledger
+  - docs/hooks/motion.py  # ::scene and ::clip lines: recordings from the simulator, played in the 3D twin
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/cagataycali/quack-the-microduck
+      name: Quack the MicroDuck on GitHub
+    - icon: simple/huggingface
+      link: https://huggingface.co/cagataydev
+      name: MicroDuck moves on Hugging Face
+  # The moves on the landing page, in order, grouped by theme. This list is the only place they are named.
+  # Each clip is an animated WebP in docs/media/policies/ with a still frame beside it named <clip>-still.webp,
+  # shown to people who ask for reduced motion. Each repo is a Hugging Face model; its full replay is
+  # replay.mp4 in that repo. The build (docs/hooks/opener.py) and tests/test_docs.py check both files exist.
+  # Names follow the README's "Moves to try" table and the move's manifest name in the dashboard.
+  moves:
+    - name: Drunk Duck
+      group: Silly walks
+      clip: media/policies/drunk-duck.webp
+      repo: cagataydev/microduck-002-drunk-duck
+      about: A dramatically wobbly duck that always tries to catch itself.
+    - name: Crab Walk
+      group: Silly walks
+      clip: media/policies/crab-walk.webp
+      repo: cagataydev/microduck-026-crab-walk
+      about: Slides sideways along a shelf of toys and keeps them in view.
+    - name: Slow Motion
+      group: Silly walks
+      clip: media/policies/slow-motion.webp
+      repo: cagataydev/microduck-025-slow-motion
+      about: 🔊 Stretches every stride, shown in real time.
+    - name: Ballet Solo
+      group: Showtime
+      clip: media/policies/ballet-solo.webp
+      repo: cagataydev/microduck-033-ballet-solo
+      about: A stepping pirouette around a small patch of floor.
+    - name: Marching Band
+      group: Showtime
+      clip: media/policies/marching-band.webp
+      repo: cagataydev/microduck-031-marching-band
+      about: 🔊 Its head keeps time through a sweeping turn.
+    - name: Beatbox Battle
+      group: Showtime
+      clip: media/policies/beatbox-battle.webp
+      repo: cagataydev/microduck-030-beatbox-battle
+      about: 🔊 A triple accent, a deliberate pause, then a faster reply.
+    - name: Stadium Wave
+      group: Game day
+      clip: media/policies/stadium-wave.webp
+      repo: cagataydev/microduck-096-stadium-wave
+      about: A crouch travels along a row of four ducks and back.
+    - name: Floor Is Lava
+      group: Game day
+      clip: media/policies/floor-is-lava.webp
+      repo: cagataydev/microduck-047-floor-is-lava
+      about: Forward, sideways, a pause, then across.
+    - name: Duck Tag
+      group: Game day
+      clip: media/policies/duck-tag.webp
+      repo: cagataydev/microduck-020-duck-tag
+      about: Closes in, tips its head to tag, and escapes backward.
+  moves_collection: https://huggingface.co/collections/cagataydev/microduck

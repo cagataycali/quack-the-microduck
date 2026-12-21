@@ -1,0 +1,43 @@
+# Pair a phone
+
+A phone app can use your dashboard with a key of its own, so the owner token never leaves the host. You can remove a phone at any time.
+
+## Pair
+
+1. Open **Settings**, type a name for the phone and choose **Pair a phone**.
+2. Scan the QR code with the app within five minutes. The code works once. **Copy link** gives the same link as text.
+3. The phone appears under **Phones**, with when it was last used. **Remove** stops its key at once and closes its open connections.
+
+A paired phone can do everything you can, except pair or remove phones and add or remove passkeys. The log records each pairing and removal. The local preview (`make demo`) cannot pair phones, because it only answers the computer it runs on.
+
+## For app developers
+
+The QR code holds a link with the dashboard's public address and a one-time code:
+
+```text
+quack://pair?url=https%3A%2F%2Fduck.example.com&code=<code>
+```
+
+Trade the code for a key at that address:
+
+```http
+POST /api/phones/claim
+Content-Type: application/json
+
+{"code": "<code>"}
+```
+
+The answer names the key and the dashboard:
+
+```json
+{"token": "<key>", "id": "<id>", "name": "Kitchen phone", "dashboard": "Duck", "url": "https://duck.example.com"}
+```
+
+- Keep the key in the platform's secure storage, such as the iOS Keychain. Send it with every request as `Authorization: Bearer <key>`, including the WebSocket upgrade on `/ws`. Never put it in a URL.
+- Requests with a key need no Origin header. Browsers send one, apps usually do not.
+- The server keeps only a SHA-256 hash of the key. A phone that loses its key has to be paired again.
+- A wrong, used or expired code gets 404. Claims share the sign-in limit of 60 attempts a minute, after which they get 429.
+- After **Remove**, every request with the key gets 401 and open sockets close with code 4401. `GET /api/auth/status` tells an app whether its key still works.
+- Routes under `/api/phones`, `/api/auth/credentials` and passkey enrollment answer 403 to a phone.
+
+[How it works](architecture.md#api-reference) explains the main routes. The docs site's HTTP API page lists every one, with who may call it.

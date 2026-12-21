@@ -1,0 +1,237 @@
+# How it works
+
+```text
+Owner and friends on one HTTPS hostname
+     │   protected HTTP, control socket and video sockets
+Cloudflare Tunnel on the Linux host
+     │   HTTP over 127.0.0.1
+FastAPI process ────── SQLite history, ducks, moves, invitations and passkeys
+     │                Strands agents for chat, voice, Telegram and thinking
+     │                     │ bounded tools with a duck's name
+     └─ fleet ◀────────────┘
+          ├─ controller ── simulated duck
+          ├─ controller ── one LAN connection to a MicroDuck
+          │                   ├─ authenticated signalling via TCP 9443
+          │                   ├─ WebRTC H.264 and ordered control data channel
+          │                   ├─ authenticated management via TCP 9444
+          │                   └─ optional Bluetooth fallback
+          └─ …one per duck you add
+
+Hugging Face ── library ── rehearsal in a separate process ── moves
+```
+
+Run a single process and one Uvicorn worker. All browser tabs observe the same connections. The supervisors, control owners, command generations, active session tokens, sign-in challenges and current frames are in process memory. Two processes aimed at one duck would make independent ownership decisions.
+
+`app/fleet.py` holds one controller, recorder and device per duck. They share nothing that could let one duck hold up another: a command for several ducks runs in parallel, and each gives its own answer. Adding, changing and removing ducks happens while the others keep running.
+
+## Access and storage
+
+- `app/config.py` validates process settings. `deploy/profiles.py` separates host files, checks the other deployments in this checkout and generates owner tokens. Compose uses one named memory volume per project. The first duck can be configured there. Others are added in the dashboard by the owner, and their setup codes are stored in the same database.
+- `app/auth.py` checks the exact Host and Origin. A recovery token or user-verified WebAuthn assertion issues a twelve-hour HttpOnly SameSite=Strict session. HTTPS sessions use a Secure host-only cookie. Passkey enrollment requires an existing session. Registration challenges are bound to that session. Login challenges expire in 90 seconds and are single use.
+- Static app assets, the manifest, the sign-in shell, the minimal health endpoint, sign-in status and sign-in operations are public. Telemetry, commands, video, agent turns, preferences, passkey management and logs require owner access. The browser never needs tunnel or setup credentials. A model API key can be entered in Settings. Responses only say whether one is saved.
+- `app/guests.py` handles invitations. A link carries a random code after `#`, so it never reaches a server log. It opens once. Only hashes of the code and of the guest's session are stored. Guests are closed out by default: the owner check ignores them, and a short list names the only four routes and two folders they can reach. Every duck a guest asks for is looked up among the ones they were given.
+- The local preview is restricted to a loopback client and origin, with proxy headers rejected. It has a separate database. It cannot open a hardware link or select a model provider.
+- `app/store.py` uses SQLite WAL. It stores passkey public material, settings, model API keys, setup codes and the Telegram bot token in plain text, notes, actions, warnings, tool outcomes and the text of every conversation. The server keeps shared chat history and prunes operational events after about 5,000 entries. The browser loads 40 chat rows at a time and 80 activity rows. Chat image previews are transient. Manual recordings are compressed files with joint angles, status, odometry, body IMU and the map pose, up to ten minutes each, and each also keeps a dataset run open while it records. The separate [run dataset](dataset.md) persists command and sensor timelines, camera frames and the text of motion turns in `runs.db`, and each physical duck's full-rate video and microphone in `footage/`. Exports and syncs share the camera, sound and text unless the owner turns them off.
+
+## Control
+
+`app/control.py` checks both human and agent commands. It requires fresh state, current health, posture, the local walk policy, homing, enabled servos and a clear safety report before arming physical control. Conflicting onboard behaviors block new control. It never initializes servo power or tries to stand up a fallen robot. The owner can do the first on the [Care page](#care).
+
+| Condition | Dashboard behavior |
+| --- | --- |
+| A tab confirms control of a real duck | Only that tab can actuate it. Other tabs can still request Stop. The owner can take a duck back from a friend. |
+| The owner closes the last dashboard | Friends with supervised access lose control. |
+| A combo runs | Other commands are refused until it ends. Stop ends it before the next step. |
+| A game runs | Only driving, sounds, light and volume go with it. Stop, a lost owner or a released control ends it. The dashboard asks until the robot confirms, also after a restart. |
+| A game runs that nobody started here | Show it and refuse to move until somebody ends it. |
+| Controls enabled and left idle | Keep ownership with no countdown, so the agent can act for the owner. Stop, Release, closing the tab, a lost robot link or a safety flag ends it. |
+| The owner enabled with **Keep controls on** | Save the choice per duck (`keep_controls:<slug>`). After Stop, a lost link, a fall or the owner tab closing, give control back to an owner tab under a new command generation as soon as nothing blocks it, also after a restart. Guests never inherit it. **Release** turns it off. |
+| Hold a direction with the Controls tab visible | Send a bounded twist at 10 Hz. The diagonal linear speed cannot exceed the selected speed (Gentle 0.2, Normal 0.3, Fast 0.4 m/s, a half, three quarters and all of the top speed). Backward and sideways stop at 0.3 m/s and turns run at 1 rad/s, the robot's own pad limits. Agent combos walk at 0.4 m/s, and a combo turn eases off near its angle. On a real duck the walking policy often keeps standing when asked to walk backward, slowly or to turn on the spot. When a moving command leaves its legs still, the dashboard adds 0.2 m/s to the duck's right for 0.6 s, at once for those commands and after a second for any other. Stepping right always started the gait on a measured duck, and stepping left never did. Once stepping, the duck follows the command. Walking also re-centres the head if a look or a camera tap set it, because robotd keeps that head command and shows it again as soon as the duck moves. |
+| Focus a field, start composing text, open chat or a dialog, or hide controls | Release any hold. Ignore movement shortcuts during editing and require the sticks to return to center before moving again. |
+| Release, cancel, blur, hide the page, change views or close a session | Release the hold and request zero twist. |
+| Hold updates cease for 320 ms | The watchdog zeros drive and advances the command generation. The owner keeps control. |
+| Delayed packet from before Stop or rearming | Reject its old command generation. A drive packet must echo a state stamp less than 450 ms old. |
+| Telemetry older than 850 ms or health older than four seconds | Zero drive at once, refuse commands and show stale readings. Drop ownership if the stall lasts five seconds. |
+| Camera-dependent drive loses fresh frames | Zero drive and advance the command generation. Returning frames cannot restore the old hold. |
+| Sit, stand or play an expression | Check availability and block overlapping movement. Ask for confirmation if an expression includes a sit. |
+| A duck's own move tips it over | Keep control during the move. Any other fall, or picking it up, drops it. |
+| Install a policy on a real duck | Block every command until the robot reports that it is homed again. |
+| Stop while a physical skill runs | Request zero twist immediately. Keep the skill guard until the expected duration ends. |
+
+The watchdog runs every 40 ms. These are dashboard thresholds. Network delays, CPU scheduling and the robot's own control logic affect observed timing. Stop is available over an independent HTTP request even during a model call. A lost acknowledgement is reported as unconfirmed. See [Pollen's intent code](https://github.com/pollen-robotics/microduck/blob/7cc3999/robotd/src/intents.rs).
+
+### Care
+
+`app/firmware.py` holds one table with every other call of the robot. Each entry names its parameters, how long it may take, whether it moves joints, and whether it uses the management connection. Nothing outside the table can be sent. Calls that cut or restore power need the duck's motion flag and a duck that nobody else controls. Calls that reload policies block every other command until the robot is homed again. A call that takes longer than 20 seconds becomes a job that the browser asks for again. Wi-Fi passwords are never logged or repeated in an error.
+
+`app/lane.py` authenticates a separate TCP 9444 session. It correlates replies, handles progress while awaiting a result and closes idle sessions. The server may switch to Bluetooth before authentication. It never repeats a dispatched write after a disconnect.
+
+`app/bluetooth.py` finds the duck by its advertisement, runs the same Noise handshake with the same setup code over GATT, and hangs up shortly after the last call. The server needs `DUCK_BLUETOOTH=1` for it. In Docker it reaches the host's Bluetooth through a filtering bus proxy in a container of its own.
+
+## Device and media
+
+`app/gateway.py` implements the initiator side of the pinned [duck-auth protocol](https://github.com/pollen-robotics/microduck/tree/7cc3999/duck-auth/src) with the Noise library. The factory ID is part of the handshake. It sends no WebSocket bytes until mutual confirmation succeeds. Signalling is an inner WebSocket framed inside authenticated records. An unexpected session or ambiguous producer is refused.
+
+`app/hardware.py` answers the board's offer using aiortc, accepts its control data channel and consumes the H.264 track. `app/protocol.py` correlates JSON-RPC responses, treats `accepted: false` as refusal and discards malformed state. The app asks for a 15 Hz subscription and polls health and policy information every 1.5 seconds. A browser socket holds the link open. A machine read requests it for twelve seconds, so the first read can return offline while negotiation proceeds.
+
+The arming dialog lists every duck it is about to enable. The setup secret stays on the server. The Telemetry tab compares measured joint angles with requested targets. Optional joint velocities (rad/s) and motor current magnitudes (mA) are shown only when the device provides a complete finite vector. Missing values are displayed as dashes.
+
+The decoder drains incoming frames while a background thread rotates and compresses the newest candidate. At most one frame waits for encoding. The dashboard serves up to 12 JPEGs per second, bounded to 960 by 720. Each video socket pulls one frame at a time. The browser clears a stalled view and reconnects. A frame older than 1.5 seconds or associated with a stale link is unavailable.
+
+`app/sim.py` interpolates Pollen's original expression tracks, models stance and leg movement, and integrates the requested twist in a bounded practice room. Learned moves replay their recorded physics, trunk included. `app/playroom.py` adds a ball, a laser dot, a distance sensor and the map it makes, so games and senses work without a robot. `frontend/src/model.ts` binds measured joints to the training model's hinges and approximates the lower jaw. The camera uses the head-roll link and tracks the lens. The practice cones are visual markers. Driving has no collision dynamics, simulated images are rendered locally, and its snapshot endpoint returns 503.
+
+The telemetry summary and picture-in-picture window share the existing dashboard state and Stop action. The detached window follows the selected duck or the whole flock. It opens no additional robot connection. Without Document Picture-in-Picture, the same readings stay on the page.
+
+The browser asks for the map, the distance sensor or the gamepad readout only while it shows them, and the robot's streams stop a moment later.
+
+The simulator includes two renders of each of eight voice-bank tags alongside the expression audio. A successful action returns the clip URL only to the tab that requested it. **Mute** applies to local playback. The board generates its own voice from its hardware identity. To rebuild the preview files with Rust 2024 support, run `python3 scripts/bake_sounds.py /path/to/microduck` using the [pinned source](research.md).
+
+## Strands
+
+`app/agent.py` creates a Strands agent per turn with the current status and a bounded conversation window. It uses the [Strands tool API](https://strandsagents.com/docs/user-guide/concepts/tools/python-tools/). The offline model parses a small command vocabulary. `app/providers.py` builds the adapter for Anthropic, OpenAI, Google Gemini, Amazon Bedrock, Ollama or an OpenAI-compatible server. A change applies to the next message. The tool set is the same.
+
+`app/generation.py` maps model IDs to request settings. The dashboard requests the largest known output budget for the streaming API. It uses [OpenAI model limits](https://developers.openai.com/api/docs/models/), [Gemini thinking levels](https://ai.google.dev/gemini-api/docs/thinking), Strands model metadata and the [Claude model API](https://platform.claude.com/docs/en/api/models/retrieve). [Bedrock Converse](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_InferenceConfiguration.html) can set the model maximum itself. [Ollama](https://docs.ollama.com/capabilities/thinking) advertises thinking controls through `/api/show` and receives `num_predict=-1`. Unknown models use server defaults where the API allows it. The dashboard stores reasoning and detail preferences by provider, server URL and model ID. Choosing **Provider default** omits the reasoning override. The provider can count reasoning against the output budget.
+
+`app/conversation.py` pairs the SDK’s completed `toolUse` and `toolResult` blocks by `toolUseId`. The browser receives text deltas, tool starts, results and opaque references to pictures. The [Strands event definitions](https://github.com/strands-agents/harness-sdk/blob/main/strands-py/src/strands/types/_events.py) distinguish model messages from tool result messages. Partial input deltas and reasoning blocks stay out of the UI.
+
+SQLite stores the full message. `chat_parts` preserves the order of interleaved text, tool details and frame references. A plain reply only needs its activity row. Each stream event renews the idle deadline. The dashboard accepts up to 16 MiB per chat or run review request and 64 KiB for other HTTP requests. Deleting an activity row also removes its parts. The prompt builder reads text rows only. Camera bytes for chat and voice live in a 24 MiB process cache. Owner requests can fetch a picture for up to 15 minutes. Restarting the server clears the cache. Markdown renders as Preact elements with HTTP or HTTPS links. HTML stays literal except for line breaks. Incomplete delimiters are repaired only for the streaming preview. Remote pictures in Markdown require a click to open.
+
+Each provider keeps its own model and key. The Anthropic, OpenAI and Gemini addresses are fixed. Changing the base URL of a compatible server drops its saved key. Plain HTTP is limited to local network names and addresses, and link-local addresses are refused.
+
+| Tool | Scope |
+| --- | --- |
+| `duck_status` | Battery, temperatures, connection, posture, moves and motion restrictions. |
+| `duck_stop` | Zero twist, end games and combos, and pause controls unless they are kept on. |
+| `duck_get_up` | Stand a fallen duck back up, or start one that has not started, when its controls are kept on. |
+| `duck_look`, `duck_expression`, `duck_sound`, `duck_light` | One gesture. |
+| `duck_play`, `duck_photo` | Start or end a game, or take a photo. |
+| `duck_volume` | How loud the duck is. |
+| `duck_report` | Health, lifetime, software, gamepad, policies or map in the robot's own words. |
+| `duck_perform` | A combo: a list of steps such as `walk forward 1`, `curious`, `go to kitchen`, `explore` or any learned move. |
+| `duck_map` | The duck's own map as a picture with a metre grid and as text with coordinates, with where the duck stands and its named places. |
+| `duck_go_to` | Walk to x, y on the map, or to a named place, around what the map shows and what the ToF sees on the way. |
+| `duck_explore` | Walk to the most promising edge of the map and look all around there, so the map grows. |
+| `duck_wander` | Switch the robot's own autonomy (`autod`) on or off. It roams, surveys so its map grows, naps, and chases a dot or its ball, until switched off. |
+| `duck_place` | Name the spot where the duck stands, or any x, y, or forget a name. A forgotten map forgets its places. |
+| `duck_sightings` | What a physical duck's camera recognised, where on its map and when, with pictures on request. Needs agent camera access. |
+| `duck_find_moves` | Search published policies. |
+| `duck_learn_move` | Rehearse one and teach it. |
+| `duck_forget_move` | Remove a learned move. |
+| `duck_remember`, `duck_recall`, `duck_forget` | Up to 300 shared notes. |
+| `duck_camera` | The current frame, or up to five from the last ten seconds. Off until allowed in Settings. |
+| `duck_record_video`, `duck_video_result` | Records as many seconds as asked from one physical duck's camera at 4 fps, with sound from its own microphone while its audio bridge is connected and free. GPT-6.3 Astra then watches the clip through `video_read` and answers the agent's question. Recording runs in the background, so the agent can move the duck or talk meanwhile; `duck_video_result` returns the numbered video's answer when it is ready, and `wait` makes the recording call itself wait instead. It uses the saved model when that is Astra, otherwise Astra on a saved OpenAI key. Needs agent camera access. Every agent has it: chat, Telegram, voice calls and the Thinker's checks. |
+| `duck_message` | The Thinker only: send the owner a Telegram message, with the current frame when photos are allowed, when something is worth interrupting them for. |
+
+Every tool that concerns a duck takes `name`: one name, several, or “all”. Without it the tool uses the ducks selected on the dashboard, or the only one. The model's tool list never contains the names of moves. They come from each duck's current state.
+
+No tools expose raw RPC, shell commands, the file system, URL fetching, power or arming. Tools for different ducks run in parallel. Those for one duck wait for each other, so a model can ask for several things at once. A call is bound to the originating tab and to the control generation of each duck when the turn began, so nothing starts after Stop. Hardware gestures require the duck's motion flag, operator confirmation and the gesture setting. Walking, sitting and moves require a second setting. The tool guard enforces these rules independent of the model prompt. An authenticated service request without a live peer can check status or stop.
+
+### Moves
+
+- `GET /api/moves/gallery` reads the [Pollen catalogue](https://pollen-robotics.com/data/microduck-policies.json) with a ten-minute cache. On a failed refresh the last result is marked stale. The separate preview index and lazy video players let people watch clips before loading a manifest. The client can request the 50 Hz pose sequence from `POST /api/moves/rehearse?frames=true` for a local replay.
+- `app/library.py` lists public repositories that mention MicroDuck, reads their manifests and pins every file to a commit. All text from publishers is trimmed, shown as text and marked as written by strangers in the agent's prompt. Downloads are bounded and only follow redirects within Hugging Face.
+- `app/rehearse.py` runs one ONNX network in its own process with limits on time and memory and without the server's environment. It follows the robot's observation layout and 50 Hz loop, with Pollen's backlash model and the [BAM](https://github.com/Rhoban/bam) servo friction model. A policy passes when the duck is upright after handing back to the official standing policy.
+- `app/moves.py` teaches ducks. On a real one it calls `policy.fetch` with the pinned commit, `robot.setSkill`, and then waits until `robot.policies` confirms the reload. If someone replaces that file later, the move loses its passed rehearsal.
+- `app/steps.py` is the step grammar that the agent, the dashboard and the offline model share.
+
+### Other agents
+
+`app/agents.py` supervises the Telegram listener and an independent Thinker for each duck. A Thinker starts with its controller and stops on removal, replacement or shutdown. A failed one retries after 5 seconds, then waits longer each time up to 5 minutes. The local preview runs neither.
+
+- **Shared memory.** Every message has a channel. A turn carries its own channel's history as messages. Recent lines from the others and the latest 20 notes are in the system prompt as untrusted context. The shared timeline includes final observations, actions and voice transcripts. Internal prompts and model reasoning are excluded. The server merges the latest 12 entries per channel and per duck for Voice and Thinker, removes duplicate IDs and sorts the result chronologically. Dashboard voice has a separate history window. Telegram’s `/clear` removes its earlier entries from future context. OpenAI Realtime receives updated session instructions during a call. Other voice providers get the history at connection and can refresh it through `duck_recall`.
+- **Telegram** (`app/telegram.py`) uses long polling, so it needs no public webhook. Only numeric user IDs that redeemed a one-time link are answered, in private chats. `/stop` can name ducks. The update offset is saved before a message is handled, so a restart never repeats a request. Stop works even for late messages. Others older than two minutes are declined.
+- **Thinker** (`app/thinker.py`) defaults to a four-second interval for new background schedules. Existing active schedules retain their cadence. Slower options are 5, 15, 60 or 240 minutes. Checks can overlap across ducks. Each duck has a separate busy flag, timer and failure state. Its agent gets a view of one controller, so even an “all” tool request stays local to that duck. Gestures and movement, messages and photos each have a switch. A check-in has every agent tool and acts as a curious character: it gets up after a fall, greets people it has seen, approaches animals, explores the map and names landmarks, and rests on a low battery.
+- **Voice** (`app/voice.py`) runs a Strands `BidiAgent` for one browser call plus an independent agent per [paired duck](duck-audio.md). Each call uses the initiating tab’s control identity. The duck’s name supplies the default motion target. The bridge receives audio and playback events only. The browser sends 16-bit PCM and plays the reply. It sends silence while the duck is speaking until someone is clearly louder. A session runs until someone ends it or the tab's control socket closes. It has no time limit. Speech models take no pictures from tools, so `duck_camera` asks the chat model to describe the frame.
+
+Telegram and scheduled check-ins have no tab of their own. On hardware they can gesture only while someone has controls enabled in the dashboard, with agent gestures allowed. A voice gesture is bound to the control generation in which the reply began.
+
+### Live interaction
+
+The owner can run several live Thinker sessions in a visible tab. Each duck has its own socket and media pipeline. Simulations and browser voice clone active input tracks. Ending one session releases only its tracks and resumes only its background schedule. `app/live_thinker.py` binds the session to the owner, tab, duck and control generation. It checks permissions and control state throughout capture. The browser must confirm a fresh challenge before each expression. A disconnect cancels pending work. A stop request pauses controls.
+
+With device capture enabled, `app/robot_thinker.py` gets JPEGs from the controller and PCM from the paired bridge. It samples four frames per second, converts speech input to 16 kHz and continues capturing while inference runs. The next call takes the newest four seconds. Live media is transient. Without an owner holding controls, the permitted results are observation or stop. A gesture requires the same armed owner, control generation, permission and available expression when the result arrives. The ordinary schedule and Telegram notifications pause during device capture.
+
+The browser sends 16 kHz mono PCM in 250 ms packets. For simulation it includes a JPEG with each packet. For hardware the server pairs each packet with a fresh camera frame. The server keeps a rolling four-second window. It can analyze two windows concurrently and keep capturing while the duck speaks or moves. When both slots are occupied, the next free slot takes the newest window. Only the latest pending reaction can move the duck, and expressions run one at a time. Stop takes precedence over pending gestures.
+
+`app/astra.py` uses [OpenAI’s client-side video reader](https://developers.openai.com/api/docs/guides/tools-video-understanding) with `store=false`. The server returns requested frames and audio to OpenAI and includes the latest six shared entries per channel and per duck for Voice and Thinker. It requires both media types and a valid selection from the duck’s available expressions or stop. Gestures expire after 30 seconds. Live replies and accepted expressions appear in shared chat. The live media stays in memory. Run exports exclude live replies and panel media.
+
+The per-model [Fast setting](https://developers.openai.com/api/docs/guides/fast-mode) sends `service_tier=fast` for both Strands Responses requests and client video reads. Project default omits the parameter. Standard sends `default`. A live reaction reports the service tier returned by the API, including a mixture of tiers when reads and the final reply run at different speeds.
+
+## API reference
+
+The browser uses session cookies. A trusted local integration may use an `Authorization: Bearer …` header with the owner token. A [paired phone](phones.md) sends its own key the same way. Never put either in a URL. Requests to loopback on a deployed instance must send its public Host. Browser mutations and WebSocket upgrades must have the exact public Origin, unless they carry the owner token or a phone key.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/health` | Minimal process liveness. |
+| `GET /api/auth/status` | Login state, display name and shell color. |
+| `POST /api/auth/join` | Open an invitation once. |
+| `GET /api/config` and `PUT /api/config` | Read instance metadata or update personality, the agent switches and the model provider. |
+| `/api/ducks` | List, add, change or remove ducks. |
+| `/api/guests` | List, invite or remove friends. |
+| `/api/phones` | List paired phones, show a one-time pairing code, or remove a phone. |
+| `POST /api/phones/claim` | Trade a pairing code for a phone key, once. |
+| `GET /api/moves/previews` | Preview assets indexed by repository from Pollen’s [robot previews](https://huggingface.co/datasets/pollen-robotics/robot-previews), plus published replays. |
+| `GET /api/moves/gallery` | All Pollen gallery cards, generation time and cache status. |
+| `GET /api/moves?q=` | Search published policies. Pass `slot` and `mode` to search compatible slot replacements. |
+| `POST /api/firmware/{duck}/report` | Collect a local diagnostic file for the owner. |
+| `POST /api/moves/rehearse` and `POST /api/moves` | Rehearse a policy, or teach it to `ducks`. |
+| `DELETE /api/moves/{duck}/{name}` | Forget a move. |
+| `POST /api/models` | List a provider's models with a new or saved key. |
+| `POST /api/models/options` | Get available reasoning levels, output budget and saved preferences for a model without contacting a provider. |
+| `GET /api/firmware/{duck}` and `POST` | What the Care page needs. Send `call`, `params` and `peer`. Returns `result`, or a `job` to ask for under `/jobs/{id}`. |
+| `POST /api/firmware/{duck}/slot` | Use a public policy in one of the robot's own slots. |
+| `GET /api/firmware/{duck}/photos/{name}` | A photo that was fetched from the robot before. |
+| `GET /api/telemetry` or `/api/state` | Current state, safety, readings, capabilities and controls. Add `?duck=` here and to the camera and recording routes to choose one. |
+| `GET /api/camera/snapshot` | One fresh JPEG or 503. |
+| `GET /api/camera/stream` | Multipart JPEG for compatible authenticated clients. |
+| `GET /api/log?after=0` | Recent activity, oldest first. |
+| `GET /api/chat/history?before=0&after=0` | Shared messages between exclusive row IDs with ordered text, tool calls, results and picture references. |
+| `GET /api/chat/images/{key}` | A temporary picture for the owner. Expired previews return 404. |
+| `POST /api/chat` or `/api/chat/stream` | Supply `message`, optional same-session `peer` and optional `picture`. Streaming emits NDJSON events. |
+| `POST /api/control/stop` | Independent stop request, for all ducks or the listed `ducks`. `source` names the control that sent it in the activity log. `release: true` also turns kept controls off. |
+| `GET /api/agents` | Voice, Telegram, `thinkers` keyed by duck ID, settings and notes. Keys and tokens are never included. |
+| `PUT /api/agents/{voice,telegram}` | Change the voice provider or Telegram settings. |
+| `PUT /api/agents/thinker/{slug}` | Set one schedule, device capture and gesture permissions. |
+| `POST /api/agents/telegram/link` | Create the one-time link for a new person. |
+| `POST /api/agents/thinker/{slug}/now` | Ask this duck for an immediate scheduled check. |
+| `POST /api/notes` and `DELETE /api/notes/{id}` | Add or forget a note. |
+| `/api/runs` | Owner dataset index. Use `/settings` for capture options, `/export` for ZIP downloads, `/hub` for manual sync and progress, and `/{id}` for replay, review and deletion. |
+| `/api/recordings` | List and start recordings. Add `/stop` to finish, or an ID to read or delete one. |
+| `WS /ws/thinker` | Start a live interaction with a tab ID, duck, control generation and turn interval. Send microphone packets with optional simulation video and confirm each pending expression. |
+| `/api/agents/device` | Owners can download `/bridge`, pair a duck, start and end a call or revoke a pairing. |
+| `WS /ws/duck-audio/{slug}` | Outbound duck bridge connection using a device-specific pairing key. The dashboard opens the audio path after an owner starts a call. |
+| `WS /ws/voice` | Send the tab identity, then microphone samples. Returns speech as binary and events as JSON. |
+| `WS /ws` | State of every visible duck at 15 Hz, and commands. `to` maps each duck to the generation and stamp last seen. `{"watch": ["map"]}` adds a sense. |
+| `WS /ws/video?duck=` | Send `next` for the next fresh JPEG in a binary frame. |
+
+## Validation
+
+```sh
+make install
+(cd frontend && npx playwright install chromium)
+make check
+make lint               # ruff and Prettier
+make media              # peers using in-memory datagrams
+make webrtc             # adds UDP loopback
+```
+
+- `make test` builds the frontend and runs pytest plus Node model checks. It tests the Noise handshake with a responder, WebSocket framing, signalling transcripts, video processing, RPC refusals, simulated motion, session and access rules, Strands tools, profile isolation and mocked Cloudflare operations. The Bedrock test runs Strands with the actual AWS SDK input schema and simulated API responses. No AWS credentials or model invocations are needed. Moves run real MuJoCo rehearsals of small networks from an in-memory Hugging Face. Voice runs the actual Strands OpenAI adapter against a scripted socket. Telegram uses an in-memory Bot API.
+- `make e2e` uses Chromium, a virtual WebAuthn authenticator and temporary FastAPI apps over an in-process test bridge. Two suites use a clearly labeled hardware-shaped fixture. One tests camera loss with a video pattern. The other opens every Care topic against the sample answers, with and without Bluetooth. A further one plays the games and looks at the map and the distance sensor. Another onboards two more ducks, drives them together, learns a move and lets a friend join from a second browser. Voice uses Chromium's artificial microphone. No credentials, real board, DNS or listening TCP port are needed, and the browser cannot resolve real hosts. Screenshots go to `frontend/test-results/`. On a restricted macOS test worker that cannot start Chromium helpers, use `DUCK_SINGLE_PROCESS=1 make e2e`.
+- `make media` runs two real aiortc peers with their datagrams delivered in memory. This exercises the Noise handshake, encrypted WebSocket signaling, offer/answer, ICE, DTLS, H.264, a rotated JPEG, telemetry, a Strands gesture, manual drive and an acknowledged Stop. The board and its signaling service are local fixtures. We pin aiortc 1.17.2 for the [DTLS record handling fix](https://aiortc.readthedocs.io/en/stable/changelog.html) needed with cryptography 51.
+- `make webrtc` runs this test and repeats the exchange over UDP on 127.0.0.1. It requires permission to bind sockets. Neither test needs a robot, an external STUN server or cloud credentials.
+- `make protocol MICRODUCK=../microduck` uses Cargo and the [pinned Rust sources](research.md). It submits dashboard RPC packets to Pollen’s parser, including every sound, expression and game and every call on the Care page. It checks which link the robot allows each call on, runs the Bluetooth handshake against Pollen's own code, and compares our sample answers with what Pollen's types would send. It also sends the serializer’s normal state packet through the dashboard decoder. The optional `move.limited_by` field is absent when empty.
+- The GitHub workflow runs the above plus Compose validation and a container smoke test. The simulator, test gateway and local peer do not establish compatibility with the particular firmware shipped on a board. Complete the [commissioning procedure](deployment.md#connect-a-physical-duck) on delivery.
+- For live frontend development, use `make dev-api` and `cd frontend && npm run dev` in separate terminals. Open `http://127.0.0.1:5173`.
+
+### Rebuild the model
+
+The prebuilt model is checked in. For a reproducible rebuild, use [MicroDuck RL at the pinned revision](https://github.com/pollen-robotics/microduck_rl/tree/1e79c29c97d8b38aee9eefde77a545860ba7658e), install NumPy and SciPy into a Python environment, run `npm ci` in `frontend`, then run
+
+```sh
+python scripts/bake_model.py /path/to/microduck_rl/src/mjlab_microduck/robot/microduck
+```
+
+The script indexes STL vertices, smooths within creases, samples ambient occlusion, quantizes geometry and runs Meshoptimizer with error limits for the visible shells. Check the result with `make test`. The [asset credits](../licenses/README.md) list the source licenses and modifications.
+
+The physics model is checked in too. Rebuild it with `python scripts/bake_physics.py` and the same folder of [revision 5cb94ac](https://github.com/pollen-robotics/microduck_rl/tree/5cb94acc14fdaeca0e0e2b20e076b18761db0aaf).

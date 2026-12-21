@@ -1,0 +1,96 @@
+# The opener above each page's title on the site: a one-line summary (dek), who the page is for, and what
+# you need to follow it. Kept here, not in the pages' front matter, so the Markdown files read cleanly on
+# GitHub. docs/hooks/opener.py reads this file; tests/test_docs.py checks that every page in the nav has an
+# entry. The dek is also the page's description for search engines and link previews.
+
+quickstart.md:
+  dek: Run the dashboard with simulated ducks on your laptop in a few minutes, then bring your real ones.
+  for: anyone with a terminal
+  needs: no robot
+
+dashboard.md:
+  dek: Every key, view and button of the dashboard, from walking with W A S D to Stop.
+  for: everyone with a duck
+  needs: simulator or real duck
+
+robot.md:
+  dek: What a duck can do from the dashboard and through its agents, how far it moves, and where each limit comes from.
+  for: everyone with a duck
+  needs: simulator or real duck
+
+flock.md:
+  dek: Add more ducks, drive them together, invite friends to drive or watch, and teach the flock moves from Hugging Face.
+  for: owners
+  needs: simulator or real duck
+
+phones.md:
+  dek: Let a phone app use your dashboard with a key of its own, which you can remove at any time.
+  for: owners · app developers
+  needs: a deployed dashboard
+
+agents.md:
+  dek: Chat, voice, Telegram and the Thinker. One shared memory, the same tools, and permissions you control.
+  for: owners
+  needs: a model provider for open conversation
+
+dataset.md:
+  dek: Every run is recorded with its sensors, video, sound and text, ready to review, export and share on Hugging Face.
+  for: owners · people training models
+  needs: simulator or real duck
+
+arena.md:
+  dek: Four simulated ducks trade corners in one physics scene, driven by a trained team policy or by each on its own.
+  for: the curious
+  needs: two public model files
+
+deployment.md:
+  dek: Give your ducks a home on a small Linux machine, reach it through a Cloudflare Tunnel, sign in with a passkey and connect a real duck safely.
+  for: operators
+  needs: a Linux host · a domain on Cloudflare
+
+microduck-setup.md:
+  dek: One-time steps on each physical duck, for community moves, the floor map and the voice bridge.
+  for: owners of a physical duck
+  needs: a physical MicroDuck
+
+duck-audio.md:
+  dek: Talk to the agents through a duck's own microphone and speaker, and let the Thinker hear what the duck hears.
+  for: owners of a physical duck
+  needs: a physical MicroDuck · a voice provider
+
+research.md:
+  dek: Which MicroDuck firmware the dashboard is tested against, and how it talks to the robot.
+  for: contributors · operators
+
+troubleshooting.md:
+  dek: Common problems with real ducks, maps, moves and voice, and what to do about each.
+  for: everyone with a duck
+
+architecture.md:
+  dek: How the server, the fleet, the safety checks, the agents and the tests fit together.
+  for: contributors
+
+reference/tools.md:
+  dek: Every tool the agents can call, with the docstring the model reads, generated from the code at every build.
+  for: contributors · prompt writers
+
+reference/api.md:
+  dek: Every route of the dashboard server and who may call it, generated from the code at every build.
+  for: contributors · integrators
+
+reference/settings.md:
+  dek: Every environment variable the dashboard and its scripts read, generated from the code at every build.
+  for: operators
+
+project/contributing.md:
+  dek: Set up, find your way around the code, check a change and send it.
+  for: contributors
+  needs: no robot
+
+project/security.md:
+  dek: How to report a vulnerability privately, and how to run your own dashboard safely.
+  for: everyone
+
+project/credits.md:
+  dek: Who made what this project builds on, and the licenses that come with it.
+  for: everyone

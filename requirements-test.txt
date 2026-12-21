@@ -1,0 +1,6 @@
+-r requirements-robot.txt
+pytest>=8,<10
+ruff==0.17.8
+PyYAML>=6,<7
+# The duck audio bridge cancels its own voice with it (app/duck_audio.py).
+pywebrtc-audio==0.2.0

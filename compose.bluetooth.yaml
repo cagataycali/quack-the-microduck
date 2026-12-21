@@ -1,0 +1,20 @@
+services:
+  bluetooth:
+    build:
+      context: .
+      target: bluetooth
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true", "apparmor=unconfined"]
+    volumes: ["/run/dbus:/run/dbus:ro", "bus:/run/duck"]
+  dashboard:
+    depends_on: [bluetooth]
+    volumes: ["bus:/run/duck"]
+    environment:
+      - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/duck/bus
+      - BLEAK_DBUS_AUTH_UID=65534
+volumes:
+  bus:

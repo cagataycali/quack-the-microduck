@@ -1,0 +1,234 @@
+.interaction {
+  border: 1px solid var(--edge);
+  background: var(--base);
+  color: var(--ink);
+  padding: 14px;
+  border-radius: 15px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.interaction-title,
+.interaction-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.interaction-title span,
+.interaction-reply small {
+  color: var(--green);
+  font: 500 11px/1.5 var(--mono);
+}
+.interaction-title span {
+  margin-left: auto;
+}
+.interaction p {
+  font-size: 13px;
+  margin: 10px 0;
+  line-height: 1.55;
+}
+.interaction-choices,
+.interaction-views:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.inputs {
+  margin-top: 10px;
+}
+.inputs select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.interaction-choices .field {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  margin: 0;
+}
+.interaction-choices select {
+  min-width: 0;
+}
+.interaction-views {
+  margin-top: 12px;
+}
+.interaction-views > div {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--stage);
+}
+.interaction-views video,
+.interaction-views .feed,
+.interaction-views canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.interaction-views > div:first-child {
+  background: #111b17;
+}
+.interaction-views > div > span {
+  position: absolute;
+  inset: auto auto 6px 6px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  color: white;
+  background: #0c1814d9;
+  font-size: 11px;
+}
+.interaction-status {
+  padding: 12px 0;
+  font-size: 13px;
+}
+.interaction-status meter {
+  margin-left: auto;
+  width: 24%;
+}
+.interaction-reply {
+  background: var(--paper);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.interaction-reply p {
+  margin: 4px 0 8px;
+}
+.interaction .primary {
+  width: 100%;
+}
+.interaction .interaction-hint {
+  color: var(--amber);
+}
+.stop-live {
+  background: #a32121;
+  color: white;
+  padding: 10px 6px;
+  border-radius: 10px;
+}
+.interaction .to-chat {
+  margin-bottom: 10px;
+}
+.agent:has(.live-bar) .prompts {
+  display: none;
+}
+.live-bar {
+  background: var(--paper);
+  border-radius: 14px;
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  align-items: center;
+  width: 100%;
+  color: var(--ink);
+  border: 1px solid var(--edge);
+}
+.live-bar video,
+.live-bar .feed {
+  width: 58px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+  background: #111b17;
+  border-radius: 8px;
+}
+.live-bar button {
+  font-size: 12px;
+  flex-shrink: 0;
+  padding: 8px;
+}
+.live-bar .live-open {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  padding: 0;
+  color: var(--ink);
+}
+.live-open strong,
+.live-open span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-open span {
+  font-weight: 400;
+  color: var(--sub);
+  font-size: 11px;
+}
+.live-bar meter {
+  width: min(14%, 64px);
+}
+@media (max-width: 650px) {
+  .live-bar {
+    gap: 6px;
+    padding: 6px;
+  }
+  .live-bar meter {
+    display: none;
+  }
+  .live-bar video,
+  .live-bar .feed {
+    width: 42px;
+    height: 38px;
+  }
+  .live-bar button {
+    font-size: 11px;
+    padding: 7px 6px;
+  }
+}
+
+.thinker-ducks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.thinker-ducks button {
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  text-align: left;
+  background: var(--paper);
+  padding: 10px 12px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.thinker-ducks button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--green);
+  border-color: var(--green);
+  background: var(--base);
+}
+.thinker-ducks span {
+  color: var(--sub);
+  font-size: 12px;
+}
+.live-picker {
+  width: min(100px, 24%);
+  font: inherit;
+  font-size: 12px;
+  background: var(--base);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 5px;
+}
+@media (max-width: 650px) {
+  .live-bar:has(.live-picker) :is(video, .feed) {
+    display: none;
+  }
+  .live-bar:has(.live-picker) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .live-bar .live-picker {
+    width: 100%;
+  }
+  .live-bar .live-picker + .live-open {
+    min-width: 0;
+  }
+}

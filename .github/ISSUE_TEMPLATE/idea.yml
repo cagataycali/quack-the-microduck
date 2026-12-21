@@ -1,0 +1,30 @@
+name: An idea
+description: A feature, a game, a move, an agent tool or anything else your duck should do
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome, big or small. If you would like to build it yourself, say so and we can agree on the approach first.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like your duck to do?
+      description: Describe it from the point of view of someone using the dashboard or talking to the duck.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
+  - type: textarea
+    id: how
+    attributes:
+      label: How it could work
+      description: Optional. Robot features, Hugging Face policies, or parts of the code it would touch.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Helping out
+      options:
+        - label: I would like to work on this

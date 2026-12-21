@@ -1,0 +1,359 @@
+import asyncio
+import contextlib
+import io
+import logging
+import math
+import time
+
+from .gateway import gateway
+from .protocol import API_VERSION, Device, Refused, Rpc, beacon_id, part, rotate, vector
+
+log = logging.getLogger(__name__)
+LENS = math.radians(62)
+STREAMS = {"map": "map.stream", "depth": "tof.stream", "pad": "pad.input"}
+MAX_CELLS = 160_000
+
+
+def jpeg(frame, rotation):
+    image = frame.to_image()
+    if rotation in (90, 180, 270):
+        image = image.rotate(-rotation, expand=True)
+    image.thumbnail((960, 720))
+    output = io.BytesIO()
+    image.save(output, "JPEG", quality=81)
+    return output.getvalue()
+
+
+def ray(video, rotation, x, y):
+    w, h = (video.get(side) or size for side, size in (("width", 1280), ("height", 720)))
+    lens = video.get("intrinsics") or {}
+    focal = w / 2 / math.tan(LENS / 2)
+    fx, fy, cx, cy = (
+        lens.get(key) or value
+        for key, value in (("fx", focal), ("fy", focal), ("cx", w / 2), ("cy", h / 2))
+    )
+    wide, tall = (h, w) if rotation in (90, 270) else (w, h)
+    u, v = (x + 1) / 2 * wide, (y + 1) / 2 * tall
+    px, py = {0: (u, v), 90: (v, h - u), 180: (w - u, h - v), 270: (w - v, u)}[rotation]
+    a, b = (px - cx) / fx, (py - cy) / fy
+    right, down = {0: (a, b), 90: (-b, a), 180: (-a, -b), 270: (b, -a)}[rotation]
+    return [right, down, 1.0]
+
+
+async def negotiate(signal, pc, description, candidate_from_sdp):
+    requested = False
+    session = None
+    early_ice = []
+
+    async def add_ice(ice):
+        if not ice.get("candidate"):
+            await pc.addIceCandidate(None)
+            return
+        candidate = candidate_from_sdp(ice["candidate"].removeprefix("candidate:"))
+        candidate.sdpMLineIndex = ice["sdpMLineIndex"]
+        candidate.sdpMid = ice.get("sdpMid")
+        await pc.addIceCandidate(candidate)
+
+    while True:
+        msg = await signal.message()
+        kind = msg["type"]
+        if kind == "welcome":
+            await signal.send({"type": "list"})
+        elif kind == "list" and not requested:
+            producers = msg.get("producers", [])
+            if len(producers) != 1:
+                raise Refused("Expected one camera producer on this duck")
+            requested = True
+            await signal.send({"type": "startSession", "peerId": producers[0]["id"]})
+        elif kind == "sessionStarted" and requested and session is None:
+            session = msg["sessionId"]
+        elif kind == "peer" and session and msg.get("sessionId") == session:
+            if "sdp" in msg:
+                offer = msg["sdp"]
+                if offer["type"] != "offer":
+                    raise Refused("Unexpected WebRTC description")
+                await pc.setRemoteDescription(description(**offer))
+                for ice in early_ice:
+                    await add_ice(ice)
+                early_ice.clear()
+                await pc.setLocalDescription(await pc.createAnswer())
+
+                await signal.send(
+                    {
+                        "type": "peer",
+                        "sessionId": session,
+                        "sdp": {"type": "answer", "sdp": pc.localDescription.sdp},
+                    }
+                )
+            if "ice" in msg:
+                if pc.remoteDescription is None:
+                    if len(early_ice) >= 64:
+                        raise Refused("Too many early ICE candidates")
+                    early_ice.append(msg["ice"])
+                else:
+                    await add_ice(msg["ice"])
+        elif kind == "error" or (kind == "endSession" and msg.get("sessionId") == session):
+            raise Refused("Robot ended the media session")
+
+
+class Hardware(Device):
+    def __init__(self, config):
+        super().__init__()
+        self.config = config
+        self.rpc: Rpc | None = None
+        self.rotation = 0
+        self.wanted = asyncio.Event()
+
+    def drive(self, params):
+        if not self.rpc:
+            raise Refused("No control channel")
+        self.rpc.send("robot.move", params)
+
+    async def command(self, method, params):
+        if not self.rpc:
+            raise Refused("No control channel")
+        result = await self.rpc.call(method, params)
+        if result.get("accepted") is not True:
+            raise Refused("Missing robot acknowledgement")
+        return result
+
+    async def ask(self, method, params, timeout=5, shape=dict):
+        if not self.rpc:
+            raise Refused(self.error if not self.state else "No control channel")
+        return await self.rpc.call(method, params, timeout, shape)
+
+    def tell(self, method, params):
+        if not self.rpc:
+            raise Refused("No control channel")
+        self.rpc.send(method, params)
+
+    async def aim(self, x, y, aspect):
+        camera = part(part(self.state, "frames") or {}, "camera") or {}
+        if not vector(camera.get("pos"), 3) or not vector(camera.get("quat"), 4) or not any(camera["quat"]):
+            raise Refused("This robot does not say where its camera points")
+        way = rotate(camera["quat"], ray(self.video, self.rotation, x, y))
+        reach = 1.5 / math.hypot(*way)
+        point = {axis: round(at + reach * step, 4) for axis, at, step in zip("xyz", camera["pos"], way)}
+        done = await self.ask("robot.look", {**point, "neck_pitch": self.state["head"][0]})
+        return "Looking as far that way as the head turns" if done.get("clamped") else "Looking there"
+
+    @staticmethod
+    async def _discard(track):
+        while True:
+            await track.recv()
+
+    async def _video(self, track):
+        latest = asyncio.Queue(maxsize=1)
+
+        async def receive():
+            while True:
+                frame = await track.recv()
+                received = time.monotonic()
+                for record in tuple(self.recorders):
+                    record(received, frame)
+                if latest.full():
+                    latest.get_nowait()
+                latest.put_nowait((received, frame))
+
+        async def encode():
+            while True:
+                received, frame = await latest.get()
+                self.frame = await asyncio.to_thread(jpeg, frame, self.rotation)
+                self.frame_time = received
+                await asyncio.sleep(max(0, received + 1 / 12 - time.monotonic()))
+
+        async with asyncio.TaskGroup() as group:
+            group.create_task(receive())
+            group.create_task(encode())
+
+    async def _poll(self, rpc):
+        self.version = await rpc.call(
+            "hello", {"api_version": API_VERSION, "client": "quack-the-microduck"}
+        )
+        self.capabilities = await rpc.call("robot.subscribe", {"hz": 15})
+        if self.capabilities.get("accepted") is not True:
+            raise Refused("Robot did not confirm telemetry")
+        self.rotation = 0
+        with contextlib.suppress(Refused):
+            self.video = await rpc.call("media.video")
+            self.rotation = int(self.video.get("rotate", 0)) % 360
+        with contextlib.suppress(Refused):
+            serial = (await rpc.call("system.info")).get("serial")
+            self.beacon = beacon_id(serial) if isinstance(serial, str) and serial else None
+        listed, rounds = None, 0
+        while True:
+            self.policies = await rpc.call("robot.policies")
+            signature = tuple(self.policies.get(k) for k in ("skills", "mode", "change_error"))
+            if signature != listed or rounds % 20 == 0:
+                if listed != signature:
+                    self.skills = {}
+                listed = signature
+                await self.read_skills()
+            self.health = await rpc.call("robot.health")
+            self.last_health = time.monotonic()
+            with contextlib.suppress(Refused):
+                self.switches = await rpc.call("robot.mode")
+                if rounds % 6 == 0:
+                    self.loudness = (await rpc.call("robot.volume")).get("volume")
+            rounds += 1
+            await asyncio.sleep(1.5)
+            if not self.online():
+                raise Refused("Robot state stream paused")
+
+    async def _senses(self, rpc):
+        started, drawn, order = {}, 0, None
+        while True:
+            now = time.monotonic()
+            for view, method in STREAMS.items():
+                if not self.watched(view) or now < started.get(view, 0):
+                    continue
+                try:
+                    answer = await rpc.call(method, timeout=5)
+                    self.sensors[view] = dict(answer)
+                    started[view] = math.inf
+                    self.trouble[view] = answer.get("unavailable")
+                except Refused as exc:
+                    started[view] = now + 10
+                    self.trouble[view] = str(exc)
+            if self.watched("updates"):
+                with contextlib.suppress(Refused):
+                    rpc.subscribe_updates()
+            if (self.watched("depth") or self.watched("diagnostics")) and order is None:
+                order = {}
+                with contextlib.suppress(Refused):
+                    order = await rpc.call("robot.model", timeout=5)
+                self.model = order
+                self.beams = order.get("tof_beams") or []
+            if self.watched("map") and now - drawn > 1.5:
+                drawn = now
+                with contextlib.suppress(Refused):
+                    status = await rpc.call("map.status")
+                    self.sensors["map"] = status
+                    self.trouble["map"] = status.get("unavailable")
+                    grid = await rpc.call("map.grid", timeout=5)
+                    if grid.get("width", 0) * grid.get("height", 0) > MAX_CELLS:
+                        grid = await rpc.call("map.grid", {"res_m": 0.2}, 5)
+                    self.grid = grid
+            await asyncio.sleep(0.2)
+
+    async def _head_sensor(self):
+        while True:
+            if not self.watched("imu"):
+                await asyncio.sleep(0.25)
+                continue
+            self.trouble.pop("imu", None)
+            try:
+                async with asyncio.TaskGroup() as group:
+                    session = group.create_task(self.connect(imu=True))
+                    while self.watched("imu"):
+                        await asyncio.sleep(0.25)
+                    session.cancel()
+            except ExceptionGroup as errors:
+                exc = errors.exceptions[0]
+                self.trouble["imu"] = str(exc) if isinstance(exc, Refused) else "Head sensor unavailable"
+                await asyncio.sleep(5)
+            finally:
+                self.imu = None
+                self.samples.pop("imu", None)
+
+    async def connect(self, imu=False):
+        from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription
+        from aiortc.sdp import candidate_from_sdp
+
+        rpc = None
+        if not imu:
+            self.error = "Connecting to the robot"
+        async with gateway(self.config) as signal:
+            ready, ended = asyncio.Event(), asyncio.Event()
+            pc = RTCPeerConnection(configuration=RTCConfiguration(iceServers=[]))
+            tasks = set()
+
+            def run(coro):
+                task = asyncio.create_task(coro)
+                tasks.add(task)
+                task.add_done_callback(lambda _: ended.set())
+
+            @pc.on("datachannel")
+            def on_channel(channel):
+                nonlocal rpc
+                if channel.label != "control" or rpc is not None or ended.is_set():
+                    return
+                rpc = Rpc(self, channel, imu_only=imu)
+                if not imu:
+                    self.rpc = rpc
+                channel.on("message", rpc.receive)
+                channel.on("close", ended.set)
+                channel.on("open", ready.set)
+                if channel.readyState == "open":
+                    ready.set()
+
+            @pc.on("track")
+            def on_track(track):
+                if track.kind == "video":
+                    run(self._discard(track) if imu else self._video(track))
+
+            @pc.on("connectionstatechange")
+            def on_state():
+                if pc.connectionState in ("failed", "disconnected", "closed"):
+                    ended.set()
+
+            try:
+                run(negotiate(signal, pc, RTCSessionDescription, candidate_from_sdp))
+                async with asyncio.timeout(16):
+                    while not ready.is_set() and not ended.is_set():
+                        await asyncio.sleep(0.05)
+                if ready.is_set() and not ended.is_set():
+                    if imu:
+                        status = await rpc.call("head_imu.stream", timeout=5)
+                        self.sensors["imu"] = status
+                        self.trouble["imu"] = status.get("unavailable")
+                    else:
+                        self.error = "Waiting for robot telemetry"
+                        run(self._poll(rpc))
+                        run(self._senses(rpc))
+                        run(self._head_sensor())
+                    await ended.wait()
+                for task in tasks:
+                    if task.done() and not task.cancelled():
+                        task.result()
+                raise Refused("Robot channel closed")
+            finally:
+                ended.set()
+                if rpc:
+                    rpc.close()
+                if not imu:
+                    self.rpc = None
+                    self.clear()
+                for task in tasks:
+                    task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+                await pc.close()
+
+    async def run(self):
+        delay = 1
+        while True:
+            await self.wanted.wait()
+            if not self.config.host:
+                self.error = "Set up Wi-Fi in Care, then save the network address."
+                await asyncio.sleep(1)
+                continue
+            started = time.monotonic()
+            task = asyncio.create_task(self.connect())
+            try:
+                while self.wanted.is_set() and not task.done():
+                    await asyncio.sleep(0.25)
+                if task.done():
+                    task.result()
+            except Exception as exc:
+                log.warning("Robot link interrupted (%s)", type(exc).__name__)
+                self.error = str(exc) if isinstance(exc, Refused) else "Check the robot, LAN and setup code"
+            finally:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+                self.clear()
+            if self.wanted.is_set():
+                delay = 1 if time.monotonic() - started > 20 else min(12, delay * 2)
+                await asyncio.sleep(delay)
+            else:
+                delay = 1
+                self.error = "Awaiting a dashboard session"

@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" aria-labelledby="t d">
+  <title id="t">From a sentence to a step</title>
+  <desc id="d">You type "Turn left 90 degrees, then chirp". The agent calls duck_perform with two steps. The duck turns a quarter turn to the left, chirps, and the agent replies that it finished.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1d2b22; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .h { font-size: 19px; font-weight: 700; }
+    .b { font-size: 14px; font-weight: 650; }
+    .s { font-size: 11.5px; fill: #5b6660; }
+    .tag { font-size: 10.5px; fill: #0f7a3e; letter-spacing: .04em; }
+    .card { fill: #fff; stroke: #dfe4dc; }
+    .wire { stroke: #c9d4cb; stroke-width: 2; fill: none; }
+    .flow { stroke: #12803f; stroke-width: 2.5; fill: none; stroke-dasharray: 6 10; }
+    .scene, .cover, .w1, .w2, .w3, .agent, .l1, .l2, .l3, .l4, .c1, .c2, .turn, .ring, .reply, .done {
+      animation-duration: 10s; animation-iteration-count: infinite; animation-timing-function: ease-in-out;
+    }
+    .scene { animation-name: scene; }
+    @keyframes scene { 0% { opacity: 0; } 3%, 93% { opacity: 1; } 98%, 100% { opacity: 0; } }
+    .cover { animation-name: type; animation-timing-function: steps(24, end); transform-origin: 256px 0; transform: scaleX(0); }
+    @keyframes type { 0%, 3% { transform: scaleX(1); } 15%, 100% { transform: scaleX(0); } }
+    .w1 { animation-name: w1; } .w2 { animation-name: w2; } .w3 { animation-name: w3; }
+    @keyframes w1 { 0%, 15% { opacity: 0; stroke-dashoffset: 0; } 17% { opacity: 1; } 26% { opacity: 1; stroke-dashoffset: -64; } 28%, 100% { opacity: 0; stroke-dashoffset: -64; } }
+    @keyframes w2 { 0%, 31% { opacity: 0; stroke-dashoffset: 0; } 33% { opacity: 1; } 38% { opacity: 1; stroke-dashoffset: -48; } 40%, 100% { opacity: 0; stroke-dashoffset: -48; } }
+    @keyframes w3 { 0%, 74% { opacity: 0; stroke-dashoffset: 0; } 76% { opacity: 1; } 81% { opacity: 1; stroke-dashoffset: 48; } 83%, 100% { opacity: 0; stroke-dashoffset: 48; } }
+    .agent { animation-name: agent; }
+    @keyframes agent { 0%, 18% { stroke: #dfe4dc; } 21%, 34% { stroke: #12803f; } 38%, 74% { stroke: #dfe4dc; } 77%, 82% { stroke: #12803f; } 86%, 100% { stroke: #dfe4dc; } }
+    .l1 { animation-name: l1; } .l2 { animation-name: l2; } .l3 { animation-name: l3; } .l4 { animation-name: l4; }
+    @keyframes l1 { 0%, 21% { opacity: 0; } 23%, 100% { opacity: 1; } }
+    @keyframes l2 { 0%, 24% { opacity: 0; } 26%, 100% { opacity: 1; } }
+    @keyframes l3 { 0%, 27% { opacity: 0; } 29%, 100% { opacity: 1; } }
+    @keyframes l4 { 0%, 30% { opacity: 0; } 32%, 100% { opacity: 1; } }
+    .c1 { animation-name: c1; } .c2 { animation-name: c2; }
+    @keyframes c1 { 0%, 38% { fill: #f1f6f1; stroke: #cfe3d4; } 40%, 60% { fill: #12803f; stroke: #12803f; } 62%, 100% { fill: #e6f2e9; stroke: #9fcfae; } }
+    @keyframes c2 { 0%, 60% { fill: #f1f6f1; stroke: #cfe3d4; } 62%, 74% { fill: #12803f; stroke: #12803f; } 76%, 100% { fill: #e6f2e9; stroke: #9fcfae; } }
+    .c1t { animation: c1t 10s infinite; } .c2t { animation: c2t 10s infinite; }
+    @keyframes c1t { 0%, 38% { fill: #1d2b22; } 40%, 60% { fill: #fff; } 62%, 100% { fill: #1d2b22; } }
+    @keyframes c2t { 0%, 60% { fill: #1d2b22; } 62%, 74% { fill: #fff; } 76%, 100% { fill: #1d2b22; } }
+    .turn { animation-name: turn; transform-origin: 716px 160px; }
+    @keyframes turn { 0%, 41% { transform: rotate(0deg); } 58%, 96% { transform: rotate(-90deg); } 97%, 100% { transform: rotate(0deg); } }
+    .ring { animation-name: ring; transform-origin: 716px 160px; animation-timing-function: ease-out; }
+    .ring.two { animation-name: ring2; }
+    @keyframes ring { 0%, 62% { opacity: 0; transform: scale(.6); } 63% { opacity: .9; } 72%, 100% { opacity: 0; transform: scale(1.45); } }
+    @keyframes ring2 { 0%, 66% { opacity: 0; transform: scale(.6); } 67% { opacity: .9; } 76%, 100% { opacity: 0; transform: scale(1.45); } }
+    .reply { animation-name: reply; }
+    @keyframes reply { 0%, 81% { opacity: 0; transform: translateY(6px); } 84%, 100% { opacity: 1; transform: translateY(0); } }
+    .done { animation-name: done; }
+    @keyframes done { 0%, 58% { opacity: 0; } 60%, 100% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; }
+      .turn { transform: rotate(-90deg); }
+    }
+  </style>
+
+  <rect x="1" y="1" width="958" height="328" rx="22" fill="#f6f8f4" stroke="#e1e6de"/>
+  <text x="32" y="46" class="h">From a sentence to a step</text>
+  <text x="32" y="68" class="s">Agents use the same steps as the dashboard's combo builder, and the duck checks every one.</text>
+
+  <g class="scene">
+    <!-- you -->
+    <text x="32" y="112" class="tag">YOU</text>
+    <rect x="32" y="122" width="232" height="44" rx="14" fill="#dcefe2"/>
+    <text x="48" y="149" class="b" style="font-weight:500">Turn left 90°, then chirp</text>
+    <rect class="cover" x="44" y="130" width="212" height="28" fill="#dcefe2"/>
+
+    <text x="32" y="216" class="tag">DUCK</text>
+    <g class="reply">
+      <rect x="32" y="226" width="232" height="44" rx="14" fill="#fff" stroke="#dfe4dc"/>
+      <text x="48" y="253" class="b" style="font-weight:500">Finished turn left 90°, chirp</text>
+    </g>
+
+    <!-- wires -->
+    <path d="M264 144 H312" class="wire"/><path d="M264 144 H312" class="flow w1"/>
+    <path d="M572 160 H616" class="wire"/><path d="M572 160 H616" class="flow w2"/>
+    <path d="M312 248 H264" class="wire"/><path d="M312 248 H264" class="flow w3"/>
+
+    <!-- agent -->
+    <rect x="312" y="96" width="260" height="190" rx="16" fill="#fff" stroke="#dfe4dc" stroke-width="2" class="agent"/>
+    <text x="330" y="122" class="b">Agent</text>
+    <text x="554" y="122" text-anchor="end" class="tag">ANY MODEL</text>
+    <rect x="328" y="136" width="228" height="104" rx="10" fill="#f4f7f3"/>
+    <text x="342" y="162" class="mono l1" style="fill:#0f7a3e;font-weight:650">duck_perform([</text>
+    <text x="358" y="186" class="mono l2">"turn left 90 degrees",</text>
+    <text x="358" y="208" class="mono l3">"chirp",</text>
+    <text x="342" y="230" class="mono l4" style="fill:#0f7a3e;font-weight:650">])</text>
+    <text x="330" y="268" class="s">waits for each step, then answers</text>
+
+    <!-- duck stage -->
+    <rect x="616" y="96" width="312" height="190" rx="16" class="card"/>
+    <text x="634" y="122" class="b">MicroDuck</text>
+    <text x="910" y="122" text-anchor="end" class="tag">SEEN FROM ABOVE</text>
+    <g transform="translate(0 12)">
+    <path d="M716 112 A48 48 0 0 0 668 160" fill="none" stroke="#c9d4cb" stroke-width="2" stroke-dasharray="3 5"/>
+    <path d="M668 160 l-5 -9 M668 160 l6 -8" stroke="#c9d4cb" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle class="ring" cx="716" cy="160" r="30" fill="none" stroke="#f39b00" stroke-width="2.5"/>
+    <circle class="ring two" cx="716" cy="160" r="30" fill="none" stroke="#f39b00" stroke-width="2.5"/>
+    <g class="turn">
+      <ellipse cx="716" cy="170" rx="22" ry="25" fill="#ffefd0" stroke="#e6cfa6" stroke-width="1.5"/>
+      <rect x="698" y="185" width="11" height="12" rx="3" fill="#ffa000"/>
+      <rect x="723" y="185" width="11" height="12" rx="3" fill="#ffa000"/>
+      <rect x="695" y="140" width="42" height="30" rx="13" fill="#ffefd0" stroke="#e6cfa6" stroke-width="1.5"/>
+      <path d="M704 141 Q716 122 728 141 Z" fill="#ffa000"/>
+      <circle cx="707" cy="146" r="3" fill="#292b2b"/>
+      <circle cx="725" cy="146" r="3" fill="#292b2b"/>
+    </g>
+    </g>
+    <g>
+      <rect x="826" y="146" width="88" height="28" rx="14" class="c1" stroke-width="1"/>
+      <text x="870" y="164" text-anchor="middle" class="s c1t" style="font-size:12px;font-weight:600">turn left 90°</text>
+      <rect x="826" y="182" width="88" height="28" rx="14" class="c2" stroke-width="1"/>
+      <text x="870" y="200" text-anchor="middle" class="s c2t" style="font-size:12px;font-weight:600">chirp</text>
+    </g>
+    <text x="634" y="268" class="s">stops turning when its heading says 90°</text>
+    <circle cx="902" cy="264" r="4" fill="#12803f" class="done"/>
+  </g>
+</svg>
