@@ -1,4 +1,7 @@
-import { capture, releaseMedia, resampler, toPcm, EchoGuard, listen, inputError } from './media'
+import { capture, releaseMedia, resampler, toPcm, EchoGuard, listen, loudness, inputError } from './media'
+
+/** Whose turn it is in a call. */
+export type Phase = 'connecting' | 'listening' | 'thinking' | 'speaking'
 
 export type VoiceEvent =
   | { type: 'ready'; input: number; output: number }
@@ -6,9 +9,19 @@ export type VoiceEvent =
   | { type: 'transcript'; role: 'user' | 'reply'; id: string; text: string; final: boolean }
   | { type: 'tool'; name: string; ok: boolean; text: string }
   | { type: 'end'; text: string }
+  | { type: 'phase'; phase: Phase }
+
+/** An answer that is only a tool call ends without a word, and nobody says so. Then it listens again. */
+const SILENT = 8000
+/** Sound comes in pieces, and a short gap between two of them is not the end. */
+const GAP = 350
 
 export class Call {
   private context = new AudioContext()
+  private out = this.context.createAnalyser()
+  private phase: Phase = 'connecting'
+  private next = 0
+  private heard = 0
   private tap?: AudioWorkletNode
   private socket: WebSocket
   private stream?: MediaStream
@@ -25,6 +38,7 @@ export class Call {
   constructor(peer: string, onEvent: (event: VoiceEvent) => void, onEnd: (reason: string) => void) {
     this.onEvent = onEvent
     this.onEnd = onEnd
+    this.out.connect(this.context.destination)
     void this.context.resume()
     const scheme = location.protocol === 'https:' ? 'wss://' : 'ws://'
     this.socket = new WebSocket(scheme + location.host + '/ws/voice')
@@ -39,15 +53,37 @@ export class Call {
       if (event.type === 'ready') {
         this.rate = event.output
         this.listen(event.input).then(
-          () => this.onEvent(event),
+          () => {
+            this.onEvent(event)
+            this.turn('listening')
+          },
           e => this.end(inputError(e)),
         )
         return
       }
       if (event.type === 'flush') this.hush()
       if (event.type === 'flush' || event.type === 'reply') this.dropUntil = 0
+      const asked = event.type === 'transcript' && event.role === 'user' && event.final
+      // What somebody said often arrives after its answer has begun.
+      if ((asked || event.type === 'reply') && !this.playing.size) this.turn('thinking')
       this.onEvent(event)
     }
+  }
+
+  private turn(phase: Phase) {
+    window.clearTimeout(this.next)
+    if (phase === 'thinking') this.next = window.setTimeout(() => this.turn('listening'), SILENT)
+    if (this.ended || phase === this.phase) return
+    this.phase = phase
+    this.onEvent({ type: 'phase', phase })
+  }
+
+  /** How loud it is now, from 0 to 1: the duck while it speaks, else the person. */
+  level() {
+    if (this.phase !== 'speaking') return this.heard
+    const wave = new Float32Array(this.out.fftSize)
+    this.out.getFloatTimeDomainData(wave)
+    return loudness(wave)
   }
 
   private async listen(target: number) {
@@ -74,6 +110,7 @@ export class Call {
       this.context.sampleRate,
       this.until > this.context.currentTime - 0.35,
     )
+    this.heard = verdict === 'echo' ? 0 : loudness(raw)
     const pcm = toPcm(converted)
     if (verdict === 'echo') {
       this.missed.push(pcm)
@@ -107,23 +144,31 @@ export class Call {
     pcm.forEach((v, i) => (channel[i] = v / 32768))
     const node = this.context.createBufferSource()
     node.buffer = buffer
-    node.connect(this.context.destination)
+    node.connect(this.out)
     this.until = Math.max(this.until, this.context.currentTime + 0.04)
     node.start(this.until)
     this.until += buffer.duration
     this.playing.add(node)
-    node.onended = () => this.playing.delete(node)
+    this.turn('speaking')
+    node.onended = () => {
+      // Not there any more: it was hushed.
+      if (!this.playing.delete(node) || this.playing.size) return
+      window.clearTimeout(this.next)
+      this.next = window.setTimeout(() => this.turn('listening'), GAP)
+    }
   }
 
   private hush() {
     this.playing.forEach(node => node.stop())
     this.playing.clear()
     this.until = 0
+    if (this.phase === 'speaking') this.turn('listening')
   }
 
   end(reason = '') {
     if (this.ended) return
     this.ended = true
+    window.clearTimeout(this.next)
     this.hush()
     releaseMedia(this.stream)
     this.tap?.port.close()

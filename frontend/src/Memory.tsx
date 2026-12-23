@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks'
-import type { Card } from './Agents'
 import { api, titleCase, type Note, type NotesPage } from './api'
 import { Icon } from './icons'
-import { Panel, Switch } from './parts'
+import { Group, Page, sure, Toggle } from './sheet'
+import type { Card } from './useAgents'
 
 const SIZE = 20
 
@@ -49,7 +49,10 @@ function NoteLine({ note, act, busy }: { note: Note } & Pick<Card, 'act' | 'busy
           aria-label={'Forget: ' + note.text}
           title="Forget"
           disabled={busy}
-          onClick={() => void act(path, undefined, 'DELETE')}
+          onClick={async () => {
+            if (await sure(`Forget “${note.text}”? This cannot be undone.`, 'Forget', true))
+              void act(path, undefined, 'DELETE')
+          }}
         >
           <Icon name="close" size={15} />
         </button>
@@ -81,14 +84,15 @@ function NoteLine({ note, act, busy }: { note: Note } & Pick<Card, 'act' | 'busy
             onInput={e => setDraft({ ...draft, about: e.currentTarget.value })}
           />
         </label>
-        <Switch
-          label="Important, so every agent always has it in mind"
+        <Toggle
+          title="Important"
+          about="Every agent always has it in mind"
           on={important}
           change={value => setDraft({ ...draft, important: value })}
         />
         {note.private && (
-          <Switch
-            label={'Only for ' + note.private + ' on Telegram'}
+          <Toggle
+            title={'Only for ' + note.private + ' on Telegram'}
             on={!!draft.private}
             change={value => setDraft({ ...draft, private: value ? note.private : '' })}
           />
@@ -106,7 +110,7 @@ function NoteLine({ note, act, busy }: { note: Note } & Pick<Card, 'act' | 'busy
   )
 }
 
-function Learning({ info, act, busy }: Card) {
+function Learning({ info, act, busy, choose }: Card & { choose: () => void }) {
   const { reflect, past, piece, pieces, last_at, error } = info.memory
   const [unread, setUnread] = useState<number | null>(null)
   useEffect(() => {
@@ -120,18 +124,24 @@ function Learning({ info, act, busy }: Card) {
     }
   }, [past, reflect, last_at, info.model])
   return (
-    <>
-      <Switch
-        label="Learn after each conversation"
+    <Group title="Learn more, with your chat model">
+      <Toggle
+        icon="bulb"
+        title="Learn after each conversation"
+        about={
+          info.model
+            ? 'When nobody has talked for 10 minutes, your chat model reads what is new and saves what is worth keeping. That usually costs one request per conversation.'
+            : 'This needs a model.'
+        }
         on={reflect}
         disabled={busy || (!info.model && !reflect)}
         change={value => void act('memory', { reflect: value }, 'PUT')}
       />
-      <p>
-        {info.model
-          ? 'When nobody has talked for 10 minutes, your chat model reads what is new and saves what is worth keeping. That usually costs one request to the model per conversation.'
-          : 'This needs a model. Choose a provider in Settings first.'}
-      </p>
+      {!info.model && (
+        <button class="secondary" onClick={choose}>
+          Choose a model
+        </button>
+      )}
       {error && <p class="error">{error}</p>}
       {past ? (
         <div class="line">
@@ -160,12 +170,11 @@ function Learning({ info, act, busy }: Card) {
           </div>
         )
       )}
-    </>
+    </Group>
   )
 }
 
-export function MemoryCard({ info, act, busy }: Card) {
-  const [open, setOpen] = useState(false)
+export function Memory({ info, act, busy, back, choose }: Card & { back: () => void; choose: () => void }) {
   const [text, setText] = useState('')
   const [query, setQuery] = useState('')
   const [pages, setPages] = useState(1)
@@ -175,7 +184,6 @@ export function MemoryCard({ info, act, busy }: Card) {
   // Changes with every note that is added, corrected, confirmed or forgotten.
   const state = count + '/' + info.notes.reduce((last, n) => Math.max(last, n.confirmed), 0)
   useEffect(() => {
-    if (!open) return
     let live = true
     const load = async () => {
       const ask = (page: number) =>
@@ -195,21 +203,13 @@ export function MemoryCard({ info, act, busy }: Card) {
       live = false
       clearTimeout(id)
     }
-  }, [open, query, pages, state])
+  }, [query, pages, state])
   return (
-    <Panel
-      icon="note"
-      title="Memory"
-      onOpen={setOpen}
-      status={info.memory.error ? 'Check setup' : count === 1 ? '1 note' : count + ' notes'}
-      tone={info.memory.error ? 'warn' : ''}
-    >
-      <p>
-        The ducks save by themselves what they learn, on every channel. Say “remember that…” or write a note
-        here to add something.
+    <Page title="Memory" back={back}>
+      <p class="lead">
+        Your ducks note by themselves what is worth remembering, and keep each note until you delete it
+        here.
       </p>
-      {!info.locked && open && <Learning info={info} act={act} busy={busy} />}
-      <h3>Notes</h3>
       <form
         class="access-row"
         onSubmit={e => {
@@ -220,7 +220,7 @@ export function MemoryCard({ info, act, busy }: Card) {
         <input
           value={text}
           aria-label="New note"
-          placeholder="Something to remember"
+          placeholder="A new note"
           onInput={e => setText(e.currentTarget.value)}
         />
         <button class="secondary" disabled={busy || !text.trim()}>
@@ -256,6 +256,14 @@ export function MemoryCard({ info, act, busy }: Card) {
           Show more
         </button>
       )}
-    </Panel>
+      {list && !list.total && !query && (
+        <p>Nothing noted yet. Say “Remember that my keys hang by the door”, or write it above.</p>
+      )}
+      {!info.locked && <Learning info={info} act={act} busy={busy} choose={choose} />}
+      <p>
+        What you say also stays in the chat history, so do not tell your ducks passwords or codes.
+        {info.model && ' The notes that fit go to your model provider together with a question.'}
+      </p>
+    </Page>
   )
 }

@@ -1,9 +1,12 @@
+import type { TargetedPointerEvent } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { titleCase, type Access, type Duck, type Reach } from './api'
 import { Icon } from './icons'
 import { Switch } from './parts'
 import { ready, type Flock } from './useFlock'
 
+/** What a person set stays on screen until the duck has it, however slow the way there is. Otherwise a slider
+ *  jumps back, and the next one of its group sends the old value along. */
 function useHeld<T extends object>(seen: T, disabled: boolean, send: (values: T) => Promise<void>) {
   const [held, setHeld] = useState<T | null>(null)
   const next = useRef<T | null>(null)
@@ -68,6 +71,16 @@ function Slider({
 }) {
   const at = (v: number) => ((v - min) / (max - min)) * 100
   const rest = Math.max(min, Math.min(max, 0))
+  // A finger that comes down on a slider may only want to scroll the panel. The browser sets the slider at once, so
+  // the duck hears of it when the finger has moved to the side, or has left again without scrolling.
+  const finger = useRef<{ x: number; from: number; wants: number | null; slides: boolean } | null>(null)
+  function lift(e: TargetedPointerEvent<HTMLInputElement>, kept: boolean) {
+    const now = finger.current
+    finger.current = null
+    if (!now || now.slides) return
+    if (kept && now.wants != null) change(now.wants)
+    else e.currentTarget.valueAsNumber = now.from
+  }
   return (
     <label class="slider">
       <span>{label}</span>
@@ -83,7 +96,23 @@ function Slider({
           '--from': Math.min(at(rest), at(value)) + '%',
           '--to': Math.max(at(rest), at(value)) + '%',
         }}
-        onInput={e => change(e.currentTarget.valueAsNumber)}
+        onPointerDown={e => {
+          if (e.pointerType === 'touch' && e.isPrimary)
+            finger.current = { x: e.clientX, from: value, wants: null, slides: false }
+        }}
+        onPointerMove={e => {
+          const now = finger.current
+          if (!now || now.slides || Math.abs(e.clientX - now.x) < 8) return
+          now.slides = true
+          if (now.wants != null) change(now.wants)
+        }}
+        onPointerUp={e => lift(e, true)}
+        onPointerCancel={e => lift(e, false)}
+        onInput={e => {
+          const wants = e.currentTarget.valueAsNumber
+          if (finger.current && !finger.current.slides) finger.current.wants = wants
+          else change(wants)
+        }}
       />
       <output>
         {shown}
@@ -98,88 +127,76 @@ const degrees: [string, string] = ['°', 'degrees']
 const round = (radians: number, [low, high]: [number, number]) =>
   Math.max(low, Math.min(high, Math.round((radians * 180) / Math.PI)))
 
-export function Head({
-  duck,
-  reach,
+/** How far a value is from its rest, as a share of the way it can go to that side. */
+const share = (value: number, [low, high]: [number, number]) =>
+  value < 0 ? -value / low : value / high || 0
+const back = (part: number, [low, high]: [number, number]) =>
+  Math.round(part < 0 ? -part * low : part * high)
+
+/** A field to pull a knob in, two values at once. Rest is in the middle.
+ *  A finger has to take the knob or tap a place: one that slides over the field scrolls the panel instead. */
+function Field({
+  at,
+  hint,
   disabled,
-  act,
+  change,
 }: {
-  duck: Duck | null
-  reach: Reach['head']
+  /** Shares of the way to the edges, right and down. */
+  at: [number, number]
+  hint: string
   disabled: boolean
-  act: Act
+  change: (right: number, down: number) => void
 }) {
-  const seen = useRef({ yaw: 0, pitch: 0, roll: 0, neck: 0 })
-  if (duck?.head && !duck.control.effect) {
-    const [neck, pitch, yaw, roll] = duck.head
-    seen.current = {
-      yaw: round(yaw, reach.yaw),
-      pitch: round(pitch, reach.pitch),
-      roll: round(roll, reach.roll),
-      neck: round(neck, reach.neck),
-    }
+  const field = useRef<HTMLDivElement>(null)
+  const [pull, setPull] = useState<{ id: number; at: [number, number] } | null>(null)
+  function place(e: MouseEvent): [number, number] {
+    const { x, y, width, height } = field.current!.getBoundingClientRect()
+    // The knob, 44 pixels wide, stays inside.
+    const part = (from: number, size: number) =>
+      Math.max(-1, Math.min(1, (from - size / 2) / (size / 2 - 24)))
+    return [part(e.clientX - x, width), part(e.clientY - y, height)]
   }
-  const [rate, setRate] = useState('')
-  const [angles, change] = useHeld(seen.current, disabled, values =>
-    act('head', { ...values, ...(rate && { alpha: Number(rate) }) }),
-  )
-  const axes = [
-    ['yaw', 'Yaw', 'Head yaw'],
-    ['pitch', 'Pitch', 'Head pitch'],
-    ['roll', 'Tilt', 'Head tilt'],
-    ['neck', 'Neck', 'Neck'],
-  ] as const
+  function go(e: MouseEvent, id?: number) {
+    if (disabled) return
+    const next = place(e)
+    if (id != null) setPull({ id, at: next })
+    change(...next)
+  }
+  function take(e: TargetedPointerEvent<HTMLDivElement>) {
+    if (e.button !== 0 || disabled || pull) return
+    if (e.pointerType !== 'mouse' && !(e.target as Element).closest('.knob')) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    go(e, e.pointerId)
+  }
+  const drop = (e: PointerEvent) => e.pointerId === pull?.id && setPull(null)
+  const [right, down] = (!disabled && pull?.at) || at
   return (
-    <section class="section head">
-      <div class="section-head">
-        <h2>Head</h2>
-        <button
-          class="text-btn"
-          disabled={disabled}
-          onClick={() => change({ yaw: 0, pitch: 0, roll: 0, neck: 0 })}
-        >
-          <Icon name="reset" size={14} />
-          Center
-        </button>
-      </div>
-      {duck?.mode === 'robot' && (
-        <details>
-          <summary>Head response</summary>
-          <label class="field">
-            Response per tick
-            <select value={rate} onChange={e => setRate(e.currentTarget.value)}>
-              <option value="">Robot default</option>
-              <option value="0.1">Smooth · 10%</option>
-              <option value="0.4">Quick · 40%</option>
-              <option value="1">Immediate</option>
-            </select>
-          </label>
-        </details>
-      )}
-      {axes.map(([axis, label, name]) => {
-        // Left and up read as positive on screen, the opposite of the joints, except the tilt.
-        const turn = axis === 'roll' ? 1 : -1
-        const [low, high] = reach[axis].map(v => turn * v).sort((a, b) => a - b)
-        return (
-          <Slider
-            key={axis}
-            label={label}
-            name={name}
-            value={turn * angles[axis]}
-            shown={angles[axis]}
-            min={low}
-            max={high}
-            unit={degrees}
-            disabled={disabled}
-            change={value => change({ ...angles, [axis]: turn * value })}
-          />
-        )
-      })}
-    </section>
+    <div
+      class={'field-pad' + (disabled ? ' off' : '') + (pull ? ' held' : '')}
+      ref={field}
+      // The same is under "Exact values", for a keyboard and a screen reader too.
+      aria-hidden="true"
+      title={hint}
+      onClick={go}
+      onPointerDown={take}
+      onPointerMove={e => e.pointerId === pull?.id && go(e, e.pointerId)}
+      onPointerUp={drop}
+      onPointerCancel={drop}
+      onLostPointerCapture={drop}
+    >
+      <i
+        class="knob"
+        style={{
+          left: `calc(24px + (100% - 48px) * ${(right + 1) / 2})`,
+          top: `calc(24px + (100% - 48px) * ${(down + 1) / 2})`,
+        }}
+      />
+    </div>
   )
 }
 
-export function Body({
+/** Where the head looks and how the body stands: a field for each, and every value by itself below. */
+export function Pose({
   duck,
   reach,
   disabled,
@@ -187,73 +204,150 @@ export function Body({
   act,
 }: {
   duck: Duck | null
-  reach: Reach['body']
+  reach: Reach
   disabled: boolean
   walking: boolean
   act: Act
 }) {
+  const seen = useRef({ yaw: 0, pitch: 0, roll: 0, neck: 0 })
+  if (duck?.head && !duck.control.effect) {
+    const [neck, pitch, yaw, roll] = duck.head
+    seen.current = {
+      yaw: round(yaw, reach.head.yaw),
+      pitch: round(pitch, reach.head.pitch),
+      roll: round(roll, reach.head.roll),
+      neck: round(neck, reach.head.neck),
+    }
+  }
+  const [rate, setRate] = useState('')
+  const [head, look] = useHeld(seen.current, disabled, values =>
+    act('head', { ...values, ...(rate && { alpha: Number(rate) }) }),
+  )
   const { height = 0, roll = 0, pitch = 0, open = 0 } = duck?.stance ?? {}
-  const seated = duck?.seat === true
-
-  const still = disabled || seated || walking
-  const [pose, change] = useHeld({ height, roll, pitch }, still, values => act('pose', values))
+  const still = disabled || duck?.seat === true || walking
+  const [body, stand] = useHeld({ height, roll, pitch }, still, values => act('pose', values))
   const [beak, move] = useHeld({ level: open }, disabled, values => act('mouth', values))
+  // Left and up read as positive on screen, the opposite of the joints, except the tilt.
+  const mirrored = ([low, high]: [number, number]): [number, number] => [-high, -low]
+  const { yaw } = reach.head
   return (
-    <section class="section body">
-      <div class="section-head">
-        <h2>Body</h2>
-        <button
-          class="text-btn"
-          disabled={disabled}
-          onClick={() => {
-            if (!still) change({ height: 0, roll: 0, pitch: 0 })
-            move({ level: 0 })
-          }}
-        >
-          <Icon name="reset" size={14} />
-          Straighten
-        </button>
+    <section class="section pose">
+      <div class="fields">
+        <div>
+          <div class="section-head">
+            <h2>Head</h2>
+            <button
+              class="text-btn"
+              disabled={disabled}
+              onClick={() => look({ yaw: 0, pitch: 0, roll: 0, neck: 0 })}
+            >
+              Center
+            </button>
+          </div>
+          <Field
+            at={[share(-head.yaw, mirrored(yaw)), share(head.pitch, reach.head.pitch)]}
+            hint="Pull to look around"
+            disabled={disabled}
+            change={(right, down) =>
+              look({ ...head, yaw: -back(right, mirrored(yaw)), pitch: back(down, reach.head.pitch) })
+            }
+          />
+        </div>
+        <div>
+          <div class="section-head">
+            <h2>Body</h2>
+            <button
+              class="text-btn"
+              disabled={disabled}
+              onClick={() => {
+                if (!still) stand({ height: 0, roll: 0, pitch: 0 })
+                move({ level: 0 })
+              }}
+            >
+              Straighten
+            </button>
+          </div>
+          <Field
+            at={[share(body.roll, reach.body.roll), -share(body.height, reach.body.height)]}
+            hint="Pull to crouch and lean"
+            disabled={still}
+            change={(right, down) =>
+              stand({ ...body, roll: back(right, reach.body.roll), height: back(-down, reach.body.height) })
+            }
+          />
+        </div>
       </div>
-      <Slider
-        label="Height"
-        name="Body height"
-        value={pose.height}
-        min={reach.height[0]}
-        max={reach.height[1]}
-        unit={[' mm', 'millimetres']}
-        disabled={still}
-        change={height => change({ ...pose, height })}
-      />
-      <Slider
-        label="Side"
-        name="Lean to the side"
-        value={pose.roll}
-        min={reach.roll[0]}
-        max={reach.roll[1]}
-        unit={degrees}
-        disabled={still}
-        change={roll => change({ ...pose, roll })}
-      />
-      <Slider
-        label="Front"
-        name="Lean to the front"
-        value={pose.pitch}
-        min={reach.pitch[0]}
-        max={reach.pitch[1]}
-        unit={degrees}
-        disabled={still}
-        change={pitch => change({ ...pose, pitch })}
-      />
-      <Slider
-        label="Beak"
-        name="Beak opening"
-        value={Math.round(beak.level * 100)}
-        min={0}
-        max={100}
-        unit={['%', 'percent']}
-        disabled={disabled}
-        change={level => move({ level: level / 100 })}
-      />
+      <details>
+        <summary>
+          Exact values
+          <Icon name="chevron" size={16} />
+        </summary>
+        {(
+          [
+            ['yaw', 'Turn', 'Head turn'],
+            ['pitch', 'Nod', 'Head nod'],
+            ['roll', 'Tilt', 'Head tilt'],
+            ['neck', 'Neck', 'Neck'],
+          ] as const
+        ).map(([axis, label, name]) => {
+          const turn = axis === 'roll' ? 1 : -1
+          const [low, high] = turn === 1 ? reach.head[axis] : mirrored(reach.head[axis])
+          return (
+            <Slider
+              key={axis}
+              label={label}
+              name={name}
+              value={turn * head[axis]}
+              shown={head[axis]}
+              min={low}
+              max={high}
+              unit={degrees}
+              disabled={disabled}
+              change={value => look({ ...head, [axis]: turn * value })}
+            />
+          )
+        })}
+        {(
+          [
+            ['height', 'Height', 'Body height', [' mm', 'millimetres']],
+            ['roll', 'Side', 'Lean to the side', degrees],
+            ['pitch', 'Front', 'Lean to the front', degrees],
+          ] as const
+        ).map(([axis, label, name, unit]) => (
+          <Slider
+            key={axis}
+            label={label}
+            name={name}
+            value={body[axis]}
+            min={reach.body[axis][0]}
+            max={reach.body[axis][1]}
+            unit={unit as [string, string]}
+            disabled={still}
+            change={value => stand({ ...body, [axis]: value })}
+          />
+        ))}
+        <Slider
+          label="Beak"
+          name="Beak opening"
+          value={Math.round(beak.level * 100)}
+          min={0}
+          max={100}
+          unit={['%', 'percent']}
+          disabled={disabled}
+          change={level => move({ level: level / 100 })}
+        />
+        {duck?.mode === 'robot' && (
+          <label class="field">
+            How quickly the head follows
+            <select value={rate} onChange={e => setRate(e.currentTarget.value)}>
+              <option value="">As the duck likes</option>
+              <option value="0.1">Smoothly</option>
+              <option value="0.4">Quickly</option>
+              <option value="1">At once</option>
+            </select>
+          </label>
+        )}
+      </details>
     </section>
   )
 }
@@ -365,11 +459,7 @@ export function Sounds({
           <Icon name="audio" />
           <span>{titleCase(sound)}</span>
           <Icon name="chevron" size={15} />
-          <select
-            aria-label="Voice-bank sound"
-            value={sound}
-            onChange={e => setSound(e.currentTarget.value)}
-          >
+          <select aria-label="Sound" value={sound} onChange={e => setSound(e.currentTarget.value)}>
             {cfg.sounds.map(key => (
               <option key={key} value={key}>
                 {titleCase(key)}

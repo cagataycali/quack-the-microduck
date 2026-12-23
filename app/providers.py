@@ -29,7 +29,7 @@ class Provider:
 
 
 PROVIDERS = {
-    "local": Provider("Local commands"),
+    "local": Provider("Short commands"),
     "anthropic": Provider("Anthropic", "required", "claude-opus-5-5"),
     "openai": Provider("OpenAI", "required"),
     "gemini": Provider("Google Gemini", "required"),
@@ -178,7 +178,7 @@ def clean_url(text):
 
 def propose(cfg, store, body):
     if cfg.preview:
-        raise Refused("The local preview always uses local commands")
+        raise Refused("The demo always uses short commands")
     old = saved(cfg, store, body.provider)
     info = old.info
     if body.provider == "local":

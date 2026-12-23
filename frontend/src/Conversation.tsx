@@ -1,8 +1,9 @@
 import { useRef, useState } from 'preact/hooks'
-import { titleCase, type Frame, type CallPart, type Part } from './api'
+import type { Frame, CallPart, Part } from './api'
 import { Icon } from './icons'
 import { StopButton } from './StopButton'
 import { Markdown, Preview } from './Markdown'
+import { told } from './story'
 import './conversation.css'
 
 function Picture({ image }: { image: Frame }) {
@@ -10,7 +11,7 @@ function Picture({ image }: { image: Frame }) {
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState(false)
   const url = '/api/chat/images/' + encodeURIComponent(image.key)
-  if (failed) return <span class="expired">{image.label} · expired</span>
+  if (failed) return <span class="expired">{image.label}. This picture is no longer kept.</span>
   return (
     <div class="chat-frame">
       <button
@@ -56,37 +57,39 @@ function Frames({ images }: { images?: Frame[] }) {
   )
 }
 
+/** One thing an agent did. It reads as a line of the story, and holds what was asked and answered. */
 export function ToolCard({ part, preview = true }: { part: CallPart; preview?: boolean }) {
   const pending = part.type === 'tool_start'
   const bad = !pending && !part.ok
   const time =
     part.ms === undefined ? '' : part.ms < 1000 ? part.ms + ' ms' : (part.ms / 1000).toFixed(1) + ' s'
   return (
-    <section class={'tool' + (bad ? ' warn' : '')}>
+    <section
+      class={'tool' + (bad ? ' warn' : '')}
+      data-state={pending ? 'Running' : (bad ? 'Failed' : 'Done') + (time && ' · ' + time)}
+    >
       <details>
         <summary>
           {pending ? <span class="pulse" /> : <Icon name={bad ? 'alert' : 'check'} size={16} />}
-          <strong>{titleCase(part.name)}</strong>
-          <span>
-            {pending ? 'Running' : bad ? 'Failed' : 'Done'}
-            {time && ' · ' + time}
-          </span>
+          <strong>
+            {told(part.name, pending ? 'doing' : bad ? 'failed' : 'done') + (pending ? '…' : '')}
+          </strong>
           <Icon name="chevron" size={14} />
         </summary>
         <div class="tool-body">
           {part.input && (
             <>
-              <strong>Input</strong>
+              <strong>What was asked</strong>
               <pre>{part.input}</pre>
             </>
           )}
           {!pending && part.text && (
             <>
-              <strong>Result</strong>
+              <strong>What came back{time && ', after ' + time}</strong>
               <Markdown text={part.text} />
             </>
           )}
-          {pending && !part.input && 'Waiting for a result…'}
+          {pending && !part.input && 'No answer yet.'}
         </div>
       </details>
       {preview && !pending && part.text && <Preview text={part.text} />}
@@ -115,7 +118,7 @@ export function Parts({
           ) : null
         const next = parts[i + 1]
         const reply = next?.type === 'text' ? next.text : !next ? fallback : undefined
-        const repeated = part.type === 'tool' && part.ok && part.text.trim() === reply?.trim()
+        const repeated = part.type === 'tool' && part.text.trim() === reply?.trim()
         return <ToolCard key={part.id || i} part={part} preview={!repeated} />
       })}
       {fallback && !parts.some(p => p.type === 'text' && p.text.trim()) && (

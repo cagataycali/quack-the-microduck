@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { api, err } from './api'
-import { Icon } from './icons'
 
-type Scope = { count: number; id?: string; duck?: string; outcome?: string }
+type Scope = { count: number; id?: string; duck?: string; outcome?: string; q?: string }
 type Progress = {
   repo: string
   total: number
@@ -14,7 +13,7 @@ type Progress = {
 
 const saved = 'duck.hub.dataset'
 
-export function HubSync({ disabled, ...scope }: Scope & { disabled?: boolean }) {
+export function HubSync(scope: Scope) {
   const [state, update] = useState<Progress>()
   const [repo, setRepo] = useState(() => localStorage.getItem(saved) || '')
   const [token, setToken] = useState('')
@@ -49,7 +48,7 @@ export function HubSync({ disabled, ...scope }: Scope & { disabled?: boolean }) 
     }
   }, [pending, state?.running])
   async function sync() {
-    if (disabled || busy) return
+    if (busy) return
     wait(true)
     report('')
     try {
@@ -72,90 +71,90 @@ export function HubSync({ disabled, ...scope }: Scope & { disabled?: boolean }) 
     }
   }
   return (
-    <details class="hub-sync">
-      <summary>
-        <span>Sync to Hugging Face {state?.running && '· ' + state.checked + ' / ' + state.total}</span>
-        <Icon name="chevron" size={16} />
-      </summary>
-      <div class="hub-fields">
-        <p>
-          {scope.id
-            ? 'Send this saved run'
-            : scope.duck || scope.outcome
-              ? 'Send all matching runs across pages'
-              : 'Send all completed runs'}{' '}
-          with reviews, telemetry, ECoT and any recorded images or chat. Local deletions stay local.
+    <form
+      class="hub-sync"
+      onSubmit={e => {
+        e.preventDefault()
+        void sync()
+      }}
+    >
+      <h3>Sync to Hugging Face</h3>
+      <p>
+        Adds {scope.id ? 'this run' : scope.count === 1 ? 'it' : 'them'} to a dataset of yours. What you
+        delete here stays there.
+      </p>
+      <label class="field">
+        Dataset repository
+        <input
+          value={repo}
+          placeholder="owner/dataset or dataset URL"
+          autoCapitalize="none"
+          spellcheck={false}
+          disabled={busy}
+          onInput={e => {
+            setRepo(e.currentTarget.value)
+            setShare(false)
+          }}
+        />
+      </label>
+      <label class="field">
+        Write token
+        <input
+          type="password"
+          autoComplete="off"
+          placeholder="hf_…"
+          value={token}
+          disabled={busy}
+          onInput={e => setToken(e.currentTarget.value)}
+        />
+      </label>
+      <p class="fine">
+        It is used once and not kept.{' '}
+        <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noreferrer">
+          Make one at Hugging Face
+        </a>
+      </p>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={create}
+          disabled={busy}
+          onChange={e => setCreate(e.currentTarget.checked)}
+        />
+        Create a private dataset if missing
+      </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={share}
+          disabled={busy}
+          onChange={e => setShare(e.currentTarget.checked)}
+        />
+        Allow upload to an existing public dataset
+      </label>
+      {share && <p class="error">Anyone could download these runs, including faces and private text.</p>}
+      <button class="primary" disabled={busy || !repo.trim() || !token.trim() || !scope.count}>
+        {busy
+          ? state?.running
+            ? `Syncing ${state.checked} of ${state.total}…`
+            : 'Syncing…'
+          : 'Sync ' + scope.count + (scope.count === 1 ? ' run' : ' runs')}
+      </button>
+      {error && (
+        <p class="error" role="alert">
+          {error}
         </p>
-        <label>
-          Dataset repository
-          <input
-            value={repo}
-            placeholder="owner/dataset or dataset URL"
-            autoCapitalize="none"
-            spellcheck={false}
-            disabled={busy}
-            onInput={e => {
-              setRepo(e.currentTarget.value)
-              setShare(false)
-            }}
-          />
-        </label>
-        <label>
-          <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noreferrer">
-            Write token
-          </a>{' '}
-          · used for this sync only
-          <input
-            type="password"
-            autoComplete="off"
-            placeholder="hf_…"
-            value={token}
-            disabled={busy}
-            onInput={e => setToken(e.currentTarget.value)}
-          />
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={create}
-            disabled={busy}
-            onChange={e => setCreate(e.currentTarget.checked)}
-          />{' '}
-          Create a private dataset if missing
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={share}
-            disabled={busy}
-            onChange={e => setShare(e.currentTarget.checked)}
-          />{' '}
-          Allow upload to an existing public dataset
-        </label>
-        {share && <strong>Anyone could download these runs, including faces and private text.</strong>}
-        <button
-          class="secondary"
-          disabled={disabled || busy || !repo.trim() || !token.trim() || !scope.count}
-          onClick={() => void sync()}
-        >
-          {busy ? 'Syncing…' : 'Sync ' + scope.count + (scope.count === 1 ? ' run' : ' runs')}
-        </button>
-        {error && (
-          <div class="error" role="alert">
-            {error}
-          </div>
-        )}
-        {state?.repo && (
-          <div role="status">
-            <a target="_blank" rel="noreferrer" href={'https://huggingface.co/datasets/' + state.repo}>
-              {state.repo}
-            </a>
-            {' · '}
-            {state.checked} / {state.total} verified · {state.changed} updated
-            {state.error && <p class="error">{state.error}</p>}
-          </div>
-        )}
-      </div>
-    </details>
+      )}
+      {state?.repo && (
+        <div role="status">
+          <a target="_blank" rel="noreferrer" href={'https://huggingface.co/datasets/' + state.repo}>
+            {state.repo}
+          </a>
+          {' · '}
+          {state.checked} / {state.total} verified · {state.changed} updated
+          {state.error && <p class="error">{state.error}</p>}
+        </div>
+      )}
+    </form>
   )
 }

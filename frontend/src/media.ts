@@ -37,6 +37,11 @@ export function toPcm(samples: Float32Array) {
   return pcm
 }
 
+const rms = (samples: Float32Array) =>
+  Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / Math.max(1, samples.length))
+/** From 0 to 1, for a picture of the sound. Somebody who speaks normally comes near the top. */
+export const loudness = (samples: Float32Array) => Math.min(1, rms(samples) * 6)
+
 export class EchoGuard {
   private level = 0
   private loud = 0
@@ -56,18 +61,18 @@ export class EchoGuard {
     }
     if (this.open) return 'open'
     this.spoke += seconds
-    const rms = Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / Math.max(1, samples.length))
+    const level = rms(samples)
     if (this.spoke < 0.5) {
-      this.level = Math.max(this.level * 0.97, rms)
+      this.level = Math.max(this.level * 0.97, level)
       return 'echo'
     }
-    if (rms > Math.max(0.02, this.level * 2)) {
+    if (level > Math.max(0.02, this.level * 2)) {
       this.loud += seconds
       this.open = this.loud >= 0.2
       return this.open ? 'interrupt' : 'echo'
     }
     this.loud = Math.max(0, this.loud - seconds)
-    this.level = Math.max(rms, this.level * 0.5 ** (seconds / 1.5))
+    this.level = Math.max(level, this.level * 0.5 ** (seconds / 1.5))
     return 'echo'
   }
 }
@@ -218,11 +223,12 @@ export function listen(
 export function inputError(e: unknown) {
   if (e instanceof InputError) return e.message
   if (e instanceof DOMException) {
-    if (e.name === 'NotAllowedError') return 'Allow access to the selected inputs in this browser.'
+    if (e.name === 'NotAllowedError')
+      return 'This browser may not use the microphone or camera. Allow it for this page, then try again.'
     if (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')
-      return 'An input is no longer available. Choose another device and start again.'
+      return 'That microphone or camera is not there any more. Choose another one and try again.'
     if (e.name === 'NotReadableError' || e.name === 'AbortError')
-      return 'Could not open the selected inputs. Close other apps using them or choose another device.'
+      return 'Could not open the microphone or camera. Close other apps that use it. Choose another one if that does not help.'
   }
-  return 'Could not start media capture. Check the selected inputs.'
+  return 'Could not start the microphone or camera. Choose another one and try again.'
 }

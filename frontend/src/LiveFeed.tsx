@@ -9,6 +9,7 @@ export function LiveFeed({
   mini = false,
   onFresh,
   select,
+  tools,
   children,
 }: {
   duck: string
@@ -17,7 +18,8 @@ export function LiveFeed({
   mini?: boolean
   onFresh: (duck: string, ok: boolean) => void
   select?: () => void
-
+  /** What else can be done with this picture, beside recording it. */
+  tools?: ComponentChildren
   children?: (size: [number, number]) => ComponentChildren
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -97,13 +99,18 @@ export function LiveFeed({
     <div class={'feed ' + (mini ? 'inset' : '')}>
       <canvas ref={canvas} class="video" role="img" aria-label={'Live view from ' + name} />
       {visible && children?.(size)}
-      {visible && !mini && record && canvas.current && (
-        <Clip key={duck} duck={duck} canvas={canvas.current} notify={record} />
+      {!mini && tools && (
+        <div class="camera-tools">
+          {tools}
+          {visible && record && canvas.current && (
+            <Clip key={duck} duck={duck} canvas={canvas.current} notify={record} />
+          )}
+        </div>
       )}
       {!visible && (
         <div class="viewer-status">
           <Icon name="camera" size={25} />
-          Waiting for camera
+          Waiting for the camera…
         </div>
       )}
       {mini && (
@@ -130,8 +137,7 @@ function Clip({
     if (recorder.current?.state === 'recording') recorder.current.stop()
   }
   useEffect(() => stop, [])
-  if (!window.MediaRecorder || !canvas.captureStream)
-    return <span class="camera-note">Video recording unavailable</span>
+  if (!window.MediaRecorder || !canvas.captureStream) return null
   function start() {
     const chunks: Blob[] = []
     let stream: MediaStream | undefined
@@ -165,12 +171,13 @@ function Clip({
   }
   return (
     <button
-      class="secondary clip"
-      aria-pressed={active}
-      title="Video only, up to 60 seconds"
+      class="clip"
+      aria-label={active ? 'Stop and save' : 'Record clip'}
+      title={active ? 'Stop and save' : 'Record a clip without sound, up to a minute'}
       onClick={active ? stop : start}
     >
-      {active ? 'Stop and save' : 'Record clip'}
+      <i class={active ? 'recording' : ''} />
+      {active && 'Save'}
     </button>
   )
 }

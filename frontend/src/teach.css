@@ -1,0 +1,249 @@
+/* What it can do: a picture of each move, and its name. */
+.move-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.move-list button {
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 60px;
+  padding: 6px;
+  border-radius: var(--round);
+  background: var(--base);
+  text-align: left;
+}
+.move-list img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.move-list span {
+  min-width: 0;
+  padding-right: 4px;
+}
+.move-list span:first-child {
+  padding-left: 8px;
+}
+.move-list b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+.move-list small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  color: var(--sub);
+  font-weight: 450;
+}
+.move-list em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--amber);
+  font-style: normal;
+}
+.move-list button.playing {
+  background: var(--mint);
+  color: var(--green);
+  opacity: 1;
+}
+
+.learn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.learn .hint {
+  margin-top: 2px;
+}
+.find-moves {
+  flex: none;
+}
+
+/* One move, before the duck does it. */
+.move-page .back {
+  margin-left: -4px;
+}
+.move-page h2 {
+  font-size: 22px;
+  letter-spacing: -0.028em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.move-page h2:focus {
+  outline: 0;
+}
+.move-acts {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 14px;
+}
+.move-acts .primary {
+  flex: 1;
+}
+.verdict {
+  display: flex;
+  gap: 10px;
+  color: var(--sub);
+  font-size: var(--small);
+  line-height: 1.45;
+}
+.verdict svg {
+  margin-top: 1px;
+  color: var(--green);
+}
+.verdict b {
+  color: var(--text);
+}
+.verdict.fell svg,
+.verdict.fell b {
+  color: var(--amber);
+}
+.move-about {
+  margin-top: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.move-page .destroy {
+  margin-top: 14px;
+}
+
+/* A combo: the steps so far, and under them what can come next. */
+.chips,
+.offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chips {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  gap: 7px;
+  min-height: var(--tap-small);
+  padding: 6px 12px 6px 7px;
+  border-radius: 100px;
+  background: var(--mint);
+  color: var(--green);
+  font-size: var(--small);
+  font-weight: 600;
+}
+li.chip {
+  padding-left: 12px;
+  background: var(--base);
+  color: var(--sub);
+}
+.chip[data-at]::before {
+  content: attr(data-at);
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 100px;
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+.chip.now {
+  background: var(--green);
+  color: var(--on-green);
+}
+.chip.past {
+  text-decoration: line-through;
+}
+.combo-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 16px;
+}
+.combo-acts .primary {
+  min-width: 120px;
+}
+.kinds {
+  display: flex;
+  margin: 14px 0 10px;
+  padding: 3px;
+  overflow-x: auto;
+  border-radius: 100px;
+  background: var(--base);
+  scrollbar-width: none;
+}
+.kinds button {
+  flex: 1 0 auto;
+  min-height: 38px;
+  padding: 4px 6px;
+  border-radius: 100px;
+  color: var(--sub);
+  font-size: var(--small);
+  font-weight: 600;
+}
+.kinds button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgb(16 46 24 / 12%);
+}
+.offers button {
+  min-height: var(--tap-small);
+  padding: 6px 14px;
+  border-radius: 100px;
+  background: var(--base);
+  font-size: var(--small);
+  font-weight: 550;
+}
+.offers .rest {
+  background: none;
+  color: var(--green);
+}
+@media (pointer: coarse) {
+  .chip,
+  .kinds button,
+  .offers button {
+    min-height: 44px;
+  }
+}
+@media (hover: hover) {
+  .move-list button:hover:not(:disabled),
+  .offers button:hover {
+    background: var(--mint);
+  }
+  .offers .rest:hover {
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+/* All of it at once is for a wide screen. In the sheet, four of them leave room for what comes next. */
+@media (min-width: 881px) {
+  .few .text-btn {
+    display: none;
+  }
+}
+@media (max-width: 880px) and (orientation: portrait), (max-width: 500px) {
+  .move-list:not(.all) button:nth-child(n + 5) {
+    display: none;
+  }
+}
+/* A name of one long word stays whole beside its picture. */
+@media (max-width: 360px) {
+  .move-list button {
+    gap: 6px;
+  }
+  .move-list img {
+    width: 36px;
+    height: 48px;
+  }
+  .move-list img + span {
+    padding-right: 0;
+  }
+}

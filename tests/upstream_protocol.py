@@ -369,7 +369,7 @@ async def test_dashboard_matches_upstream(tmp_path, hardware_config, store):
     ]:
         await moves.install(supervisor, policy.name, policy, policy.seconds, command)
         device.known[policy.name] = moves.describe(
-            policy, policy.seconds, {"ok": True, "travel": 0, "height": 0}
+            policy, policy.seconds, {"ok": True, "travel": 0, "height": 0, "frames": []}
         )
     await moves.forget(supervisor, "hop")
     sent = {json.loads(p)["method"] for p in channel.packets}

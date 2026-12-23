@@ -1,7 +1,10 @@
-import { useState } from 'preact/hooks'
-import { err, fmt, titleCase, type Duck, type GameName } from './api'
-import { Icon } from './icons'
-import { free, ready, type Flock } from './useFlock'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { err, titleCase, type Duck, type GameName } from './api'
+import { Icon, type IconName } from './icons'
+import { doing, explore, lookAround } from './map'
+import { looksFirst } from './MapView'
+import { floorIsClear, trips } from './trips'
+import { canEnable, free, ready, type Flock } from './useFlock'
 import './play.css'
 
 type Kind = {
@@ -9,19 +12,42 @@ type Kind = {
   about: string
   name: GameName
   alone?: boolean
-  walks?: boolean
+  /** Where a real duck walks without anybody at the controls, for the question that comes first. */
+  walks?: string
   real?: boolean
   icon?: 'gamepad'
 }
+const wander: Kind = {
+  label: 'Wander',
+  about: 'Goes where it likes, looks around and naps',
+  name: 'solo',
+  walks: 'wherever it likes',
+}
 const kinds: Kind[] = [
-  { label: 'Wander', about: 'Roams, maps the room and naps by itself', name: 'solo', walks: true },
-  { label: 'Play ball', about: 'Finds the ball and kicks it', name: 'ball', alone: true, walks: true },
-  { label: 'Laser chase', about: 'Runs after a dot on the floor', name: 'laser', walks: true },
-  { label: 'Theremin', about: 'Plays notes from your hand', name: 'theremin' },
-  { label: 'Follow me', about: 'Walks after the person it sees', name: 'follow', walks: true, real: true },
+  {
+    label: 'Play ball',
+    about: 'Finds its purple ball and kicks it',
+    name: 'ball',
+    alone: true,
+    walks: 'after its ball and kick it',
+  },
+  {
+    label: 'Laser chase',
+    about: 'Runs after a dot of light on the floor',
+    name: 'laser',
+    walks: 'after a dot on the floor',
+  },
+  { label: 'Theremin', about: 'Plays notes when a hand is at its beak', name: 'theremin' },
+  {
+    label: 'Follow me',
+    about: 'Walks after the person it sees',
+    name: 'follow',
+    walks: 'after the person it sees',
+    real: true,
+  },
   {
     label: 'Gamepad ball',
-    about: 'Kicks on its gamepad’s bumpers',
+    about: 'Puts the kicks on its gamepad’s bumpers',
     name: 'ball',
     real: true,
     icon: 'gamepad',
@@ -55,10 +81,10 @@ export function gameDetails({ play, games }: Duck) {
     theremin &&
       describe(
         'Theremin',
-        theremin.hz ? fmt(theremin.hz, ' Hz') : 'no hand in reach',
+        theremin.hz ? 'Plays ' + (theremin.note ?? 'a note') : 'Hold a hand at its beak',
         theremin.hand != null && `hand at ${(theremin.hand * 100).toFixed(0)} cm`,
       ),
-    games.includes('solo') && describe('Wander'),
+    games.includes('solo') && describe('Wandering', 'It goes where it likes'),
     follow && describe('Follows ' + (follow.what || 'what it sees'), away(follow.target)),
     chorale && describe('Sings with other ducks', chorale.voices != null && `${chorale.voices} voices`),
   ].filter((item): item is ReturnType<typeof describe> => !!item)
@@ -66,6 +92,29 @@ export function gameDetails({ play, games }: Duck) {
 
 export function gameNews(duck: Duck) {
   return gameDetails(duck).map(({ title, detail }) => (detail ? title + ' · ' + detail : title))
+}
+
+/** After Stop, the way back is where people are, also without a panel. The panels have their own. */
+export function PausedBar({ robot, notify, enable }: GameProps & { enable: () => void }) {
+  const paused = robot.targets.filter(d => d.control.paused && canEnable(false)(d))
+  if (!paused.length) return null
+  const real = paused.some(d => d.mode === 'robot')
+  const resume = () => robot.send('arm', {}, d => paused.some(p => p.id === d.id)).then(notify)
+  return (
+    <section class="game-bar" aria-label="Paused">
+      <Icon name="pause" size={20} />
+      <div>
+        <b>{robot.targets.length > 1 && paused.map(d => d.name).join(', ') + ' · '}Paused</b>
+        Stays still until you go on
+      </div>
+      <button
+        class="primary small"
+        onClick={() => (real ? enable() : void resume().catch(e => notify(err(e))))}
+      >
+        {real ? 'Enable controls' : 'Resume'}
+      </button>
+    </section>
+  )
 }
 
 type GameProps = { robot: Flock; notify: (text: string) => void }
@@ -86,8 +135,7 @@ function EndGame({ robot, notify }: GameProps) {
     }
   }
   return (
-    <button class="text-btn" disabled={pending} onClick={end}>
-      <Icon name="close" size={14} />
+    <button class="secondary end-game" disabled={pending} onClick={end}>
       {pending ? 'Ending…' : robot.targets.filter(inGame).length > 1 ? 'End games' : 'End game'}
     </button>
   )
@@ -116,7 +164,38 @@ export function GameBar({ robot, notify }: GameProps) {
   )
 }
 
-export function Play({ robot, guest, notify }: GameProps & { guest: boolean }) {
+/** What plays right now, for every chosen duck, and the way to end it. */
+export function Playing({ robot, notify }: GameProps) {
+  const { targets } = robot
+  const box = useRef<HTMLDivElement>(null)
+  const plays = targets.some(inGame)
+  // It stands above the button that started the game, and holds the one that ends it.
+  useEffect(() => {
+    if (plays) box.current?.scrollIntoView({ block: 'nearest' })
+  }, [plays])
+  if (!plays) return null
+  return (
+    <div class="playing-now" ref={box}>
+      <div role="status">
+        {targets.filter(inGame).flatMap(duck =>
+          gameDetails(duck).map(({ title, detail }) => (
+            <p key={duck.id + title}>
+              <b>
+                {targets.length > 1 && duck.name + ' · '}
+                {title}
+              </b>
+              <span>{detail}</span>
+            </p>
+          )),
+        )}
+      </div>
+      <EndGame robot={robot} notify={notify} />
+    </div>
+  )
+}
+
+/** What a duck can do by itself: find its own way, and play. */
+export function Play({ robot, guest, notify, enable }: GameProps & { guest: boolean; enable: () => void }) {
   const [pending, setPending] = useState(false)
   async function act(
     action: string,
@@ -134,9 +213,8 @@ export function Play({ robot, guest, notify }: GameProps & { guest: boolean }) {
     }
   }
   const { targets } = robot
-  const busy = targets.filter(inGame)
-  const news = targets.flatMap(d => gameNews(d).map(line => ({ duck: d, line })))
-  const real = targets.filter(d => ready(d) && d.mode === 'robot')
+  const mapped = guest ? null : robot.focus
+  const waiting = targets.some(d => d.mode === 'robot' && canEnable(guest)(d))
   const able = (kind: Kind) => (d: Duck) =>
     ready(d) &&
     d.seat !== true &&
@@ -144,67 +222,113 @@ export function Play({ robot, guest, notify }: GameProps & { guest: boolean }) {
     !(d.locomotion === 'roller' && kind.name === 'solo') &&
     !running(kind)(d)
   const photographers = (d: Duck) => free(d) && d.mode === 'robot' && d.seat !== true
-  function start(kind: Kind) {
-    const names = real
-      .filter(able(kind))
-      .map(d => d.name)
-      .join(', ')
+  async function start(kind: Kind) {
     if (
       kind.walks &&
-      names &&
-      !confirm(
-        `${names} will walk without you until you end it or close this page. Is the floor clear, with no stairs or edges?`,
-      )
+      !(await floorIsClear(
+        targets.filter(able(kind)),
+        `walk without you ${kind.walks}, until you end it, press Stop or close this page`,
+      ))
     )
       return
     void act('play', { name: kind.name, on: true, alone: !!kind.alone }, able(kind))
   }
+  /** Where the controls are off, a press leads to them. A button that does nothing would look broken. */
+  const tile = (
+    label: string,
+    about: string,
+    icon: IconName,
+    can: boolean,
+    on: boolean,
+    press: () => void,
+  ) => (
+    <button
+      key={label}
+      class={'tile' + (on ? ' playing' : '')}
+      disabled={pending || (!can && (on || !waiting))}
+      onClick={can ? press : enable}
+    >
+      <Icon name={icon} size={20} />
+      <b>{label}</b>
+      <small>{about}</small>
+    </button>
+  )
+  const game = (kind: Kind) =>
+    tile(
+      kind.label,
+      kind.about,
+      kind.icon ?? symbols[kind.name],
+      targets.some(able(kind)),
+      targets.some(d => inGame(d) && running(kind)(d)),
+      () => void start(kind),
+    )
+  const step = (name: string) => mapped?.control.combo?.steps[mapped.control.combo.at] === name
+  const trip = mapped && trips(mapped, robot, notify)
+  const roams = !!mapped && free(mapped) && !!mapped.map?.seen
+  // The panel's first button already says “Let it look around”.
+  const knows = !!mapped && !looksFirst(doing(mapped, robot.grids[mapped.id]).kind)
   return (
-    <section class="section play">
-      <div class="section-head">
-        <h2>Games</h2>
-        {busy.length > 0 && <EndGame robot={robot} notify={notify} />}
-      </div>
-      {targets.some(d => d.seat) && (
-        <p class="hint">A sitting duck cannot play. Stand up is under Drive.</p>
-      )}
-      {news.length > 0 && (
-        <div class="news">
-          {news.map(({ duck, line }) => (
-            <p key={duck.id + line.split(' · ')[0]}>
-              {targets.length > 1 && <b>{duck.name} · </b>}
-              {line}
-            </p>
-          ))}
+    <>
+      <section class="section alone">
+        <div class="section-head">
+          <h2>On its own</h2>
         </div>
-      )}
-      <div class="move-list">
-        {kinds
-          .filter(kind => !kind.real || targets.some(d => d.mode === 'robot'))
-          .map(kind => (
+        {targets.some(d => d.seat) && (
+          <div class="seated">
+            <p class="hint">A sitting duck cannot walk or play.</p>
             <button
-              key={kind.label}
-              class={busy.some(running(kind)) ? 'playing' : ''}
-              disabled={pending || !targets.some(able(kind))}
-              onClick={() => start(kind)}
+              class="text-btn"
+              disabled={!targets.some(d => free(d) && d.seat)}
+              onClick={() => void act('seat', { name: 'stand' }, d => free(d) && d.seat === true)}
             >
-              <Icon name={kind.icon ?? symbols[kind.name]} size={20} />
-              <b>{kind.label}</b>
-              <small>{kind.about}</small>
+              <Icon name="sit" size={15} />
+              Stand up
             </button>
-          ))}
-        {!guest && targets.some(d => d.mode === 'robot') && (
-          <button
-            class={targets.some(d => d.control.effect === 'photo') ? 'playing' : ''}
-            disabled={pending || !targets.some(photographers)}
-            onClick={() => void act('photo', {}, photographers)}
-          >
-            <Icon name="capture" size={20} />
-            <b>Take a photo</b>
-            <small>Poses, counts down and keeps it</small>
-          </button>
+          </div>
         )}
-      </div>
-    </section>
+        <div class="tiles">
+          {trip &&
+            knows &&
+            tile(
+              'Look around',
+              'Turns on the spot and draws the room',
+              'eye',
+              roams,
+              step(lookAround),
+              () => void trip.lookAround(),
+            )}
+          {trip &&
+            knows &&
+            tile(
+              'Explore',
+              'Walks once to where its map ends',
+              'map',
+              roams,
+              step(explore),
+              () => void trip.explore(),
+            )}
+          {game(wander)}
+        </div>
+      </section>
+      <section class="section play">
+        <div class="section-head">
+          <h2>Games</h2>
+        </div>
+        <p class="hint">A game goes on until you press End or Stop.</p>
+        <div class="tiles">
+          {kinds.filter(kind => !kind.real || targets.some(d => d.mode === 'robot')).map(game)}
+          {!guest &&
+            targets.some(d => d.mode === 'robot') &&
+            tile(
+              'Take a photo',
+              'Poses, counts down and keeps the picture',
+              'capture',
+              targets.some(photographers),
+              targets.some(d => d.control.effect === 'photo'),
+              () => void act('photo', {}, photographers),
+            )}
+        </div>
+      </section>
+    </>
   )
 }

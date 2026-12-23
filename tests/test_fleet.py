@@ -110,6 +110,7 @@ HOP = {
     "travel": 0.0,
     "height": 0.0,
     "run": "",
+    "tipped": 0,
 }
 
 
@@ -374,7 +375,8 @@ def test_moves_over_the_api(config, hub):
         hop = next(m for m in found if m["author"] == "friend")
         assert hop["url"].startswith("https://huggingface.co/friend/microduck-tiny-hop/tree/")
         lesson = {"id": hop["id"], "sha": hop["sha"]}
-        assert client.post("/api/moves/rehearse", json=lesson).json()["ok"]
+        run = client.post("/api/moves/rehearse", json=lesson).json()
+        assert run["ok"] and run["tipped"] is False
         assert client.post("/api/moves", json=lesson).status_code == 409
         learned = client.post("/api/moves", json={**lesson, "ducks": ["duck", "sky"]}).json()
         assert learned["names"] == {"duck": "tiny-hop", "sky": "tiny-hop"}

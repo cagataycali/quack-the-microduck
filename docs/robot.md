@@ -9,8 +9,8 @@ What it can do, how far it moves, how you look after it, and what no dashboard c
 | Where | What |
 | --- | --- |
 | **Drive** | Walk, step sideways, turn, sit down, stand up. |
-| Head | Yaw, pitch, tilt and neck. In the **Camera** view, click on something to look at it. |
-| Body | Height, lean to the side and front, and the beak. The duck must stand still for the first three. |
+| Head | Pull its knob to turn and nod. **Exact values** has a slider for each, and for tilt and neck. In the **Camera** view, click on something to look at it. |
+| Body | Pull its knob to crouch and lean to the side. **Exact values** has height, lean to the side and front, and the beak. The duck must stand still for the first three. |
 | Expressions | The 13 tracks that ship with the robot. |
 | Sounds | The voice bank, with alarm and wheee. Hold the button for the wheee. The volume is the robot's own. |
 | Light | On, off, seven colors and brightness. |
@@ -18,7 +18,7 @@ What it can do, how far it moves, how you look after it, and what no dashboard c
 | **Teach** | [Moves from Hugging Face](moves.md), alone or in a combo. |
 | **Roam** | The [map](roam.md#going-somewhere), [games](roam.md#games) and photos. |
 | **Camera** | Frames around the ducks and people the robot recognises, and around the ball and the dot during a game. |
-| **Depth** | The distance sensor, 8 by 8 values in centimetres. |
+| **Depth**, in the camera view | The distance sensor, 8 by 8 values in centimetres. |
 
 ## How far it moves
 
@@ -28,13 +28,13 @@ The dashboard takes its limits from the duck rather than setting its own.
 | --- | --- | --- |
 | Walking | 0.4 m/s forward, 0.3 m/s backward and sideways | The robot's own pad limits, `[pad_drive]` in `robotd.toml`, which match the range its walking policy was trained on |
 | Turning | 1 rad/s (57° a second) | The same pad limits |
-| Head | Yaw ±170°, pitch ±90°, tilt ±25°, neck −90° to 60° | The joint ranges in the duck's own model, `app/physics/duck.xml`. As on the robot's pad, the walking policy decides how far the head really goes while walking. |
+| Head | Turn ±170°, nod ±90°, tilt ±25°, neck −90° to 60° | The joint ranges in the duck's own model, `app/physics/duck.xml`. As on the robot's pad, the walking policy decides how far the head really goes while walking. |
 | Body | Height −25 to +10 mm, lean ±15° | `[pad_body]` in `robotd.toml`, the range the policy was trained on |
 | Move commands | Each move's own range | The robot checks the command against the range declared for that move and names the problem when it refuses |
 | Combos, walks, turns and waits | No length limit | |
 
 ??? note "The finer points"
-    A head command past a joint's end goes to the end and says so. The paces beside the drive pad, Gentle, Normal and Fast, are half, three quarters and all of the top speed. A turn in a combo starts at full rate, eases off over its last 0.4 seconds and stops at the angle the duck measures. On hardware, walking starts with the head ahead if a look or a camera tap left it turned.
+    A head command past a joint's end goes to the end and says so. The paces beside the stick and the keys, Gentle, Normal and Fast, are half, three quarters and all of the top speed. A turn in a combo starts at full rate, eases off over its last 0.4 seconds and stops at the angle the duck measures. On hardware, walking starts with the head ahead if a look or a camera tap left it turned.
 
 ## Going somewhere
 
@@ -46,15 +46,15 @@ A real duck recognises people, pets and things, and knows where it saw them. See
 
 ## Care
 
-Open a duck and choose the heart. Only the owner sees **Care**. A simulated duck shows its health and lifetime there; a real one has all of this.
+Press the duck's name at the top left and choose **Care**. Only the owner sees **Care**. The top says whether your duck is well and, if not, the one thing to do about it. Everything else opens from the list below. A simulated duck shows its health and lifetime there; a real one has all of this.
 
 | Topic | What you can do | Uses management |
 | --- | --- | --- |
-| Health | Battery, temperatures, control loop, motor bus, balance sensor | |
-| Diagnostics | Body and head sensors, pose, joint protection, detector timing, outbound video, local support report | |
-| Power | Start, return home, rest, go limp, restart individual motors or the computer, shut down | |
-| Lifetime | Activity, media sessions, voltage, records, current and retired motors, full diary | Add a note, publish a card |
-| Policies | Replace and restore slots, search the catalogue, tune skills, inspect load errors and install the official set | Change between feet and roller skates |
+| Health | Battery, temperatures, motors, balance sensor, and more numbers under **Details** | |
+| Power | Start, rest, shut down, go limp, return home, restart individual motors or the computer | |
+| Lifetime | Activity, remote visits, voltage, records, current and retired motors, full diary | Add a note, publish a card |
+| Diagnostics | Body and head sensors, pose, joint protection, detector timing, outbound video | |
+| How it moves | Its policies: replace and restore slots, search the catalogue, tune moves, inspect load errors and install the official set | Change between feet and roller skates |
 | Gamepad | Battery, buttons, a live test, forget one | Pair one |
 | Photos | | All of it |
 | Tags | | Write and read NFC tags that start something |
@@ -65,6 +65,9 @@ Open a duck and choose the heart. Only the owner sees **Care**. A simulated duck
 | Software updates | Check, versions, history with every step | Update, go back, pick a version |
 | Operating system | Check, update, use the other copy, automatic updates, early versions | |
 | Services and logs | State and log of every program | |
+| Support report | One file with status and logs, for the people who help you | |
+
+While an update runs, Care says how far it is and keeps you from restarting, shutting down or changing versions. Leave the duck switched on and on its charger. The update goes on when you close the page.
 
 > [!CAUTION]
 > **Power** needs the same permission as driving. Go limp and restart motors make the duck collapse, so hold it with both hands. A replaced policy stays after a restart and was not rehearsed here for that use.
@@ -73,7 +76,7 @@ Open a duck and choose the heart. Only the owner sees **Care**. A simulated duck
 
 - **Management** uses the setup code to authenticate on port 9444. [Bluetooth](deployment.md#bluetooth) is the fallback if the port cannot be reached. On authentication failure, check the address and setup code. If a connection drops mid-command, refresh the status before trying again.
 - Hugging Face sign-in also registers the robot for remote access through Pollen's relay, and video can use the account's bandwidth. Leave the robot signed out for local use. The dashboard has its own sign-in.
-- **Download report** collects status and service logs on request, without account names, network identifiers or diary text. Logs may still hold private information, so read the file before sharing it.
+- **Care → Support report** collects status and service logs on request, without account names, network identifiers or diary text. Logs may still hold private information, so read the file before sharing it.
 
 ## What a dashboard cannot do
 

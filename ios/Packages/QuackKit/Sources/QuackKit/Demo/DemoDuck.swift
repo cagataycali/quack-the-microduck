@@ -211,6 +211,6 @@ struct DemoMove {
     var seated = false
     var json: JSON {
         ["name": .string(move.name), "label": .string(move.label), "seconds": .number(move.seconds), "about": .string(move.about), "source": .string(move.source),
-         "trusted": .bool(move.trusted), "travel": .number(move.travel), "height": .number(move.height)]
+         "trusted": .bool(move.trusted), "travel": .number(move.travel), "height": .number(move.height), "tipped": .bool(move.tipped)]
     }
 }

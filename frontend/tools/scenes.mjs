@@ -64,7 +64,7 @@ const readChat = () =>
         ? {
             who: 'tool',
             text: el.querySelector('summary strong')?.textContent ?? '',
-            state: el.querySelector('summary span:not(.pulse)')?.textContent ?? '',
+            state: el.dataset.state ?? '',
           }
         : { who: el.matches('.user') ? 'you' : 'duck', text: el.innerText.trim() },
     )
@@ -73,8 +73,8 @@ async function record(name, spec, browser, port) {
   const server = await preview(port)
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   try {
+    await page.addInitScript(() => localStorage.setItem('duck-welcomed', 'yes'))
     await page.goto(server.url)
-    await page.getByRole('button', { name: 'Duck', exact: true }).first().click()
     const box = page.getByRole('textbox', { name: /^Ask / })
     await box.waitFor()
     await sleep(1500)

@@ -4,7 +4,7 @@ Talk to your duck through its own microphone and speaker, and let it speak up by
 
 You need a real duck with the audio bridge, and a [voice provider](agents.md#ways-to-talk) on a [deployed dashboard](deployment.md).
 
-In a browser you need none of this: the microphone beside the text field starts a call there.
+In a browser you need none of this: **Speak** beside the text field starts a call there, and the call says whether it listens, thinks or speaks.
 
 ## Pair each duck
 
@@ -22,7 +22,7 @@ A small [bridge](../app/duck_audio.py) on the duck carries its microphone and sp
     python3 -m pip install 'websockets>=15,<17' 'numpy>=1.24' 'pywebrtc-audio==0.2.0'
     ```
 
-    Press **Pair** beside the duck. Run the displayed command on that device in the activated environment, and enter the pairing key at the hidden prompt. Leave the bridge running. For unattended startup, it accepts `--key-file PATH` pointing to an owner-only file with mode `0600`. Keep it outside the source tree.
+    Open the duck in **Agents → Voice** and press **Pair**. Run the displayed command on that device in the activated environment, and enter the pairing key at the hidden prompt. Leave the bridge running. For unattended startup, it accepts `--key-file PATH` pointing to an owner-only file with mode `0600`. Keep it outside the source tree.
 
 Each key works for one duck. The server stores a fingerprint of it. Use **Unpair** to revoke it if lost.
 
@@ -30,7 +30,7 @@ The bridge keeps its microphone closed until a voice call, an enabled device Thi
 
 ## Make a call
 
-Choose **Talk through** beside the connected duck in **Agents → Voice**. **End call** stops it, and so does closing the tab that started it. Otherwise it runs until you end it, and keeps billing while it runs. What you and the duck say appears in the shared chat under its name.
+Open the connected duck in **Agents → Voice** and choose **Talk through**. **End call** stops it, and so does closing the tab that started it. Otherwise it runs until you end it, and keeps billing while it runs. What you and the duck say appears in the shared chat under its name.
 
 > [!WARNING]
 > Anyone within earshot can speak to the agent and use the same tools as browser voice, including movement, memory and camera tools when configured. Enable motion only in a clear area with someone present. Ending a voice call does not stop a motion already accepted by the robot: use **Stop**.

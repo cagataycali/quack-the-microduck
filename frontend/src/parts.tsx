@@ -1,35 +1,4 @@
-import type { ComponentChildren } from 'preact'
-import { Icon, type IconName } from './icons'
-
-export function Panel({
-  icon,
-  title,
-  status = '',
-  tone = '',
-  onOpen,
-  children,
-}: {
-  icon: IconName
-  title: string
-  status?: string
-  tone?: '' | 'on' | 'warn'
-  onOpen?: (open: boolean) => void
-  children: ComponentChildren
-}) {
-  return (
-    <details class="agent-card" name="cards" onToggle={e => onOpen?.(e.currentTarget.open)}>
-      <summary>
-        <span class="event-icon">
-          <Icon name={icon} size={17} />
-        </span>
-        <b>{title}</b>
-        <span class={'agent-status ' + tone}>{status}</span>
-        <Icon name="chevron" size={15} />
-      </summary>
-      <div class="agent-body">{children}</div>
-    </details>
-  )
-}
+import { useEffect, useState } from 'preact/hooks'
 
 export function Switch({
   label,
@@ -57,4 +26,17 @@ export function Switch({
       />
     </label>
   )
+}
+
+/** Whether something is true of this screen now, such as that people touch it. */
+export function useMedia(query: string) {
+  const [on, setOn] = useState(() => matchMedia(query).matches)
+  useEffect(() => {
+    const list = matchMedia(query)
+    const change = () => setOn(list.matches)
+    change()
+    list.addEventListener('change', change)
+    return () => list.removeEventListener('change', change)
+  }, [query])
+  return on
 }

@@ -66,6 +66,8 @@ export type Move = {
   source: string
 
   trusted: boolean
+  /** It lay on the floor in its rehearsal, also when it got up again. */
+  tipped: boolean
   travel: number
   height: number
 }
@@ -110,6 +112,15 @@ export type Playing = {
 }
 export type Pose = { x: number; y: number; yaw: number }
 export type Place = { name: string; x: number; y: number }
+/** What the camera recognised, and when last, in Unix seconds. An “obstacle” is what stood in the way of a trip. */
+export type Sighting = {
+  label: string
+  x: number
+  y: number
+  last: number
+  /** How often. Older dashboards do not tell. */
+  seen?: number
+}
 
 export type Grid = {
   res_m: number
@@ -182,7 +193,7 @@ export type Live = {
   map?: View<{ pose?: Pose; lost?: string; collecting: boolean; keyframes: number }> & {
     places?: Place[]
     route?: [number, number][]
-    sightings?: { label: string; x: number; y: number; last: number }[]
+    sightings?: Sighting[]
   }
   depth?: View<{ rows: number; cols: number; mm: (number | null)[] }>
   pad?: { imu?: View<Record<string, unknown>> } & View<{

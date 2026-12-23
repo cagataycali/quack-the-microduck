@@ -4,10 +4,11 @@ Whenever a duck does something, the dashboard records it, so you can watch it ag
 
 <picture><source media="(max-width: 45em)" srcset="screens/runs-phone.png"><img src="screens/runs.png" width="1440" alt="One recorded run of a ball game, played again in 3D"></picture>
 
-1. Open **Runs**. Filter by duck and outcome.
+1. Open **Runs**. Find a run by its words, or filter by duck and outcome.
 2. Choose a run to replay it in 3D, video and sound, and to check commands and safety limits.
-3. Give it a task, an outcome and a note.
-4. Share it for training if you like. **Export ZIP** saves one run, **Export filtered** the entire selection across pages.
+3. Say how it went, what it was about, and add a note.
+4. Share it if you like. **Share this run** saves one run as a ZIP file. **Share these runs** at the end of the list saves the entire selection across pages.
+5. **Delete run** asks first. There is no way back.
 
 ## What is recorded
 
@@ -21,12 +22,12 @@ A run starts with an accepted command and ends after one idle second or when con
 
 The browser's own camera and microphone and the sound of voice replies stay out. So do idle chat, rejected commands, watching videos, rehearsals, maintenance and motion started outside this dashboard.
 
-Recording is on by default, also while guests drive, so tell them before sharing control. The owner can pause it under **Capture settings**. Old runs are never deleted automatically; delete them yourself, including after removing a duck.
+Recording is on by default, also while guests drive, so tell them before sharing control. The owner can pause it in **Runs → Recording**. Old runs are never deleted automatically; delete them yourself, including after removing a duck.
 
 ??? note "The finer points of recording"
     - Each duck gets its own timeline. A shared group ID links ducks that start together and consecutive two-minute segments of long sessions. Moving agent turns record their source tool and the resolved controls. A command acknowledgement alone leaves the outcome unrated.
     - Live Thinker expressions use the source `thinker` and tool `duck_expression`, with the Thinker's reason as the thought. Guest runs use the source `guest` without invitation details.
-    - A take with **Record** under **Telemetry** also keeps a run open for as long as it records, with the source `recording`, so the take's camera frames and sensors land in the run too. Commands during a take open their own runs in the same way as without one.
+    - A take with **Record** under **Details** also keeps a run open for as long as it records, with the source `recording`, so the take's camera frames and sensors land in the run too. Commands during a take open their own runs in the same way as without one.
     - A camera frame older than 250 ms or larger than 1 MiB is missing, and so are the first frames while the video link opens. Repeated observations reference one image. Each video frame keeps the time it arrived, measured from the run's start.
     - The first sound sample is the run's start. A run opens the bridge's microphone while it records and shares it with voice calls and the Thinker.
     - A voice request is what the voice model heard you say, and its answer is what the duck said back. Text keeps its Markdown and line breaks. Private instructions, memory history and uploaded chat images are excluded.
@@ -34,7 +35,7 @@ Recording is on by default, also while guests drive, so tell them before sharing
 
 ## What leaves the dashboard
 
-A run stays on the dashboard until you export or sync it. **Share for training** under **Capture settings** then decides what goes along. Sensors and commands always do. These three are on by default; turn one off to leave it out:
+A run stays on the dashboard until you export or sync it. **Share for training** in **Runs → Recording** then decides what goes along. Sensors and commands always do. These three are on by default; turn one off to leave it out:
 
 - **Camera frames and video**: the JPEGs and the MP4.
 - **Microphone sound**: the WAV.
@@ -49,10 +50,10 @@ A run stays on the dashboard until you export or sync it. **Share for training**
 
 On a deployed dashboard, runs can go straight to a dataset of yours.
 
-1. Open **Runs** and filter by duck or outcome, or open a single run. Save any review changes first.
-2. Expand **Sync to Hugging Face**. Enter the dataset ID `owner/name` or its Hugging Face dataset URL. Use a [write token](https://huggingface.co/settings/tokens) authorized for the destination. The dashboard remembers the repository in this browser and uses the token for the current transfer only.
+1. Open **Runs** and search or filter, or open a single run. Save any review changes first.
+2. Choose **Share** and go to **Sync to Hugging Face**. Enter the dataset ID `owner/name` or its Hugging Face dataset URL. Use a [write token](https://huggingface.co/settings/tokens) authorized for the destination. The dashboard remembers the repository in this browser and uses the token for the current transfer only.
 3. For a new dataset, select **Create a private dataset if missing**. Existing public destinations require separate confirmation. Verify the run count and choose **Sync**. Matching runs include all pages and exclude active recordings.
-4. Reopen the panel to check progress. The server compares file hashes and verifies each commit. Retry after a failure or restart to pick up missing files. One transfer can run at a time. Training is a separate step.
+4. Reopen the page to check progress. The server compares file hashes and verifies each commit. Retry after a failure or restart to pick up missing files. One transfer can run at a time. Training is a separate step.
 
 Review edits replace that run’s files in a new commit. Removing a run locally leaves the uploaded files and their Git history intact, so use a private destination for sensitive data.
 

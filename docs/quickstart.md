@@ -24,7 +24,7 @@ You need no robot, only macOS or Linux with Git, Make, Node.js 24 and [uv](https
 
 3. <picture><source media="(prefers-reduced-motion: reduce)" srcset="media/story/teach-still.webp"><img src="media/story/teach.webp" width="240" height="180" alt="A duck kicks with one foot, then with the other"></picture>
 
-    **Teach.** Open **Teach → Find moves → Official** and press **Simulate** on any move. You see it rehearsed in physics. **Run now** teaches it to your duck, which then knows it by name.
+    **Teach.** Open **Teach → Find moves → By Pollen** and press **Rehearse** on any move. You see it rehearsed in physics. **Teach Duck** teaches it to your duck, which then knows it by name.
 
 4. <picture><source media="(prefers-reduced-motion: reduce)" srcset="media/story/roam-still.webp"><img src="media/story/roam.webp" width="240" height="180" alt="A duck walks, looks around and walks on"></picture>
 
@@ -32,7 +32,7 @@ You need no robot, only macOS or Linux with Git, Make, Node.js 24 and [uv](https
 
 ::clip games | **Play ball**, started under **Roam**.
 
-[Drive](dashboard.md), [Talk](agents.md), [Teach](moves.md) and [Roam](roam.md) have a page each. For more ducks, press **Add a duck**: [Ducks and friends](flock.md).
+[Drive](dashboard.md), [Talk](agents.md), [Teach](moves.md) and [Roam](roam.md) have a page each. For more ducks, press your duck's name and **Add a duck**: [Ducks and friends](flock.md).
 
 ## Stay safe
 
@@ -41,7 +41,7 @@ You need no robot, only macOS or Linux with Git, Make, Node.js 24 and [uv](https
 >
 > - Run it on the floor with space around it, never on a table.
 > - Keep **Stop** in reach: Space, or **B** on a gamepad. It stops every duck and ends trips, games and combos. A single move that has begun plays to its end, and the motors stay on.
-> - **Simulate** a move from someone else's account before you run it. On a real duck, agents only run moves that passed a rehearsal.
+> - **Rehearse** a move from someone else's account before you run it. On a real duck, agents only run moves that passed a rehearsal.
 > - Speeds, head travel and body lean follow [the robot's own limits](robot.md#how-far-it-moves). A walk or turn has no time limit, so stop one that goes wrong.
 > - Charge the duck before long sessions.
 

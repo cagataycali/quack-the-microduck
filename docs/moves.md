@@ -2,7 +2,7 @@
 
 Pick a move that somebody trained, watch it rehearsed, and your duck knows it by name.
 
-**Watch it first. Then teach it.** Open **Teach → Find moves**. **Simulate** rehearses a move in physics and installs nothing. **Run now** teaches it to your duck, in [the demo](quickstart.md) too.
+**Watch it first. Then teach it.** Open **Teach → Find moves** and press a move to see its film. **Rehearse** plays it in physics and installs nothing. **Teach Duck** teaches it to your duck, in [the demo](quickstart.md) too.
 
 ## Moves to try
 
@@ -18,24 +18,24 @@ This project's author, [cagataydev](https://huggingface.co/cagataydev) on Huggin
 
 <!-- /moves:gallery -->
 
-To find them in the dashboard, open **Find moves → Hub search** and type `cagataydev`, or paste a repository id such as `cagataydev/microduck-026-crab-walk`. [The collection](https://huggingface.co/collections/cagataydev/microduck) has the rest, along with [Team Crossing](https://huggingface.co/cagataydev/microduck-team-crossing), which steers four ducks in the [team arena](arena.md).
+To find them in the dashboard, open **Find moves → All moves** and type `cagataydev`, or paste a repository id such as `cagataydev/microduck-026-crab-walk`. [The collection](https://huggingface.co/collections/cagataydev/microduck) has the rest, along with [Team Crossing](https://huggingface.co/cagataydev/microduck-team-crossing), which steers four ducks in the [team arena](arena.md).
 
 > [!WARNING]
-> All nine have only been tested in simulation. Ballet Solo crossed a modeled joint limit in all 48 of its fresh simulations, so never run it on a real duck. Slow Motion's page also says to keep it in simulation. **Simulate** any other move before you run it on a real duck.
+> All nine have only been tested in simulation. Ballet Solo crossed a modeled joint limit in all 48 of its fresh simulations, so never run it on a real duck. Slow Motion's page also says to keep it in simulation. **Rehearse** any other move before you run it on a real duck.
 
 ## Watch it, then teach it
 
 1. **Find it.** Open **Teach** and choose **Find moves**. You can also ask: “find moves hop”.
-2. **Simulate** rehearses the move on the dashboard. Nothing is installed, and the robot gets nothing. Drag the timeline to check the motion and the return to standing.
-3. **Run now** teaches it to the ticked ducks under its published name, and runs it.
+2. **Rehearse** plays the move in physics on the dashboard, and says how long it takes and whether the duck stays on its feet. Nothing is installed, and the robot gets nothing.
+3. **Teach Duck** teaches it to the ticked ducks under its published name. **Do it now** runs it.
 
-From then on the move is under **Teach**, in combos and in conversation: “Sky, crab walk”. Learned moves stay after a restart, newest first. Remove them at the bottom of **Find moves**. Moves without a fixed length run until told otherwise, so they also ask for seconds and a command.
+From then on the move is under **Teach**, in combos and in conversation: “Sky, crab walk”. Press it there to see its rehearsal again before **Do it**. Learned moves stay after a restart, newest first. **Forget this move…** on the move's page removes one. Moves without a fixed length run until told otherwise, so they also ask for seconds and a command.
 
-??? note "What happens when you press Run now"
+??? note "What happens when you teach a move"
     1. The dashboard downloads the network at one exact commit.
     2. It rehearses it in MuJoCo with Pollen's training model and measured servo behavior (one to three seconds the first time).
     3. It teaches it to the ticked ducks. A simulated duck replays the rehearsal, so what you see is the physics. A real duck downloads the same commit and runs the network on board, the way Pollen's own tools install it.
-    4. It runs it.
+    4. **Do it now** runs it.
 
 ## Find a move
 
@@ -43,9 +43,9 @@ From then on the move is under **Teach**, in combos and in conversation: “Sky,
 
 | Tab | What it lists |
 | --- | --- |
-| **Hub search** | Every MicroDuck repository on Hugging Face, by keyword, author such as `pollen-robotics`, or exact `owner/repository`. **Show more** loads the next page. |
-| **Gallery** | The [Pollen Robotics catalogue](https://pollen-robotics.com/microduck/policies/), with videos, filters for rollers and hardware changes, and **Inspect** to check a repository. |
-| **Official** | The individual networks in [Pollen's policy set](https://huggingface.co/pollen-robotics/microduck-policies). Some belong in a slot under **Care → Policies**. |
+| **Gallery** | The [Pollen Robotics catalogue](https://pollen-robotics.com/microduck/policies/), with films, and **Filters** for rollers and hardware changes. Press a card to open the move. |
+| **All moves** | Every MicroDuck repository on Hugging Face, by keyword, author such as `pollen-robotics`, or exact `owner/repository`. **Show more** loads the next page. |
+| **By Pollen** | The individual networks in [Pollen's policy set](https://huggingface.co/pollen-robotics/microduck-policies). Some belong in a slot under **Care → How it moves**. |
 
 ??? note "Search, videos and what can rehearse"
     - A repository that cannot load is still listed, last, with the reason. One with several networks has to name the move's own in its manifest's `policy_file`, because neither the dashboard nor the robot guesses which network to run.
@@ -57,11 +57,12 @@ From then on the move is under **Teach**, in combos and in conversation: “Sky,
 - **Allow moves from everyone once.** A move from outside Pollen's account needs one setting on the robot. Run `duck_set policy allow_community true` from [Robot settings](microduck-setup.md#robot-settings) on the duck; no restart needed. Without it, learning fails with “… is a community policy, and this robot only fetches policies from pollen-robotics”.
 - **Stay close the first time.** The real robot can behave differently from the simulation. Try each new move on a clear, level floor with your hand near the duck.
 - **A move that fell in its rehearsal is refused.** You can install it anyway after a warning; an agent cannot.
+- **A move that tips over and gets up again is marked “Tips over”.** The dashboard asks before a real duck does it. Agents are told and may do it.
 - The robot homes again for about a second while it loads a new move.
 
 ## Combos
 
-A combo is any list of steps, with no limit on their number or length. Build one under **Teach → Combo**, or just say it: “Sky, curious, hop twice, turn around and sit”. **Stop** ends it at any time.
+A combo is any list of steps, with no limit on their number or length. Press the steps in order under **Teach → Make your own**, or just say it: “Sky, curious, hop twice, turn around and sit”. **End** or **Stop** ends it at any time. For a real duck, the button below tries it on a simulated one first.
 
 ::scene lean | One sentence, four steps.
 
@@ -82,7 +83,7 @@ A combo is any list of steps, with no limit on their number or length. Build one
 
 ## Share a move
 
-Trained one of your own? Publish it as a public Hugging Face model, and it appears in **Hub search** for everyone.
+Trained one of your own? Publish it as a public Hugging Face model, and it appears in **All moves** for everyone.
 
 1. Put `microduck` in the model's name.
 2. Add an ONNX file and a `manifest.json` at its root. Crab Walk's [`manifest.json`](https://huggingface.co/cagataydev/microduck-026-crab-walk/blob/main/manifest.json) is a working example, with `obs_len`, `action_len` and the `command` the move runs with.

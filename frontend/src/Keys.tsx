@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { api, err, type Settings } from './api'
 import { Icon } from './icons'
+import { sure } from './sheet'
 import './keys.css'
 
 type Access = 'look' | 'act'
@@ -138,7 +139,7 @@ export function Keys({ cfg }: { cfg: Settings }) {
   const [made, setMade] = useState<NewKey | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
-  const top = useRef<HTMLHeadingElement>(null)
+  const top = useRef<HTMLElement>(null)
   const fresh = useRef<HTMLHeadingElement>(null)
   const load = () =>
     api<AppKey[]>('keys')
@@ -166,7 +167,13 @@ export function Keys({ cfg }: { cfg: Settings }) {
     }
   }
   async function remove(key: AppKey) {
-    if (!confirm(`Remove the key of ${key.name}? The app is cut off at once, and a walk it began ends.`))
+    if (
+      !(await sure(
+        `Remove the key of ${key.name}? The app is cut off at once, and a walk it began ends.`,
+        'Remove key',
+        true,
+      ))
+    )
       return
     try {
       await api('keys/' + key.id, undefined, 'DELETE')
@@ -179,10 +186,7 @@ export function Keys({ cfg }: { cfg: Settings }) {
   }
 
   return (
-    <section class="app-keys" aria-labelledby="app-keys">
-      <h3 id="app-keys" ref={top} tabIndex={-1}>
-        Connect an AI app
-      </h3>
+    <section class="app-keys" aria-label="Connect an AI app" ref={top} tabIndex={-1}>
       <p>
         Claude, Codex and other apps that speak MCP can use your duck, with the same tools as the chat here.
       </p>
@@ -217,9 +221,9 @@ export function Keys({ cfg }: { cfg: Settings }) {
           )}
           {made ? (
             <div class="app-key">
-              <h4 ref={fresh} tabIndex={-1}>
+              <h3 ref={fresh} tabIndex={-1}>
                 The key for {made.name}
-              </h4>
+              </h3>
               <p>Copy it now, or the set-up with the key in it. It is not shown again.</p>
               <code>{made.key}</code>
               <Copy text={made.key} label="Copy key" />
@@ -270,10 +274,12 @@ export function Keys({ cfg }: { cfg: Settings }) {
                 </label>
               </fieldset>
               <p>The app sends what it reads to the company behind its model.</p>
-              <button class="secondary" disabled={pending}>
-                <Icon name="key" size={16} />
-                Make a key
-              </button>
+              <div class="foot">
+                <button class="primary" disabled={pending}>
+                  <Icon name="key" size={16} />
+                  Make a key
+                </button>
+              </div>
             </form>
           )}
         </>

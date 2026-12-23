@@ -2,7 +2,20 @@ import { useState, useEffect } from 'preact/hooks'
 import { api, fill, titleCase, type Policy } from '../api'
 import { Skills, Discovery } from './skills'
 import { Switch } from '../parts'
-import { Line, Log, Nearby, Reading, away, day, size, useJob, type Care, type Started } from './kit'
+import {
+  Details,
+  Line,
+  Log,
+  Nearby,
+  Reading,
+  away,
+  day,
+  size,
+  useJob,
+  type Ask,
+  type Care,
+  type Started,
+} from './kit'
 
 const told = ({ started }: Started, done: string) => (started ? away : done)
 
@@ -44,7 +57,7 @@ function Edition({
   check: string
   install: string
   params?: object
-  homes: string
+  homes: Ask
 }) {
   const [version, setVersion] = useState('')
   const { run, busy, note } = useJob()
@@ -159,7 +172,10 @@ function Replace({ care, slot, done }: { care: Care; slot: string; done: () => P
                   await done()
                   return text
                 },
-                `${care.duck.name} will use ${policy.label} by ${policy.author} for ${job(slot).toLowerCase()}, also after a restart. It was not rehearsed here. The duck moves to its home pose now. Hold it or clear the floor. Go on?`,
+                [
+                  `${care.duck.name} will use ${policy.label} by ${policy.author} for ${job(slot).toLowerCase()}, also after a restart. It was not rehearsed here. The duck moves to its home pose now. Hold it or clear the floor.`,
+                  'Use it',
+                ],
               )
             }
           >
@@ -181,15 +197,15 @@ function Replace({ care, slot, done }: { care: Care; slot: string; done: () => P
   )
 }
 
-export function PolicyTopic({ care }: { care: Care }) {
+export function MovingTopic({ care }: { care: Care }) {
   const [open, setOpen] = useState('')
   const { run, busy, note } = useJob()
   const moves = `${care.duck.name} moves to its home pose and then stands up again. Is there room around it?`
   return (
     <>
       <p>
-        These trained networks are how the duck walks, stands and kicks. Moves that run once are under Find
-        moves.
+        This is what it learned for walking, standing and kicks. Moves that run once are in Teach, under
+        Find moves.
       </p>
       <Reading<Policies> care={care} call="robot.policies">
         {({ data: { mode, slots }, again }) => (
@@ -218,16 +234,16 @@ export function PolicyTopic({ care }: { care: Care }) {
                       disabled={busy}
                       onClick={() =>
                         void run(
-                          'Disabling',
+                          'Switching off',
                           async () => {
                             await care.ask('robot.loadPolicy', { slot, disable: true })
                             await again()
                           },
-                          'Disable ' + job(slot) + '? ' + moves,
+                          [`Switch off ${job(slot).toLowerCase()}? ${moves}`, 'Switch off', true],
                         )
                       }
                     >
-                      Disable
+                      Switch off
                     </button>
                   )}
                   {overridden && (
@@ -243,7 +259,7 @@ export function PolicyTopic({ care }: { care: Care }) {
                             await again()
                             return job(slot) + ' is the original again'
                           },
-                          moves,
+                          [moves, 'Put it back'],
                         )
                       }
                     >
@@ -255,41 +271,45 @@ export function PolicyTopic({ care }: { care: Care }) {
               </div>
             ))}
             {note}
-            <button
-              class="text-btn"
-              disabled={busy}
-              onClick={() =>
-                void run(
-                  'Reading them again',
-                  async () => {
-                    await care.ask('robot.reloadPolicies')
-                    await again()
-                    return 'Every policy was read again'
-                  },
-                  moves,
-                )
-              }
-            >
-              Read all policies again
-            </button>
-            <button
-              class="text-btn"
-              disabled={busy}
-              onClick={() =>
-                void run(
-                  'Restoring',
-                  async () => {
-                    await care.ask('robot.loadPolicy', { reset_all: true })
-                    await again()
-                  },
-                  'Restore the factory settings for all slots? ' + moves,
-                )
-              }
-            >
-              Restore all slots
-            </button>
             <Skills care={care} />
             <Discovery care={care} />
+            <Details title="Read again or restore">
+              <div class="model-actions">
+                <button
+                  class="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(
+                      'Reading them again',
+                      async () => {
+                        await care.ask('robot.reloadPolicies')
+                        await again()
+                        return 'Everything was read again'
+                      },
+                      [moves, 'Read again'],
+                    )
+                  }
+                >
+                  Read everything again
+                </button>
+                <button
+                  class="danger"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(
+                      'Restoring',
+                      async () => {
+                        await care.ask('robot.loadPolicy', { reset_all: true })
+                        await again()
+                      },
+                      ['Put back everything it came with? ' + moves, 'Restore all', true],
+                    )
+                  }
+                >
+                  Restore all
+                </button>
+              </div>
+            </Details>
             <h3>Feet or skates</h3>
             <Line label="Now">{mode === 'roller' ? 'Roller skates' : 'Feet'}</Line>
             <Nearby care={care}>
@@ -304,9 +324,10 @@ export function PolicyTopic({ care }: { care: Care }) {
                       await again()
                       return mode === 'roller' ? 'It walks on its feet' : 'It skates'
                     },
-                    mode === 'roller'
-                      ? `Did you take the skates off? ${moves}`
-                      : `Did you put the skates on? ${moves}`,
+                    [
+                      `Did you ${mode === 'roller' ? 'take the skates off' : 'put the skates on'}? ${moves}`,
+                      'Yes, switch',
+                    ],
                   )
                 }
               >
@@ -317,7 +338,7 @@ export function PolicyTopic({ care }: { care: Care }) {
         )}
       </Reading>
       <h3>Pollen’s official set</h3>
-      <Edition care={care} check="policy.check" install="policy.install" homes={moves} />
+      <Edition care={care} check="policy.check" install="policy.install" homes={[moves, 'Install']} />
     </>
   )
 }
@@ -334,7 +355,7 @@ export function DetectorTopic({ care }: { care: Care }) {
             check="detector.check"
             install="detector.install"
             params={{ detector }}
-            homes="The camera link restarts. Go on?"
+            homes={['The camera link restarts, so the picture stops for a moment.', 'Install']}
           />
         </div>
       ))}
@@ -392,84 +413,92 @@ function Program({
   const { run, busy, note } = useJob()
   const { component } = part
   const progress = care.duck.updates?.progress[component]
-  const restart = `${care.duck.name} may go limp and interrupt connected sessions. Let it rest or hold it first. Continue?`
-  const change = (doing: string, call: string, params: { version?: string; dry_run?: boolean } = {}) =>
-    void run(
-      doing,
-      async () => {
-        if (!params.dry_run) setOffer(null)
-        setReleases(null)
-        try {
-          const result = await care.ask<
-            Started & {
-              outcome: string
-              version?: string
-              to?: string
-              candidate?: string
-              stale?: string[]
-            }
-          >(call, { component, ...params })
-          if (result.outcome === 'dry_run_passed')
-            return 'Verification passed for ' + result.candidate + '. No version was changed.'
-          const expected = result.to ?? result.version
-          const installed = await care.ask<Release[]>('update.listInstalled', { component }).catch(() => [])
-          const status = await care.ask<Part[]>('update.status').catch(() => [])
-          const active = installed.find(v => v.active)?.version
-          const running = status.find(p => p.component === component)
-          setReleases(installed)
-          if (
-            result.started ||
-            !expected ||
-            expected !== active ||
-            expected !== running?.installed ||
-            running?.healthy === false
-          ) {
-            throw new Error(
-              (result.started ? away : 'Version change unconfirmed.') +
-                ' Active version ' +
-                (active ?? 'unknown') +
-                '. Check status and recent updates.',
-            )
+  const working = part.phase !== 'idle'
+  const changing = care.changing === component
+  const restart = `${care.duck.name} may go limp and stop what it is doing. Let it rest or hold it first. Then leave it switched on and on its charger until this is done.`
+  const change = (
+    doing: string,
+    call: string,
+    yes: string,
+    params: { version?: string; dry_run?: boolean } = {},
+  ) =>
+    void run(doing, async () => {
+      if (!params.dry_run) care.change(component)
+      if (!params.dry_run) setOffer(null)
+      setReleases(null)
+      try {
+        const result = await care.ask<
+          Started & {
+            outcome: string
+            version?: string
+            to?: string
+            candidate?: string
+            stale?: string[]
           }
-          if (result.outcome === 'already_current')
-            return (
-              'Already running ' +
-              expected +
-              (result.stale?.length ? '. Services pending restart — ' + result.stale.join(', ') : '')
-            )
-          return 'Now running ' + expected
-        } finally {
-          await again()
-          log()
+        >(call, { component, ...params })
+        if (result.outcome === 'dry_run_passed')
+          return 'Verification passed for ' + result.candidate + '. Nothing was changed.'
+        const expected = result.to ?? result.version
+        const installed = await care.ask<Release[]>('update.listInstalled', { component }).catch(() => [])
+        const status = await care.ask<Part[]>('update.status').catch(() => [])
+        const active = installed.find(v => v.active)?.version
+        const running = status.find(p => p.component === component)
+        setReleases(installed)
+        if (
+          result.started ||
+          !expected ||
+          expected !== active ||
+          expected !== running?.installed ||
+          running?.healthy === false
+        ) {
+          throw new Error(
+            (result.started ? away : 'Version change unconfirmed.') +
+              ' Active version ' +
+              (active ?? 'unknown') +
+              '. Check status and recent updates.',
+          )
         }
-      },
-      params.dry_run ? 'Verify this release without installing it?' : restart,
-    )
+        if (result.outcome === 'already_current')
+          return (
+            'Already running ' +
+            expected +
+            (result.stale?.length ? '. Services pending restart — ' + result.stale.join(', ') : '')
+          )
+        return 'Now running ' + expected
+      } finally {
+        care.change('')
+        await again()
+        log()
+      }
+    }, [params.dry_run ? 'Check this version without installing it?' : restart, yes])
   return (
     <div class="slot">
       <div class="line">
         <span>{component === 'daemon' ? 'Robot software' : titleCase(component)}</span>
         <b>
           {part.installed ?? 'Not installed'}
-          {part.phase !== 'idle' && ' · ' + titleCase(part.phase).toLowerCase()}
           {part.pinned && ' · held at ' + part.pinned}
         </b>
       </div>
-      {progress && (
-        <div role="status">
-          <Line label="Latest progress">
-            {titleCase(progress.phase)} {progress.percent != null ? progress.percent + '%' : ''}
-          </Line>
-          {progress.percent != null && (
-            <progress aria-label="Update progress" max={100} value={progress.percent} />
-          )}
+      {(working || changing) && (
+        <div class="updating" role="status">
+          <b>{titleCase(progress?.phase ?? (working ? part.phase : 'starting'))}…</b>
+          {progress?.percent != null && ' ' + progress.percent + '%'}
+          <progress aria-label="Update progress" max={100} value={progress?.percent} />
           <p>
-            {day(progress.received)} · {progress.detail}
+            Leave {care.duck.name} switched on and on its charger. The update goes on by itself, also when
+            you close this page.
           </p>
         </div>
       )}
+      {progress && !working && !changing && (
+        <p class="fine">
+          Last step seen: {titleCase(progress.phase)} {progress.percent != null && progress.percent + '%'} ·{' '}
+          {day(progress.received)} {progress.detail && '· ' + progress.detail}
+        </p>
+      )}
       {part.healthy === false && <p class="warn">{part.reason || 'It is not healthy'}</p>}
-      {part.last_checked && <p>Looked for updates {day(part.last_checked)}</p>}
+      {part.last_checked && <p class="fine">Last looked for updates {day(part.last_checked)}</p>}
       {offer && (
         <p class={offer.state === 'incompatible' ? 'warn' : 'said'}>
           {offer.state === 'up_to_date'
@@ -507,17 +536,17 @@ function Program({
             <>
               <button
                 class="text-btn"
-                disabled={busy}
+                disabled={busy || care.updating}
                 onClick={() =>
-                  change('Verifying', 'update.apply', { version: offer.candidate, dry_run: true })
+                  change('Verifying', 'update.apply', 'Verify', { version: offer.candidate, dry_run: true })
                 }
               >
                 Verify only
               </button>
               <button
-                class="secondary"
-                disabled={busy}
-                onClick={() => change('Updating', 'update.apply', { version: offer.candidate })}
+                class="primary"
+                disabled={busy || care.updating}
+                onClick={() => change('Updating', 'update.apply', 'Update', { version: offer.candidate })}
               >
                 Update to {offer.candidate}
               </button>
@@ -534,8 +563,8 @@ function Program({
                 <button
                   class="text-btn"
                   aria-label={'Use ' + version}
-                  disabled={busy}
-                  onClick={() => change('Changing', 'update.select', { version })}
+                  disabled={busy || care.updating}
+                  onClick={() => change('Changing', 'update.select', 'Use ' + version, { version })}
                 >
                   Use
                 </button>
@@ -545,8 +574,8 @@ function Program({
           {releases && releases.length > 1 && (
             <button
               class="text-btn"
-              disabled={busy}
-              onClick={() => change('Going back', 'update.rollback')}
+              disabled={busy || care.updating}
+              onClick={() => change('Going back', 'update.rollback', 'Go back')}
             >
               Go back one version
             </button>
@@ -660,13 +689,15 @@ const rings: Record<string, string> = {
 export function SystemTopic({ care }: { care: Care }) {
   const [build, setBuild] = useState('')
   const { run, busy, note } = useJob()
-  const restart = `${care.duck.name} restarts for this and may go limp. Let it rest or hold it first. Go on?`
+  const restart = `${care.duck.name} restarts for this and may go limp. Let it rest or hold it first. Then leave it switched on and on its charger until it is back.`
   return (
     <>
       <p>The operating system comes in two copies. An update goes into the one that is not in use.</p>
       <Reading<Os> care={care} call="os.status" interval={6000}>
         {({ data, put }) => {
           const { available, other, installed_build } = data
+          const working = data.phase !== 'idle'
+          const held = busy || working || care.updating
           const fresh = available && available.build !== installed_build ? available : null
           const others = (data.builds ?? []).filter(b => b.build !== installed_build).reverse()
           const install = (id: string, bytes = 0) =>
@@ -675,9 +706,9 @@ export function SystemTopic({ care }: { care: Care }) {
               async () => {
                 const answer = await care.ask<Started>('os.apply', { build: id })
                 if (answer.started) return away
-                return `It downloads ${bytes ? size(bytes) : 'the build'} and restarts by itself. Progress refreshes here.`
+                return `It downloads ${bytes ? size(bytes) : 'the build'} and restarts by itself. You see here how far it is.`
               },
-              restart,
+              [restart, 'Update'],
             )
           const set = (change: object) =>
             void run('Saving', async () => {
@@ -698,11 +729,20 @@ export function SystemTopic({ care }: { care: Care }) {
                   {other.good ? '' : ' · did not start last time'}
                 </Line>
               )}
-              {data.phase !== 'idle' && (
-                <p class="said">
-                  {titleCase(data.phase)}
+              {working && (
+                <div class="updating" role="status">
+                  <b>{titleCase(data.phase)}…</b>
                   {data.phase === 'downloading' && ` ${data.progress ?? 0}%`}
-                </p>
+                  <progress
+                    aria-label="Update progress"
+                    max={100}
+                    value={data.phase === 'downloading' ? (data.progress ?? 0) : undefined}
+                  />
+                  <p>
+                    Leave {care.duck.name} switched on and on its charger. The update goes on by itself,
+                    also when you close this page.
+                  </p>
+                </div>
               )}
               {data.last_result && <p>Last update: {data.last_result}</p>}
               {data.message && <p>{data.message}</p>}
@@ -717,14 +757,14 @@ export function SystemTopic({ care }: { care: Care }) {
                   Check for updates
                 </button>
                 {fresh && (
-                  <button class="primary" disabled={busy} onClick={() => install(fresh.build, fresh.size)}>
+                  <button class="primary" disabled={held} onClick={() => install(fresh.build, fresh.size)}>
                     Update
                   </button>
                 )}
                 {other && (
                   <button
                     class="text-btn"
-                    disabled={busy}
+                    disabled={held}
                     onClick={() =>
                       void run(
                         'Switching',
@@ -732,7 +772,7 @@ export function SystemTopic({ care }: { care: Care }) {
                           await care.ask('os.switch')
                           return away
                         },
-                        restart,
+                        [restart, 'Use the other copy'],
                       )
                     }
                   >
@@ -754,7 +794,7 @@ export function SystemTopic({ care }: { care: Care }) {
                       </option>
                     ))}
                   </select>
-                  <button class="secondary" disabled={busy || !build} onClick={() => install(build)}>
+                  <button class="secondary" disabled={held || !build} onClick={() => install(build)}>
                     Install
                   </button>
                 </div>

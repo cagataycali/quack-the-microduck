@@ -14,17 +14,19 @@ data class Move(
     val trusted: Boolean = true,
     val travel: Double = 0.0,
     val height: Double = 0.0,
+    /** True when it lay down on the way in its rehearsal and got up again. */
+    val tipped: Boolean = false,
 ) : Writes {
     val id: String get() = name
     override val json: JSON
-        get() = json("name" to name, "label" to label, "seconds" to seconds, "about" to about, "source" to source, "trusted" to trusted, "travel" to travel, "height" to height)
+        get() = json("name" to name, "label" to label, "seconds" to seconds, "about" to about, "source" to source, "trusted" to trusted, "travel" to travel, "height" to height, "tipped" to tipped)
 
     companion object : Reads<Move> {
         override fun read(json: JSON): Move? {
             val name = json["name"].string ?: return null
             return Move(
                 name, json["label"].string ?: name.titled, json["seconds"].double ?: 1.0, json["about"].string ?: "", json["source"].string ?: "",
-                json["trusted"].bool ?: true, json["travel"].double ?: 0.0, json["height"].double ?: 0.0,
+                json["trusted"].bool ?: true, json["travel"].double ?: 0.0, json["height"].double ?: 0.0, json["tipped"].bool ?: false,
             )
         }
     }

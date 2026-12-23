@@ -141,7 +141,7 @@ A MicroDuck is a walking robot, and agents can move it once someone enables its 
 
 - **Give it the floor**, with space around it. Never a table.
 - **Keep Stop close:** Space, **B** on a gamepad, the locked phone or your watch. It stops every duck and ends trips, games and combos. A single move that has begun plays to its end, and the motors stay on.
-- **Simulate a new move first.** On a real duck, agents only run moves that passed a rehearsal.
+- **Rehearse a new move first.** On a real duck, agents only run moves that passed a rehearsal.
 
 [Before a real duck walks](docs/quickstart.md#stay-safe) has the whole list.
 

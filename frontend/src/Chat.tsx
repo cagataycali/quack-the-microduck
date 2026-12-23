@@ -1,13 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { api, ask, err, titleCase, nowLabel, type Settings, type Row, type Part } from './api'
+import { api, ask, err, nowLabel, type Settings, type Row, type Part } from './api'
+import { CallBar, DuckCalls, type Hearing } from './CallBar'
+import type { Show } from './Controls'
+import { Fix, Greeting, Waiting } from './Greeting'
+import { marks, remedy, thinking } from './story'
+import { useAgents } from './useAgents'
 import { Markdown } from './Markdown'
 import { Parts } from './Conversation'
 import { Suggestions } from './Suggestions'
 import { LiveBar } from './LiveInteraction'
-import { Call } from './voice'
-import { Icon, Face } from './icons'
-import type { Flock } from './useFlock'
+import { Call, type Phase } from './voice'
+import { Icon } from './icons'
+import { PanelHead } from './SidePanel'
+import { canEnable, type Flock } from './useFlock'
 import { editing } from './useDrive'
+import './talk.css'
+
+/** A second press on Send would land on Speak, which takes its place, and start a call that costs money. */
+const APART = 700
 
 type Spoken = { id: string; role: 'user' | 'reply'; text: string; final: boolean }
 
@@ -16,13 +26,18 @@ export function Chat({
   cfg,
   open,
   setOpen,
+  show,
   notify,
+  onCall,
 }: {
+  show: Show
   notify: (text: string) => void
   robot: Flock
   cfg: Settings
   open: boolean
   setOpen: (value: boolean) => void
+  /** Tells the page that the microphone is on, so that every dialog can show it. */
+  onCall: (call: Hearing | null) => void
 }) {
   const [rows, setRows] = useState<Row[]>([])
   const [more, setMore] = useState(false)
@@ -40,19 +55,31 @@ export function Chat({
     const box = entry.current
     if (box) {
       box.style.height = 'auto'
-      box.style.height = box.scrollHeight + 'px'
+      // Under the sheet of another place it is hidden and has no height to measure.
+      if (box.scrollHeight) box.style.height = box.scrollHeight + 'px'
     }
-  }, [message])
+  }, [message, open])
   const thread = useRef<HTMLDivElement>(null)
   const call = useRef<Call | null>(null)
-  const [voice, setVoice] = useState<'off' | 'connecting' | 'live'>('off')
+  const [voice, setVoice] = useState<Phase | 'off'>('off')
+  const level = useRef(() => call.current?.level() ?? 0).current
+  const on = voice !== 'off'
+  useLayoutEffect(() => onCall(on ? { end: () => call.current?.end() } : null), [on])
+  const sent = useRef(-APART)
+  const { info: agents } = useAgents(open && !cfg.preview && robot.connection === 'open', 10_000)
   const [spoken, setSpoken] = useState<Spoken[]>([])
   const provider = cfg.agent.options.find(o => o.id === cfg.agent.provider)!.label
   const cloud = cfg.agent.provider !== 'local'
   const active = useRef(false)
+  const shown = useRef(open)
+  shown.current = open
   const canAttach = cloud && robot.targets.some(d => d.camera)
   const off = robot.connection !== 'open'
-  const who = robot.focus?.name ?? (robot.ducks.length > 1 ? 'the flock' : cfg.name)
+  const only = robot.targets.length === 1 ? robot.targets[0] : null
+  const who = only?.name ?? (robot.ducks.length > 1 ? 'your ducks' : cfg.name)
+  const alone = Object.entries(agents?.thinkers ?? {}).flatMap(
+    ([id, t]) => robot.ducks.find(d => d.id === id && (t.on || t.live))?.name ?? [],
+  )
   const attached = open && canAttach && picture
   useLayoutEffect(() => {
     if (!open || !canAttach) setPicture(false)
@@ -137,6 +164,9 @@ export function Chat({
       call.current?.end()
     }
   }, [])
+  // A greeting is read from its start, a talk from its end.
+  const blank = useRef(true)
+  blank.current = !rows.length && !busy && !spoken.length && !failure
   useLayoutEffect(() => {
     const box = thread.current
     if (!box) {
@@ -144,7 +174,7 @@ export function Chat({
       return
     }
     const pin = () => {
-      if (following) box.scrollTop = box.scrollHeight
+      if (following) box.scrollTop = blank.current ? 0 : box.scrollHeight
     }
     const resize = new ResizeObserver(pin)
     resize.observe(box)
@@ -156,7 +186,7 @@ export function Chat({
   }, [open, following])
   useLayoutEffect(() => {
     const box = thread.current
-    if (box && following) box.scrollTop = box.scrollHeight
+    if (box && following) box.scrollTop = blank.current ? 0 : box.scrollHeight
   }, [open, following, rows, stream, busy, failure, spoken, voice, robot.working])
 
   useEffect(() => {
@@ -183,18 +213,17 @@ export function Chat({
   }, [setOpen])
 
   function talk() {
-    if (call.current) return call.current.end()
+    if (call.current || performance.now() - sent.current < APART) return
     setOpen(true)
+    shown.current = true
     setFailure('')
     setSpoken([])
     setVoice('connecting')
     call.current = new Call(
       robot.peer.current,
       event => {
-        if (event.type === 'ready') setVoice('live')
-        if (event.type === 'tool') {
-          robot.bump()
-        }
+        if (event.type === 'phase') setVoice(event.phase)
+        if (event.type === 'tool') robot.bump()
         if (event.type === 'transcript')
           setSpoken(lines => {
             const at = lines.findIndex(l => l.id === event.id && l.role === event.role)
@@ -207,14 +236,18 @@ export function Chat({
       reason => {
         call.current = null
         setVoice('off')
-        if (reason) notify(reason)
+        // It stays in the conversation, or it would be gone before anybody has read what to do.
+        if (reason && shown.current) setFailure(reason)
+        else if (reason) notify(reason)
       },
     )
   }
 
   async function submit(value: string) {
-    if (!value.trim() || active.current) return
+    if (!value.trim()) return
+    if (active.current) return notify(who + ' is still busy. Send it when that is done.')
     active.current = true
+    sent.current = performance.now()
     setBusy(true)
     setOpen(true)
     setMessage('')
@@ -272,14 +305,40 @@ export function Chat({
       robot.bump()
     }
   }
+  const last = rows.at(-1)
+  const empty = blank.current
+  // A duck that answers but did not do it: say why, and offer the way.
+  const stuck = rows.slice(-3).some(r => r.parts?.some(p => p.type === 'tool' && !p.ok))
+  // After Stop nothing moves until somebody goes on, and that must not come up only when a command fails.
+  const paused = robot.targets.some(d => d.control.paused && canEnable(false)(d))
+  // The short commands did not understand it.
+  const lost =
+    !cloud &&
+    !busy &&
+    last?.kind === 'reply' &&
+    last.channel === 'chat' &&
+    !last.parts?.some(p => p.type === 'tool')
+  const marked = marks(rows)
+  const others = thinking(robot.working, who, busy)
+  const fix = remedy(failure)
+  const mic = !cfg.preview && voice === 'off' && !busy && !attached && !message.trim()
+  const hears = agents?.voice.options.find(o => o.id === agents.voice.provider)?.label
+  const note = off ? (
+    'No connection'
+  ) : alone.length ? (
+    alone.length === 1 ? (
+      alone[0] + ' acts by itself'
+    ) : (
+      alone.length + ' ducks act by themselves'
+    )
+  ) : (
+    <span class="answers">{cloud ? provider : 'Short commands'}</span>
+  )
   return (
-    <div class={'agent ' + (open ? 'open' : '')}>
+    <section class={'agent' + (open ? ' panel' : '')} aria-label="Talk">
       {open && (
-        <div class="thread">
-          <div class="thread-head">
-            <Face name="duck" size={30} />
-            <strong>Shared chat</strong>
-            <span class="micro">{provider}</span>
+        <>
+          <PanelHead title="Talk" note={note} close={() => setOpen(false)}>
             {!following && (
               <button
                 class="latest"
@@ -293,10 +352,15 @@ export function Chat({
                 Latest
               </button>
             )}
-            <button aria-label="Close conversation" class="icon" onClick={() => setOpen(false)}>
-              <Icon name="close" />
+            <button
+              class={'icon' + (alone.length ? ' alive' : '')}
+              aria-label="Agents"
+              title="Voice, Telegram, Thinker and memory"
+              onClick={() => show('agents')}
+            >
+              <Icon name="agents" size={20} />
             </button>
-          </div>
+          </PanelHead>
           <div
             class="messages"
             ref={thread}
@@ -312,64 +376,101 @@ export function Chat({
                 {loading ? 'Loading…' : 'Earlier messages'}
               </button>
             )}
-            {!rows.length && !busy && voice === 'off' && (
-              <p class="empty">
-                {cloud
-                  ? 'Ask about your ducks, or for a little show. Say a name or “everyone” to pick who does it.'
-                  : 'Try “Look left, then chirp” or “Find moves hop”. Local commands work without cloud credentials.'}
-              </p>
-            )}
-            {rows.map(r => (
-              <div class={'message-row ' + r.channel + (r.kind === 'user' ? ' incoming' : '')} key={r.id}>
-                <div class="entry-label">
-                  <span>{titleCase(r.channel)}</span>
-                  {r.kind === 'user'
-                    ? r.channel === 'telegram'
-                      ? r.actor
-                      : r.channel === 'voice' && r.duck
-                        ? 'Heard by ' + r.duck
-                        : 'You'
-                    : r.duck || (r.kind === 'interrupted' ? r.text : '')}
-                  <time dateTime={new Date(r.ts * 1000).toISOString()}>{nowLabel(r.ts)}</time>
+            {empty && <Greeting robot={robot} cfg={cfg} show={show} calling={voice !== 'off'} />}
+            {rows.map((r, i) => {
+              const { time, from } = marked[i]
+              const mine = r.kind === 'user'
+              return (
+                <div
+                  class={'message-row ' + r.channel + (mine ? ' incoming' : '')}
+                  key={r.id}
+                  title={nowLabel(r.ts)}
+                >
+                  {time && (
+                    <time class="pause" dateTime={new Date(r.ts * 1000).toISOString()}>
+                      {time}
+                    </time>
+                  )}
+                  {from ? (
+                    <div class="entry-label">{from}</div>
+                  ) : (
+                    <span class="unseen">{mine ? 'You said:' : (r.duck || who) + ':'}</span>
+                  )}
+                  {r.kind === 'interrupted' && r.text && <p class="aside">{r.text}</p>}
+                  {mine ? (
+                    <>
+                      <div class="bubble user">
+                        <Markdown text={r.text} />
+                      </div>
+                      {r.parts && <Parts parts={r.parts} />}
+                    </>
+                  ) : (
+                    <Parts
+                      parts={r.parts || []}
+                      fallback={r.kind === 'interrupted' || r.kind === 'tool' ? undefined : r.text}
+                    />
+                  )}
                 </div>
-                {r.kind === 'user' ? (
-                  <>
-                    <div class="bubble user">
-                      <Markdown text={r.text} />
-                    </div>
-                    {r.parts && <Parts parts={r.parts} />}
-                  </>
-                ) : (
-                  <Parts
-                    parts={r.parts || []}
-                    fallback={r.kind === 'interrupted' || r.kind === 'tool' ? undefined : r.text}
-                  />
-                )}
-              </div>
-            ))}
+              )
+            })}
             {spoken
               .filter(l => l.text || !l.final)
               .map(l => (
                 <div key={l.role + l.id} class={'bubble ' + l.role}>
-                  <small>Voice</small>
                   <Markdown text={l.text || '…'} streaming={!l.final} />
                 </div>
               ))}
             {busy && <Parts parts={stream} streaming />}
-            {(robot.working || (busy && stream.at(-1)?.type !== 'text')) && (
+            {(others || (busy && !stream.length) || (busy && stream.at(-1)?.type === 'tool')) && (
               <div class="thinking" role="status">
-                <span class="pulse" />
-                {robot.working || 'Chat'} · Thinking…
+                <span class="dots" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                {[busy && stream.at(-1)?.type !== 'text' && who + ' is thinking', others]
+                  .filter(Boolean)
+                  .join('. ')}
               </div>
             )}
             {failure && (
-              <p class="error" role="alert">
-                {failure}
+              <div class="notice" role="alert">
+                <span>{failure}</span>
+                {fix && (
+                  <Fix
+                    label={fix.label}
+                    press={() => {
+                      setFailure('')
+                      show(fix.name, fix.page)
+                    }}
+                  />
+                )}
+              </div>
+            )}
+            {lost && !cfg.agent.locked && (
+              <div class="offer">
+                <span>With a model, {who} understands anything you say.</span>
+                <Fix label="Connect a model" press={() => show('settings', 'agent')} />
+              </div>
+            )}
+            {lost && cfg.agent.locked && (
+              <p class="aside">
+                This demo knows short commands. In your own dashboard, a model understands anything you say.
               </p>
             )}
+            {(empty || stuck || paused) && !busy && <Waiting robot={robot} show={show} notify={notify} />}
           </div>
-        </div>
+        </>
       )}
+      {voice !== 'off' && (
+        <CallBar
+          phase={voice}
+          level={level}
+          hears={hears ?? 'The voice service'}
+          end={() => call.current?.end()}
+        />
+      )}
+      {!cfg.preview && <DuckCalls robot={robot} notify={notify} />}
       <LiveBar />
       {attached ? (
         <div class="attachment" role="status">
@@ -382,6 +483,7 @@ export function Chat({
       ) : (
         <Suggestions
           robot={robot}
+          model={cloud}
           disabled={busy || off}
           notify={notify}
           send={(text, byKeyboard) => {
@@ -398,15 +500,6 @@ export function Chat({
           void submit(message)
         }}
       >
-        <button
-          type="button"
-          class="chat-toggle"
-          aria-label={open ? 'Hide chat' : 'Show chat'}
-          title="Conversation"
-          onClick={() => setOpen(!open)}
-        >
-          <Icon name={open ? 'chevron' : 'chat'} size={22} />
-        </button>
         <textarea
           id="ask"
           ref={entry}
@@ -420,9 +513,7 @@ export function Chat({
           value={message}
           onFocus={() => setOpen(true)}
           onInput={e => setMessage(e.currentTarget.value)}
-          placeholder={
-            voice === 'live' ? 'Listening…' : voice === 'connecting' ? 'Connecting…' : 'Ask ' + who + '…'
-          }
+          placeholder={voice === 'off' ? 'Ask ' + who + '…' : 'Or write…'}
           aria-label={'Ask ' + who}
           autoComplete="off"
           disabled={off}
@@ -443,29 +534,29 @@ export function Chat({
             <Icon name="capture" />
           </button>
         )}
-        {!cfg.preview && (
+        {mic ? (
           <button
             type="button"
-            class={'icon mic ' + voice}
-            aria-pressed={voice !== 'off'}
-            aria-label={voice === 'off' ? 'Voice call' : 'End voice call'}
-            title={voice === 'off' ? 'Talk to ' + who + ' out loud' : 'End voice call'}
-            disabled={off && voice === 'off'}
+            class="speak"
+            title={'Talk to ' + who + ' out loud'}
+            disabled={off}
             onClick={talk}
           >
             <Icon name="mic" size={20} />
+            Speak
+          </button>
+        ) : (
+          <button
+            class="send"
+            type="submit"
+            disabled={busy || off || !message.trim()}
+            title="Send"
+            aria-label="Send"
+          >
+            <Icon name="up" size={20} />
           </button>
         )}
-        <button
-          class="send"
-          type="submit"
-          disabled={busy || off || !message.trim()}
-          title="Send"
-          aria-label="Send"
-        >
-          <Icon name="up" size={20} />
-        </button>
       </form>
-    </div>
+    </section>
   )
 }

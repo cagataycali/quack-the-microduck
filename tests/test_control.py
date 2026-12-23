@@ -145,6 +145,25 @@ async def test_a_short_telemetry_stall_keeps_control_and_a_long_one_ends_it(ctl,
     assert not ctl.armed(peer) and ctl.paused and ctl.pause_reason == "Stale robot telemetry"
 
 
+def test_the_log_says_when_a_duck_comes_and_goes_and_not_how_often_it_was_tried(ctl, robot, store):
+    def said():
+        return [r["text"] for r in store.recent() if r["actor"] == "system"]
+
+    robot.last_state = -math.inf
+    for _ in range(5):
+        robot.clear()
+        ctl.watch()
+    assert said() == [], "Nobody was there, and nobody is"
+    robot.last_state = time.monotonic()
+    ctl.watch()
+    ctl.watch()
+    assert said() == ["The duck is online"]
+    for _ in range(5):
+        robot.clear()
+        ctl.watch()
+    assert said() == ["The duck is online", "Robot link changed"]
+
+
 @run_async
 async def test_kept_controls_survive_stop_falls_and_tabs_until_release(ctl, robot, store):
     peer = ctl.join("owner")

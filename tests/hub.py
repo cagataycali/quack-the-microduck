@@ -100,6 +100,12 @@ def single(manifest, weights=None):
 TOPPLE = [0, 0, -1.6, 0, 1.2, 0, 0, 0, 0, 0, 0, 1.6, 0, -1.2]
 
 
+def rolls_over(run):
+    """The same rehearsal of a duck that lies on its back for a moment and stands again in the end."""
+    frames = [[*f[:3], 0, 1, 0, 0, *f[7:]] if 10 <= i < 20 else f for i, f in enumerate(run["frames"])]
+    return {**run, "frames": frames, "ok": True}
+
+
 def shelf():
     return {
         OFFICIAL: official_set(),

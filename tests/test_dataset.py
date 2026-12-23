@@ -12,7 +12,7 @@ import pytest
 
 from app import episodes
 from app.control import Command, Controller
-from app.dataset import archive, timeline
+from app.dataset import archive, listing, timeline
 from app.episodes import connect
 from app.recorder import Recorder
 from app.sim import Simulator
@@ -63,6 +63,18 @@ def test_automatic_runs_are_private_replayable_and_reviewable(config):
             label = {"task": "Cross the room", "note": "Stopped early", "outcome": "partial"}
             assert client.post(path, json=label).is_success
             assert client.get("/api/runs?outcome=partial").json()["count"] == 1
+            assert left["picture"] is None
+            # Every word has to be in the task, the title, the note or the duck's name.
+            for words, count in (
+                ("ROOM early", 1),
+                ("room " + left["duck"], 1),
+                ("room later", 0),
+                ("100%", 0),
+            ):
+                found = client.get("/api/runs", params={"q": words}).json()
+                assert found["count"] == len(found["runs"]) == count, words
+            assert client.get("/api/runs/export?q=nowhere").status_code == 404
+            assert client.get("/api/runs/export?q=room").is_success
             assert client.get("/api/runs/export?outcome=success").status_code == 404
             data = client.get("/api/runs/export?outcome=partial")
             with ZipFile(io.BytesIO(data.content)) as z:
@@ -138,6 +150,8 @@ async def test_optional_camera_and_interruptions(hardware_config, robot, store):
     db = connect(ds.path)
     (row,) = db.execute("SELECT * FROM runs")
     assert row["status"] == "shutdown" and row["images"] == 1
+    # Its middle has no picture, so the only one there is stands for the run.
+    assert row["frames"] > 2 and listing(db, 0, "", "")["runs"][0]["picture"] == 0
     frames, _ = timeline(db, key)
     assert frames[0]["image"] == 0 and frames[-1]["image"] is None
     with ZipFile(io.BytesIO(b"".join(archive(ds.path, [key])))) as z:

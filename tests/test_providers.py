@@ -105,7 +105,7 @@ def test_preview_stays_local_and_host_model_is_the_default(config, store):
     store.put("provider", "openai")
     preview = replace(config, origin="http://127.0.0.1:8098", preview=True)
     assert providers.saved(preview, store) == Choice("local")
-    with pytest.raises(Refused, match="preview"):
+    with pytest.raises(Refused, match="demo"):
         providers.propose(preview, store, ModelChoice(provider="openai", model="m", api_key=SECRET))
     store.put("provider", "")
     host = providers.saved(replace(config, model="host-model", region="eu-west-1"), store)

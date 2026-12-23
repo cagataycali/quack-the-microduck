@@ -9,6 +9,16 @@ export const none: Chips = { all: [], ducks: {} }
 export const suggested = (chips: Chips, duck?: string): Chip[] =>
   (duck && chips.ducks[duck]?.length ? chips.ducks[duck] : chips.all) ?? []
 
+const plain = (...words: string[]): Chip[] => words.map(text => ({ label: text, say: text }))
+const starting = {
+  model: plain('What can you do?', 'Look left, then chirp', 'How are you?'),
+  short: plain('Say hello', 'Look left, then chirp', 'How are you?'),
+  still: plain('How are you?', 'How far have you walked?', 'What do you remember?'),
+}
+/** What stands here until an agent suggests something: three things that work right now. */
+export const starters = (moves: boolean, model: boolean): Chip[] =>
+  !moves ? starting.still : model ? starting.model : starting.short
+
 const same = (a: Chip[], b: Chip[]) =>
   a.length === b.length && a.every((chip, i) => chip.label === b[i].label && chip.say === b[i].say)
 

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { free } from '../useFlock'
-import { Reading, useJob, type Care } from './kit'
+import { Details, Reading, useJob, type Care } from './kit'
 
 type Skill = {
   name: string
@@ -35,13 +35,9 @@ function Edit({ care, skill, again }: { care: Care; skill: Skill; again: () => P
   const { name } = skill
   const { run, note, busy } = useJob()
   const [command, choose] = useState('')
-  const moves = 'The robot will return to its home pose. Hold it or clear the floor. Continue?'
+  const moves = 'The duck goes back to its home pose. Hold it or clear the floor.'
   return (
-    <details>
-      <summary>
-        {name}
-        {skill.overridden ? ' · override' : ''}
-      </summary>
+    <Details title={name + (skill.overridden ? ' · changed' : '')}>
       {skill.path && <p class="mono">{skill.path.split('/').pop()}</p>}
       <form
         onSubmit={e => {
@@ -67,9 +63,9 @@ function Edit({ care, skill, again }: { care: Care; skill: Skill; again: () => P
               } finally {
                 await again()
               }
-              return 'Skill saved. Only manual controls can run this custom configuration.'
+              return 'Saved. Only you can run it with these settings, not an agent.'
             },
-            'Save these motion settings? ' + moves,
+            ['Save these motion settings? ' + moves, 'Save'],
           )
         }}
       >
@@ -125,16 +121,17 @@ function Edit({ care, skill, again }: { care: Care; skill: Skill; again: () => P
                 } finally {
                   await again()
                 }
-                return 'Override cleared'
+                return 'It is the way it was'
               },
-              'Clear the override for ' +
-                name +
-                '? A custom skill without a built-in version will disappear. ' +
-                moves,
+              [
+                `Put ${name} back the way it was? One without a built-in version disappears. ${moves}`,
+                'Put it back',
+                true,
+              ],
             )
           }
         >
-          Clear override
+          Put it back
         </button>
       )}
       {!skill.error && (
@@ -160,7 +157,7 @@ function Edit({ care, skill, again }: { care: Care; skill: Skill; again: () => P
                     { name, command: triple(command) },
                     d => d.id === care.duck.id && free(d),
                   ),
-                'Run ' + name + ' with this command now?',
+                [`Run ${name} with this command now?`, 'Run it'],
               )
             }
           >
@@ -169,13 +166,13 @@ function Edit({ care, skill, again }: { care: Care; skill: Skill; again: () => P
         </>
       )}
       {note}
-    </details>
+    </Details>
   )
 }
 export function Skills({ care }: { care: Care }) {
   return (
     <>
-      <h3>Configured skills</h3>
+      <h3>Moves it has</h3>
       <Reading<{ skills: Skill[]; built_in?: string[] }> care={care} call="robot.skills">
         {({ data, again }) => (
           <>
@@ -191,7 +188,7 @@ export function Skills({ care }: { care: Care }) {
               </div>
             ))}
             <button class="text-btn" onClick={() => void again()}>
-              Refresh skills
+              Read them again
             </button>
           </>
         )}
@@ -212,9 +209,8 @@ export function Discovery({ care }: { care: Care }) {
   const [query, search] = useState('')
   const { run, note, busy } = useJob()
   return (
-    <details>
-      <summary>Search from the robot</summary>
-      <p>Preview results from the robot’s catalogue. Use Replace or Find moves to check compatibility.</p>
+    <Details title="Search the robot’s own catalogue">
+      <p>A look at what the robot itself can find. Use Replace or Find moves to check that it fits.</p>
       <form
         class="pick"
         onSubmit={e => {
@@ -253,6 +249,6 @@ export function Discovery({ care }: { care: Care }) {
           )}
         </div>
       ))}
-    </details>
+    </Details>
   )
 }

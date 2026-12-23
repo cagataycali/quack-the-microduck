@@ -28,7 +28,7 @@ The source of truth is `../app` (server) and `../frontend/src` (how the web clie
 | `photo` | | `free`, real | takes a picture on the duck |
 | `play` | `name` (`ball laser solo theremin follow`), `on`, `alone` | `ready` | `{on: false}` ends games, also when not ready. The walking ones need a clear floor: ask first |
 | `seat` | `name`: `sit` or `stand` | `ready` | `duck.seat` says which it is now; nil = cannot |
-| `move` | `name` from `duck.moves` | knows it | `trusted == false`: it fell in its rehearsal, ask first |
+| `move` | `name` from `duck.moves` | knows it | `trusted == false`: it fell in its rehearsal, ask first. `tipped`: it lay down on the way and got up again |
 | `combo` | `steps`: words such as `walk forward 1`, `turn left 90 degrees`, `look down`, `sit`, `wait 1`, any expression, move or sound | `ready` | runs one after another; progress in `control.combo` |
 | `stop` | | all | use `flock.halt()` / `model.stopAll()` |
 

@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import logging
+import math
 import time
 from typing import Literal
 
@@ -16,6 +17,8 @@ from .thinker import Thinker
 from .voice import Voice, VoiceChoice
 
 FIRST_RETRY, LAST_RETRY = 5, 300
+# The same trouble can come back with every new try. The log tells it again only after this many seconds.
+REMIND = 6 * 3600
 
 
 class Service:
@@ -25,6 +28,7 @@ class Service:
         self.name, self.run, self.store = name, run, store
         self.state = "off"
         self.error = ""
+        self.told, self.told_at = "", -math.inf
         self.changed = asyncio.Event()
         self.retry = FIRST_RETRY
 
@@ -45,6 +49,7 @@ class Service:
         self.restart()
 
     def restart(self):
+        self.told = ""
         self.changed.set()
 
     def ready(self, error=""):
@@ -53,7 +58,9 @@ class Service:
         self.fail(error)
 
     def fail(self, error):
-        if error and error != self.error:
+        now = time.monotonic()
+        if error and (error != self.told or now - self.told_at > REMIND):
+            self.told, self.told_at = error, now
             self.store.add(
                 "system", "warning", error, self.name, self.subject.control.cfg.name if self.subject else ""
             )

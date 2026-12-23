@@ -1,0 +1,393 @@
+.map-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+}
+/* The views float over the map, and the small picture stands clear of what is below. */
+.viewer:has(.map-view) .stage-menu {
+  z-index: 3;
+}
+.viewer:has(.map-view) .inset {
+  inset: 60px 24px auto auto;
+}
+.map-drawing {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.map-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.map-lines polyline {
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-dasharray: 0.1 9;
+}
+.map-lines circle {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 2.5;
+}
+.map-lines path {
+  stroke: var(--sub);
+  stroke-width: 2;
+}
+
+/* What is on the map stays as large as it is, however near one looks. The mark is small and what a finger hits is not. */
+.map-mark,
+.map-duck {
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  width: 44px;
+  height: 44px;
+}
+.map-duck {
+  z-index: 1;
+  pointer-events: none;
+  transition: transform 0.22s linear;
+}
+.map-duck svg {
+  position: absolute;
+  inset: -16px;
+  transition: transform 0.22s linear;
+}
+.map-gaze {
+  fill: var(--signal);
+  opacity: 0.24;
+}
+.map-beak {
+  fill: var(--signal);
+}
+.map-shell {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.map-mark {
+  gap: 0;
+  color: var(--ink);
+  font-size: var(--small);
+  font-weight: 620;
+  line-height: 1;
+  white-space: nowrap;
+}
+.map-mark i {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  translate: -50% -50%;
+  top: 50%;
+  left: 50%;
+  border: 2.5px solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink);
+}
+.map-mark.thing i {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  background: var(--paper);
+  color: var(--sub);
+}
+.map-mark span {
+  position: absolute;
+  top: 15px;
+  left: 33px;
+  padding: 0 2px;
+  -webkit-text-stroke: 3px var(--mint);
+  paint-order: stroke fill;
+}
+.map-mark.thing {
+  color: var(--sub);
+}
+.map-mark.thing span {
+  left: 36px;
+}
+.map-mark.place {
+  z-index: 1;
+}
+.map-mark.chosen {
+  z-index: 2;
+}
+.map-mark.chosen i {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--paper);
+  background: var(--green);
+  color: var(--on-green);
+  box-shadow: var(--shade);
+}
+.map-mark.chosen span {
+  left: 44px;
+}
+.map-mark:focus-visible {
+  outline: 0;
+}
+.map-mark:focus-visible i {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.map-foot {
+  position: absolute;
+  z-index: 2;
+  inset: auto 16px 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+.map-foot > * {
+  pointer-events: auto;
+}
+.map-ruler {
+  flex: none;
+  margin-bottom: 6px;
+  padding: 0 0 5px 2px;
+  border-bottom: 2px solid var(--sub);
+  color: var(--sub);
+  font-size: var(--small);
+  line-height: 1;
+}
+.map-zoom {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  border-radius: 100px;
+  background: var(--paper);
+  box-shadow: var(--shade);
+}
+.map-zoom button {
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 100px;
+  color: var(--text);
+}
+.map-hint,
+.map-foot .map-now {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50%;
+  border-radius: 100px;
+  background: var(--paper);
+  box-shadow: var(--shade);
+}
+.map-hint {
+  padding: 9px 18px;
+  color: var(--text);
+  font-weight: 550;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* What it does right now, and the one thing to do about it. */
+.map-now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+.map-now b,
+.map-now span {
+  display: block;
+}
+.map-now b {
+  font-size: var(--title);
+  letter-spacing: -0.018em;
+  line-height: 1.3;
+}
+.map-now span {
+  color: var(--sub);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+}
+.map-now button {
+  flex: none;
+}
+.map-foot .map-now {
+  width: max-content;
+  max-width: calc(100% - 270px);
+  padding: 8px 10px 8px 20px;
+}
+.map-foot .map-now:not(:has(button)) {
+  padding-right: 20px;
+}
+.map-foot .map-now b {
+  font-size: var(--body);
+}
+
+.map-card {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 12px;
+  translate: -50%;
+  display: grid;
+  gap: 10px;
+  width: min(400px, calc(100% - 24px));
+  padding: 12px 14px 14px 20px;
+  border-radius: 22px;
+  background: var(--paper);
+  box-shadow: var(--shade);
+  cursor: default;
+  animation: rise 0.26s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+.map-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.map-card-head b {
+  font-size: var(--title);
+  letter-spacing: -0.018em;
+  overflow-wrap: anywhere;
+}
+.map-card-head small {
+  margin-left: 10px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.map-card-head .icon {
+  margin: -4px -4px -4px 0;
+}
+.map-card p {
+  margin-top: -6px;
+  color: var(--sub);
+  font-size: var(--small);
+}
+.map-card-acts,
+.map-name {
+  display: flex;
+  gap: 8px;
+}
+.map-card .primary {
+  flex: 1;
+}
+.map-name .primary {
+  flex: none;
+}
+
+/* On a phone on its side, and above the panel of a small one, all of it is one row. */
+.map-card.low {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  bottom: 8px;
+  padding: 8px 8px 8px 16px;
+}
+.map-card.low :is(.map-card-head, .map-card-acts) {
+  display: contents;
+}
+.map-card.low .map-card-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.map-card.low small {
+  display: block;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-card.low .primary {
+  flex: none;
+}
+.map-card.low .icon {
+  order: 1;
+  margin: 0;
+}
+.map-card.low :is(p, .map-card-acts .secondary, .map-name) {
+  order: 2;
+  width: 100%;
+  margin: 0;
+}
+.map-card.low p:has(+ .map-card-acts .secondary) {
+  width: calc(100% - 112px);
+}
+.map-card.low p + .map-card-acts .secondary {
+  width: 104px;
+  padding-inline: 0;
+}
+.map-name input {
+  flex: 1;
+  min-width: 0;
+}
+.map-view:has(.low) .map-foot {
+  display: none;
+}
+/* What was chosen needs the little room above its card. */
+.viewer:has(.map-card.low) .stage-menu {
+  visibility: hidden;
+}
+
+@media (hover: hover) {
+  .map-zoom button:hover {
+    background: var(--press);
+  }
+}
+/* Roam says all of it in the panel. */
+.workspace:has(.panel:not([hidden]) > .panel-scroll > div:not([hidden]) > .roam)
+  .map-foot
+  :is(.map-now, .map-hint) {
+  display: none;
+}
+@media (max-width: 880px) and (orientation: portrait), (max-width: 500px) {
+  /* In front of the zoom buttons there is no room for a sentence. */
+  .map-foot {
+    inset: auto 12px 10px;
+    flex-wrap: wrap;
+  }
+  .map-hint,
+  .map-foot .map-now {
+    position: static;
+    order: -1;
+    translate: none;
+    margin-inline: auto;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .map-foot .map-now {
+    width: 100%;
+    border-radius: 22px;
+  }
+  .workspace.open .map-foot :is(.map-now, .map-hint) {
+    display: none;
+  }
+}
+/* While somebody names a spot, the keyboard has the lower half. The map and its card get what is left of the page. */
+@media (max-width: 880px) and (orientation: portrait), (max-width: 500px), (max-height: 500px) {
+  :root[data-typing] .workspace:has(.map-name :focus) {
+    & > .agent:not(.panel) {
+      display: none;
+    }
+    & .stage {
+      padding-bottom: 0;
+    }
+  }
+}
+@media (max-width: 880px) and (orientation: portrait), (max-width: 500px) {
+  :root[data-typing] .workspace:has(.map-name :focus) .panel {
+    display: none;
+  }
+}

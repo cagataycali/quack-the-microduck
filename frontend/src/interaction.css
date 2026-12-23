@@ -1,34 +1,13 @@
-.interaction {
-  border: 1px solid var(--edge);
-  background: var(--base);
-  color: var(--ink);
-  padding: 14px;
-  border-radius: 15px;
-  margin-bottom: 12px;
-  font-size: 14px;
-}
-.interaction-title,
 .interaction-status {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
-.interaction-title span,
 .interaction-reply small {
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.5;
+  color: var(--sub);
+  font-size: var(--small);
   font-variant-numeric: tabular-nums;
-}
-.interaction-title span {
-  margin-left: auto;
-}
-.interaction p {
-  font-size: 13px;
-  margin: 10px 0;
-  line-height: 1.55;
 }
 .interaction-choices,
 .interaction-views:not([hidden]) {
@@ -79,20 +58,19 @@
   border-radius: 5px;
   color: white;
   background: #0c1814d9;
-  font-size: 11px;
+  font-size: var(--small);
 }
 .interaction-status {
   padding: 12px 0;
-  font-size: 13px;
 }
 .interaction-status meter {
   margin-left: auto;
   width: 24%;
 }
 .interaction-reply {
-  background: var(--paper);
-  border-radius: 10px;
-  padding: 12px;
+  background: var(--base);
+  border-radius: var(--round);
+  padding: 14px;
   margin-bottom: 12px;
   overflow-wrap: anywhere;
 }
@@ -108,8 +86,9 @@
 .stop-live {
   background: #a32121;
   color: white;
-  padding: 10px 6px;
-  border-radius: 10px;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  border-radius: 100px;
 }
 .interaction .to-chat {
   margin-bottom: 10px;
@@ -138,7 +117,7 @@
   border-radius: 8px;
 }
 .live-bar button {
-  font-size: 12px;
+  font-size: var(--small);
   flex-shrink: 0;
   padding: 8px;
 }
@@ -160,7 +139,7 @@
 .live-open span {
   font-weight: 400;
   color: var(--sub);
-  font-size: 11px;
+  font-size: var(--small);
 }
 .live-bar meter {
   width: min(14%, 64px);
@@ -179,41 +158,15 @@
     height: 38px;
   }
   .live-bar button {
-    font-size: 11px;
+    font-size: var(--small);
     padding: 7px 6px;
   }
 }
 
-.thinker-ducks {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
-  gap: 8px;
-  margin: 0 0 14px;
-}
-.thinker-ducks button {
-  display: grid;
-  gap: 4px;
-  border: 1px solid var(--edge);
-  border-radius: 12px;
-  text-align: left;
-  background: var(--paper);
-  padding: 10px 12px;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.thinker-ducks button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px var(--green);
-  border-color: var(--green);
-  background: var(--base);
-}
-.thinker-ducks span {
-  color: var(--sub);
-  font-size: 12px;
-}
 .live-picker {
   width: min(100px, 24%);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--small);
   background: var(--base);
   color: var(--ink);
   border: 1px solid var(--edge);

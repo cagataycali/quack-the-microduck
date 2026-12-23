@@ -59,14 +59,29 @@ class Review(BaseModel):
     note: str
 
 
-def listing(db, offset, duck, outcome):
+def chosen(duck, outcome, q):
+    """The WHERE of a list of runs. `q` finds words in what was asked, its title and the review's note."""
     where = "status!='active' AND (?='' OR duck=?) AND (?='' OR outcome=?)"
-    params = (duck, duck, outcome, outcome)
+    params = [duck, duck, outcome, outcome]
+    for word in q.lower().split():
+        where += " AND instr(lower(task||' '||title||' '||note||' '||duck), ?)"
+        params.append(word)
+    return where, tuple(params)
+
+
+# One picture to know a run by: from its middle, or else the first there is.
+PICTURE = """CASE WHEN images>0 THEN coalesce(
+    (SELECT i FROM samples WHERE run=runs.id AND i>=runs.frames/2 AND jpeg IS NOT NULL ORDER BY i LIMIT 1),
+    (SELECT i FROM samples WHERE run=runs.id AND jpeg IS NOT NULL ORDER BY i LIMIT 1)) END AS picture"""
+
+
+def listing(db, offset, duck, outcome, q=""):
+    where, params = chosen(duck, outcome, q)
     count, frames, images = db.execute(
         f"SELECT count(*),coalesce(sum(frames),0),coalesce(sum(images),0) FROM runs WHERE {where}", params
     ).fetchone()
     rows = db.execute(
-        f"SELECT * FROM runs WHERE {where} ORDER BY ts DESC LIMIT 20 OFFSET ?", (*params, offset)
+        f"SELECT *,{PICTURE} FROM runs WHERE {where} ORDER BY ts DESC LIMIT 20 OFFSET ?", (*params, offset)
     )
     runs = [{k: v for k, v in dict(row).items() if k != "setup"} for row in rows]
     return {"count": count, "frames": frames, "images": images, "runs": runs}
@@ -282,13 +297,15 @@ def router(current):
             raise HTTPException(503, "Run storage unavailable") from None
 
     @api.get("")
-    async def runs(offset: int = Query(0, ge=0), duck: str = "", outcome: str = ""):
+    async def runs(
+        offset: int = Query(0, ge=0), duck: str = "", outcome: str = "", q: str = Query("", max_length=200)
+    ):
         data = current()
 
         def load():
             with database() as db:
                 return {
-                    **listing(db, offset, duck, outcome),
+                    **listing(db, offset, duck, outcome, q),
                     "bytes": data.path.stat().st_size,
                     "free": shutil.disk_usage(data.path.parent).free,
                     "ducks": [r[0] for r in db.execute("SELECT DISTINCT duck FROM runs ORDER BY duck")],
@@ -308,18 +325,13 @@ def router(current):
         current().configure(**form.model_dump())
         return {"ok": True}
 
-    def selection(id, duck, outcome):
+    def selection(id, duck, outcome, q):
         with database() as db:
             if id:
                 ids = [lookup(db, id)["id"]]
             else:
-                ids = [
-                    r[0]
-                    for r in db.execute(
-                        "SELECT id FROM runs WHERE status!='active' AND (?='' OR duck=?) AND (?='' OR outcome=?) ORDER BY ts",
-                        (duck, duck, outcome, outcome),
-                    )
-                ]
+                where, params = chosen(duck, outcome, q)
+                ids = [r[0] for r in db.execute(f"SELECT id FROM runs WHERE {where} ORDER BY ts", params)]
         if not ids:
             raise HTTPException(404, "No runs to export")
         return ids
@@ -332,12 +344,12 @@ def router(current):
     async def upload(form: Destination):
         if current().fleet.cfg.preview:
             raise HTTPException(403, "Sync is unavailable in preview")
-        ids = await asyncio.to_thread(selection, form.id, form.duck, form.outcome)
+        ids = await asyncio.to_thread(selection, form.id, form.duck, form.outcome, form.q)
         return sync.start(current().path, ids, form, frozenset(current().share))
 
     @api.get("/export")
-    def export(id: str = "", duck: str = "", outcome: str = ""):
-        ids = selection(id, duck, outcome)
+    def export(id: str = "", duck: str = "", outcome: str = "", q: str = Query("", max_length=200)):
+        ids = selection(id, duck, outcome, q)
         name = "duck-" + (id or "runs") + ".zip"
         return StreamingResponse(
             archive(current().path, ids, frozenset(current().share)),

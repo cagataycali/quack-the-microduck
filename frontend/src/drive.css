@@ -1,0 +1,576 @@
+/* Why a duck does not follow the controls stays in sight above whatever cannot be used because of it. */
+.notices {
+  position: sticky;
+  z-index: 2;
+  top: -6px;
+  margin-top: -6px;
+  padding-top: 6px;
+  background: var(--paper);
+}
+.panel-scroll .section {
+  scroll-margin-top: 6px;
+}
+.notices:has(.notice) ~ div .section {
+  scroll-margin-top: 84px;
+}
+.notice small {
+  display: block;
+}
+.notice.calm {
+  background: var(--base);
+  color: var(--ink);
+}
+.notice.calm small {
+  color: var(--sub);
+}
+/* On a touch screen it takes the place of the stick, so nothing moves when the stick comes. */
+.notices.instead {
+  position: static;
+}
+.instead .notice {
+  flex-direction: column;
+  justify-content: center;
+  max-width: 400px;
+  min-height: var(--stick);
+  margin: 0 auto 22px;
+  padding: 14px 20px;
+  text-align: center;
+}
+.instead .notice b {
+  font-size: var(--title);
+}
+.instead .notice .primary {
+  min-height: 48px;
+  padding-inline: 26px;
+  font-size: var(--body);
+}
+
+/* The keys: a picture of the keyboard, for where there is one. */
+.pad,
+.expression-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pad-key,
+.pad-button,
+.expression-grid button {
+  border-radius: var(--round);
+  background: var(--base);
+}
+.pad-key {
+  position: relative;
+  height: clamp(52px, 7.4vh, 72px);
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.pad-key kbd {
+  position: absolute;
+  left: 11px;
+  top: 8px;
+  font:
+    500 13px Inter,
+    system-ui,
+    sans-serif;
+  color: var(--faint);
+}
+.pad-key svg {
+  stroke-width: 1.9;
+}
+.pad-foot {
+  margin-top: 8px;
+}
+.pad-button {
+  position: relative;
+  flex: 1;
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: var(--small);
+  font-weight: 570;
+  color: var(--text);
+}
+.pad-button select,
+.sound-choice select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+}
+.pad-button.next:not(:disabled) {
+  background: var(--green);
+  color: var(--on-green);
+}
+.pad-keys.text-btn {
+  margin-top: 4px;
+  gap: 8px;
+  color: var(--sub);
+  font-weight: 500;
+}
+/* A finger leaves its hover behind, and a key that stays green looks as if it still drove. */
+@media (hover: hover) {
+  .pad-key:hover:not(:disabled),
+  .expression-grid button:hover:not(:disabled) {
+    background: var(--mint);
+    color: var(--green);
+  }
+  .pad-button:hover:not(:disabled, .next),
+  .sound-choice:hover {
+    background: var(--press);
+  }
+  .pad-keys.text-btn:hover {
+    color: var(--ink);
+  }
+}
+.pad-key.held:not(:disabled) {
+  background: var(--green);
+  color: var(--on-green);
+}
+.pad-key.held kbd {
+  color: var(--on-green);
+}
+
+/* The stick, for a thumb. It is as large as the low sheet allows. */
+.panel {
+  --stick: 212px;
+}
+.touch-pad {
+  position: relative;
+  height: var(--stick);
+  max-width: 400px;
+  margin-inline: auto;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.driven {
+  display: contents;
+}
+.stick {
+  position: absolute;
+  left: calc(50% - var(--stick) / 2);
+  width: var(--stick);
+  height: var(--stick);
+  border-radius: 50%;
+  background: var(--base);
+  box-shadow: inset 0 0 0 1px var(--line);
+  touch-action: none;
+  outline: none;
+  transition: background 0.14s;
+}
+.stick.held {
+  background: var(--mint);
+}
+.stick .way {
+  position: absolute;
+  color: var(--sub);
+}
+.way.w,
+.way.s {
+  left: calc(50% - 10px);
+}
+.way.q,
+.way.e {
+  top: calc(50% - 10px);
+}
+.way.w {
+  top: 8%;
+}
+.way.s {
+  bottom: 8%;
+}
+.way.q {
+  left: 8%;
+}
+.way.e {
+  right: 8%;
+}
+.knob {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow:
+    0 0 0 1px #14271914,
+    0 3px 10px #14271940;
+}
+.stick .knob {
+  inset: 29%;
+  transition: transform 0.2s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.stick.held .knob {
+  transition: none;
+}
+.stick.off .knob,
+.field-pad.off .knob {
+  background: var(--edge);
+  box-shadow: none;
+}
+.stick.off .way {
+  opacity: 0.45;
+}
+/* What else a thumb needs stands in the corners that the round stick leaves free. */
+.touch-pad :is(.pad-key, .pad-button) {
+  position: absolute;
+  z-index: 1;
+  flex-direction: column;
+  gap: 3px;
+  width: 68px;
+  height: 56px;
+  background: none;
+  color: var(--text);
+  font-size: var(--small);
+  font-weight: 550;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.touch-pad .pad-key.held {
+  background: var(--green);
+  color: var(--on-green);
+}
+.touch-pad .pad-button.next:not(:disabled) {
+  background: var(--green);
+  color: var(--on-green);
+}
+.touch-pad .pad-key {
+  top: 0;
+}
+.touch-pad .pad-button {
+  bottom: 0;
+}
+.touch-pad > .speed,
+.driven > .pad-key:nth-of-type(1) {
+  left: 0;
+}
+.driven > .pad-key:nth-of-type(2),
+.touch-pad > .seat {
+  right: 0;
+}
+
+.expression-grid button {
+  flex-direction: column;
+  gap: 6px;
+  height: clamp(74px, 9.4vh, 92px);
+  font-size: var(--small);
+  letter-spacing: -0.01em;
+  font-weight: 550;
+}
+.expression-grid button.playing:disabled {
+  color: var(--green);
+  background: var(--mint);
+  opacity: 1;
+}
+
+/* The head and the body: a field each. */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.field-pad {
+  position: relative;
+  height: 136px;
+  border-radius: var(--round);
+  background:
+    linear-gradient(var(--line), var(--line)) center / 1px calc(100% - 48px) no-repeat,
+    linear-gradient(var(--line), var(--line)) center / calc(100% - 48px) 1px no-repeat,
+    var(--base);
+}
+.field-pad:not(.off) {
+  cursor: pointer;
+}
+.field-pad.held {
+  cursor: grabbing;
+}
+.field-pad .knob {
+  width: 32px;
+  height: 32px;
+  margin: -16px;
+  touch-action: none;
+}
+/* What a finger has to hit is larger than what it sees. */
+.field-pad .knob::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.pose details {
+  margin-top: 6px;
+}
+.pose summary {
+  justify-content: flex-start;
+  gap: 5px;
+  min-height: var(--tap);
+  padding: 0;
+  color: var(--sub);
+  font-size: var(--small);
+}
+.pose .field {
+  margin-bottom: 0;
+}
+
+.slider {
+  min-height: var(--tap);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 48px 1fr 48px;
+  gap: 12px;
+  font-size: var(--small);
+  color: var(--text);
+}
+.slider output {
+  justify-self: end;
+  color: var(--ink);
+  font-weight: 570;
+}
+.slider input {
+  width: 100%;
+  min-width: 0;
+  height: var(--tap);
+  margin: 0;
+  appearance: none;
+  cursor: pointer;
+  /* Up and down still scrolls the panel. */
+  touch-action: pan-y;
+  background: linear-gradient(
+      to right,
+      var(--line) var(--from),
+      var(--accent) var(--from) var(--to),
+      var(--line) var(--to)
+    )
+    center / 100% 4px no-repeat;
+}
+.slider input::-webkit-slider-thumb {
+  appearance: none;
+  background: #fff;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #14271926,
+    0 1px 4px #14271952;
+}
+.slider input::-moz-range-thumb {
+  background: #fff;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #14271926,
+    0 1px 4px #14271952;
+}
+.slider input:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.sound-row {
+  display: flex;
+  gap: 8px;
+}
+.sound-choice {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: var(--round);
+  background: var(--base);
+  font-size: var(--body);
+}
+.sound-choice svg:last-of-type {
+  margin-left: auto;
+}
+.play-icon {
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 9px solid currentColor;
+}
+.play-btn.hold {
+  gap: 7px;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.play-btn.held,
+.play-btn.held:hover:not(:disabled) {
+  background: var(--green);
+  color: var(--on-green);
+}
+.voice .slider {
+  margin-top: 6px;
+}
+
+.light .switch {
+  min-height: var(--tap);
+  padding: 0;
+  font-size: var(--title);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.lamps {
+  display: flex;
+  justify-content: space-between;
+  /* The colours, not their larger targets, stand in line with the rest. */
+  margin: 4px -11px;
+}
+.lamps button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.lamps i {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #14181d40;
+  border-radius: 50%;
+}
+.lamps button[aria-pressed='true'] i {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+@media (max-width: 880px) and (orientation: portrait), (max-width: 500px) {
+  /* The low sheet without its head and the space around the stick. */
+  .panel {
+    --stick: min(212px, var(--sheet-low) - 80px);
+  }
+}
+
+/* The words in the corners stay clear of the stick on the narrowest phones. */
+@media (max-width: 350px) {
+  .panel {
+    --stick: min(160px, var(--sheet-low) - 80px);
+  }
+}
+@media (max-height: 500px) and (min-width: 501px) {
+  .panel {
+    --stick: 184px;
+  }
+}
+/* A phone on its side: the picture is everywhere, and what drives floats over it at the thumb.
+   The arrow in the head brings the whole panel, beside the picture as in the other places. */
+.workspace.open:has(.floats) .panel-size {
+  display: inline-flex;
+}
+.workspace.open:has(.over) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace.open:has(.over) .stage {
+  padding-bottom: 0;
+}
+.workspace.open:has(.over) > .agent:not(:has(.call)),
+.workspace.open:has(.over) > .agent > :not(.call) {
+  display: none;
+}
+/* Between the small picture and the stick, so that its End can be pressed. */
+.workspace.open:has(.over) .game-bar {
+  max-width: calc(100% - 460px);
+  margin: 0 auto 12px 128px;
+}
+/* An open microphone is never out of sight. */
+.workspace.open:has(.over) > .agent {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: start;
+  width: auto;
+  margin: 0 0 12px max(12px, env(safe-area-inset-left));
+}
+.workspace:has(.over):has(.call) .viewer :is(.inset, .camera-tools) {
+  bottom: 84px;
+}
+.workspace.open .panel:has(.over) {
+  grid-area: 1 / 1;
+  justify-self: end;
+  width: 332px;
+  margin: 0 env(safe-area-inset-right) 0 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+.panel:has(.over) .panel-head {
+  justify-content: flex-end;
+  padding-right: 12px;
+}
+.panel:has(.over) .panel-head > :is(h2, small) {
+  display: none;
+}
+.panel:has(.over) .panel-tools {
+  border-radius: 100px;
+  background: var(--surface);
+  pointer-events: auto;
+}
+.panel:has(.over) .release {
+  padding-left: 18px;
+}
+.panel:has(.over) .panel-scroll {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: visible;
+  padding: 0 12px 12px;
+}
+.over > .section:not(.drive) {
+  display: none;
+}
+.panel:has(.over) .notices,
+.over > .drive {
+  padding: 0;
+  background: none;
+}
+.panel:has(.over) .notice {
+  margin-bottom: 0;
+  background: var(--surface);
+  pointer-events: auto;
+}
+.over .stick {
+  background: var(--surface);
+  pointer-events: auto;
+}
+.over .stick.held {
+  background: color-mix(in srgb, var(--mint) 88%, transparent);
+}
+.over :is(.pad-key, .pad-button):not(.held, .next) {
+  background: var(--surface);
+  pointer-events: auto;
+}
+.over :is(.pad-key, .pad-button):disabled {
+  opacity: 1;
+  color: var(--faint);
+}
+/* There the picture's own buttons have the other side. */
+.workspace:has(.over) .zoom,
+.workspace:has(.over) .camera-note {
+  display: none;
+}
+.workspace:has(.over) .inset {
+  left: max(12px, env(safe-area-inset-left));
+  bottom: 12px;
+}
+.workspace:has(.over) .camera-tools {
+  right: auto;
+  left: calc(max(12px, env(safe-area-inset-left)) + 117px);
+  bottom: 12px;
+}
+/* Without the small 3D duck in that corner they have the corner. */
+.workspace:has(.over) .viewer:is(.sense-mode, :not(:has(> .inset))) .camera-tools {
+  left: max(12px, env(safe-area-inset-left));
+}
+.workspace:has(.over) .sense {
+  right: 344px;
+}
+.workspace:has(.over) .depth-view .sense-note {
+  align-self: stretch;
+  justify-content: flex-start;
+  padding-left: 72px;
+  text-align: left;
+}
+.workspace:has(.over) .viewer-status {
+  padding-right: 344px;
+}

@@ -151,7 +151,7 @@ Verify the public hostname before attaching a real duck: `make verify ID=duck` c
 ## Sign in
 
 1. Run `make token ID=duck` in a private terminal. Store this recovery token in a password manager.
-2. Go to the public URL. Enter the owner token, open **Settings**, name a device and choose **Add passkey**. Lock the dashboard and test signing back in with that passkey.
+2. Go to the public URL. Enter the owner token, open **Settings → Passkeys**, name the device and choose **Add a passkey**. Lock the dashboard and test signing back in with that passkey.
 3. On a phone, [pair the app](phones.md). Or use the browser's Add to Home Screen or Install command, which takes this dashboard's name. Enroll a passkey on each hostname.
 
 Sessions expire after twelve hours or a process restart. Removing a passkey signs out all browsers for this duck. Never paste these credentials into chat, issues, logs or Git.
@@ -169,7 +169,7 @@ Use the release and setup instructions that come with the robot. Give it a fixed
 1. **Is it the right duck, and is it well?** Move a marker in front of its camera. Verify the orientation, battery, loop rate, posture, seated status and live joint readings. The first connection takes several seconds. Check the reported daemon/API numbers in Settings against [the tested firmware](research.md). On differences, verify the delivered release before enabling controls.
 2. **Is it ready to walk?** Use the manufacturer's local procedure to put the robot in a healthy, enabled and homed walk policy. Provide a clear level area, keep people and pets away, maintain direct sight, and have the physical controls within reach. Keep other control sources idle.
 3. **Take the first step.** Press **Enable controls**, check the name in the dialog, confirm the warning, and test a small head movement. Start with Gentle speed and a short hold. Verify the robot stops on release, loss of focus and **Stop**. Acknowledgement is evidence the daemon accepted a command. Observe the actual robot.
-4. **Who has control?** Check that a second browser is a viewer while the first owns control. Test **Release** and **Stop**. Controls stay on until one of them, a closed tab, a lost link or a fall. Agent gestures and moves start on. Turn them off under Settings to commission without agents.
+4. **Who has control?** Check that a second browser is a viewer while the first owns control. Test **Release** and **Stop**. Controls stay on until one of them, a closed tab, a lost link or a fall. Agent gestures and moves start on. Turn them off in **Settings → What agents may do** to commission without agents.
 
 > [!WARNING]
 > **Stop is a drive command.** It requests zero velocity and ends games and combos. It pauses this dashboard unless the owner kept controls on. It cannot turn the motors off, stop another controller, cancel an active skill or guarantee delivery during network loss. Use the manufacturer's physical procedure whenever necessary. The simulator is kinematic and cannot validate gait stability, contact, braking distance or camera latency.

@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact'
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
 import { err, tell, type Duck } from '../api'
-import { Icon, type IconName } from '../icons'
-import { Panel } from '../parts'
+import { Icon } from '../icons'
+import { sure } from '../sheet'
 import type { Flock } from '../useFlock'
 
 export type Care = {
@@ -18,31 +18,17 @@ export type Care = {
   why: string
 
   tags: Record<string, string>
+  /** An update runs on the duck. Nothing may switch it off now. */
+  updating: boolean
+  /** The part that was just told to change, until it answers. */
+  changing: string
+  change: (component: string) => void
   ask: <T>(call: string, params?: object) => Promise<T>
 }
 export const asking =
   (duck: string, robot: Flock): Care['ask'] =>
   (call, params) =>
     tell(duck, call, params, robot.peer.current)
-
-export function Topic({
-  icon,
-  title,
-  status,
-  children,
-}: {
-  icon: IconName
-  title: string
-  status?: string
-  children: ComponentChildren
-}) {
-  const [open, setOpen] = useState(false)
-  return (
-    <Panel icon={icon} title={title} status={status} onOpen={setOpen}>
-      {open && children}
-    </Panel>
-  )
-}
 
 export type Read<T> = { data: T; again: () => Promise<void>; put: (data: T) => void }
 
@@ -64,16 +50,19 @@ export function Reading<T>({
   const [data, put] = useState<T | null>(null)
   const [error, setError] = useState('')
   const alive = useRef(true)
+  // Only the newest answer counts: an older one that comes late would undo a change on the screen.
+  const turn = useRef(0)
   const ask = useRef(care.ask)
   ask.current = care.ask
   const key = JSON.stringify(params ?? {})
   const again = useCallback(async () => {
+    const mine = ++turn.current
     setError('')
     try {
       const answer = await ask.current<T>(call, JSON.parse(key))
-      if (alive.current) put(() => answer)
+      if (alive.current && mine === turn.current) put(() => answer)
     } catch (e) {
-      if (alive.current) setError(err(e))
+      if (alive.current && mine === turn.current) setError(err(e))
     }
   }, [call, key])
   useEffect(() => {
@@ -91,10 +80,15 @@ export function Reading<T>({
       alive.current = false
     }
   }, [again, interval])
+  const change = (next: T) => {
+    turn.current++
+    put(() => next)
+  }
   return (
     <>
       {error ? (
         <p class="error" role="alert">
+          {!care.duck.online && `${care.duck.name} is offline and cannot be asked. `}
           {error}{' '}
           <button class="text-btn" onClick={() => void again()}>
             Try again
@@ -104,18 +98,21 @@ export function Reading<T>({
         data == null && <p role="status">Asking {care.duck.name}…</p>
       )}
       {data != null
-        ? children({ data, again, put: next => put(() => next) })
-        : fallback != null && children({ data: fallback, again, put: next => put(() => next) })}
+        ? children({ data, again, put: change })
+        : fallback != null && children({ data: fallback, again, put: change })}
     </>
   )
 }
+
+/** What to ask first, the word on the button that goes on, and whether it destroys something. */
+export type Ask = [text: string, yes: string, danger?: boolean]
 
 export function useJob() {
   const [busy, setBusy] = useState('')
   const [said, setSaid] = useState('')
   const [error, setError] = useState('')
-  async function run(doing: string, job: () => Promise<string | void>, sure = '') {
-    if (busy || (sure && !confirm(sure))) return
+  async function run(doing: string, job: () => Promise<string | void>, question?: Ask) {
+    if (busy || (question && !(await sure(...question)))) return
     setBusy(doing)
     setSaid('')
     setError('')
@@ -129,7 +126,7 @@ export function useJob() {
   }
   const note = (
     <div aria-live="polite">
-      {busy && <p>{busy}…</p>}
+      {busy && <p class="doing">{busy}…</p>}
       {said && <p class="said">{said}</p>}
       {error && <p class="error">{error}</p>}
     </div>
@@ -137,19 +134,42 @@ export function useJob() {
   return { busy: !!busy, run, note }
 }
 
+/** What needs the management link: over Wi-Fi, or over Bluetooth when that is out of reach. */
 export function Nearby({ care, children }: { care: Care; children: ComponentChildren }) {
   return (
-    <fieldset class="nearby" disabled={!care.radio}>
-      <p class={care.radio ? '' : 'warn'}>
-        <Icon name={care.link === 'wifi' ? 'wifi' : 'bluetooth'} size={14} />
-        {care.link === 'wifi'
-          ? 'Authenticated Wi-Fi'
-          : care.radio
-            ? 'Using Bluetooth. Keep the duck near the dashboard computer.'
-            : care.why}
-      </p>
-      {children}
-    </fieldset>
+    <>
+      {care.link !== 'wifi' && care.radio && (
+        <p class="fine">Using Bluetooth. Keep the duck near the dashboard’s computer.</p>
+      )}
+      {!care.radio && (
+        <div class="tip soon">
+          <span>
+            <b>This cannot be changed right now</b>
+            <small>{care.why}.</small>
+          </span>
+          <button type="button" class="text-btn" onClick={care.refresh}>
+            Check again
+          </button>
+        </div>
+      )}
+      <fieldset class="nearby" disabled={!care.radio}>
+        {children}
+      </fieldset>
+    </>
+  )
+}
+
+/** Numbers and rare things, behind one press. */
+export function Details({ title = 'Details', children }: { title?: string; children: ComponentChildren }) {
+  // Asked for only once it is opened, and kept from then on with what was typed in it.
+  const [seen, see] = useState(false)
+  return (
+    <details onToggle={e => e.currentTarget.open && see(true)}>
+      <summary>
+        {title} <Icon name="chevron" size={16} />
+      </summary>
+      {seen && children}
+    </details>
   )
 }
 

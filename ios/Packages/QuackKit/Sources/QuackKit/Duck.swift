@@ -15,19 +15,21 @@ public struct Move: Codable, Hashable, Sendable, Identifiable {
     /// False when it fell over in its rehearsal.
     public var trusted: Bool
     public var travel, height: Double
+    /// True when it lay down on the way in its rehearsal and got up again.
+    public var tipped: Bool
     public var id: String { name }
 
     public init(name: String, label: String, seconds: Double = 1, about: String = "", source: String = "",
-                trusted: Bool = true, travel: Double = 0, height: Double = 0) {
+                trusted: Bool = true, travel: Double = 0, height: Double = 0, tipped: Bool = false) {
         self.name = name; self.label = label; self.seconds = seconds; self.about = about
-        self.source = source; self.trusted = trusted; self.travel = travel; self.height = height
+        self.source = source; self.trusted = trusted; self.travel = travel; self.height = height; self.tipped = tipped
     }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         name = try c.decode(String.self, forKey: .name)
         label = c.get(.label, name.titled)
         seconds = c.get(.seconds, 1); about = c.get(.about, ""); source = c.get(.source, "")
-        trusted = c.get(.trusted, true); travel = c.get(.travel, 0); height = c.get(.height, 0)
+        trusted = c.get(.trusted, true); travel = c.get(.travel, 0); height = c.get(.height, 0); tipped = c.get(.tipped, false)
     }
 }
 

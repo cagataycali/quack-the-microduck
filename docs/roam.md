@@ -6,12 +6,13 @@ A MicroDuck maps your home, remembers what it saw, goes where you ask, and wande
 
 ## Going somewhere
 
-<picture><source media="(max-width: 45em)" srcset="screens/map-phone.png"><img src="screens/map.png" width="1440" alt="The map of a simulated duck's practice room, half drawn, with the duck on it"></picture>
+<picture><source media="(max-width: 45em)" srcset="screens/map-phone.png"><img src="screens/map.png" width="1440" alt="The map of a simulated duck's practice room, with the duck on its way to a spot"></picture>
 
-Click the **Map**, or say “go to the kitchen door”. The duck walks there around what is in its way. **Stop** ends a trip at once.
+Open **Roam**, tap a spot on the map and press **Send Duck here**. Or say “go to the kitchen door”. The duck walks there around what is in its way. **End** or **Stop** ends a trip at once.
 
 - **Name a spot** with “call this spot the kitchen door”, and it appears on the map.
-- **Forget map** starts again.
+- **An empty map?** Press **Let it look around**. **Explore** then walks to where the map ends.
+- **Forget this map…**, in **About this map** at the end of **Roam**, starts again.
 - **On a real duck, switch the map on once.** The duck draws it by itself, where it stops and looks around, but the robot ships with this off. Run `duck_set map enabled true && sudo systemctl restart mapd` on the duck, as in [Robot settings](microduck-setup.md#robot-settings).
 
 ??? note "How it plans and walks"
@@ -33,7 +34,7 @@ A real duck recognises people, cats, dogs, birds and 70 other kinds of everyday 
 
 Allow agent camera access in **Settings** for this. The dashboard then looks at one frame a second. Frames never leave it for this.
 
-The Map shows the last half hour's sightings, and agents see the last ten minutes' in their context. A trip also keeps where something blocked the way that the map does not show, as an “obstacle”. **Forget map** forgets all of it with the places.
+The Map shows the last half hour's sightings, and agents see the last ten minutes' in their context. A trip also keeps where something blocked the way that the map does not show, as an “obstacle”. **Forget this map…** forgets all of it with the places.
 
 ??? note "How a picture becomes a spot on the map"
     Recognition runs on the dashboard with [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) (`app/detector.py`). The bottom middle of each box is where the thing meets the floor. The dashboard follows the camera ray through the duck's measured head pose and gravity to the floor, then puts that point on the map. Something seen again within 70 cm in the next quarter of an hour counts as the same sighting. Each sighting keeps its first and last time, how often it was seen, and a small picture for the newest 500.

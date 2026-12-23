@@ -18,6 +18,9 @@ from app.sim import Simulator
 from app.store import Store
 from tests.clock import Clock, Loop
 from tests.hub import FakeHub
+from tests.offline import stay_here
+
+stay_here()
 
 
 def run_async(test):

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { api, settle, titleCase, type Answer } from '../api'
-import { Line, Reading, useJob, type Care } from './kit'
+import { Details, Line, Reading, useJob, type Care } from './kit'
 type Values = Record<string, unknown>
 function value(item: unknown): string {
   if (item == null) return '—'
@@ -43,11 +43,11 @@ function Measurements({ data }: { data: Values }) {
         </>
       )}
       {Object.entries({
-        imu: 'Body IMU',
-        odom: 'Contact odometry',
-        frames: 'Sensor poses',
+        imu: 'Balance sensor',
+        odom: 'Steps since it started',
+        frames: 'Where its sensors sit',
         camera: 'Camera',
-        detectors: 'Detection timing',
+        detectors: 'Recognition timing',
         soccer: 'Ball tracking',
         laser: 'Laser tracking',
         follow: 'Following',
@@ -58,26 +58,23 @@ function Measurements({ data }: { data: Values }) {
         return (
           group &&
           Object.keys(group).length > 0 && (
-            <details key={key}>
-              <summary>{label}</summary>
+            <Details key={key} title={label}>
               <ValuesList data={group} />
-            </details>
+            </Details>
           )
         )
       })}
       {Array.isArray(data.impact_guard) && (
-        <details>
-          <summary>Joint impact guards</summary>
+        <Details title="Joints that brake a fall">
           {data.impact_guard.map((state, i) => (
             <Line key={i} label={titleCase(names[i] ?? 'Joint ' + (i + 1))}>
               {state == null ? '—' : ['Armed', 'Braking', 'Holding softly'][state]}
             </Line>
           ))}
-        </details>
+        </Details>
       )}
       {model && (
-        <details>
-          <summary>Measured pose</summary>
+        <Details title="Shape of its body">
           <Line label="Trunk height (m)">{value(model.trunk_height_m)}</Line>
           <Line label="Depth field of view (°)">{value(model.tof_fov_deg)}</Line>
           {((data.skeleton as Values[]) ?? []).map((pose, i) => {
@@ -93,7 +90,7 @@ function Measurements({ data }: { data: Values }) {
               </div>
             )
           })}
-        </details>
+        </Details>
       )}
     </>
   )
@@ -102,9 +99,8 @@ function Frames({ care }: { care: Care }) {
   const { run, note, busy } = useJob()
   const [encoding, choose] = useState('h264')
   return (
-    <details>
-      <summary>Outbound video</summary>
-      <p>Sending frames continues after you close this page. Stop here to end it.</p>
+    <Details title="Send video to a receiver">
+      <p>The duck goes on sending after you close this page. Stop here to end it.</p>
       <Reading<Values> care={care} call="media.stream" interval={5000}>
         {({ data, again }) => (
           <>
@@ -139,9 +135,10 @@ function Frames({ care }: { care: Care }) {
                       })
                       await again()
                     },
-                    'Send live video to ' +
-                      care.receiver +
-                      '? The robot may also send its Hugging Face access token. Only continue if you trust this receiver.',
+                    [
+                      `Send live video to ${care.receiver}? The robot may also send its Hugging Face access token. Only continue if you trust this receiver.`,
+                      'Send video',
+                    ],
                   )
                 }}
               >
@@ -176,7 +173,7 @@ function Frames({ care }: { care: Care }) {
         )}
       </Reading>
       {note}
-    </details>
+    </Details>
   )
 }
 export function Diagnostics({ care }: { care: Care }) {
@@ -185,7 +182,6 @@ export function Diagnostics({ care }: { care: Care }) {
     robot: { watch },
   } = care
   const [imu, read] = useState(false)
-  const { busy, run, note } = useJob()
   useEffect(() => {
     watch('diagnostics', 'diagnostics')
     return () => watch('diagnostics', '')
@@ -204,7 +200,7 @@ export function Diagnostics({ care }: { care: Care }) {
         <>
           <label class="check">
             <input type="checkbox" checked={imu} onChange={e => read(e.currentTarget.checked)} />
-            Read head IMU in a second session
+            Read the head’s motion sensor too
           </label>
           {imu && (
             <>
@@ -220,15 +216,24 @@ export function Diagnostics({ care }: { care: Care }) {
           <Frames care={care} />
         </>
       )}
-      <h3>Diagnostic report</h3>
+    </div>
+  )
+}
+
+export function ReportTopic({ care }: { care: Care }) {
+  const { duck } = care
+  const { busy, run, note } = useJob()
+  return (
+    <>
       <p>
-        Download device status and service logs locally. Review the file for personal data before sharing.
+        One file with the duck’s status and the logs of its programs, for the people who help you. It is
+        saved on this device. Look through it for personal data before you share it.
       </p>
       <button
         class="secondary"
         disabled={busy}
         onClick={() =>
-          void run('Collecting diagnostics', async () => {
+          void run('Collecting', async () => {
             const report = await settle(
               duck.id,
               await api<Answer<Values>>('firmware/' + duck.id + '/report', {}),
@@ -240,12 +245,13 @@ export function Diagnostics({ care }: { care: Care }) {
             link.download = 'microduck-report.json'
             link.click()
             setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+            return 'Saved as microduck-report.json'
           })
         }
       >
         Download report
       </button>
       {note}
-    </div>
+    </>
   )
 }

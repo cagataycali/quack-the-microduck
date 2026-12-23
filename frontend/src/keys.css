@@ -1,11 +1,9 @@
 /* Settings, "Connect an AI app". See Keys.tsx. */
-.app-keys {
-  margin-top: 26px;
-}
-.app-keys :is(h3, h4):focus {
+.app-keys:focus,
+.app-keys h3:focus {
   outline: none;
 }
-.app-keys h4 {
+.app-keys .app-key h3 {
   margin: 0;
   font-size: 14px;
   overflow-wrap: anywhere;
@@ -78,7 +76,7 @@
   background: var(--base);
   color: var(--ink);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

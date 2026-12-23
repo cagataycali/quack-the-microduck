@@ -29,6 +29,8 @@ struct DemoRun: Sendable {
     })
 
     var bytes: Double { samples.reduce(0) { $0 + Double($1.count) } }
+    /// The picture to know it by: from its middle, or else the first there is.
+    var picture: Int? { shots.keys.filter { $0 >= samples.count / 2 }.min() ?? shots.keys.min() }
     var row: JSON {
         ["id": .string(id), "group_id": .string(group), "duck": .string(duck), "mode": .string(mode), "source": .string(source), "ts": .number(ts), "task": .string(task), "model": .string(model),
          "reply": .string(reply), "status": .string(status), "frames": .number(Double(samples.count)), "images": .number(Double(shots.count)), "seconds": .reading(times.last ?? 0), "outcome": .string(outcome),
@@ -188,7 +190,7 @@ extension DemoWorld {
             guard let offset = Int(r.query["offset"] ?? "0"), offset >= 0 else { throw DemoRefused("Invalid request", status: 422) }
             let found = runs.filter(fits)
             return DemoAnswer(["count": .number(Double(found.count)), "frames": .number(Double(found.reduce(0) { $0 + $1.samples.count })), "images": .number(Double(found.reduce(0) { $0 + $1.shots.count })),
-                               "runs": .array(found.dropFirst(offset).prefix(20).map(\.row)), "bytes": .number(runs.reduce(0) { $0 + $1.bytes }), "free": 64e9, "ducks": .strings(Set(runs.map(\.duck)).sorted()), "can_sync": false,
+                               "runs": .array(found.dropFirst(offset).prefix(20).map { $0.row.with(["picture": $0.picture.map { .number(Double($0)) } ?? .null]) }), "bytes": .number(runs.reduce(0) { $0 + $1.bytes }), "free": 64e9, "ducks": .strings(Set(runs.map(\.duck)).sorted()), "can_sync": false,
                                "enabled": .bool(runSettings.enabled), "camera": .bool(runSettings.camera), "audio": .bool(runSettings.audio), "text": .bool(runSettings.text), "error": "", "active": .strings(captures.keys.sorted())])
         case ("POST", "settings", 2):
             guard let on = r.body["enabled"].bool, let camera = r.body["camera"].bool, let audio = r.body["audio"].bool, let text = r.body["text"].bool, r.body.object?.count == 4 else { throw DemoRefused("Invalid request", status: 422) }

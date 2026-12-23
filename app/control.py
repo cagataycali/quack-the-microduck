@@ -182,6 +182,8 @@ class Controller:
         self.paused = self.stopping = self.busy = False
         self.loading = False
         self.revision = device.revision
+        # Whether this duck answered since it last went away. Trying to reach it is not news, coming and going is.
+        self.answered = self.sim
         self.effect = None
         self.effect_until = 0.0
         self.read_until = 0.0
@@ -506,6 +508,7 @@ class Controller:
                     "trusted": m.trusted,
                     "travel": m.travel,
                     "height": m.height,
+                    "tipped": m.tipped,
                 }
                 for name, m in d.moves().items()
             ]
@@ -540,7 +543,7 @@ class Controller:
                         "places": self.store.places(self.cfg.slug),
                         "route": [[round(v, 3) for v in point] for point in self.route()],
                         "sightings": [
-                            {"label": r["label"], "x": r["x"], "y": r["y"], "last": r["last"]}
+                            {key: r[key] for key in ("label", "x", "y", "last", "seen")}
                             for r in self.store.sightings(self.cfg.slug, after=time.time() - 1800, limit=40)
                             if r["x"] is not None
                         ],
@@ -607,7 +610,7 @@ class Controller:
         except Refused as exc:
             self.note("system", "warning", f"Zero velocity unconfirmed. {exc}")
 
-    def disarm(self, why):
+    def disarm(self, why, log=True):
         self.release(self.driver)
         if self.capture:
             self.capture.end("disarmed" if self.device.online() else "offline")
@@ -627,7 +630,8 @@ class Controller:
             self.effect = None
             self.effect_until = 0
         self.stalled_since = 0.0
-        self.note("system", "control", why)
+        if log:
+            self.note("system", "control", why)
         self.adopt()
 
     def level(self):
@@ -684,7 +688,11 @@ class Controller:
             self.leave(self.lodger)
         if self.revision != self.device.revision:
             self.revision = self.device.revision
-            self.disarm("Robot link changed")
+            self.disarm("Robot link changed", log=self.answered)
+            self.answered = self.sim
+        if not self.answered and self.device.online():
+            self.answered = True
+            self.note("system", "control", "The duck is online")
         problem = self.blocked(gentle=True) if self.owner else None
         if problem and self.stalled():
             # A Wi-Fi stall stops driving at once, but the owner keeps control for a few seconds.
@@ -1304,6 +1312,7 @@ class Controller:
     async def run_combo(self, show, actor, who):
         labels = ", ".join(s.label for s in show.steps)
         self.note(who, "combo", labels)
+        began = time.monotonic()
         try:
             for at, step in enumerate(show.steps):
                 show.at = at
@@ -1312,7 +1321,9 @@ class Controller:
         except Refused as exc:
             if self.capture:
                 self.capture.event("combo_failed", step=show.at)
-            problem = f"Stopped at {show.steps[show.at].label}. {exc}"
+            pressed = any(at >= began for at in self.stops.values())
+            why = "Somebody pressed Stop." if pressed else exc
+            problem = f"Stopped at {show.steps[show.at].label}. {why}"
             self.note("system", "warning", problem)
             return problem
         finally:

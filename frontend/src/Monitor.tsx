@@ -1,10 +1,9 @@
 import { createPortal } from 'preact/compat'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import { fmt, type Duck } from './api'
-import type { Panel } from './Controls'
 import { Battery, Icon } from './icons'
 import { gameNews } from './Play'
-import { hearing } from './hearing'
+import { hearing, neighbours } from './hearing'
 import { mood } from './mood'
 import { StopButton } from './StopButton'
 import type { Flock } from './useFlock'
@@ -13,7 +12,9 @@ type PictureInPicture = {
   requestWindow: (options: { width: number; height: number }) => Promise<Window>
 }
 
-export function Readings({ duck }: { duck: Duck }) {
+export const kind = (duck: Duck) => (duck.mode === 'sim' ? 'Simulated duck' : 'Real duck')
+
+function Readings({ duck }: { duck: Duck }) {
   const now = mood(duck)
   const s = duck.online ? duck : null
   const applied = s?.move?.applied
@@ -39,24 +40,12 @@ export function Readings({ duck }: { duck: Duck }) {
   )
 }
 
-export function Monitor({
-  robot,
-  dark,
-  panel,
-  reveal,
-  notify,
-}: {
-  robot: Flock
-  dark: boolean
-  panel: Panel | null
-  reveal: (panel: Panel | null) => void
-  notify: (text: string) => void
-}) {
+/** Keeps the readings in view while somebody does something else: in a window of their own, or pinned to the picture. */
+export function usePinned(robot: Flock, dark: boolean, notify: (text: string) => void) {
   const { ducks, focus } = robot
   const watching = focus ? [focus] : ducks
   const [floating, setFloating] = useState<Window | null>(null)
   const [inline, setInline] = useState(false)
-  const button = useRef<HTMLButtonElement>(null)
   const active = !!floating || inline
   useEffect(() => {
     if (!floating) return
@@ -76,7 +65,7 @@ export function Monitor({
     if (active) {
       setFloating(null)
       setInline(false)
-      button.current?.focus()
+      ;(document.querySelector<HTMLElement>('.pip-toggle') ?? document.getElementById('to-Duck'))?.focus()
       return
     }
     const pip = (window as Window & { documentPictureInPicture?: PictureInPicture })
@@ -89,23 +78,21 @@ export function Monitor({
         .flatMap(sheet => Array.from(sheet.cssRules, rule => rule.cssText))
         .join('\n')
       const win = await pip.requestWindow({ width: 320, height: Math.min(520, 62 + watching.length * 148) })
-      if (!button.current) return win.close()
-      win.document.title = 'Duck telemetry'
+      win.document.title = 'Readings'
       win.document.head.append(style)
       setFloating(win)
     } catch {
       setInline(true)
-      notify('The browser couldn’t open a separate window. Telemetry is pinned here.')
+      notify('The browser couldn’t open a separate window. The readings are pinned here.')
     }
   }
 
-  const title = active ? 'Close picture-in-picture' : 'Open telemetry in picture-in-picture'
-  const monitor = active && (
-    <section class="pip" aria-label="Duck telemetry">
+  const view = active && (
+    <section class="pip" aria-label="Readings">
       <header>
-        <b>Telemetry</b>
+        <b>Readings</b>
         {floating && <StopButton />}
-        <button class="icon" aria-label="Close telemetry window" onClick={toggle}>
+        <button class="icon" aria-label="Close the readings" onClick={toggle}>
           <Icon name="close" />
         </button>
       </header>
@@ -114,7 +101,7 @@ export function Monitor({
           <article key={duck.id}>
             <header>
               <b>{duck.name}</b>
-              <small>{!duck.online ? 'Offline' : duck.mode === 'sim' ? 'Simulation' : 'Live'}</small>
+              <small>{duck.online ? kind(duck) : 'Offline'}</small>
               <Battery value={duck.online ? duck.health.battery?.percent : undefined} />
             </header>
             <div class="readings">
@@ -127,41 +114,194 @@ export function Monitor({
       </div>
     </section>
   )
+  return {
+    floating,
+    active,
+    toggle,
+    view: floating && view ? createPortal(view, floating.document.body) : view,
+  }
+}
+export type Pinned = ReturnType<typeof usePinned>
+
+function DuckReadings({ duck, selected, flock }: { duck: Duck; selected: boolean; flock: Duck[] }) {
+  const [open, setOpen] = useState(false)
   return (
-    <div class={'monitor' + (!focus ? ' flock-monitor' : '')} role="region" aria-label="Telemetry summary">
-      <span hidden id="telemetry-action">
-        {panel === 'Telemetry' ? 'Hide telemetry' : 'Show telemetry'}
-      </span>
-      <button
-        class="readings"
-        aria-labelledby="telemetry-action telemetry-values"
-        id="telemetry-values"
-        aria-controls="robot-panel"
-        aria-expanded={panel === 'Telemetry'}
-        title="Telemetry and recordings"
-        onClick={() => reveal(panel === 'Telemetry' ? null : 'Telemetry')}
-      >
-        {focus ? (
-          <Readings duck={focus} />
+    <details class="duck-readings" onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary>
+        <span class="reading-name">
+          {selected && (
+            <span role="img" aria-label="Selected" title="Selected">
+              <Icon name="check" size={14} />
+            </span>
+          )}
+          <b>{duck.name}</b>
+          <small>{duck.online ? kind(duck) : 'Offline'}</small>
+          <Battery value={duck.online ? duck.health.battery?.percent : undefined} />
+          <Icon name="chevron" size={15} />
+        </span>
+        <span class="readings">
+          <Readings duck={duck} />
+        </span>
+      </summary>
+      {open &&
+        (duck.online ? (
+          <Telemetry s={duck} flock={flock} />
         ) : (
-          <span>
-            <Icon name="grid" size={16} />
-            {robot.targets.length}/{ducks.length} selected
-            <Icon name="chevron" size={14} rotate={panel === 'Telemetry' ? 180 : 0} />
-          </span>
+          <p class="error">{duck.error || 'Waiting for a connection.'}</p>
+        ))}
+    </details>
+  )
+}
+
+export function FlockTelemetry({ robot }: { robot: Flock }) {
+  const { ducks, targets } = robot
+  return (
+    <section class="section flock-telemetry">
+      {ducks.map(duck => (
+        <DuckReadings key={duck.id} duck={duck} selected={targets.includes(duck)} flock={ducks} />
+      ))}
+    </section>
+  )
+}
+
+export function Telemetry({ s, flock }: { s: Duck; flock: Duck[] }) {
+  const info = s?.health
+  const heard = neighbours(s, flock)
+  const [showLoads, setShowLoads] = useState(false)
+  const hasLoads = !!(s?.velocities || s?.currents_ma)
+  const loads = hasLoads && showLoads
+  const degrees = (v: number | undefined) => fmt(v == null ? null : (v * 180) / Math.PI, '°', 1)
+  const binary = (v: boolean | null | undefined, yes: string, no: string) =>
+    v == null ? '—' : v ? yes : no
+  const readiness = [
+    ['Board health', binary(s?.health.healthy, 'Healthy', 'Check robot')],
+    ['Homing', binary(s?.readiness.homed, 'Homed', 'Pending')],
+    ['Policy control', binary(s?.readiness.enabled, 'Enabled', 'Disabled')],
+    ['Sit policy', binary(s?.readiness.sitting, 'Seated', 'Inactive')],
+    ['Camera', binary(s?.camera, 'Fresh', 'Unavailable')],
+  ]
+  const joints = ['Hip yaw', 'Hip roll', 'Hip pitch', 'Knee', 'Ankle']
+  const groups = [
+    ['Left leg', joints, 0],
+    ['Head', ['Neck pitch', 'Pitch', 'Yaw', 'Roll', 'Beak'], 5],
+    ['Right leg', joints, 10],
+  ] as const
+  const meters = [
+    ['Battery', fmt(info?.battery?.percent, '%'), fmt(info?.battery?.volts, ' V', 2)],
+    ['Control loop', fmt(s?.loop?.hz, ' Hz', 1), fmt(s?.loop?.missed, ' missed')],
+    ['Board', fmt(info?.cpu_temp_c, ' °C', 1), 'CPU temperature'],
+    ['Motors', fmt(info?.motors?.max_c, ' °C', 1), info?.motors?.hottest || 'Highest temperature'],
+  ]
+  return (
+    <div class="telemetry">
+      <section class="section">
+        <div class="section-head">
+          <h2>System</h2>
+          <span class="micro">{s.mode === 'sim' ? 'Simulated' : s.online ? 'Live' : 'Offline'}</span>
+        </div>
+        <div class="meters">
+          {meters.map(([label, value, sub]) => (
+            <div class="meter" key={label}>
+              <span>{label}</span>
+              <b>{value}</b>
+              <small>{sub}</small>
+            </div>
+          ))}
+        </div>
+      </section>
+      {s.mode === 'robot' && (
+        <section class="section">
+          <h2>Robot status</h2>
+          {readiness.map(([label, value]) => (
+            <div class="line" key={label}>
+              <span>{label}</span>
+              <b>{value}</b>
+            </div>
+          ))}
+          {info?.reason && <p class="error">{info.reason}</p>}
+        </section>
+      )}
+      {heard.length > 0 && (
+        <section class="section">
+          <div class="section-head">
+            <h2>Ducks nearby</h2>
+            <span class="micro">Bluetooth</span>
+          </div>
+          {heard.map(duck => (
+            <div class="line" key={duck.id}>
+              <span>
+                {duck.name}
+                {duck.singing && <small> · singing</small>}
+              </span>
+              <b title={duck.rssi == null ? undefined : duck.rssi + ' dBm'}>{duck.near}</b>
+            </div>
+          ))}
+        </section>
+      )}
+      <section class="section">
+        <h2>Locomotion</h2>
+        <div class="line">
+          <span>Policy</span>
+          <b>{s?.policy || '—'}</b>
+        </div>
+        <div class="line">
+          <span>Intent limits</span>
+          <b>{s?.move?.limited_by?.join(', ') || (s?.move ? 'None' : '—')}</b>
+        </div>
+        {s?.move?.source && (
+          <div class="line">
+            <span>Last drive source</span>
+            <b>{s.move.source}</b>
+          </div>
         )}
-      </button>
-      <button
-        class="pip-toggle"
-        ref={button}
-        title={title}
-        aria-label={'PiP · ' + title}
-        aria-pressed={active}
-        onClick={toggle}
-      >
-        <Icon name="pip" size={18} /> PiP
-      </button>
-      {floating ? createPortal(monitor, floating.document.body) : monitor}
+        <div class="axis-row muted">
+          <span>Velocity</span>
+          <span>Requested</span>
+          <span>Applied</span>
+        </div>
+        {['X · m/s', 'Y · m/s', 'Yaw · rad/s'].map((axis, i) => (
+          <div class="axis-row" key={axis}>
+            <span>{axis}</span>
+            <b>{fmt(s?.move?.requested[i], '', 2)}</b>
+            <b>{fmt(s?.move?.applied[i], '', 2)}</b>
+          </div>
+        ))}
+      </section>
+      <section class="section">
+        <div class="section-head">
+          <h2>{loads ? 'Velocity & load' : 'Joint angles'}</h2>
+          {hasLoads ? (
+            <button class="text-btn" onClick={() => setShowLoads(!loads)}>
+              {loads ? 'Show angles' : 'Velocity & load'}
+            </button>
+          ) : (
+            <span class="micro">15 axes</span>
+          )}
+        </div>
+        <div class="axis-row muted">
+          <span>Joint</span>
+          <span>{loads ? 'rad/s' : 'Target'}</span>
+          <span>{loads ? 'Current' : 'Measured'}</span>
+        </div>
+        {groups.map(([name, items, start]) => (
+          <details key={name} open={start === 5}>
+            <summary>
+              {name}
+              <Icon name="chevron" size={15} />
+            </summary>
+            {items.map((label, i) => {
+              const index = start + i
+              return (
+                <div key={label} class="joint">
+                  <span>{label}</span>
+                  <b>{loads ? fmt(s?.velocities?.[index], '', 2) : degrees(s?.targets?.[index])}</b>
+                  <b>{loads ? fmt(s?.currents_ma?.[index], ' mA') : degrees(s?.joints?.[index])}</b>
+                </div>
+              )
+            })}
+          </details>
+        ))}
+      </section>
     </div>
   )
 }

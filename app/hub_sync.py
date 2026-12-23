@@ -21,6 +21,7 @@ class Destination(BaseModel):
     id: str = ""
     duck: str = ""
     outcome: str = ""
+    q: str = ""
 
     @field_validator("repo")
     @classmethod

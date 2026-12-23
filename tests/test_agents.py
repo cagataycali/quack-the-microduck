@@ -318,6 +318,17 @@ async def test_telegram_errors_hide_the_token_and_wait(sim, store, monkeypatch):
             await agents.telegram.run(service.ready)
         assert failure.value.wait >= 30 and TOKEN not in str(failure.value)
     assert agents.telegram.http is None
+
+    def warnings():
+        return [r["text"] for r in store.recent() if r["kind"] == "warning"]
+
+    for _ in range(5):
+        service.ready()
+        service.fail("Another program is using this bot.")
+    assert len(warnings()) == 1 and service.error, "A bot that two programs share fails again and again"
+    service.restart()
+    service.fail("Another program is using this bot.")
+    assert len(warnings()) == 2, "After a change by the owner it is news again"
     with pytest.raises(Refused, match="Turn the bot on"):
         agents.telegram.invite()
     agents.telegram.keep([{"id": 5, "name": "Ada"}])

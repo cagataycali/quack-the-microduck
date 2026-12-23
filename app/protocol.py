@@ -52,6 +52,8 @@ class Move:
     trusted: bool = False
     travel: float | None = None
     height: float | None = None
+    # It lay on the floor in its rehearsal, also when it got up again. That is told, and refuses nothing.
+    tipped: bool = False
 
 
 class Refused(Exception):

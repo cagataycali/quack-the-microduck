@@ -39,6 +39,8 @@ internal class DemoRun(
     val events = ArrayList<JSON>()
 
     val bytes: Long get() = samples.sumOf { it.size.toLong() }
+    /** The picture to know it by: from its middle, or else the first there is. */
+    val picture get() = shots.keys.filter { it >= samples.size / 2 }.minOrNull() ?: shots.keys.minOrNull()
     val row: JSON
         get() = json(
             "id" to id, "group_id" to group, "duck" to duck, "mode" to mode, "source" to source, "ts" to ts, "task" to task, "model" to model,

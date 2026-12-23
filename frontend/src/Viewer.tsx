@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import type { Show } from './Controls'
 import { Icon, Face, type IconName } from './icons'
 import { LiveFeed } from './LiveFeed'
-import { err, type Access, type Body, type Duck } from './api'
+import { MapView } from './MapView'
+import type { Access, Body, Duck } from './api'
 import { playing } from './mood'
 import type { createView, ViewProps } from './scene'
 import { ReplayBar, type Frame, type Replay } from './Replay'
-import { DepthView, MapView, Sights } from './Senses'
-import type { Flock } from './useFlock'
+import { DepthView, Sights } from './Senses'
+import { free, type Flock } from './useFlock'
+import './viewer.css'
 
 type View = Awaited<ReturnType<typeof createView>>
 export function DuckView(props: ViewProps & { name: string; toolbar?: boolean }) {
@@ -52,7 +55,9 @@ export function DuckView(props: ViewProps & { name: string; toolbar?: boolean })
         <div class="viewer-status">
           <Face name="curious" size={72} />
           <span>
-            {status === 'loading' ? 'Loading model…' : '3D view unavailable. Check WebGL and reload.'}
+            {status === 'loading'
+              ? 'Loading the 3D duck…'
+              : 'This browser cannot show 3D. The camera and the controls work without it.'}
           </span>
         </div>
       )}
@@ -84,22 +89,23 @@ const scenes: [Scene, string, IconName][] = [
   ['twin', '3D', 'cube'],
   ['camera', 'Camera', 'camera'],
   ['map', 'Map', 'map'],
-  ['depth', 'Depth', 'depth'],
 ]
 
 export function StageMenu({
   view,
   setView,
-  senses = false,
+  map = false,
 }: {
   view: Scene
   setView: (view: Scene) => void
-  senses?: boolean
+  map?: boolean
 }) {
+  // How far things are is another way to see with the camera, for who wants to know. Its button is there.
+  const at = view === 'depth' ? 'camera' : view
   return (
     <div class="stage-menu">
-      {scenes.slice(0, senses ? 4 : 2).map(([key, label, icon]) => (
-        <button key={key} aria-pressed={view === key} onClick={() => setView(key)}>
+      {scenes.slice(0, map ? 3 : 2).map(([key, label, icon]) => (
+        <button key={key} aria-pressed={at === key} onClick={() => setView(key)}>
           <Icon name={icon} size={16} />
           {label}
         </button>
@@ -126,12 +132,14 @@ export function Viewer({
   setView,
   setFresh,
   notify,
+  show,
   replay,
   frame,
   setFrame,
   endReplay,
 }: {
   robot: Flock
+  show: Show
   replay: Replay | null
   frame: Frame | null
   setFrame: (frame: Frame) => void
@@ -155,42 +163,33 @@ export function Viewer({
   const live = !sim && !!s?.camera
   const mini = !!sense || (camera && !sim)
   const act = s && !s.games.length && playing(s)
+  const depth = !cfg.guest && (
+    <button
+      aria-pressed={view === 'depth'}
+      title="How far away things are"
+      onClick={() => setView(view === 'depth' ? 'camera' : 'depth')}
+    >
+      Depth
+    </button>
+  )
 
   return (
     <div class={'viewer ' + (camera ? 'camera-mode ' : '') + (sense ? 'sense-mode' : '')}>
       <StageMenu
         view={view}
-        senses={!cfg.guest}
+        map={!cfg.guest}
         setView={next => {
           if (next !== 'twin') endReplay()
           setView(next)
         }}
       />
-      {s && view === 'map' && (
-        <MapView
-          duck={s}
-          grid={robot.grids[s.id]}
-          notify={notify}
-          go={
-            cfg.guest
-              ? undefined
-              : (x, y) =>
-                  robot
-                    .send('combo', { steps: [`go to ${x.toFixed(2)} ${y.toFixed(2)}`] }, d => d.id === s.id)
-                    .then(notify, e => notify(err(e)))
-          }
-          wander={
-            cfg.guest
-              ? undefined
-              : on =>
-                  robot
-                    .send('play', { name: 'solo', on, alone: true }, d => d.id === s.id)
-                    .then(notify, e => notify(err(e)))
-          }
-        />
-      )}
+      {s && view === 'map' && <MapView duck={s} robot={robot} notify={notify} cfg={cfg} show={show} />}
       {s && view === 'depth' && <DepthView duck={s} />}
-      <div class={'twin ' + (mini ? 'inset ' : '') + (sense && live ? 'covered' : '')}>
+      <div
+        class={
+          'twin ' + (mini ? 'inset ' : '') + ((sense ? live : camera && !sim && !live) ? 'covered' : '')
+        }
+      >
         <DuckView
           name={name}
           color={s?.color ?? 'cream'}
@@ -208,7 +207,13 @@ export function Viewer({
         )}
       </div>
       {camera && sim && s && <Sights duck={s} robot={robot} notify={notify} />}
-      {camera && sim && <span class="camera-note">Simulated camera</span>}
+      {camera && s && (sim || live) && (
+        <span class={'camera-note' + (sim ? '' : ' beside')}>
+          {sim && <b>Simulated camera</b>}
+          {free(s) && <span>Press a spot and it looks there</span>}
+        </span>
+      )}
+      {(view === 'depth' || (camera && sim)) && depth && <div class="camera-tools">{depth}</div>}
       {live && (
         <LiveFeed
           duck={s.id}
@@ -217,31 +222,62 @@ export function Viewer({
           mini={!camera}
           onFresh={setFresh}
           select={() => setView('camera')}
+          tools={
+            <>
+              {depth}
+              <a
+                aria-label="Save snapshot"
+                title="Save a photo"
+                href={'/api/camera/snapshot?duck=' + s.id}
+                download={s.id + '.jpg'}
+                onClick={e => {
+                  const now = new Date()
+                  const when = new Date(+now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 19)
+                  e.currentTarget.download = `${s.name} ${when.replace('T', ' ').replaceAll(':', '.')}.jpg`
+                  notify('The photo goes to your downloads')
+                }}
+              >
+                <Icon name="capture" />
+              </a>
+            </>
+          }
         >
           {size => camera && <Sights duck={s} robot={robot} size={size} notify={notify} />}
         </LiveFeed>
       )}
-      {camera &&
-        !sim &&
-        (live ? (
-          <a
-            class="square capture"
-            aria-label="Save snapshot"
-            href={'/api/camera/snapshot?duck=' + s.id}
-            download={s.id + '.jpg'}
-          >
-            <Icon name="capture" />
-          </a>
-        ) : (
-          <div class="viewer-status">
-            <Icon name="camera" size={36} />
-            No fresh camera frames
+      {camera && !sim && !live && (
+        <div class="viewer-status">
+          <Icon name="camera" size={36} />
+          <span>
+            <b>
+              {s?.online
+                ? `No picture from ${name} yet`
+                : robot.connection === 'lost'
+                  ? 'No connection to your dashboard'
+                  : `${name} is offline`}
+            </b>
+            {robot.connection === 'lost'
+              ? 'It tries again by itself.'
+              : s?.online
+                ? 'The camera starts a few seconds after the duck. If it stays dark, bring the duck closer to your Wi-Fi.'
+                : 'Switch it on and keep it near the dashboard computer.'}
+          </span>
+          <div class="ways-out">
+            <button class="secondary" onClick={() => setView('twin')}>
+              Show 3D
+            </button>
+            {!cfg.guest && s?.online && (
+              <button class="secondary" title="How far away things are" onClick={() => setView('depth')}>
+                Depth
+              </button>
+            )}
           </div>
-        ))}
+        </div>
+      )}
       {replay && <ReplayBar replay={replay} show={setFrame} close={endReplay} />}
       {!replay && ((!s?.online && !camera) || act) && (
         <span class="scene-status">
-          {!s ? 'Connecting…' : !s.online ? 'Offline · reference pose' : act}
+          {!s ? 'Connecting…' : !s.online ? 'Offline. This picture is not live.' : act}
         </span>
       )}
     </div>

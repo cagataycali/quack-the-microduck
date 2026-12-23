@@ -2,7 +2,7 @@
 
 Say what you want in plain words, by text or by voice, and your MicroDuck does it.
 
-**Say it the way you would to a friend.** An agent turns your words into steps. [The demo](quickstart.md) understands short commands. Conversation needs a [deployed dashboard](deployment.md) and a [model](#choose-a-model).
+**Say it the way you would to a friend.** An agent turns your words into steps, and the chat tells each one in a few words, such as “Took a photo”. [The demo](quickstart.md) understands short commands. Conversation needs a [deployed dashboard](deployment.md) and a [model](#choose-a-model).
 
 ## What you can say
 
@@ -31,16 +31,16 @@ The suggestions above the text field change to what fits now. A tap sends the wo
 
 You set up voice, Telegram and the Thinker under **Agents**. Browser calls and duck calls can run together.
 
-They all share one memory, the same tools and one timeline. Each entry shows where it came from. Recent activity from every channel goes to the agents as context, so connect only people and providers you trust with it.
+They all share one memory, the same tools and one timeline. Words from Telegram, from a call and from a duck that acts by itself say so. Recent activity from every channel goes to the agents as context, so connect only people and providers you trust with it.
 
-??? note "Pictures, tool cards and earlier messages"
-    In chat, expand a tool card for its input and full result, and tap a picture to enlarge it. Picture previews expire after 15 minutes, or sooner when space runs out or the server restarts. Scroll up for earlier messages and choose **Latest** to come back.
+??? note "Pictures, steps and earlier messages"
+    In chat, press a step for what was asked and what came back, and tap a picture to enlarge it. Picture previews expire after 15 minutes, or sooner when space runs out or the server restarts. Scroll up for earlier messages and choose **Latest** to come back.
 
 ## What agents may do
 
-- **Two switches in Settings** cover real ducks: one for gestures, one for walking, sitting, moves, games and photos. Both start on.
+- **Two switches in Settings → What agents may do** cover real ducks: one for gestures, one for walking, sitting, moves, games and photos. Both start on.
 - **They act only while a person has the controls enabled.** A fall pauses controls, so an agent can get a duck up only while its controls are kept on, both switches are on, and nobody has pressed **Stop** since.
-- **The camera is off** until you allow it in **Settings**.
+- **The camera is off** until you allow it on the same page.
 - **Out of reach:** apart from getting up, agents cannot use the power, network, account or update pages.
 - The Thinker has the same tools as the others, for its own duck.
 
@@ -67,7 +67,7 @@ Before it answers about a person, a place, a thing or the past, it looks in its 
 - **Telegram stays private.** What someone writes there is found only there, by that person, and nobody else who writes to the duck on Telegram gets it. The agents at home see the latest messages, as from every channel, and are told not to pass them on. A note from such a talk is theirs alone, unless they want everyone to know it. You are the owner if you join first, or if you add your own user ID with **This is me**. The owner can also look up what was said at home and gets the Thinker's messages. Friends cannot, also not after you remove the owner: add the owner again, or the new one, with **This is me**.
 - **A note is never an order.** It tells a duck something and starts nothing.
 
-Under **Agents → Memory** you search, correct and delete notes, mark the important ones and open a private one to everyone.
+A note is kept until you delete it. Under **Agents → Memory** you search, correct and delete notes, mark the important ones and open a private one to everyone.
 
 The agents are told never to save passwords, codes or keys, or guesses about whose face they see. Better not to tell them any: chat history keeps what you write.
 
@@ -85,18 +85,18 @@ Show the duck something, and it reacts. The Thinker watches and listens through 
 
 ::scene express | Each Thinker turn plays one expression and shows a short reply.
 
-1. Choose **OpenAI → GPT-6.3 Astra** in **Settings**.
-2. Open **Agents → Thinker**, select a duck and turn on **May gesture**. Scheduled check-ins can stay off.
+1. Choose **OpenAI → GPT-6.3 Astra** in **Settings → Agent**.
+2. Open **Agents → Thinker → Live interaction**, select a duck and turn on **May gesture**. **Think in the background** can stay off.
 3. Press **Start live interaction**, then wave or say hello.
 
-A simulated duck looks and listens through your browser. A real duck uses its own camera, once you allow agent camera access in **Settings** and enable its controls, and its own microphone, once its [audio bridge](microduck-setup.md#speech-to-speech-on-the-duck) is connected. Without a bridge, the browser's microphone fills in. Live interaction never enables controls or walks the duck.
+A simulated duck looks and listens through your browser. A real duck uses its own camera, once you allow it in **Settings → What agents may do** and enable its controls, and its own microphone, once its [audio bridge](microduck-setup.md#speech-to-speech-on-the-duck) is connected. Without a bridge, the browser's microphone fills in. Live interaction never enables controls or walks the duck.
 
 **It costs money while it runs.** **Continuous** analyzes the latest four seconds, up to 15 turns a minute, and each turn can make several billable OpenAI requests. Choose a longer interval to spend less.
 
 ??? note "Several ducks, one browser, and how to end it"
     - Select another duck to start an independent session, with its own schedule, permissions and replies. Simulations in one browser can share a camera and microphone. Switch ducks in the chat toolbar to end just one.
-    - **Open shared chat** shows gestures, replies and messages together, and **Talk** there starts a voice call alongside.
-    - Closing Agents keeps the session running. **End session** stops Thinker capture, **End voice** closes the call, and hiding the tab ends both. **Stop duck** halts the duck and keeps controls only if you kept them on.
+    - **Open Talk** shows gestures, replies and messages together, and **Speak** there starts a voice call alongside.
+    - Closing Agents keeps the session running. **End session** stops Thinker capture, **End** on the call closes it, and hiding the tab ends both. **Stop duck** halts the duck and keeps controls only if you kept them on.
 
 ??? note "Choosing the microphone and camera"
     Use **Agents → Voice** for the browser microphone and **Agents → Thinker** for live inputs. Stop the session before switching inputs. When both sessions use the browser, they share one microphone. Auto prefers built-in devices once the browser reveals their names; on the first permission prompt macOS may still briefly wake a Continuity Camera. Choose a microphone and camera to pin them in this browser.

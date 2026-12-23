@@ -23,8 +23,12 @@ export async function bridge(page, mode = 'preview') {
         'navigation',
         'places',
         'suggestions',
+        'welcome',
+        'sheet',
+        'stop',
+        'teach',
       ].includes(mode)
-        ? ['--' + (['lab', 'care', 'chat', 'memory'].includes(mode) ? 'lab' : 'owner')]
+        ? ['--' + (['lab', 'stick', 'care', 'chat', 'memory'].includes(mode) ? 'lab' : 'owner')]
         : []),
     ],
     {
@@ -35,7 +39,10 @@ export async function bridge(page, mode = 'preview') {
   const lines = createInterface({ input: server.stdout, crlfDelay: Infinity })
   const sockets = new Map(),
     pending = new Map()
-  let drives = 0
+  let drives = 0,
+    silent = false,
+    late = 0,
+    gone = false
   let counter = 0,
     closing = false
   // What the server says while the page does not get it, see `late`.
@@ -51,6 +58,16 @@ export async function bridge(page, mode = 'preview') {
       reject(failure)
     })
   })
+  /** The state as the dashboard sends it for ducks that went away. */
+  const away = message => {
+    const state = JSON.parse(message)
+    if (state.type !== 'state') return message
+    for (const duck of Object.values(state.ducks)) {
+      Object.assign(duck, { online: false, camera: false })
+      Object.assign(duck.control, { armed: false, blocked: 'Stale robot telemetry' })
+    }
+    return JSON.stringify(state)
+  }
   lines.on('line', line => {
     const packet = JSON.parse(line)
     if (packet.origin) return ready(packet)
@@ -60,7 +77,12 @@ export async function bridge(page, mode = 'preview') {
       if (packet.closed) {
         sockets.delete(packet.socket)
         void socket?.close()
-      } else socket?.send(packet.data ? Buffer.from(packet.data, 'base64') : packet.message)
+      } else if (!silent) {
+        const text = gone && packet.message ? away(packet.message) : packet.message
+        const pass = () => socket?.send(packet.data ? Buffer.from(packet.data, 'base64') : text)
+        if (late) setTimeout(pass, late)
+        else pass()
+      }
       return
     }
     const job = pending.get(packet.id)
@@ -128,6 +150,14 @@ export async function bridge(page, mode = 'preview') {
     owner,
     attach,
     drives: () => drives,
+    /** Ends every connection of the page, as a router that goes away does. The page may connect again. */
+    cut: () => Promise.all([...sockets.values()].map(socket => socket.close())),
+    /** The connection stays open, but nothing arrives in the page any more. */
+    silence: on => (silent = on),
+    /** Everything reaches the page this many milliseconds late, answers too. */
+    delay: ms => (late = ms),
+    /** The ducks are switched off, or bring them back. */
+    away: on => (gone = on),
     // Hold back what the server says. The answer lets it through again.
     late: () => {
       held = []
@@ -140,6 +170,7 @@ export async function bridge(page, mode = 'preview') {
     camera: active => rpc({ action: 'camera', active }),
     bluetooth: on => rpc({ action: 'bluetooth', on }),
     fall: () => rpc({ action: 'fall' }),
+    updating: on => rpc({ action: 'updating', on }),
     suggest: (duck, chips) => rpc({ action: 'suggest', duck, chips }),
     asked: async () => (await rpc({ action: 'asked' })).calls,
     telegram: message => rpc({ action: 'telegram', message }),

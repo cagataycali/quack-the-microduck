@@ -84,7 +84,8 @@ export function AgentModel({
       setBusy(false)
     }
   }
-  if (cfg.agent.locked) return <p>The demo always uses local commands.</p>
+  if (cfg.agent.locked)
+    return <p>The demo knows short commands. In your own dashboard you can connect a model here.</p>
   return (
     <>
       <label class="field">
@@ -101,13 +102,16 @@ export function AgentModel({
         >
           {cfg.agent.options.map(o => (
             <option key={o.id} value={o.id}>
-              {o.label}
+              {o.id === 'local' ? 'Short commands, no model' : o.label}
             </option>
           ))}
         </select>
       </label>
       {draft.provider === 'local' ? (
-        <p>Runs on this host without an account. Try a status check, a sound or a gesture.</p>
+        <p>
+          Works without an account. To talk freely, choose a provider above. You need a key from it, or a
+          model that runs on your own computer.
+        </p>
       ) : (
         <>
           {draft.url !== null && (

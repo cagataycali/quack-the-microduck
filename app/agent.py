@@ -154,8 +154,8 @@ class LocalCommands(Model):
         else:
             intent = self.intent(last["text"])
             reply = (
-                "I'm using local commands. Try “Battery?”, “Look left then chirp”, “Walk forward 2” or "
-                "“Find moves hop”. Start with a duck's name to choose one."
+                "Until a model is connected, I know short commands. Try “Battery?”, “Look left, then chirp” or "
+                "“Walk forward 2”. Start with a duck's name to choose one."
             )
         yield {"messageStart": {"role": "assistant"}}
         if intent:
@@ -1236,7 +1236,8 @@ def roster(fleet):
     for c in controls:
         known = (
             ", ".join(
-                f"{name} ({move.seconds:.1f} s{'' if move.trusted or c.sim else ', a person must run it'})"
+                f"{name} ({move.seconds:.1f} s{'' if move.trusted or c.sim else ', a person must run it'}"
+                f"{', tips over on the way' if move.tipped else ''})"
                 for name, move in c.device.moves().items()
             )
             or "none yet"
@@ -1643,7 +1644,7 @@ class Brain:
         choice = providers.saved(fleet.cfg, store)
         images = [{"image": {"format": "jpeg", "source": {"bytes": image}}} for image in images]
         if images and not choice.cloud:
-            raise Refused("Local commands cannot see pictures. Choose a model provider in Settings.")
+            raise Refused("Short commands cannot see pictures. Connect a model in Settings.")
         if picture:
             if not choice.cloud:
                 raise Refused("A fresh camera frame and a vision-capable model are required")

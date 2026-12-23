@@ -10,9 +10,11 @@ type Destination = {
   group: string
   icon: IconName
   open: () => void
+  note?: string
   keywords?: string
 }
 
+/** The way to everything that is not one of the four places. Nobody has to know the words: it is a list first. */
 export function QuickSearch({
   robot,
   guest,
@@ -21,6 +23,9 @@ export function QuickSearch({
   navigate,
   dark,
   toggleTheme,
+  arena,
+  recording,
+  lock,
 }: {
   robot: Flock
   guest: boolean
@@ -29,6 +34,9 @@ export function QuickSearch({
   navigate: (next: Panel | Place, section?: Section) => void
   dark: boolean
   toggleTheme: () => void
+  arena: () => void
+  recording: string
+  lock: () => void
 }) {
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
@@ -36,70 +44,90 @@ export function QuickSearch({
   const results = useRef<HTMLDivElement>(null)
   const { ducks, focus } = robot
   const destinations: Destination[] = []
-  const add = (group: string, title: string, icon: IconName, open: () => void, keywords = '') =>
-    destinations.push({ group, title, icon, open, keywords })
+  const add = (group: string, title: string, icon: IconName, open: () => void, note = '', keywords = '') =>
+    destinations.push({ group, title, icon, open, note, keywords })
   const view = (id: string) => {
     show(null)
     robot.show(id)
-    window.scrollTo(0, 0)
   }
   if (!guest) {
-    add('Shortcuts', 'Talk', 'chat', () => navigate('Talk'), 'chat ask agent message conversation')
-    add('Shortcuts', 'Find moves', 'search', () => show('moves'), 'library policies videos hugging face')
-  }
-  add(
-    'Shortcuts',
-    'Telemetry',
-    'pulse',
-    () => navigate('Telemetry'),
-    'battery signals measurements temperature speed recording joints',
-  )
-  if (focus && !guest)
+    const all = 'Dashboard'
     add(
-      'Shortcuts',
-      'Care for ' + focus.name,
-      'heart',
-      () => show('care', focus.id),
-      'health wifi photos updates',
+      all,
+      'Agents',
+      'agents',
+      () => show('agents'),
+      'Voice, Telegram, memory and the Thinker',
+      'microphone',
     )
-  if (!guest) {
-    add('Dashboard', 'Agents', 'agents', () => show('agents'), 'voice thinker telegram memory microphone')
     add(
-      'Dashboard',
+      all,
       'Runs',
       'dataset',
       () => show('runs'),
+      recording || 'What was recorded, to review and share',
       'dataset recordings export sync hugging face replay history',
     )
-    add('Dashboard', 'Activity log', 'clock', () => show('activity'), 'events history')
-    add('Dashboard', 'Settings', 'settings', () => show('settings'), 'model provider reasoning passkeys')
+    add(all, 'Find moves', 'spark', () => show('moves'), '', 'library policies videos hugging face teach')
+    add(all, 'Settings', 'settings', () => show('settings'), '', 'model provider reasoning passkeys phones')
+    if (!preview)
+      add(all, 'Invite a friend', 'friends', () => show('friends'), '', 'guests share invitation friends')
+    add(all, 'Team arena', 'orbit', arena, 'Simulate four ducks together')
   }
-  add('Dashboard', 'Keyboard shortcuts', 'keyboard', () => show('keys'), 'keys help')
+  if (focus) {
+    const { name, id } = focus
+    if (!guest) {
+      add(
+        name,
+        'Care for ' + name,
+        'heart',
+        () => show('care', id),
+        '',
+        'health wifi photos pictures updates power battery',
+      )
+      add(name, name + ' settings', 'sliders', () => show('duck', id), '', 'rename colour network address')
+    }
+    add(
+      name,
+      'About ' + name,
+      'pulse',
+      () => navigate('Duck'),
+      'Battery, details and other ducks',
+      'telemetry signals measurements temperature speed recording joints readings',
+    )
+  }
+  if (ducks.length > 1) {
+    add('Ducks', 'All ducks', 'grid', () => view(''), '', 'flock')
+    for (const duck of ducks) add('Ducks', duck.name, 'cube', () => view(duck.id), mood(duck).text)
+  }
+  if (!guest)
+    add(ducks.length > 1 ? 'Ducks' : 'More', 'Add a duck', 'plus', () => show('duck'), '', 'pair connect')
+  if (!guest) add('More', 'Activity log', 'clock', () => show('activity'), '', 'events history')
+  add('More', 'Keyboard shortcuts', 'keyboard', () => show('keys'), '', 'keys help')
+  add('More', 'Welcome', 'bulb', () => navigate('Welcome'), 'Meet your duck again', 'help start tour hello')
   add(
-    'Dashboard',
+    'More',
     dark ? 'Light theme' : 'Dark theme',
     dark ? 'sun' : 'moon',
     () => {
       toggleTheme()
       show(null)
     },
+    '',
     'appearance',
   )
-  if (ducks.length > 1) {
-    add('Ducks', 'All ducks', 'grid', () => view(''), 'flock')
-    for (const duck of ducks) add('Ducks', duck.name, 'cube', () => view(duck.id), mood(duck).text)
+  if (!preview)
+    add('More', guest ? 'Leave' : 'Lock dashboard', 'lock', lock, '', 'sign out log out session')
+  // These have their own way in, so they only answer somebody who looks for them.
+  if (query.trim()) {
+    if (!guest)
+      add('Places', 'Talk', 'chat', () => navigate('Talk'), '', 'chat ask agent message conversation')
+    for (const [section, panel, title, icon, keywords] of sections)
+      add(panel, title, icon, () => navigate(panel, section), '', keywords)
   }
-  if (!guest) {
-    if (focus)
-      add('Ducks', focus.name + ' settings', 'sliders', () => show('duck', focus.id), 'rename network')
-    add('Ducks', 'Add a duck', 'plus', () => show('duck'), 'pair connect')
-    if (!preview) add('Ducks', 'Invite a friend', 'friends', () => show('friends'), 'guests share')
-  }
-  for (const [section, panel, title, icon, keywords] of sections)
-    add(panel, title, icon, () => navigate(panel, section), keywords)
   const words = query.toLowerCase().trim().split(/\s+/)
   const matches = destinations.filter(row => {
-    const text = [row.title, row.group, row.keywords].join(' ').toLowerCase()
+    const text = [row.title, row.group, row.note, row.keywords].join(' ').toLowerCase()
     return words.every(word => text.includes(word))
   })
   const current = Math.min(index, matches.length - 1)
@@ -118,8 +146,9 @@ export function QuickSearch({
           aria-expanded={matches.length > 0}
           aria-autocomplete="list"
           aria-activedescendant={current >= 0 ? 'destination-' + current : undefined}
-          placeholder="Find a duck or tool"
-          autoFocus
+          placeholder="Search"
+          // On a touch screen the keyboard would cover the list.
+          autoFocus={window.matchMedia('(pointer: fine)').matches}
           autoComplete="off"
           spellcheck={false}
           value={query}
@@ -163,13 +192,16 @@ export function QuickSearch({
           >
             <div role="option" id={'destination-' + i} aria-selected={i === current} onClick={row.open}>
               <Icon name={row.icon} size={17} />
-              <span>{row.title}</span>
+              <span>
+                {row.title}
+                {row.note && <small>{row.note}</small>}
+              </span>
               <Icon name="up" rotate={90} size={15} />
             </div>
           </div>
         ))}
       </div>
-      {!matches.length && <p role="status">No matches. Try a duck’s name or a tool like “Moves”.</p>}
+      {!matches.length && <p role="status">No matches. Try a duck’s name, or a word like “battery”.</p>}
       <footer>
         <span>↑ ↓ &nbsp; Navigate</span>
         <span>Enter &nbsp; Open</span>

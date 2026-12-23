@@ -29,11 +29,14 @@ export const CLIPS = {
       await d.addDuck('Mallow', 'Lavender')
     },
     async run(d) {
+      await d.click(d.page.locator('#to-Duck'))
       await d.click(d.page.getByRole('button', { name: 'Add a duck' }))
       await d.type(d.page.getByLabel('Name'), 'Pip')
       await d.click(d.page.getByRole('button', { name: 'Sky', exact: true }))
       await d.click(d.page.getByRole('button', { name: 'Add duck', exact: true }))
-      await sleep(1600)
+      await sleep(1200)
+      await d.click(d.page.getByRole('button', { name: 'Drive', exact: true }))
+      await sleep(500)
       await d.hold('w', 2.4)
       await d.hold('e', 1.4)
       await d.hold('w', 1.2)
@@ -42,7 +45,7 @@ export const CLIPS = {
   },
   controls: {
     about:
-      'The Drive panel: walking with the on-screen pad, turning the head with a slider, then an expression',
+      'The Drive panel: walking with the on-screen keys, pulling the head to one side, then an expression',
     async setup(d) {
       await d.page.getByRole('button', { name: 'Drive', exact: true }).click()
       await d.page.mouse.move(500, 420)
@@ -50,8 +53,7 @@ export const CLIPS = {
     async run(d) {
       await d.press(d.page.getByRole('button', { name: 'Forward' }), 1.8)
       await d.press(d.page.getByRole('button', { name: 'Turn right' }), 1.2)
-      await d.drag(d.page.getByRole('slider', { name: 'Head yaw' }), 0.15)
-      await d.drag(d.page.getByRole('slider', { name: 'Head pitch' }), 0.8)
+      await d.pull(d.page.locator('.field-pad').first(), 0.2, 0.7)
       await d.click(d.page.getByRole('button', { name: 'Center' }))
       await sleep(700)
       await d.click(d.page.getByRole('button', { name: 'Excited', exact: true }))
@@ -74,7 +76,8 @@ export const CLIPS = {
       await d.addDuck('Ash', 'Graphite')
     },
     async run(d) {
-      await d.click(d.page.getByRole('button', { name: 'Team arena' }))
+      await d.click(d.page.getByRole('button', { name: /^Menu/ }))
+      await d.click(d.page.getByRole('option', { name: /^Team arena/ }))
       await sleep(9200)
       await d.click(d.page.getByRole('button', { name: 'Orbit', exact: true }))
       await sleep(9200)
@@ -82,20 +85,24 @@ export const CLIPS = {
   },
   'controls-phone': {
     view: PHONE,
-    about: 'The dashboard on a phone: the Drive panel opens, and the duck walks and turns while an arrow is held',
+    about:
+      'The dashboard on a phone: the Drive panel opens, and the duck walks and turns while a thumb pushes the round stick',
     async run(d) {
       await d.click(d.page.getByRole('button', { name: 'Drive', exact: true }))
       await sleep(500)
-      await d.press(d.page.getByRole('button', { name: 'Forward' }), 2)
-      await d.press(d.page.getByRole('button', { name: 'Turn right' }), 1.4)
-      await d.press(d.page.getByRole('button', { name: 'Forward' }), 1.6)
-      await d.press(d.page.getByRole('button', { name: 'Turn left' }), 1.6)
-      await sleep(900)
+      const stick = d.page.locator('.stick')
+      await d.pull(stick, 0.5, 0.12, 2)
+      await d.pull(stick, 0.86, 0.36, 1.6)
+      await d.pull(stick, 0.5, 0.12, 1.4)
+      await sleep(500)
+      await d.click(d.page.getByRole('button', { name: 'Excited', exact: true }))
+      await sleep(2600)
     },
   },
   'games-phone': {
     view: PHONE,
-    about: 'The dashboard on a phone: Play ball starts under Roam, then the duck walks up to the ball and kicks it',
+    about:
+      'The dashboard on a phone: Play ball starts under Roam, then the duck walks up to the ball and kicks it',
     async run(d) {
       await d.click(d.page.getByRole('button', { name: 'Roam', exact: true }))
       await sleep(400)
@@ -115,9 +122,10 @@ export const CLIPS = {
     async run(d) {
       await d.click(d.page.getByRole('button', { name: 'Drive', exact: true }))
       await sleep(500)
-      await d.press(d.page.getByRole('button', { name: 'Forward' }), 2)
-      await d.press(d.page.getByRole('button', { name: 'Turn right' }), 1.6)
-      await d.press(d.page.getByRole('button', { name: 'Forward' }), 1.6)
+      const stick = d.page.locator('.stick')
+      await d.pull(stick, 0.5, 0.15, 2)
+      await d.pull(stick, 0.8, 0.3, 1.6)
+      await d.pull(stick, 0.5, 0.15, 1.6)
       await sleep(900)
     },
   },
@@ -144,7 +152,7 @@ function overlay(phone) {
     pointer.innerHTML = phone
       ? '<svg width="44" height="44" viewBox="0 0 44 44" style="margin:-21px 0 0 -20px"><circle cx="22" cy="22" r="17" fill="#111714" fill-opacity=".16" stroke="#fff" stroke-width="2.5"/></svg>'
       : '<svg width="22" height="24" viewBox="0 0 22 24"><path d="M2 1.5l16 9.2-6.9 1.6 4 7.6-3 1.6-4-7.6L3.2 18.6z" ' +
-      'fill="#111714" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+        'fill="#111714" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>'
     const keys = document.createElement('div')
     keys.id = 'rec-keys'
     document.body.append(pointer, keys)
@@ -160,12 +168,12 @@ function overlay(phone) {
     new MutationObserver(raise).observe(document.body, { subtree: true, attributeFilter: ['open'] })
     addEventListener('toggle', e => e.target !== pointer && e.target !== keys && raise(), true)
     addEventListener(
-      'mousemove',
+      'pointermove',
       e => (pointer.style.transform = `translate(${e.clientX - 2}px, ${e.clientY - 1}px)`),
       true,
     )
     addEventListener(
-      'mousedown',
+      'pointerdown',
       () => {
         pointer.classList.remove('is-down')
         void pointer.offsetWidth
@@ -241,17 +249,19 @@ function director(page, view) {
       await page.keyboard.up(key)
       await sleep(250)
     },
-    // Drags a slider's thumb to a fraction of its track.
-    async drag(locator, fraction) {
+    // Pulls the knob of a field or the stick from its middle to a place in it, and holds it there.
+    async pull(locator, right, down, seconds = 0) {
+      await locator.scrollIntoViewIfNeeded()
       const box = await locator.boundingBox()
-      const value = await locator.evaluate(el => (el.value - el.min) / (el.max - el.min))
-      await d.to(box.x + box.width * value, box.y + box.height / 2)
+      await d.to(box.x + box.width / 2, box.y + box.height / 2)
       await page.mouse.down()
-      await d.to(box.x + box.width * fraction, box.y + box.height / 2, 700)
+      await d.to(box.x + box.width * right, box.y + box.height * down, 600)
+      await sleep(seconds * 1000)
       await page.mouse.up()
       await sleep(500)
     },
     async addDuck(name, shell) {
+      await page.locator('#to-Duck').click()
       await page.getByRole('button', { name: 'Add a duck' }).click()
       await page.getByLabel('Name').fill(name)
       await page.getByRole('button', { name: shell, exact: true }).click()
@@ -276,8 +286,9 @@ async function film(name, clip, browser, port) {
   })
   try {
     await page.addInitScript(overlay, phone)
+    await page.addInitScript(() => localStorage.setItem('duck-welcomed', 'yes'))
     await page.goto(server.url)
-    await page.getByRole('button', { name: 'Show chat' }).waitFor()
+    await page.getByRole('button', { name: 'Talk', exact: true }).waitFor()
     await sleep(2500)
     const d = director(page, view)
     await clip.setup?.(d)

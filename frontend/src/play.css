@@ -1,9 +1,160 @@
-.play .section-head h2 {
+/* Something to choose: what it is, and in a few words what happens. */
+.tiles,
+.goals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.tile {
+  display: block;
+  position: relative;
+  min-width: 0;
+  min-height: 60px;
+  padding: 12px 14px;
+  border-radius: var(--round);
+  background: var(--base);
+  text-align: left;
+}
+.tile > svg {
+  margin-bottom: 6px;
+  color: var(--green);
+}
+.tile:disabled > svg {
+  color: var(--sub);
+}
+.tile b,
+.tile small {
+  display: block;
   overflow-wrap: anywhere;
 }
-.play .section-head button {
-  flex-shrink: 0;
+.tile small {
+  color: var(--sub);
+  font-weight: 450;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
 }
+.tile[aria-pressed='true'],
+.tile.playing {
+  background: var(--mint);
+  color: var(--green);
+  opacity: 1;
+}
+.tile[aria-pressed='true'] small,
+.tile.playing small {
+  color: var(--green);
+}
+@media (hover: hover) {
+  .tile:hover:not(:disabled) {
+    background: var(--mint);
+  }
+}
+.tiles + .hint,
+.goals + .hint {
+  margin-top: 10px;
+}
+.hint + .tiles {
+  margin-top: 10px;
+}
+.play .section-head,
+.seated {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.seated .text-btn {
+  flex: none;
+}
+.alone .section-head {
+  margin-bottom: 2px;
+}
+
+.playing-now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 12px 12px 12px 16px;
+  border-radius: var(--round);
+  background: var(--mint);
+}
+.playing-now b,
+.playing-now span {
+  display: block;
+}
+.playing-now b {
+  font-size: var(--title);
+  letter-spacing: -0.018em;
+}
+.playing-now span {
+  color: var(--text);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+}
+.end-game {
+  flex: none;
+}
+.whereto .map-now {
+  min-height: var(--tap);
+  margin-bottom: 12px;
+}
+.goals:empty {
+  display: none;
+}
+.one-map {
+  margin-bottom: 18px;
+}
+.about-map {
+  margin-top: 14px;
+}
+/* The same colours as in MapView.tsx and map.css. */
+.legend {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--small);
+  color: var(--text);
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.legend i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+}
+.legend .key-floor {
+  background: var(--mint);
+}
+.legend .key-wall {
+  background: var(--text);
+}
+.legend .key-duck {
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  background: color-mix(in srgb, var(--signal) 40%, transparent);
+}
+.legend .key-spot {
+  border-radius: 50%;
+  border: 3px solid var(--paper);
+  background: var(--green);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+.about-map .forget {
+  margin-top: 6px;
+  color: var(--red);
+}
+[data-theme='dark'] .about-map .forget {
+  color: #ffaaa2;
+}
+
 .game-bar {
   z-index: 1;
   display: flex;
@@ -35,20 +186,6 @@
 .game-bar b {
   font-weight: 650;
 }
-.play .move-list button {
-  justify-content: flex-start;
-  padding: 12px;
-}
-.play .move-list svg {
-  margin-bottom: 4px;
-  color: var(--sub);
-}
-.game-bar button {
-  flex: none;
-  background: var(--mint);
-  padding: 6px 10px;
-  min-height: 32px;
-}
 .wall-grid:has(.card-game) {
   grid-auto-rows: minmax(248px, 1fr);
 }
@@ -65,36 +202,33 @@
 }
 @media (max-width: 520px) {
   .card-facts:has(.card-game) {
-    font-size: 11px;
+    font-size: var(--small);
   }
   .card-facts:has(.card-game) .battery svg {
     display: none;
   }
 }
 .pip-game {
-  font-size: 12px;
+  font-size: var(--small);
   font-variant-numeric: tabular-nums;
   margin-top: 10px;
   color: var(--green);
 }
 .pip-near {
-  font-size: 12px;
+  font-size: var(--small);
   margin-top: 6px;
   color: var(--sub);
 }
-.stage:has(.game-bar) .agent:not(.open) .prompts {
+.stage:has(.game-bar) ~ .agent:not(.panel) .prompts {
   display: none;
 }
 @media (max-width: 740px), (min-width: 741px) and (max-width: 935px) and (orientation: landscape) {
   .game-bar {
-    font-size: 12px;
+    font-size: var(--small);
     gap: 6px;
     padding-left: 9px;
     margin-block: 2px 9px;
     max-width: calc(100% - 24px);
-  }
-  .game-bar button {
-    padding-inline: 8px;
   }
 }
 @media (max-width: 345px) {
@@ -102,16 +236,22 @@
     display: none;
   }
 }
-@media (max-width: 700px) and (max-height: 745px) {
-  .workspace:has(.panel:not([hidden])) .stage:has(.game-bar) .zoom {
+/* In the low sheet, where it can go is one row that a thumb pushes along. */
+@media (max-width: 880px) and (orientation: portrait), (max-width: 500px) {
+  .goals {
     display: flex;
-    bottom: 4px;
+    margin-inline: calc(0px - var(--inset));
+    padding-inline: var(--inset);
+    overflow-x: auto;
+    scroll-padding: var(--inset);
+    scrollbar-width: none;
   }
-  .stage:has(.game-bar) .zoom button + button {
-    border-top: 0;
-    border-left: 1px solid var(--line);
+  .goals .tile {
+    flex: none;
+    max-width: 180px;
+    min-width: 96px;
   }
-  .stage:has(.game-bar) .orbit-hint {
-    display: none;
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

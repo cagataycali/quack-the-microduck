@@ -53,7 +53,7 @@ robotctl configure --list
 
 A small [bridge](../app/duck_audio.py) on the duck carries its face microphone and speaker to the dashboard. The duck opens the connection, so it needs no inbound port. [Its voice](duck-audio.md) has the calls themselves, and how the duck speaks by itself.
 
-1. In the dashboard, choose a provider under **Agents → Voice**, then press **Pair** beside the duck. Copy the pairing key, which is shown once. The command shown there ends in `/ws/duck-audio/<slug>`. You need that `<slug>`.
+1. In the dashboard, choose a provider under **Agents → Voice**, then open the duck there and press **Pair**. Copy the pairing key, which is shown once. The command shown there ends in `/ws/duck-audio/<slug>`. You need that `<slug>`.
 2. From this repository on your computer, copy the bridge to the duck and log in.
 
     ```sh
@@ -146,7 +146,7 @@ A small [bridge](../app/duck_audio.py) on the duck carries its face microphone a
 
    The card names are those of the beta board, in `/etc/alsa/conf.d/60-microduck-beta.conf`. `aplay -l` lists yours. Delete the file to undo it.
 
-**Agents → Voice** then shows the duck as **Connected**. Choose **Talk through** to speak with the agent through the duck. Live interaction and **Use duck camera and microphone** in **Agents → Thinker** now listen through the duck as well.
+**Agents → Voice** then shows the duck as **Connected**. Open it and choose **Talk through** to speak with the agent through the duck. Live interaction and **Use duck camera and microphone** in **Agents → Thinker** now listen through the duck as well.
 
 The bridge keeps the microphone closed until a call or the Thinker asks for sound.
 

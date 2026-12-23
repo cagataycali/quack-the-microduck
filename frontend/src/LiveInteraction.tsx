@@ -14,17 +14,18 @@ const fresh = () => {}
 function unavailable(info: AgentsInfo, duck: Duck, cfg: Settings) {
   const thinker = info.thinkers[duck.id]
   if (!thinker) return 'Loading this duck’s settings.'
-  if (thinker.senses) return 'Turn off device audio and video to use browser capture.'
+  if (thinker.senses)
+    return 'It already watches and listens by itself. Turn off Use duck camera and microphone first.'
   if (thinker.live) return 'This duck is live in another tab.'
-  if (thinker.thinking) return 'Wait for the scheduled check-in to finish.'
-  if (!thinker.gestures) return 'Turn on May gesture below to begin.'
+  if (thinker.thinking) return 'It is thinking right now. Wait a moment.'
+  if (!thinker.gestures) return 'First turn on May gesture.'
   if (duck.mode !== 'sim') {
     if (!cfg.agent_camera || !cfg.agent_gestures)
-      return 'Allow agent camera access and gestures in Settings.'
+      return 'First allow agents to use the camera and to gesture, in Settings.'
     if (!duck.camera) return 'Waiting for the duck camera.'
   }
   if (!free(duck) || duck.control.driving || duck.control.busy)
-    return 'Choose an idle duck with controls enabled.'
+    return 'It is busy, or its controls are off.'
   if (!duck.expressions.some(x => !cfg.with_posture.includes(x)))
     return 'This duck has no available expressions.'
   return ''
@@ -176,7 +177,7 @@ export function LiveBar() {
         </select>
       )}
       <button type="button" class="live-open" onClick={openChat}>
-        <strong>{duck.name} · Live</strong>
+        <strong>{duck.name} is live</strong>
         <span>{status}</span>
       </button>
       <meter aria-label="Microphone level" min={0} max={1} value={level} />
@@ -215,41 +216,32 @@ export function LiveInteraction({
   const reason = unavailable(info, duck, cfg)
   return (
     <section class="interaction" aria-label="Live interaction">
-      <div class="interaction-title">
-        <b>Live interaction</b>
-        <span>
-          GPT-6.3 Astra
-          {cfg.agent.options.find(o => o.id === 'openai')?.generation.tier === 'fast' &&
-            ' · Fast requested'}
-        </span>
-      </div>
       {!active && (
         <>
-          <p>
-            Each turn sends video and sound to OpenAI. Astra chooses one expression for {duck.name} and
-            replies to you here.
-          </p>
-          <div>
-            <label class="field">
-              Turn interval
-              <select value={seconds} onChange={e => setSeconds(Number(e.currentTarget.value))}>
-                {[4, 6, 15, 30, 60].map(n => (
-                  <option key={n} value={n}>
-                    {n === 4 ? 'Continuous' : n + ' seconds'}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <p class="lead">Wave or say hello. {duck.name} answers with one expression and a few words.</p>
+          <label class="field">
+            How often
+            <select value={seconds} onChange={e => setSeconds(Number(e.currentTarget.value))}>
+              {[4, 6, 15, 30, 60].map(n => (
+                <option key={n} value={n}>
+                  {n === 4 ? 'Continuous, every 4 seconds' : `Every ${n} seconds`}
+                </option>
+              ))}
+            </select>
+          </label>
           <MediaInputs camera={panel} />
           <p>
             {panel
-              ? 'Simulation uses this browser’s camera and microphone.'
-              : duck.name +
-                '’s camera and its own microphone will be used through its audio bridge. Without a connected bridge, this browser’s microphone is used.'}{' '}
-            Up to {60 / seconds} turns per minute. Each uses a 4-second clip and can make several billable
-            OpenAI requests. Capture continues in chat when you close Agents. Hiding this tab stops capture.
-            Replies and gestures appear in shared chat.
+              ? 'A simulated duck sees and hears through this browser.'
+              : `${duck.name} sees through its own camera, and hears through its own microphone when that is connected. Without it, this browser’s microphone is used.`}
+          </p>
+          <p>
+            <b>It costs money while it runs.</b> Up to {60 / seconds} times a minute, four seconds of
+            picture and sound go to OpenAI, to GPT-6.3 Astra
+            {cfg.agent.options.find(o => o.id === 'openai')?.generation.tier === 'fast' &&
+              ' with Fast processing requested'}
+            . Each time can make several billable requests. It goes on when you close this page, and ends
+            when you hide the tab.
           </p>
         </>
       )}
@@ -260,7 +252,7 @@ export function LiveInteraction({
           ) : (
             active && <LiveFeed duck={id} name={duck.name} onFresh={fresh} />
           )}
-          <span>{panel ? 'Panel camera' : 'Duck camera'}</span>
+          <span>{panel ? 'You' : 'What it sees'}</span>
         </div>
         <div>
           {opened.current && (
@@ -272,10 +264,7 @@ export function LiveInteraction({
               pose={duck.sim_pose}
             />
           )}
-          <span>
-            {duck.name}
-            {panel ? ' · Sim' : ''}
-          </span>
+          <span>{duck.name}</span>
         </div>
       </div>
       {active && (
@@ -290,8 +279,7 @@ export function LiveInteraction({
           <b>{titleCase(response.expression)}</b>
           <p>{response.message}</p>
           <small>
-            Turn {response.turn} · {response.frames} frames + audio ·{' '}
-            {panel ? 'Simulated' : 'Command accepted'}
+            Answer {response.turn}, from {response.frames} pictures and sound
             {response.tier && ' · ' + response.tier}
           </small>
         </div>
@@ -309,7 +297,7 @@ export function LiveInteraction({
             openChat()
           }}
         >
-          Open shared chat
+          Open Talk
         </button>
       )}
       {active ? (

@@ -6,10 +6,10 @@ Add as many ducks as you like, drive them one by one or all together, and lend o
 
 ::clip flock | Two ducks, one set of controls.
 
-1. Choose **Add a duck** and give it a name. People and agents use this name, so it must be unique.
-2. Choose **Simulated duck** to practise, or **Real MicroDuck** and enter its address and setup code. [Bluetooth setup](deployment.md#bluetooth) also works without an address. Real ducks need a [deployed dashboard](deployment.md).
-3. Wait for “connected”. If the duck stays offline, the window says why.
-4. **Allow movement from this dashboard** starts on. Untick it for a duck you only watch; change it later in the duck's settings.
+1. Press the duck's name at the top left, choose **Add a duck**, then **A simulated duck** to practise or **A real MicroDuck**. Real ducks need a [deployed dashboard](deployment.md).
+2. For a real duck, enter its address and the setup code from its card, or scan the card. [Bluetooth setup](deployment.md#bluetooth) also works without an address.
+3. Give it a name. People and agents use this name, so it must be unique. **Allow movement from this dashboard** starts on. Switch it off for a duck you only watch; change it later in the duck's settings.
+4. Wait for “connected”. If the duck does not answer or has another setup code, the window says which, and takes you back to what to change.
 
 The setup code stays on the server and never goes back to a browser. A duck configured in the host's environment keeps its connection there; you can still rename and recolor it.
 
@@ -21,8 +21,8 @@ A duck keeps everything when only its address changes. Give its name to another 
 
 - **Stop all** and the space bar stop every duck. Each card has its own **Stop**.
 - **In conversation, use names:** “Sky and Sun, sit, then chirp”, “everyone, look left”, “Sky, stop”. See [Talk to your duck](agents.md).
-- Open one duck for the large view, its map and manual recordings. On a phone, the duck selector switches views.
-- Select the count above the cards to compare the flock's telemetry.
+- Open one duck for the large view, its map and manual recordings. Press the name at the top left to switch to another duck or back to all of them.
+- With all ducks open, press **All ducks** and then **Details** to compare their readings.
 
 ### On a real duck
 
@@ -32,9 +32,9 @@ To learn moves from anyone but Pollen, a real duck needs one setting. See [Moves
 
 ## Invite a friend
 
-1. On a deployed dashboard, choose **Invite a friend**.
-2. Pick the ducks, whether your friend may drive or only watch, and for how long.
-3. Send the link. Your friend needs a browser and no account.
+1. On a deployed dashboard, open the **Menu** and choose **Invite a friend**.
+2. Pick whether your friend may drive or only watch, for how long, and which ducks. One sentence sums it up before you create the invitation.
+3. Let your friend scan the QR code, or send the link. Your friend needs a browser and no account.
 
 | | Owner | Friend who drives | Friend who watches |
 | --- | --- | --- | --- |
@@ -46,15 +46,15 @@ To learn moves from anyone but Pollen, a real duck needs one setting. See [Moves
 
 - The link opens once, within a day, and then belongs to that browser. The server keeps only a hash of it.
 - **Only while I have the dashboard open** starts on: when you leave, your friend's controls pause.
-- **Take back** returns a duck to you and **Remove** ends the visit, both at once. The log names who did what.
+- **Take back** returns a duck to you and **End** ends the visit, both at once. An invitation that nobody opened ends the same way. The log names who did what.
 - [Runs](dataset.md) record what guests do too, so tell them. Only the owner can review or export runs.
 
 ## Ducks that hear each other
 
-Newer MicroDuck firmware puts a quiet Bluetooth beacon on the air and listens for other ducks. **Ducks nearby**, in a duck's telemetry, lists the ducks it hears, loudest first: right beside it, nearby, across the room or far away.
+Newer MicroDuck firmware puts a quiet Bluetooth beacon on the air and listens for other ducks. **Ducks nearby**, in a duck's **Details**, lists the ducks it hears, loudest first: right beside it, nearby, across the room or far away.
 
 ??? note "Names, signal and firmware"
-    Hover for the signal strength in dBm. The picture-in-picture card shows the same list in one line. Ducks on this dashboard appear by name, from the beacon id a duck reports or its serial; others by beacon id. Walls, people and the way a duck faces change the signal, so treat it as a rough guide. It needs firmware that lists the ducks it hears (robot API 91 or newer), part of Pollen's autonomy work and not in a release yet. With older firmware the section stays hidden.
+    Hover for the signal strength in dBm. The small window shows the same list in one line. Ducks on this dashboard appear by name, from the beacon id a duck reports or its serial; others by beacon id. Walls, people and the way a duck faces change the signal, so treat it as a rough guide. It needs firmware that lists the ducks it hears (robot API 91 or newer), part of Pollen's autonomy work and not in a release yet. With older firmware the section stays hidden.
 
 ## Moves
 

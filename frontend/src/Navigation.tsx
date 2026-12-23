@@ -3,7 +3,7 @@ import { Icon, type IconName } from './icons'
 /** What people do with a duck. Everything else in the dashboard serves one of these four. */
 export type Place = 'Drive' | 'Talk' | 'Teach' | 'Roam'
 
-const places: [Place, IconName, string][] = [
+export const places: [Place, IconName, string][] = [
   ['Drive', 'gamepad', 'Take it for a walk'],
   ['Talk', 'chat', 'Just say it'],
   ['Teach', 'spark', 'Show it a trick'],

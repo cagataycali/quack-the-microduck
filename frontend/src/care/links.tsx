@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { api, titleCase, type DuckSettings } from '../api'
 import { Switch } from '../parts'
-import { away, Line, Nearby, Reading, day, size, useJob, type Care } from './kit'
+import { away, Details, Line, Nearby, Reading, day, size, useJob, type Care } from './kit'
 
 type Net = {
   state: string
@@ -29,10 +29,9 @@ export function WifiTopic({ care }: { care: Care }) {
           </Line>
           <Line label="Signal">{data.signal != null && data.signal + '%'}</Line>
           <Line label="Address">{data.ip4 || data.ip6}</Line>
-          <Line label="Hardware address">{data.mac}</Line>
-          <button class="text-btn" disabled={busy} onClick={() => void again()}>
-            Refresh network
-          </button>
+          <Details>
+            <Line label="Hardware address">{data.mac}</Line>
+          </Details>
           {data.ip4 && !care.locked && data.ip4 !== care.host && (
             <button
               class="text-btn"
@@ -54,7 +53,7 @@ export function WifiTopic({ care }: { care: Care }) {
                     care.refresh()
                     return 'Address saved. Check the connection above.'
                   },
-                  'Use ' + data.ip4 + ' for this duck and reconnect?',
+                  [`Use ${data.ip4} for this duck and reconnect?`, 'Use it'],
                 )
               }
             >
@@ -73,6 +72,9 @@ export function WifiTopic({ care }: { care: Care }) {
             }
           >
             Find networks
+          </button>
+          <button class="text-btn" disabled={busy} onClick={() => void again()}>
+            Refresh
           </button>
           <Nearby care={care}>
             {found.map(n => (
@@ -101,15 +103,25 @@ export function WifiTopic({ care }: { care: Care }) {
                             return 'Forgot ' + n.ssid
                           },
                           n.ssid === data.ssid
-                            ? `${care.duck.name} uses this network now and will leave the dashboard. Forget it anyway?`
-                            : '',
+                            ? [
+                                `${care.duck.name} uses this network now and will leave the dashboard. Forget it anyway?`,
+                                'Forget it',
+                                true,
+                              ]
+                            : undefined,
                         )
                       }
                     >
                       Forget
                     </button>
                   )}
-                  <button class="text-btn" aria-label={'Choose ' + n.ssid} onClick={() => setSsid(n.ssid)}>
+                  <button
+                    type="button"
+                    class="text-btn"
+                    aria-label={'Choose ' + n.ssid}
+                    aria-pressed={ssid === n.ssid}
+                    onClick={() => setSsid(n.ssid)}
+                  >
                     Choose
                   </button>
                 </span>
@@ -119,6 +131,7 @@ export function WifiTopic({ care }: { care: Care }) {
               Network to join
               <input
                 value={ssid}
+                disabled={busy}
                 maxLength={32}
                 autoCapitalize="off"
                 spellcheck={false}
@@ -132,6 +145,7 @@ export function WifiTopic({ care }: { care: Care }) {
                   type="password"
                   autoComplete="new-password"
                   value={psk}
+                  disabled={busy}
                   maxLength={64}
                   placeholder="Leave empty for a saved or open network"
                   onInput={e => setPsk(e.currentTarget.value)}
@@ -155,7 +169,10 @@ export function WifiTopic({ care }: { care: Care }) {
                     if (status?.ssid === ssid && !status.joining && status.ip4) return 'Joined ' + ssid
                     return result.started ? away : 'Waiting for the network. Refresh to check the address.'
                   },
-                  `${care.duck.name} must stay on the dashboard’s network, or the dashboard loses it. Join ${ssid}?`,
+                  [
+                    `${care.duck.name} must stay on the dashboard’s network, or the dashboard loses it. Join ${ssid}?`,
+                    'Join',
+                  ],
                 )
               }
             >
@@ -202,9 +219,9 @@ export function AccountTopic({ care }: { care: Care }) {
   return (
     <>
       <p>
-        Signing in lets the robot publish its lifetime card and registers it with Pollen’s relay for remote
-        access through your Hugging Face account. Relayed video uses that account’s bandwidth. Sign out to
-        remove the duck from the relay. This dashboard cannot check the relay connection.
+        You need no account to use your duck here. Signing in to Hugging Face lets it publish its lifetime
+        card, and registers it with Pollen’s relay for remote access. Relayed video uses that account’s
+        bandwidth. Sign out to remove the duck from the relay. This dashboard cannot check that connection.
       </p>
       <Reading<Account> care={care} call="account.status">
         {({ data: { account, login, last_error }, again, put }) => (
@@ -227,8 +244,11 @@ export function AccountTopic({ care }: { care: Care }) {
                         account,
                         login: await care.ask<Login>('account.login', { force: !!account || !!login }),
                       }),
-                    (account ? 'Replace ' + account.username + '? ' : '') +
-                      'Allow remote access through Pollen’s relay and use this account’s bandwidth for video?',
+                    [
+                      (account ? 'Replace ' + account.username + '? ' : '') +
+                        'Allow remote access through Pollen’s relay and use this account’s bandwidth for video?',
+                      'Go on',
+                    ],
                   )
                 }
               >
@@ -368,7 +388,7 @@ export function GamepadTopic({ care }: { care: Care }) {
                         await again()
                         return 'Forgot ' + pad.name
                       },
-                      `Forget ${pad.name}? It has to be paired again to come back.`,
+                      [`Forget ${pad.name}? It has to be paired again to come back.`, 'Forget it', true],
                     )
                   }
                 >
@@ -380,10 +400,9 @@ export function GamepadTopic({ care }: { care: Care }) {
               <>
                 <PadTest care={care} />
                 {duck.pad?.imu?.seen && (
-                  <details>
-                    <summary>Controller IMU</summary>
+                  <Details title="Its motion sensor">
                     <pre class="log">{JSON.stringify(duck.pad.imu.seen, null, 2)}</pre>
-                  </details>
+                  </Details>
                 )}
               </>
             )}
@@ -605,7 +624,7 @@ function PhotoRow({ care, photo, drop }: { care: Care; photo: Photo; drop: () =>
                   await care.ask('photo.delete', { name: photo.name })
                   drop()
                 },
-                'Delete this photo from the robot?',
+                ['Delete this photo from the robot? There is no copy here.', 'Delete photo', true],
               )
             }
           >
@@ -622,7 +641,7 @@ export function PhotoTopic({ care }: { care: Care }) {
   const { run, busy, note } = useJob()
   return (
     <>
-      <p>“Take a photo” under Play makes the duck pose and keeps the picture on the robot.</p>
+      <p>“Take a photo” in Roam, under Games, makes the duck pose and keeps the picture on the robot.</p>
       <Nearby care={care}>
         <button
           class="secondary"

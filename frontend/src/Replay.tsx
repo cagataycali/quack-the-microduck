@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { api, err, nowLabel, type Body, type Duck } from './api'
+import { calm } from './Gallery'
 import { Icon } from './icons'
 
 export type Take = { id: string; ts: number; seconds: number }
@@ -13,8 +14,10 @@ export type Frame = {
   policy: string | null
   effect: string | null
 }
-export type Replay = { take: Take; frames: Frame[] }
+/** A replay with a title is no recording of the duck. It starts again until somebody pauses it. */
+export type Replay = { take: Take; frames: Frame[]; title?: string }
 
+const focus = (el: HTMLElement | null) => el?.focus()
 const clock = (seconds: number) =>
   Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0')
 const day = (ts: number) =>
@@ -32,6 +35,7 @@ export function Recordings({
   const [takes, setTakes] = useState<Take[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [doomed, doom] = useState('')
   const { recording } = duck
   const own = '?duck=' + duck.id
   const active = recording != null
@@ -87,45 +91,62 @@ export function Recordings({
         </p>
       )}
       {!takes.length && <p class="hint">Record movement for up to ten minutes and replay it in 3D.</p>}
-      {takes.map(take => (
-        <div class="line" key={take.id}>
-          <span>
-            {day(take.ts)} · {clock(take.seconds)}
-          </span>
-          <span class="take-actions">
-            <button
-              class="text-btn"
-              disabled={busy || replay?.take.id === take.id}
-              aria-label={'Replay ' + day(take.ts)}
-              onClick={() => void play(take)}
-            >
-              Replay
-            </button>
-            <a
-              class="text-btn"
-              href={'/api/recordings/' + take.id + own}
-              download={duck.id + '-' + take.id + '.json'}
-              aria-label={'Download ' + day(take.ts)}
-              title="Download"
-            >
-              <Icon name="download" size={15} />
-            </a>
-            <button
-              class="text-btn"
-              disabled={busy}
-              aria-label={'Delete ' + day(take.ts)}
-              title="Delete"
-              onClick={() => {
-                if (!confirm('Delete this recording?')) return
-                if (replay?.take.id === take.id) setReplay(null)
-                void run('/' + take.id, undefined, 'DELETE')
-              }}
-            >
-              <Icon name="close" size={14} />
-            </button>
-          </span>
-        </div>
-      ))}
+      {takes.map(take =>
+        doomed === take.id ? (
+          <div class="line" key={take.id} role="alertdialog" aria-label="Delete this recording?">
+            <span>Delete this recording?</span>
+            <span class="take-actions">
+              <button class="text-btn" ref={focus} onClick={() => doom('')}>
+                Keep
+              </button>
+              <button
+                class="text-btn destroy"
+                disabled={busy}
+                onClick={() => {
+                  if (replay?.take.id === take.id) setReplay(null)
+                  void run('/' + take.id, undefined, 'DELETE')
+                }}
+              >
+                Delete
+              </button>
+            </span>
+          </div>
+        ) : (
+          <div class="line" key={take.id}>
+            <span>
+              {day(take.ts)} · {clock(take.seconds)}
+            </span>
+            <span class="take-actions">
+              <button
+                class="text-btn"
+                disabled={busy || replay?.take.id === take.id}
+                aria-label={'Replay ' + day(take.ts)}
+                onClick={() => void play(take)}
+              >
+                Replay
+              </button>
+              <a
+                class="text-btn"
+                href={'/api/recordings/' + take.id + own}
+                download={duck.id + '-' + take.id + '.json'}
+                aria-label={'Download ' + day(take.ts)}
+                title="Download"
+              >
+                <Icon name="download" size={15} />
+              </a>
+              <button
+                class="text-btn"
+                disabled={busy}
+                aria-label={'Delete ' + day(take.ts)}
+                title="Delete"
+                onClick={() => doom(take.id)}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </span>
+          </div>
+        ),
+      )}
     </section>
   )
 }
@@ -139,7 +160,8 @@ export function ReplayBar({
   replay: Replay
   jump?: { t: number }
   show: (frame: Frame) => void
-  close: () => void
+  /** Not needed where the page around it has its own way out. */
+  close?: () => void
 }) {
   const { frames } = replay
   const end = frames[frames.length - 1].t
@@ -182,13 +204,15 @@ export function ReplayBar({
       const next = Math.min(end, time.current + (now - last) / 1000)
       last = now
       seek(next)
-      if (next >= end) setPlaying(false)
+      if (next < end) return
+      if (replay.title && !calm()) seek(0)
+      else setPlaying(false)
     }, 40)
     return () => clearInterval(id)
   }, [playing, replay])
   return (
-    <div class="replay">
-      <b>Replay</b>
+    <div class={'replay' + (replay.title ? ' titled' : '')}>
+      <b>{replay.title ?? 'Replay'}</b>
       <button
         class="icon"
         aria-label={playing ? 'Pause replay' : 'Play replay'}
@@ -211,12 +235,16 @@ export function ReplayBar({
           seek(e.currentTarget.valueAsNumber)
         }}
       />
-      <output>
-        {clock(at)}.{Math.floor(at * 10) % 10} / {clock(end)}.{Math.floor(end * 10) % 10}
-      </output>
-      <button class="icon" aria-label="End replay" onClick={close}>
-        <Icon name="close" size={17} />
-      </button>
+      {!replay.title && (
+        <output>
+          {clock(at)}.{Math.floor(at * 10) % 10} / {clock(end)}.{Math.floor(end * 10) % 10}
+        </output>
+      )}
+      {close && !replay.title && (
+        <button class="icon" aria-label="End replay" onClick={close}>
+          <Icon name="close" size={17} />
+        </button>
+      )}
     </div>
   )
 }

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import type { Goal } from './map'
 import { none, type Chips } from './suggest'
 import { api, err, type About, type Duck, type Grid, type Live, type Sense } from './api'
 
-export type StopSource = '' | 'button' | 'space key' | 'gamepad' | 'feed' | 'live' | 'bar'
+export type StopSource = '' | 'button' | 'space key' | 'gamepad' | 'feed' | 'live' | 'bar' | 'take over'
 
 type Pending = { resolve: (s: string) => void; reject: (e: Error) => void; timeout: number }
-type Args = Record<string, number | string | boolean | string[] | number[]>
+export type Args = Record<string, number | string | boolean | string[] | number[]>
 type Which = (duck: Duck) => boolean
 
 const unknown: Live = {
@@ -65,14 +66,20 @@ export const canEnable =
   ({ online, control: c }) =>
     online && !c.armed && !c.blocked && (!c.busy || (c.guest && !guest))
 
+/** Another screen of the same person has the controls. This one may take them over. */
+export const elsewhere: Which = ({ online, control: c }) =>
+  online && !c.armed && !c.blocked && c.busy && !c.guest
+
 const remembered = 'duck-view'
 
 export function useFlock(notify: (message: string) => void) {
   const [about, setAbout] = useState<About[]>([])
   const [live, setLive] = useState<Record<string, Live>>({})
   const [connection, setConnection] = useState<'connecting' | 'open' | 'lost'>('connecting')
-  const [open, setOpen] = useState(() => localStorage.getItem(remembered) ?? '')
+  const [open, setOpen] = useState(() => localStorage.getItem(remembered))
   const [off, setOff] = useState<string[]>([])
+  /** What somebody chose on the open duck's map, before the duck goes there. The panel and the picture show the same. */
+  const [goal, aim] = useState<Goal | null>(null)
 
   const [chat, setChat] = useState(0)
   const [chips, setChips] = useState<Chips>(none)
@@ -94,7 +101,13 @@ export function useFlock(notify: (message: string) => void) {
   const bump = useCallback(() => setLogVersion(v => v + 1), [])
 
   const ducks = useMemo<Duck[]>(() => about.map(a => ({ ...a, ...(live[a.id] ?? unknown) })), [about, live])
-  const focus = ducks.length === 1 ? ducks[0] : (ducks.find(d => d.id === open) ?? null)
+  // Only somebody who chose all of them drives all of them.
+  const focus =
+    open === ''
+      ? ducks.length === 1
+        ? ducks[0]
+        : null
+      : (ducks.find(d => d.id === open) ?? ducks[0] ?? null)
   const targets = focus ? [focus] : ducks.filter(d => !off.includes(d.id))
 
   const latest = useRef({ ducks, targets })
@@ -104,6 +117,7 @@ export function useFlock(notify: (message: string) => void) {
     window.dispatchEvent(new Event('drive-cancel'))
     localStorage.setItem(remembered, id)
     setOpen(id)
+    aim(null)
   }, [])
   const toggle = useCallback((id: string) => {
     window.dispatchEvent(new Event('drive-cancel'))
@@ -224,7 +238,7 @@ export function useFlock(notify: (message: string) => void) {
       awake = looked
     const watch = window.setInterval(() => {
       const now = Date.now()
-      // A confirm box or a sleeping computer stops this page, not the server. What came meanwhile is still to be
+      // A busy page or a sleeping computer stops this page, not the server. What came meanwhile is still to be
       // delivered, so silence counts from the moment the page can hear again.
       if (now - looked > 1500) awake = now
       looked = now
@@ -256,7 +270,7 @@ export function useFlock(notify: (message: string) => void) {
         const ws = socket.current
         return !ws || ws.readyState !== WebSocket.OPEN || (!everyone && Date.now() - last.current > 1000)
       }
-      // A confirm box freezes the page and with it the state. Wait for a current one rather than refuse.
+      // After a moment in which the page stood still, the state is old. Wait for a current one rather than refuse.
       // Driving never waits: a late drive packet is worse than none.
       if (stale() && action !== 'drive' && socket.current?.readyState === WebSocket.OPEN)
         await new Promise<void>(resolve => {
@@ -271,7 +285,9 @@ export function useFlock(notify: (message: string) => void) {
       const ws = socket.current
       if (!ws || stale() || (action === 'drive' && ws.bufferedAmount > 1024))
         throw new Error('Connection unavailable')
-      const meant = everyone ? latest.current.ducks : latest.current.targets.filter(which)
+      const meant = everyone
+        ? latest.current.ducks.filter(d => which === ready || which(d))
+        : latest.current.targets.filter(which)
       if (!meant.length) throw new Error('Select a duck that is ready')
       const id = ack ? String(++serial.current) : ''
       const to = Object.fromEntries(
@@ -296,19 +312,46 @@ export function useFlock(notify: (message: string) => void) {
   const stop = useCallback(
     async (ids: string[] = [], source: StopSource = '', release = false) => {
       window.dispatchEvent(new Event('drive-cancel'))
+      let hangs: number | undefined
+      const first = api<{ message: string }>('control/stop', { ducks: ids, source, release })
+      // The open connection may still work where a new request hangs.
+      const second = new Promise<string>((resolve, reject) => {
+        const other = () => send('stop', {}, d => !ids.length || ids.includes(d.id)).then(resolve, reject)
+        hangs = window.setTimeout(() => {
+          notify('Stopping…')
+          void other()
+        }, 700)
+        first.catch(() => {
+          clearTimeout(hangs)
+          void other()
+        })
+      })
       try {
-        const response = await api<{ message: string }>('control/stop', { ducks: ids, source, release })
+        const said = await Promise.any([first.then(r => r.message), second])
         bump()
-        notify(response.message)
+        notify(said)
       } catch (e) {
-        try {
-          notify(await send('stop'))
-        } catch (second) {
-          notify('Stop unconfirmed. ' + err(second || e))
-        }
+        notify('Stop unconfirmed. ' + err((e as AggregateError).errors?.[1] ?? e))
+      } finally {
+        clearTimeout(hangs)
       }
     },
     [notify, send],
+  )
+
+  /** Enables the controls here. What another screen of the same person does with a duck is stopped first. */
+  const enable = useCallback(
+    async (keep: boolean, guest: boolean) => {
+      const theirs = guest ? [] : latest.current.targets.filter(elsewhere).map(d => d.id)
+      if (theirs.length) {
+        const source: StopSource = 'take over'
+        await api('control/stop', { ducks: theirs, source, release: true })
+        const held = () => latest.current.targets.some(d => theirs.includes(d.id) && d.control.busy)
+        for (let i = 0; held() && i < 40; i++) await new Promise(done => setTimeout(done, 50))
+      }
+      return send('arm', { keep }, canEnable(guest))
+    },
+    [send],
   )
 
   const hush = useCallback(() => players.current.forEach(({ audio }) => audio.pause()), [])
@@ -321,6 +364,8 @@ export function useFlock(notify: (message: string) => void) {
     targets,
     show,
     toggle,
+    goal,
+    aim,
     peer,
     connection,
     chat,
@@ -331,6 +376,7 @@ export function useFlock(notify: (message: string) => void) {
     bump,
     send,
     stop,
+    enable,
     muted,
     toggleAudio,
   }

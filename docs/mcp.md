@@ -159,7 +159,7 @@ If it asks for an address, choose “Streamable HTTP” and give it the address 
 An app can look at a real duck at any time. For it to move one:
 
 - **Somebody has enabled the controls** in the dashboard or the phone app. An AI app cannot do that itself. If you chose to keep them on, the app can move the duck when nobody is watching.
-- **The agents are allowed to.** Under **Settings → Agent** one switch covers gestures and sounds, another walking and moves, and both start on.
+- **The agents are allowed to.** Under **Settings → What agents may do** one switch covers gestures and sounds, another walking and moves, and both start on.
 - **A new move has passed its rehearsal** in the simulator. Only a person can run one that has not.
 
 To let an app see through the camera, allow it for the agents in the same place. That switch starts off.
@@ -180,7 +180,7 @@ To let an app see through the camera, allow it for the agents in the same place.
 
 A key opens only this connection. It cannot sign in, change settings, enable controls or make other keys. If you lose one, make another: the dashboard keeps no copy.
 
-Give each app a key of its own. The list in **Settings** shows when each was last used, and **Remove** cuts the app off at once and ends a walk it began.
+Give each app a key of its own. The list in **Settings → Connect an AI app** shows when each was last used, and **Remove** cuts the app off at once and ends a walk it began.
 
 **The app sends what it reads to the company that runs its model.** That can be camera pictures, saved notes, and what was said at home. Private talks on Telegram stay out. Connect only apps you trust with that.
 
@@ -204,7 +204,7 @@ QUACK_URL=https://duck.example.com QUACK_API_KEY=quack_your_key uvx quack-the-mi
 | “QUACK_URL starts with http://” | Use the `https://` address. Without it, others on the network could read your key. Only a dashboard on the same computer can do without. |
 | “This key may only look” | Make a key that may **Look and act**. |
 | “Someone must enable controls” | Press **Enable controls** in the dashboard. |
-| No camera tool | Allow the camera for the agents in **Settings**. It needs a real duck. |
+| No camera tool | Switch on **Use the camera** in **Settings → What agents may do**. It needs a real duck. |
 | Walks end after a minute | The app stops waiting. Raise its time limit for tools. |
 
 Still stuck? [Troubleshooting](troubleshooting.md) covers the ducks and the dashboard.

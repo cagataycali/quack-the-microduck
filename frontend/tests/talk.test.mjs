@@ -1,0 +1,134 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { marks, pause, remedy, thinking, told } from '../src/story.ts'
+import { starters } from '../src/suggest.ts'
+import { memoryState, telegramState, thinkersState, voiceState } from '../src/agents/states.ts'
+
+test('every tool of the agents has words of its own', () => {
+  const read = name => readFileSync(new URL('../../app/' + name, import.meta.url), 'utf8')
+  const names = ['agent.py', 'thinker.py', 'footage.py', 'suggest.py'].flatMap(file =>
+    [...read(file).matchAll(/@tool[^\n]*\n\s+(?:async )?def (?:duck_)?(\w+)/g)].map(m => m[1]),
+  )
+  assert(names.length > 20)
+  const plain = name => name.charAt(0).toUpperCase() + name.slice(1).replaceAll('_', ' ')
+  for (const name of names) assert.notEqual(told(name, 'done'), plain(name), name)
+  // Voice writes the names with a space, and a tool from a newer server still has one.
+  assert.equal(told('find moves', 'doing'), 'Looking for moves')
+  assert.equal(told('brew_tea', 'done'), 'Brew tea')
+  assert.equal(told('brew_tea', 'failed'), 'Brew tea did not work')
+})
+
+test('it says who else is thinking', () => {
+  assert.equal(thinking('', 'Duck', false), '')
+  assert.equal(thinking('Chat', 'Duck', false), 'Duck is thinking')
+  assert.equal(thinking('Chat', 'Duck', true), '', 'The answer in this window says so itself')
+  assert.equal(
+    thinking('Sky · Thinker · Telegram', 'Duck', false),
+    'Sky is thinking by itself. Duck is answering on Telegram',
+  )
+})
+
+test('the time stands where a talk begins', () => {
+  const now = new Date(2026, 5, 15, 12)
+  const at = (days, minutes = 0) => +new Date(2026, 5, 15 - days, 9, minutes) / 1000
+  assert.notEqual(pause(at(0), undefined, now), '')
+  assert.equal(pause(at(0, 10), at(0), now), '')
+  assert.notEqual(pause(at(0, 20), at(0), now), '')
+  assert.match(pause(at(1), undefined, now), /^Yesterday, /)
+  assert.match(pause(at(3), undefined, now), /12/)
+  assert(!pause(at(3), undefined, now).includes('2026'))
+  assert.match(pause(at(400), undefined, now), /2025/)
+})
+
+test('a row says who it is with only where that changes', () => {
+  const row = (channel, kind = 'reply', more = {}) => ({
+    ts: 1000,
+    channel,
+    kind,
+    actor: 'agent',
+    duck: '',
+    ...more,
+  })
+  const from = rows => marks(rows).map(m => m.from)
+  assert.deepEqual(from([row('chat', 'user'), row('chat')]), ['', ''])
+  const ada = row('telegram', 'user', { actor: 'Ada' })
+  const bob = row('telegram', 'user', { actor: 'Bob' })
+  assert.deepEqual(from([ada, row('telegram'), ada, row('telegram'), bob, row('chat', 'user')]), [
+    'Ada on Telegram',
+    '',
+    '',
+    '',
+    'Bob on Telegram',
+    '',
+  ])
+  const alone = duck => row('thinker', 'thought', { duck })
+  assert.deepEqual(from([alone('Duck'), alone('Duck'), alone('Sky')]), [
+    'Duck, by itself',
+    '',
+    'Sky, by itself',
+  ])
+  assert.deepEqual(from([row('voice', 'user', { duck: 'Duck' }), row('voice', 'tool')]), [
+    'Heard by Duck',
+    '',
+  ])
+})
+
+test('a failure leads to the page that puts it right', () => {
+  assert.equal(remedy('Add an API key for OpenAI under Agents.')?.name, 'agents')
+  assert.equal(remedy('Anthropic rejected the API key. Check it in Settings.')?.page, 'agent')
+  assert.equal(remedy('Could not reach Ollama.'), null)
+})
+
+test('what one can say at first works at that moment', () => {
+  const words = (...args) => starters(...args).map(c => c.say)
+  assert(words(true, false).includes('Look left, then chirp'))
+  assert(!words(true, false).includes('What can you do?'), 'Short commands do not know that')
+  assert(!words(false, true).includes('Look left, then chirp'), 'Nothing that needs the controls')
+  assert.equal(starters(true, true), starters(true, true), 'The same ones, so nothing is drawn again')
+})
+
+const thinker = more => ({ on: false, live: '', error: '', state: 'off', next: 0, ...more })
+const info = more => ({
+  model: true,
+  voice: {
+    provider: 'a',
+    ready: false,
+    active: false,
+    error: '',
+    devices: [],
+    options: [{ id: 'a', label: 'A', key: true }],
+  },
+  telegram: { has_token: true, on: true, state: 'on', error: '', people: [], strangers: [] },
+  thinkers: { duck: thinker(), sky: thinker() },
+  memory: { error: '', past: false, reading: false },
+  notes_total: 0,
+  ...more,
+})
+const ducks = [
+  { id: 'duck', name: 'Duck' },
+  { id: 'sky', name: 'Sky' },
+]
+
+test('each agent says how it stands and what it needs', () => {
+  assert.match(voiceState(info(), 'Duck').about, /Needs a key from A/)
+  assert.equal(telegramState(info(), 'Duck').about, 'Nobody can write yet. Add yourself first')
+  const people = [
+    { id: 1, name: 'Bob', owner: false },
+    { id: 2, name: 'Ada', owner: true },
+  ]
+  const telegram = { ...info().telegram, people }
+  assert.equal(telegramState(info({ telegram }), 'Duck').about, 'You and Bob can write to Duck')
+  assert.equal(thinkersState(info({ model: false }), ducks.slice(0, 1)).value, undefined)
+  assert.match(thinkersState(info({ model: false }), ducks.slice(0, 1)).about, /Needs a model first/)
+  assert.equal(thinkersState(info(), ducks).about, 'Duck and Sky act only when someone asks')
+  const awake = { duck: thinker(), sky: thinker({ on: true, state: 'on' }) }
+  assert.deepEqual(thinkersState(info({ thinkers: awake }), ducks), {
+    value: 'On',
+    about: 'Sky also acts by itself',
+  })
+  const ill = { duck: thinker({ on: true, error: 'No key' }), sky: thinker() }
+  assert.deepEqual(thinkersState(info({ thinkers: ill }), ducks), { about: 'No key', warn: true })
+  assert.match(memoryState(info()).about, /Remember that/)
+  assert.equal(memoryState(info({ notes_total: 1 })).value, '1 note')
+})

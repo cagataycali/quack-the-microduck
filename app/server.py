@@ -32,7 +32,7 @@ from .guests import Guests, Invitation
 from .hardware import Hardware
 from .library import Library
 from .live_thinker import LiveThinker, Start
-from .moves import Lesson, Moves, verdict
+from .moves import Lesson, Moves, tipped, verdict
 from .protocol import LIGHTS, SOUNDS, TRACKS, Refused
 from .recorder import router as recorder_routes
 from .sim import Simulator
@@ -95,7 +95,7 @@ class Halt(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     ducks: list[str] = Field(default=[], max_length=16)
     # Which control sent it, for the activity log; release also turns kept controls off.
-    source: Literal["", "button", "space key", "gamepad", "feed", "live", "bar"] = ""
+    source: Literal["", "button", "space key", "gamepad", "feed", "live", "bar", "take over"] = ""
     release: bool = False
 
 
@@ -363,6 +363,7 @@ def create_app(config: Config | None = None, device=None, hub=None):
             "ok": run["ok"],
             "travel": run["travel"],
             "height": run["height"],
+            "tipped": tipped(run),
             "text": verdict(run),
             **({"frames": run["frames"], "hz": 50} if frames else {}),
         }

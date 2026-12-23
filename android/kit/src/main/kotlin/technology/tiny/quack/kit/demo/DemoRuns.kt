@@ -119,7 +119,7 @@ internal suspend fun DemoWorld.runsAnswer(r: DemoRequest): DemoAnswer {
             val found = runs.filter(::fits)
             DemoAnswer(
                 json(
-                    "count" to found.size, "frames" to found.sumOf { it.samples.size }, "images" to found.sumOf { it.shots.size }, "runs" to found.drop(offset).take(20).map { it.row },
+                    "count" to found.size, "frames" to found.sumOf { it.samples.size }, "images" to found.sumOf { it.shots.size }, "runs" to found.drop(offset).take(20).map { it.row.with("picture" to it.picture) },
                     "bytes" to runs.sumOf { it.bytes }, "free" to 64e9, "ducks" to runs.map { it.duck }.distinct().sorted(), "can_sync" to false,
                     "enabled" to runSettings.enabled, "camera" to runSettings.camera, "audio" to runSettings.audio, "text" to runSettings.text, "error" to "", "active" to captures.keys.sorted(),
                 ),

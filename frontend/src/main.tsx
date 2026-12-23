@@ -1,49 +1,110 @@
+import './style.css'
+import './panels.css'
 import { render } from 'preact'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { api, err, type Access, type Session } from './api'
 import { useFlock } from './useFlock'
+import { useStop } from './useStop'
+import { ignoreDoublePress } from './doublePress'
 import { StopButton } from './StopButton'
-import { Monitor } from './Monitor'
-import { GameBar } from './Play'
+import type { Hearing } from './CallBar'
+import { usePinned } from './Monitor'
+import { GameBar, PausedBar } from './Play'
 import { Logo } from './Brand'
-import { Battery, Icon } from './icons'
-import { Gate, Join } from './Gate'
+import { Icon } from './icons'
+import { Connecting, Gate, Join, NoAnswer, Splash } from './Gate'
 import { Controls, type DialogName, type Panel, type Section, type Show } from './Controls'
 import { Dialog } from './Dialogs'
-import { FlockBar } from './FlockBar'
+import { DuckButton, DuckPanel } from './DuckPanel'
 import { Navigation, type Place } from './Navigation'
+import { glide, Stand } from './SidePanel'
+import { PageQuestion, sure, useQuestion } from './sheet'
+import { firstVisit, Welcome, welcomed } from './Welcome'
 import { Viewer, type Scene } from './Viewer'
 import { Arena } from './Arena'
 import { Wall } from './Wall'
 import { type Frame, type Replay } from './Replay'
 import { Chat } from './Chat'
 import { InteractionProvider } from './LiveInteraction'
-import './style.css'
-import './panels.css'
-import './mobile.css'
-import './monitor.css'
 import './navigation.css'
+import './monitor.css'
+import './mobile.css'
+
+/** The browser's own bars take the colour of the page. */
+function paint(theme: string) {
+  document.documentElement.dataset.theme = theme
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--stage'))
+}
+
+/** A keyboard on the screen covers part of the page and tells it nothing. This keeps the page in what is left. */
+function useKeyboard() {
+  useEffect(() => {
+    const view = window.visualViewport
+    const { style, dataset } = document.documentElement
+    if (!view) return
+    const fit = () => {
+      // Somebody who zooms in also sees less, and wants it that way.
+      const typing = view.scale < 1.02 && window.innerHeight - view.height > 120
+      if (typing) {
+        style.setProperty('--screen', view.height + 'px')
+        style.setProperty('--screen-top', view.offsetTop + 'px')
+        dataset.typing = ''
+      } else {
+        style.removeProperty('--screen')
+        style.removeProperty('--screen-top')
+        delete dataset.typing
+      }
+    }
+    view.addEventListener('resize', fit)
+    view.addEventListener('scroll', fit)
+    return () => {
+      view.removeEventListener('resize', fit)
+      view.removeEventListener('scroll', fit)
+    }
+  }, [])
+}
 
 function Dashboard({ initial }: { initial: Access }) {
   const [cfg, setCfg] = useState(initial)
   const [dialog, setDialog] = useState<DialogName | null>(null)
   const [about, setAbout] = useState('')
   const [chatOpen, setChatOpen] = useState(false)
-  const [panel, setPanel] = useState<Panel | null>(null)
-  const [jump, setJump] = useState<{ section: Section } | null>(null)
-  const reveal = (next: Panel | Place | null, section?: Section) => {
-    setJump(section ? { section } : null)
-    setPanel(next === 'Talk' ? null : next)
-    if (next) setChatOpen(next === 'Talk')
-    if (next === 'Talk') document.getElementById('ask')?.focus()
-  }
   const [arena, setArena] = useState(() => !initial.guest && location.hash === '#arena')
+  const [panel, setPanel] = useState<Panel | null>(() => (firstVisit() && !arena ? 'Welcome' : null))
+  const [tall, setTall] = useState(false)
+  const [jump, setJump] = useState<{ section: Section } | null>(null)
+  // The duck's own panel lies over the place that was open, and gives it back.
+  const under = useRef<Panel | null>(null)
+  useKeyboard()
+  const talk = useCallback(
+    (open: boolean) =>
+      glide(() => {
+        setChatOpen(open)
+        if (open) welcomed()
+      }),
+    [],
+  )
+  const reveal = (next: Panel | Place | null, section?: Section) => {
+    welcomed()
+    if (arena) teamView(false)
+    if (next === 'Duck') under.current = panel === 'Welcome' ? null : panel
+    glide(() => {
+      setJump(section ? { section } : null)
+      setPanel(next === 'Talk' ? null : next)
+      if (next) setChatOpen(next === 'Talk')
+      if (!next || !(panel || chatOpen)) setTall(false)
+    })
+    // On a touch screen the keyboard would cover the conversation that was asked for.
+    if (next === 'Talk' && window.matchMedia('(pointer: fine)').matches)
+      document.getElementById('ask')?.focus({ preventScroll: true })
+  }
   function teamView(active: boolean) {
     setArena(active)
-    reveal(null)
+    setPanel(null)
     setChatOpen(false)
     history.replaceState(null, '', location.pathname + location.search + (active ? '#arena' : ''))
-    window.scrollTo(0, 0)
   }
   const [view, setView] = useState<Scene>('twin')
   const camera = view === 'camera'
@@ -52,11 +113,12 @@ function Dashboard({ initial }: { initial: Access }) {
   const [frame, setFrame] = useState<Frame | null>(null)
   const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
   const [toast, setToast] = useState('')
+  const [call, setCall] = useState<Hearing | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const notify = useCallback((text: string) => {
     setToast(text)
     clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setToast(''), 3200)
+    timer.current = window.setTimeout(() => setToast(''), Math.max(3200, text.length * 70))
   }, [])
   const seen = useCallback((duck: string, ok: boolean) => {
     setFresh(old => (old[duck] === ok ? old : { ...old, [duck]: ok }))
@@ -67,31 +129,14 @@ function Dashboard({ initial }: { initial: Access }) {
     if (name === 'care') robot.show(duck)
   }
   const robot = useFlock(notify)
+  const pinned = usePinned(robot, dark, notify)
+  useStop(robot, pinned.floating)
+  const asking = useQuestion()
   const { ducks, focus, targets } = robot
   const wall = ducks.length > 1 && !focus
   const collecting = ducks.some(d => d.collecting)
   const failed = ducks.some(d => d.capture_error)
-  const online = ducks.filter(d => d.online).length
-  const simulated = wall && ducks.every(d => d.mode === 'sim')
-  const status =
-    robot.connection === 'lost'
-      ? 'Reconnecting'
-      : wall
-        ? `${online} of ${ducks.length} online`
-        : (focus ?? cfg).mode === 'sim'
-          ? 'Simulation'
-          : focus?.online
-            ? 'Live'
-            : 'Offline'
-
-  const compactStatus =
-    wall && robot.connection === 'open'
-      ? (simulated ? 'Sim ' : '') + online + '/' + ducks.length
-      : status === 'Simulation'
-        ? 'Sim'
-        : status === 'Reconnecting'
-          ? 'Retrying'
-          : status
+  const recording = failed ? 'Recording paused. Check storage.' : collecting ? 'Recording a run' : ''
 
   // Roaming is about where the duck is, so the map comes with it and leaves with it. Only one open duck has one.
   const roaming = panel === 'Roam' && !!focus && !cfg.guest
@@ -109,23 +154,34 @@ function Dashboard({ initial }: { initial: Access }) {
     setFrame(null)
     setReplay(null)
   }, [shown])
+  /** Shows a recording or a rehearsal in the big picture. After a rehearsal the view from before comes back. */
+  const viewed = useRef<Scene | null>(null)
+  const stage = (next: Replay | null) => {
+    if (next) {
+      if (next.title) viewed.current ??= view
+      setFrame(null)
+      setView('twin')
+    } else if (viewed.current) {
+      const before = viewed.current
+      viewed.current = null
+      setView(now => (now === 'twin' ? before : now))
+    }
+    setReplay(next)
+  }
+  const close = () => reveal(panel === 'Duck' ? under.current : null)
   useLayoutEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || dialog) return
-      if (arena) {
-        if (e.key === 'Escape') teamView(false)
-        return
-      }
       if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         if (!e.repeat) show('jump')
         return
       }
-      if (e.key === 'Escape' && !chatOpen && panel) {
-        reveal(null)
-        document
-          .getElementById(panel === 'Telemetry' ? 'telemetry-values' : 'to-' + panel)
-          ?.focus({ preventScroll: true })
+      if (e.key !== 'Escape') return
+      if (arena) return teamView(false)
+      if (!chatOpen && panel) {
+        close()
+        document.getElementById('to-' + panel)?.focus({ preventScroll: true })
       }
     }
     window.addEventListener('keydown', shortcut)
@@ -134,11 +190,11 @@ function Dashboard({ initial }: { initial: Access }) {
   function scheme() {
     const key = dark ? 'light' : 'dark'
     localStorage.setItem('duck-theme', key)
-    document.documentElement.dataset.theme = key
+    paint(key)
     setDark(!dark)
   }
   async function lock() {
-    if (cfg.guest && !confirm('Leave? You need a new invitation to come back.')) return
+    if (cfg.guest && !(await sure('Leave? You need a new invitation to come back.', 'Leave', true))) return
     try {
       await api('auth/logout', {})
       window.dispatchEvent(new Event('locked'))
@@ -146,6 +202,7 @@ function Dashboard({ initial }: { initial: Access }) {
       notify(err(e))
     }
   }
+  const open = chatOpen || !!panel
   return (
     <InteractionProvider
       robot={robot}
@@ -153,126 +210,64 @@ function Dashboard({ initial }: { initial: Access }) {
       inDialog={!!dialog || arena}
       openChat={() => {
         show(null)
-        setChatOpen(true)
+        talk(true)
       }}
     >
       <div class={arena ? 'cockpit team-open' : 'cockpit'}>
         <header class="top">
           <div class="top-side">
-            <div class="brand">
-              <Logo />
-            </div>
-            <div class="summary">
-              <span
-                class={
-                  'mode ' +
-                  (status === 'Live' ||
-                  (wall && !simulated && online === ducks.length && robot.connection === 'open')
-                    ? 'live'
-                    : '')
-                }
-                title={focus?.error || status}
-              >
-                <i class="dot" />
-                <span class="status-full">
-                  {simulated && robot.connection === 'open' && 'Simulation · '}
-                  {status}
-                </span>
-                <span class="status-short">{compactStatus}</span>
-              </span>
-              {!wall && <Battery value={focus?.online ? focus.health.battery?.percent : undefined} />}
-            </div>
+            <Logo />
+            {!arena && (
+              <DuckButton
+                robot={robot}
+                name={cfg.name}
+                on={panel === 'Duck' && !chatOpen}
+                press={() => (panel === 'Duck' && !chatOpen ? close() : reveal('Duck'))}
+              />
+            )}
           </div>
           {!arena && (
             <Navigation
               at={chatOpen ? 'Talk' : panel}
               go={reveal}
-              close={() => (chatOpen ? setChatOpen(false) : reveal(null))}
+              close={() => (chatOpen ? talk(false) : close())}
               guest={!!cfg.guest}
             />
           )}
           <div class="top-side">
-            {!arena && (
+            {robot.calls && !cfg.guest && (
               <button
-                class="jump-open"
-                aria-label="Jump to"
-                title="Jump to a duck, control or tool"
-                aria-keyshortcuts="Control+k Meta+k"
-                aria-haspopup="dialog"
-                onClick={() => show('jump')}
+                class="icon on-call"
+                aria-label={'Microphone on · ' + robot.calls}
+                title={'Microphone on · ' + robot.calls}
+                onClick={() => show('agents', 'voice')}
               >
-                <Icon name="search" size={17} />
-                <span>Jump to</span>
-                <kbd
-                  aria-hidden="true"
-                  data-key={/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}
-                />
+                <Icon name="mic" size={20} />
               </button>
             )}
-            <div class="top-actions">
-              {cfg.guest ? (
-                collecting && (
-                  <span role="status" class="mode" title="Run recording in progress">
-                    REC
-                  </span>
-                )
-              ) : (
-                <button
-                  class="icon dataset"
-                  aria-label="Runs"
-                  title={
-                    failed ? 'Recording paused. Check storage.' : collecting ? 'Recording a run' : 'Runs'
-                  }
-                  onClick={() => show('runs')}
-                >
-                  <Icon name={failed ? 'alert' : 'dataset'} size={20} />
-                  <span>Runs</span>
-                  {(collecting || failed) && (
-                    <i class="dot" aria-label={failed ? 'Recording paused' : 'Recording a run'} />
-                  )}
-                </button>
-              )}
-              {!cfg.guest && (
-                <>
-                  <button
-                    class={robot.calls ? 'icon on-call' : 'icon'}
-                    aria-label={robot.calls ? 'Agents · Microphone on · ' + robot.calls : 'Agents'}
-                    title={robot.calls ? 'Duck audio · ' + robot.calls : 'Agents'}
-                    onClick={() => show('agents')}
-                  >
-                    <Icon name={robot.calls ? 'mic' : 'agents'} size={20} />
-                  </button>
-                  <button
-                    class="icon"
-                    aria-label="Settings"
-                    title="Settings"
-                    onClick={() => show('settings')}
-                  >
-                    <Icon name="settings" size={20} />
-                  </button>
-                </>
-              )}
-              {!cfg.preview && (
-                <button
-                  class={'icon ' + (cfg.guest ? '' : 'roomy')}
-                  aria-label={cfg.guest ? 'Leave' : 'Lock dashboard'}
-                  title={cfg.guest ? 'Leave' : 'Lock dashboard'}
-                  onClick={() => void lock()}
-                >
-                  <Icon name="lock" size={19} />
-                </button>
-              )}
-            </div>
+            <button
+              class="menu-open"
+              aria-label={recording ? 'Menu · ' + recording : 'Menu'}
+              title={recording || 'Everything else. ⌘ K or Ctrl K opens it too.'}
+              aria-keyshortcuts="Control+k Meta+k"
+              aria-haspopup="dialog"
+              onClick={() => show('jump')}
+            >
+              <Icon name={failed ? 'alert' : 'menu'} size={20} />
+              <span>Menu</span>
+              {collecting && !failed && <i class="dot recording" />}
+            </button>
             <StopButton />
           </div>
         </header>
         {arena ? (
           <Arena ducks={ducks} back={() => teamView(false)} />
         ) : (
-          <>
-            <FlockBar arena={() => teamView(true)} robot={robot} cfg={cfg} setDialog={show} />
-            <main class="workspace">
-              <Monitor robot={robot} dark={dark} reveal={reveal} panel={panel} notify={notify} />
+          <Stand.Provider value={{ tall, stand: setTall }}>
+            <main
+              class={'workspace' + (open ? ' open' : '') + (tall ? ' tall' : '')}
+              inert={!!asking.question}
+            >
               <div class="stage">
                 {wall ? (
                   <Wall robot={robot} view={view} setView={setView} setFresh={seen} />
@@ -280,6 +275,7 @@ function Dashboard({ initial }: { initial: Access }) {
                   <Viewer
                     robot={robot}
                     notify={notify}
+                    show={show}
                     cfg={cfg}
                     view={view}
                     setView={setView}
@@ -292,35 +288,61 @@ function Dashboard({ initial }: { initial: Access }) {
                 )}
                 {/* Roam says the same about a game, with the same way to end it. */}
                 {!replay && panel !== 'Roam' && <GameBar robot={robot} notify={notify} />}
-                {!cfg.guest && (
-                  <Chat robot={robot} cfg={cfg} open={chatOpen} setOpen={setChatOpen} notify={notify} />
+                {!replay && !chatOpen && (!panel || panel === 'Duck') && (
+                  <PausedBar robot={robot} notify={notify} enable={() => show('arm')} />
                 )}
-                {chatOpen && (
-                  <button aria-label="Dismiss chat" class="scrim" onClick={() => setChatOpen(false)} />
+                {pinned.view}
+                {robot.connection === 'lost' && (
+                  <p class="lost" role="status">
+                    No connection. Trying again…
+                  </p>
                 )}
               </div>
               <Controls
                 jump={jump}
-                panel={panel}
-                reveal={reveal}
+                panel={chatOpen ? null : panel}
+                close={close}
                 cfg={cfg}
                 robot={robot}
                 dialog={dialog}
                 setDialog={show}
                 notify={notify}
-                chatOpen={chatOpen}
                 usingCamera={filmed.length > 0}
                 cameraStale={filmed.some(d => !d.camera || !fresh[d.id])}
+                showTwin={() => setView('twin')}
                 replay={replay}
-                setReplay={next => {
-                  setFrame(null)
-                  setView('twin')
-                  setReplay(next)
-                }}
+                setReplay={stage}
               />
+              {!chatOpen && panel === 'Duck' && (
+                <DuckPanel
+                  robot={robot}
+                  cfg={cfg}
+                  close={close}
+                  go={reveal}
+                  show={show}
+                  pinned={pinned}
+                  replay={replay}
+                  setReplay={stage}
+                />
+              )}
+              {!chatOpen && panel === 'Welcome' && (
+                <Welcome robot={robot} cfg={cfg} go={reveal} close={close} show={show} />
+              )}
+              {!cfg.guest && (
+                <Chat
+                  robot={robot}
+                  cfg={cfg}
+                  open={chatOpen}
+                  setOpen={talk}
+                  show={show}
+                  notify={notify}
+                  onCall={setCall}
+                />
+              )}
             </main>
-          </>
+          </Stand.Provider>
         )}
+        <PageQuestion {...asking} about={robot.targets.map(d => d.id + d.control.epoch).join()} />
         {toast && (
           <div role="status" class="toast">
             {toast}
@@ -328,11 +350,17 @@ function Dashboard({ initial }: { initial: Access }) {
         )}
         {dialog && (
           <Dialog
+            call={call}
             navigate={(next, section) => {
               show(null)
               // Nothing behind a dialog can take the focus, so it has to be gone first.
               requestAnimationFrame(() => reveal(next, section))
             }}
+            arena={() => {
+              show(null)
+              teamView(true)
+            }}
+            recording={recording}
             name={dialog}
             about={about}
             close={() => show(null)}
@@ -361,15 +389,15 @@ function App() {
   const [note, setNote] = useState('')
   const visiting = useRef(false)
   async function refresh() {
-    setFailure('')
     try {
       const status = await api<Session>('auth/status')
-      document.title = status.name + ' · MicroDuck'
+      document.title = status.name + ' · Quack'
       if (visiting.current && !status.authenticated)
         setNote('Your visit has ended. Ask for a new invitation to come back.')
       visiting.current = !!status.guest
       setSession(status)
       if (status.authenticated) setCfg(await api<Access>('config'))
+      setFailure('')
     } catch (e) {
       setFailure(err(e))
     }
@@ -392,26 +420,16 @@ function App() {
       window.removeEventListener('hashchange', changed)
     }
   }, [])
-  if (failure)
-    return (
-      <main class="splash">
-        <Logo />
-        <p>{failure}</p>
-        <button class="primary" onClick={refresh}>
-          Reconnect
-        </button>
-      </main>
-    )
+  if (failure) return <NoAnswer failure={failure} retry={refresh} />
   const owner = session?.authenticated && !session.guest
   if (code && session)
     return owner ? (
-      <main class="splash">
-        <Logo />
-        <p>This invitation is for a friend. You are the owner, so it still works for them.</p>
+      <Splash title="This one is for a friend">
+        <p class="lead">You are the owner, so the invitation still works for them.</p>
         <button class="primary" onClick={forgetCode}>
           Open my dashboard
         </button>
-      </main>
+      </Splash>
     ) : (
       <Join
         session={session}
@@ -425,13 +443,10 @@ function App() {
     )
   if (cfg) return <Dashboard initial={cfg} />
   if (session && !session.authenticated) return <Gate session={session} refresh={refresh} note={note} />
-  return (
-    <main class="splash">
-      <Logo />
-      <p>Connecting…</p>
-    </main>
-  )
+  return <Connecting />
 }
 
-document.documentElement.dataset.theme = localStorage.getItem('duck-theme') || 'light'
+const night = matchMedia('(prefers-color-scheme: dark)').matches
+paint(localStorage.getItem('duck-theme') || (night ? 'dark' : 'light'))
+ignoreDoublePress(window)
 render(<App />, document.getElementById('app')!)

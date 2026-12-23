@@ -14,8 +14,6 @@ const alias: Record<string, string> = { arrowup: 'w', arrowdown: 's', arrowleft:
 const stickValue = (v = 0) => (Math.abs(v) < 0.15 ? 0 : -v)
 const limit = (v: number) => Math.max(-1, Math.min(1, v))
 const ticking = (el: EventTarget | null) => el instanceof HTMLInputElement && el.type === 'checkbox'
-const handlesSpace = (el: EventTarget | null) =>
-  ticking(el) || (el instanceof Element && !!el.closest('button,summary'))
 const typing = (el: EventTarget | null) =>
   el instanceof HTMLElement &&
   !ticking(el) &&
@@ -34,13 +32,20 @@ export function editing(event?: Event) {
   return document.designMode === 'on'
 }
 
-export function useDrive(robot: Flock, enabled: boolean, speed: number, camera: boolean) {
-  const held = useRef(new Set<string>())
+/** The keys, buttons and sticks that drive right now. A gamepad's stick is "stick", the one on the screen "thumb". */
+export const held = new Set<string>()
+
+export type Hold = ReturnType<typeof useDrive>
+
+/** Driving by key, button and stick. Stop is not in here: it has to work where nothing drives. See useStop. */
+export function useDrive(robot: Flock, enabled: boolean, keys: boolean, speed: number, camera: boolean) {
   const [active, setActive] = useState<string[]>([])
   const interval = useRef<number | undefined>(undefined)
   const stick = useRef({ x: 0, y: 0, turn: 0 })
   const centered = useRef(false)
-  const stopping = useRef(false)
+  // Counts only while "thumb" is held, so what is left of an old push can never drive.
+  const thumb = useRef({ x: 0, turn: 0, there: (): boolean => false })
+  const walking = useRef(false)
 
   const epoch = robot.targets.map(d => d.id + d.control.epoch).join(' ')
   const release = useCallback(() => {
@@ -50,56 +55,77 @@ export function useDrive(robot: Flock, enabled: boolean, speed: number, camera: 
       void robot.send('release', {}, undefined, false).catch(() => {})
     }
     centered.current = false
+    walking.current = false
     stick.current = { x: 0, y: 0, turn: 0 }
-    if (held.current.size) {
-      held.current.clear()
-      setActive([])
-    }
+    held.clear()
+    setActive(old => (old.length ? [] : old))
   }, [robot.send])
+
+  const tick = useCallback(() => {
+    if (document.hidden || editing() || !held.size) return release()
+    const push = held.has('thumb') ? thumb.current : null
+    // A finger that the browser forgot to report as gone is no finger.
+    if (push && !push.there()) return release()
+    const has = (k: string) => Number(held.has(k))
+    const x = limit(has('w') - has('s') + stick.current.x + (push?.x ?? 0))
+    const y = limit(has('a') - has('d') + stick.current.y)
+    const turn = limit(has('q') - has('e') + stick.current.turn + (push?.turn ?? 0))
+    if (push && !x && !y && !turn) {
+      // The thumb rests in the middle: the duck stands, and the finger may go on from there.
+      if (walking.current) void robot.send('release', {}, undefined, false).catch(() => {})
+      walking.current = false
+      return
+    }
+    walking.current = true
+    void robot.send('drive', { x, y, turn, speed, camera }, canWalk, false).catch(release)
+  }, [robot.send, speed, camera, release])
 
   const down = useCallback(
     (key: string) => {
-      if (!enabled || document.hidden || editing() || held.current.has(key)) return
-      held.current.add(key)
-      setActive([...held.current])
+      if (!enabled || document.hidden || editing() || held.has(key)) return
+      held.add(key)
+      setActive([...held])
       if (interval.current != null) return
-      const tick = () => {
-        if (document.hidden || editing()) return release()
-        const has = (k: string) => Number(held.current.has(k))
-        void robot
-          .send(
-            'drive',
-            {
-              x: limit(has('w') - has('s') + stick.current.x),
-              y: limit(has('a') - has('d') + stick.current.y),
-              turn: limit(has('q') - has('e') + stick.current.turn),
-              speed,
-              camera,
-            },
-            canWalk,
-            false,
-          )
-          .catch(release)
-      }
-      tick()
+      // The first packet goes last: what it finds may end the hold, and with it the clock.
       interval.current = window.setInterval(tick, 100)
+      tick()
     },
-    [enabled, robot.send, speed, camera, release],
+    [enabled, tick],
   )
 
   const up = useCallback(
     (key: string) => {
-      if (!held.current.delete(key)) return
-      if (held.current.size === 0) release()
-      else setActive([...held.current])
+      if (!held.delete(key)) return
+      if (held.size === 0) release()
+      else setActive([...held])
     },
     [release],
+  )
+
+  /** A finger takes the stick on the screen. `there` says whether it still is on it. */
+  const grip = useCallback(
+    (x: number, turn: number, there: () => boolean) => {
+      if (held.has('thumb')) return
+      thumb.current = { x, turn, there }
+      down('thumb')
+    },
+    [down],
+  )
+  /** The finger moves on. After anything ended the hold this does nothing, until a finger takes the stick anew. */
+  const push = useCallback(
+    (x: number, turn: number) => {
+      if (!held.has('thumb')) return
+      thumb.current = { ...thumb.current, x, turn }
+      // Starting and standing still are felt at once. In between the next packet is soon enough.
+      if (walking.current === !(x || turn)) tick()
+    },
+    [tick],
   )
 
   useLayoutEffect(() => {
     if (!enabled) release()
     return release
-  }, [enabled, epoch, speed, camera, release])
+  }, [enabled, keys, epoch, speed, camera, release])
 
   useLayoutEffect(() => {
     function focus(event: FocusEvent) {
@@ -113,12 +139,8 @@ export function useDrive(robot: Flock, enabled: boolean, speed: number, camera: 
       }
       if (event.isComposing || event.keyCode === 229 || editing(event)) return release()
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-      if (event.code === 'Space' && (held.current.size > 0 || !handlesSpace(event.target))) {
-        event.preventDefault()
-        if (!event.repeat) void robot.stop([], 'space key')
+      if (!enabled || !keys || event.repeat || !directions.some(([name]) => (alias[k] || k) === name))
         return
-      }
-      if (!enabled || event.repeat || !directions.some(([name]) => (alias[k] || k) === name)) return
       event.preventDefault()
       down(alias[k] || k)
     }
@@ -145,14 +167,12 @@ export function useDrive(robot: Flock, enabled: boolean, speed: number, camera: 
       window.removeEventListener('drive-cancel', release)
       document.removeEventListener('visibilitychange', visibility)
     }
-  }, [down, up, release, robot.stop, enabled])
+  }, [down, up, release, enabled, keys])
 
   useLayoutEffect(() => {
     const id = window.setInterval(() => {
       const pad = navigator.getGamepads?.().find(p => p?.connected && p.mapping === 'standard')
       const stop = !!pad?.buttons[1]?.pressed
-      if (stop && !stopping.current) void robot.stop([], 'gamepad')
-      stopping.current = stop
       const [side, ahead, turn] = [0, 1, 2].map(i => stickValue(pad?.axes[i]))
       const available = enabled && !stop && !!pad && !document.hidden && document.hasFocus() && !editing()
       if (!available || (!side && !ahead && !turn)) {
@@ -165,6 +185,6 @@ export function useDrive(robot: Flock, enabled: boolean, speed: number, camera: 
       }
     }, 50)
     return () => clearInterval(id)
-  }, [down, up, robot.stop, enabled])
-  return { active, down, up, release }
+  }, [down, up, enabled])
+  return { active, down, up, release, grip, push }
 }

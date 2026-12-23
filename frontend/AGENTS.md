@@ -12,7 +12,9 @@ Preact with hooks, strict TypeScript, Vite, three.js. No router, no state librar
 | `useFlock.ts` | The only live store: the socket, all ducks, the selection, `send`, `stop`, and who may do what (`ready`, `canWalk`, `free`, `canEnable`) |
 | `useDrive.ts` | Hold to move: keys, pad, gamepad, and every way to let go |
 | `api.ts` | The server's types, copied **by hand** from Python, and all HTTP helpers |
-| `Controls.tsx`, `Dialogs.tsx` | The places and their sections; one `<dialog>` for all dialogs |
+| `Controls.tsx`, `Drive.tsx`, `Teach.tsx`, `Roam.tsx` | The panel and what each place holds. Talk is `Chat.tsx` |
+| `Dialogs.tsx`, `sheet.tsx` | One `<dialog>` for all dialogs, and what they are built of. `sure()` asks a question, also on the page. Never use the browser's `confirm()`: it freezes the page, and Stop with it |
+| `map.ts`, `MapView.tsx`, `trips.ts` | What the map says and where a tap goes, the map itself, and every way to send a duck off, with the question about the floor |
 | `scene.ts`, `model.ts`, `course.ts` | 3D: view and light, the duck, the practice course of the simulated camera |
 | `care/` | The Care page. `care/kit.tsx` has its shared parts |
 | `docs/` | The player of the documentation site. Not part of the dashboard |
@@ -24,16 +26,20 @@ Four places in a fixed order: **Drive, Talk, Teach, Roam**. They have no address
 - `/ws` brings `flock` (what the ducks are) and `state` (how they are, 15 times a second). Before the first message every duck is `unknown`: offline, blocked. A new field in `Live` needs a value there.
 - `robot.send(action, params, which)` filters the selected ducks by `which`. Take the narrowest filter that is true for the action, and disable the button with the same one. Every command carries `[epoch, stamp]`; never send without.
 - A command waits up to 2 seconds for a fresh state. **`drive` never waits and is never repeated.** That is no bug.
-- `focus` is the one open duck, `targets` are all that are chosen. What acts uses `targets`, what shows one duck uses `focus` and can handle `null`. After an `await`, `targets` is old.
+- `focus` is the one open duck, `targets` are all that are chosen. A new browser starts with the first duck; all of them is a choice (`''`), not the state before one (`null`). What acts uses `targets`, what shows one duck uses `focus` and can handle `null`. After an `await`, `targets` is old.
 - Guests see less, but the guard is on the server. A new way to a dialog needs its own `!cfg.guest`.
 - Costly senses (map, depth, diagnostics) come only while asked for: `robot.watch(place, sense)` in an effect, `robot.watch(place, '')` in its clean-up.
 - `Switch` shows what the server says. A setting that never comes back looks like a dead switch.
 
 ### Driving and Stop
 
-Driving ends when the key or finger goes up, the window loses focus, the page is hidden, a text field gets the focus, a dialog opens, the camera picture is old, or the epoch changes. A stick counts only after it was seen at rest. Keep all of these.
+Driving ends when the key or finger goes up, the window loses focus, the page is hidden, a text field gets the focus, a dialog opens, the camera picture is old, or the epoch changes. A stick counts only after it was seen at rest. Keep all of these. Keys drive only while Drive is open, where its buttons are in sight: elsewhere people press an arrow to scroll.
 
-`robot.stop` cancels driving here, posts to `control/stop`, then tries the socket, then says "Stop unconfirmed". Without ids it means **every** duck, not only the chosen ones. Its `source` has to be known to `Halt` in `app/server.py`, or the server refuses the Stop. Stop is in the header, in every dialog, on Space and on the gamepad's B. A new full-page view or dialog has to keep all four.
+The second press of a double-click does nothing on a button that has only just come up under the pointer (`doublePress.ts`), so no button may count on it. Stop, what ends something and the header of the page are free of that.
+
+On a touch screen, Stop acts when the finger comes down (`AtOnce` in `StopButton.tsx`), because a click never comes while a palm or a second finger rests on the glass. A new Stop is made of `AtOnce` too. Sliders do the opposite: they wait until the finger moves sideways, so scrolling past one changes nothing.
+
+`robot.stop` cancels driving here, posts to `control/stop`, then tries the socket, then says "Stop unconfirmed". Without ids it means **every** duck, not only the chosen ones. Its `source` has to be known to `Halt` in `app/server.py`, or the server refuses the Stop. Stop is in the header, in every dialog, on Space and on the gamepad's B. The one in the header also stops while it is dimmed behind a dialog (`onStop`). A new full-page view or dialog has to keep all four, and on a phone Stop stays at the same place in each. A dialog also shows an open microphone, with **End**.
 
 ### Look
 

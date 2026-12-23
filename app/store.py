@@ -113,6 +113,8 @@ class Store:
             important="INTEGER NOT NULL DEFAULT 0",
             person="TEXT NOT NULL DEFAULT ''",
         )
+        # Whether it lay on the floor in its rehearsal. Nothing means that nobody looked yet, see Moves.prepare.
+        self.columns("moves", tipped="INTEGER")
         if old:
             self.name_telegram_talk()
         self.db.execute("CREATE INDEX IF NOT EXISTS by_channel ON activity(channel,id)")
@@ -619,10 +621,12 @@ class Store:
     def save_move(self, row):
         self.db.execute(
             """
-            INSERT INTO moves VALUES
-                (:duck, :name, :source, :about, :seconds, :seated, :trusted, :travel, :height, :run)
+            INSERT INTO moves
+                (duck, name, source, about, seconds, seated, trusted, travel, height, run, tipped)
+            VALUES (:duck, :name, :source, :about, :seconds, :seated, :trusted, :travel, :height, :run, :tipped)
             ON CONFLICT(duck, name) DO UPDATE SET source=:source, about=:about, seconds=:seconds,
-                seated=:seated, trusted=:trusted, travel=:travel, height=:height, run=:run""",
+                seated=:seated, trusted=:trusted, travel=:travel, height=:height, run=:run,
+                tipped=:tipped""",
             row,
         )
 

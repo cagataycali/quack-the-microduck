@@ -6,9 +6,9 @@ It works with the [iPhone app](ios-app.md), the [Android app](android-app.md) or
 
 ## Pair
 
-1. On the dashboard, open **Settings**, type a name for the phone and choose **Pair a phone**.
+1. On the dashboard, open **Settings → Phones**, type a name for the phone and choose **Pair a phone**.
 2. Scan the QR code with the app within five minutes. The code works once. **Copy link** gives the same link as text. If the app says no, see the help for [iPhone](ios-support.md#pairing) or [Android](android-support.md#pairing).
-3. The phone appears under **Phones**, with when it was last used. **Remove** stops its key at once and closes its open connections.
+3. The phone appears in the list, with when it was last used. **Remove** asks first, then stops its key at once and closes its open connections.
 
 A paired phone can do everything you can, except pair or remove phones and add or remove passkeys. The log records each pairing and removal. The demo (`make demo`) cannot pair phones, because it only answers the computer it runs on. The apps have a demo flock of their own for that.
 

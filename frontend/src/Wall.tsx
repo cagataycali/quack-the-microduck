@@ -4,6 +4,7 @@ import { LiveFeed } from './LiveFeed'
 import { mood, playing } from './mood'
 import { gameDetails } from './Play'
 import type { createPortraits, Portrait } from './scene'
+import { AtOnce } from './StopButton'
 import type { Flock } from './useFlock'
 import { gameTargets, StageMenu, type Scene } from './Viewer'
 
@@ -110,13 +111,13 @@ export function Wall({
                   <input type="checkbox" checked={chosen} onChange={() => robot.toggle(id)} />
                   <b>{name}</b>
                 </label>
-                <button
+                <AtOnce
                   class="text-btn"
                   aria-label={'Stop ' + name}
-                  onClick={() => void robot.stop([id], 'feed')}
+                  act={() => void robot.stop([id], 'feed')}
                 >
                   <span class="stop-mark" /> Stop
-                </button>
+                </AtOnce>
               </div>
               <div class="card-row card-facts">
                 <span class={now.warn ? 'warn' : ''}>

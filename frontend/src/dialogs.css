@@ -1,0 +1,1052 @@
+/* Everything that opens over the page. The styles of the page load after this file, so what is meant
+   to differ from them starts with .sheet. */
+dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  color: var(--ink);
+  background: var(--paper);
+  overflow: hidden;
+  box-shadow: 0 24px 80px #0b16133d;
+}
+dialog::backdrop {
+  background: #0b161368;
+}
+.lightbox .stop {
+  height: 32px;
+  margin-left: auto;
+  padding-inline: 10px;
+  font-size: 12px;
+}
+.lightbox .icon {
+  flex: none;
+}
+.lightbox strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+:root:has(.sheet[open]) {
+  overflow: hidden;
+}
+.sheet[open] {
+  display: flex;
+  max-width: none;
+}
+/* Those with pages inside keep their size while one goes through them. */
+@media (min-width: 701px) and (min-height: 501px) {
+  .sheet:is(.at-settings, .at-agents, .at-care, .at-runs, .at-duck, .at-friends) {
+    height: min(760px, calc(100dvh - 48px));
+  }
+  .sheet.at-runs {
+    width: min(680px, calc(100vw - 32px));
+  }
+  .sheet.at-runs:has(.run-review) {
+    width: min(980px, calc(100vw - 32px));
+  }
+  .sheet.at-moves {
+    width: min(676px, calc(100vw - 32px));
+  }
+  .sheet.at-moves:has(.gallery:not([hidden])) {
+    width: min(1030px, calc(100vw - 32px));
+  }
+}
+.dialog-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The header: back, where you are, Stop, close. */
+.sheet .dialog-head {
+  flex: none;
+  gap: 8px;
+  min-height: 64px;
+  padding: 10px 14px 10px 24px;
+}
+.sheet .dialog-head:has(.back) {
+  padding-left: 12px;
+}
+.sheet .dialog-head h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: 21px;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  outline: 0;
+}
+.sheet .dialog-head .stop {
+  flex: none;
+  height: 36px;
+  padding-inline: 13px;
+  font-size: 13px;
+}
+.sheet .dialog-head .icon {
+  width: 40px;
+  height: 40px;
+}
+.hearing {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding-inline: 12px;
+  border-radius: 100px;
+  background: var(--mint);
+  color: var(--green);
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+.sheet .dialog-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 6px 24px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  transition: opacity 0.2s;
+}
+.sheet .dialog-body::after {
+  content: '';
+  flex: none;
+  height: calc(24px + env(safe-area-inset-bottom));
+}
+.sheet .dialog-body:has(.foot)::after {
+  display: none;
+}
+.sheet .dialog-body[inert] {
+  opacity: 0.3;
+}
+.sheet .dialog-body > * {
+  flex-shrink: 0;
+}
+/* A page that ends in its main button is at least as high as the sheet: the button stays in reach. */
+.sheet .dialog-body > :has(> .foot),
+.sheet .dialog-body > :has(> * > .foot),
+.sheet .dialog-body > * > :has(> .foot) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+.sheet .foot {
+  position: sticky;
+  z-index: 3;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: auto -24px 0;
+  padding: 14px 24px calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--paper) 12px);
+}
+.sheet .foot > * {
+  min-width: 128px;
+}
+
+.sheet.at-jump .dialog-body::after {
+  display: none;
+}
+.at-jump .quick-search {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.sheet .dialog-body > :first-child > h3:first-child {
+  margin-top: 0;
+}
+
+/* Words. */
+.sheet h3 {
+  margin: 24px 0 10px;
+  font-size: 17px;
+}
+.sheet p,
+.gate-card p {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  font-size: 14px;
+  color: var(--sub);
+  margin: 0 0 14px;
+}
+.gate-card p {
+  margin-top: 7px;
+}
+.sheet small {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.sheet p.fine {
+  font-size: 13px;
+}
+.sheet p.lead {
+  color: var(--ink);
+  font-size: 15px;
+}
+.sheet p.warn,
+.sheet .error,
+.gate-card .error {
+  color: var(--amber);
+}
+.sheet p.said {
+  color: var(--green);
+}
+.sheet .error {
+  font-size: 14px;
+}
+.sheet .error > .text-btn {
+  display: flex;
+}
+.sheet p a,
+.sheet .hub-sync a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sheet .doing::before {
+  content: '';
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 9px;
+  vertical-align: -2px;
+  border: 2px solid var(--edge);
+  border-top-color: var(--green);
+  border-radius: 50%;
+}
+
+/* Buttons and fields. */
+.sheet :is(.primary, .secondary, .danger):where(:not(.small)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 18px;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.sheet .danger {
+  background: #b3261e;
+  color: #fff;
+}
+.sheet .danger:hover:not(:disabled) {
+  background: #97201a;
+}
+.sheet .text-btn {
+  min-height: 34px;
+  font-size: 14px;
+}
+.destroy {
+  color: #b3261e;
+}
+[data-theme='dark'] .destroy {
+  color: #ffaaa2;
+}
+.sheet .destroy:not(.text-btn) {
+  align-self: flex-start;
+  min-height: 44px;
+  margin: 22px 0 10px;
+  padding-inline: 12px;
+  margin-left: -12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sheet .destroy:hover:not(:disabled) {
+  background: var(--press);
+}
+.sheet .field {
+  /* The field of the Arena has the same name. */
+  overflow: visible;
+  gap: 7px;
+  margin: 0 0 18px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 570;
+}
+.sheet .field small {
+  color: var(--sub);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.sheet .field small.warn {
+  color: var(--amber);
+}
+.sheet .field small.good {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--green);
+}
+.sheet :is(.field, .pick, .bind) :is(input, textarea, select),
+.sheet .search,
+.sheet select.search {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  background-color: var(--control);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 400;
+  resize: vertical;
+}
+.sheet :is(input, textarea, select):focus-visible {
+  outline-offset: 0;
+}
+.sheet [aria-invalid='true'] {
+  border-color: var(--signal);
+}
+.sheet .dialog-body select {
+  appearance: none;
+  padding-right: 32px;
+  text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--sub) 50%),
+    linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+  background-position:
+    right 17px center,
+    right 12px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.sheet .check {
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  min-height: 40px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.sheet .check input {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  margin: 0;
+}
+.ticks {
+  gap: 0 22px;
+}
+.ticks legend {
+  width: 100%;
+}
+.sheet legend {
+  margin-bottom: 7px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 570;
+}
+.choice {
+  display: block;
+  margin: 0 0 18px;
+}
+.choice > div {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--base);
+}
+.choice label {
+  position: relative;
+  flex: 1 1 auto;
+  cursor: pointer;
+}
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choice span {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  padding: 5px 6px;
+  border-radius: 9px;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 550;
+  text-align: center;
+}
+.choice :checked + span {
+  background: var(--paper);
+  color: var(--green);
+  font-weight: 650;
+  box-shadow: 0 1px 4px #14271930;
+}
+[data-theme='dark'] .choice :checked + span {
+  background: var(--press);
+}
+.choice :focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.choice:disabled {
+  opacity: 0.5;
+}
+
+/* A list of things to open or switch. */
+.group {
+  margin-bottom: 26px;
+}
+.group > h3:first-child {
+  margin: 0 0 4px;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.sheet .rows > :not(.row) {
+  margin-inline: 12px;
+}
+.sheet .row {
+  min-height: 58px;
+  padding-block: 9px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.sheet .row.switch {
+  padding: 9px 12px;
+}
+.sheet .row > svg:first-child {
+  color: var(--sub);
+}
+.sheet .row > svg:last-child {
+  color: var(--faint);
+}
+.sheet .row .shell {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid #14181d30;
+}
+.sheet .row-text {
+  flex: 1;
+}
+.sheet .row-text b {
+  font-size: 15px;
+  font-weight: 580;
+  letter-spacing: -0.015em;
+}
+.sheet .row-text small {
+  margin-top: 1px;
+  font-weight: 400;
+}
+.sheet .row-value {
+  flex: none;
+  max-width: 42%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 450;
+}
+.sheet .row.dangerous b {
+  color: #b3261e;
+}
+[data-theme='dark'] .sheet .row.dangerous b {
+  color: #ffaaa2;
+}
+.sheet .switch {
+  font-size: 15px;
+}
+.sheet .switch input {
+  width: 46px;
+  height: 27px;
+  border-radius: 14px;
+}
+.sheet .switch input::before {
+  width: 21px;
+  height: 21px;
+}
+.sheet .switch input:checked::before {
+  translate: 19px;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+}
+.item > svg {
+  color: var(--sub);
+}
+.item > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.item b {
+  display: block;
+  font-size: 15px;
+}
+.item small {
+  display: block;
+  color: var(--sub);
+}
+.address {
+  text-align: center;
+}
+
+/* A question that has to be answered first. Stop in the header stays free. */
+.asking {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 0;
+  padding: 22px 24px calc(22px + env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0;
+  background: var(--paper);
+  box-shadow: 0 -8px 40px #0b161333;
+}
+.asking p {
+  margin-bottom: 18px;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.asking > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.asking button {
+  min-width: 120px;
+}
+
+/* Adding a duck, inviting a friend, pairing a phone. */
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 22px;
+}
+.sheet .swatches button {
+  flex-direction: column;
+  gap: 8px;
+  min-height: 78px;
+  padding: 10px 2px;
+  border: 2px solid transparent;
+  border-radius: 13px;
+  font-size: 13px;
+}
+.sheet .swatches button[aria-pressed='true'] {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--mint);
+}
+.swatches i {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #14181d30;
+}
+.scan {
+  position: relative;
+  align-self: flex-start;
+  width: fit-content;
+  margin-bottom: 7px;
+  cursor: pointer;
+}
+.scan input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.scan:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.joining,
+.invite,
+.blank,
+.wellness {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.joining,
+.blank {
+  margin-block: auto;
+  padding: 28px 0;
+}
+.sheet :is(.joining, .invite, .blank, .wellness) h3 {
+  margin: 16px 0 6px;
+  font-size: 21px;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.sheet :is(.joining, .invite, .blank, .wellness) > p {
+  max-width: 42ch;
+  text-wrap: pretty;
+}
+.joining > svg,
+.blank > svg {
+  color: var(--green);
+}
+.joining:has(ul) > svg {
+  color: var(--amber);
+}
+.joining ul {
+  max-width: 44ch;
+  margin: 4px 0 0;
+  padding-left: 20px;
+  text-align: left;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.joining li {
+  margin-bottom: 7px;
+}
+.seeking {
+  width: 38px;
+  height: 38px;
+  border: 3px solid var(--edge);
+  border-top-color: var(--green);
+  border-radius: 50%;
+}
+.qr {
+  display: block;
+  width: min(232px, 60vw, 38dvh);
+  height: auto;
+  aspect-ratio: 1;
+  margin-top: 6px;
+  border-radius: 14px;
+}
+.countdown {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.sheet kbd {
+  padding: 4px 10px;
+  white-space: pre;
+  border-radius: 7px;
+  background: var(--base);
+  font-size: 13px;
+}
+
+/* What happened, line by line. */
+.sheet .entry {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 11px 0;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.sheet .entry.plain {
+  display: block;
+}
+.event-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--base);
+  color: var(--sub);
+  border-radius: 10px;
+}
+.event-icon.tool,
+.event-icon.reply {
+  color: var(--green);
+  background: var(--mint);
+}
+.sheet .event-meta {
+  margin-bottom: 2px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.sheet .line + p {
+  margin-top: 14px;
+}
+.activity .search {
+  margin-bottom: 14px;
+}
+
+/* Care. */
+.wellness {
+  padding: 4px 0 26px;
+}
+.wellness .battery {
+  margin-bottom: 4px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.sheet .wellness .primary {
+  min-width: 190px;
+  margin-top: 14px;
+}
+.sheet .wellness > .doing,
+.sheet .wellness > .said,
+.sheet .wellness > .error {
+  margin: 14px 0 0;
+}
+.tip {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--base);
+}
+.tip:is(.now, .soon) {
+  background: var(--cream);
+}
+.tip span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tip b {
+  display: block;
+  font-size: 14px;
+}
+.tip small {
+  color: var(--text);
+}
+.tip + .group {
+  margin-top: 24px;
+}
+.sheet .line {
+  gap: 14px;
+  min-height: 40px;
+  font-size: 14px;
+}
+.sheet .line b {
+  min-width: 0;
+  font-size: 14px;
+}
+.sheet .line span:first-child {
+  flex-shrink: 1;
+  overflow-wrap: anywhere;
+}
+.sheet .line small {
+  display: block;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.sheet .line .text-btn {
+  justify-content: flex-end;
+}
+.sheet .line:has(small) {
+  padding: 7px 0;
+}
+.sheet .line .section-actions {
+  flex-shrink: 0;
+}
+.sheet .care details,
+.sheet .page > details,
+.sheet .run-review > details {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+}
+.sheet details > summary {
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding-block: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sheet summary > svg {
+  color: var(--sub);
+}
+.care details > :not(summary) {
+  margin-left: 0;
+}
+.page > .secondary {
+  margin-bottom: 10px;
+}
+.care > .secondary,
+.care > .text-btn,
+.care details > .secondary {
+  margin: 4px 14px 14px 0;
+}
+.sheet .model-actions {
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+}
+.nearby {
+  display: block;
+  margin: 0;
+}
+.nearby > .text-btn {
+  margin-right: 18px;
+}
+.nearby:disabled > * {
+  opacity: 0.55;
+}
+.updating {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--mint);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.updating progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 10px 0;
+  accent-color: var(--accent);
+}
+.sheet .updating p {
+  margin: 0;
+  color: var(--text);
+}
+.wear {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.wear th,
+.wear td {
+  padding: 8px 0 8px 10px;
+  text-align: right;
+  font-weight: 450;
+  border-bottom: 1px solid var(--line);
+}
+.wear th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.wear thead {
+  color: var(--sub);
+}
+.wear td {
+  font-variant-numeric: tabular-nums;
+}
+.pick {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+.pick select,
+.bind select {
+  flex: 1;
+}
+.bind {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+}
+.bind b {
+  width: 26px;
+}
+.slot {
+  padding: 10px 0;
+}
+.sheet .slot p {
+  margin: 2px 0 8px;
+}
+.pad-test {
+  margin: 8px 0;
+  padding: 4px 14px;
+  border-radius: 12px;
+  background: var(--base);
+}
+.log {
+  max-height: 46dvh;
+  margin: 10px 0;
+  padding: 14px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--base);
+  color: var(--text);
+  font: 450 13px/1.6 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.shot {
+  width: 100%;
+  margin-top: 8px;
+  border-radius: 12px;
+}
+
+@media (max-width: 700px), (max-height: 500px), (pointer: coarse) {
+  .sheet .dialog-head :is(.stop, .icon, .hearing) {
+    min-width: 44px;
+    height: 44px;
+  }
+  .sheet :is(.primary, .secondary, .danger, .text-btn, .small),
+  .sheet :is(.check, summary) {
+    min-height: 44px;
+  }
+  .sheet .text-btn {
+    min-width: 44px;
+  }
+  .sheet :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select) {
+    font-size: 16px;
+  }
+  .sheet .check {
+    min-width: 44px;
+  }
+  .choice span {
+    min-height: 44px;
+  }
+}
+
+/* On a phone, and on one held sideways, a sheet takes the whole screen. */
+@media (max-width: 700px), (max-height: 500px) {
+  .sheet[open] {
+    inset: 0;
+    width: 100%;
+    height: var(--room, 100dvh);
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+  .sheet .dialog-head {
+    gap: 4px;
+    min-height: calc(60px + env(safe-area-inset-top));
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px max(18px, env(safe-area-inset-left));
+  }
+  /* Stop stays where a thumb has learned to find it: at the edge, as in the header of the page. */
+  .sheet .dialog-head .stop {
+    order: 1;
+    padding-inline: 16px;
+    font-size: inherit;
+  }
+  .sheet .dialog-head:has(.back) {
+    padding-left: max(4px, env(safe-area-inset-left));
+  }
+  .sheet .dialog-head h2 {
+    font-size: 20px;
+  }
+  .sheet .dialog-body {
+    padding-inline: max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-right));
+  }
+  .sheet .foot {
+    margin-inline: -18px;
+    padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
+  }
+  .sheet .foot > *,
+  .asking button {
+    flex: 1;
+    min-width: 0;
+    min-height: 50px;
+    font-size: 16px;
+  }
+  .sheet .foot > .primary {
+    flex: 1.4;
+  }
+  .at-jump .quick-search [role='listbox'] {
+    flex: 1;
+    height: 0;
+  }
+  /* A short question needs no whole screen. It waits at the thumb. */
+  .sheet:is(.at-arm, .at-posture) {
+    inset: auto 0 0;
+    height: auto;
+    max-height: var(--room, 100dvh);
+    border-radius: 20px 20px 0 0;
+  }
+  .sheet:is(.at-arm, .at-posture) .dialog-head {
+    padding-top: 8px;
+    min-height: 60px;
+  }
+  .tip {
+    flex-wrap: wrap;
+  }
+  .tip span {
+    flex-basis: 100%;
+  }
+}
+/* Where a line is too short for its words they take two. */
+@media (max-width: 400px) {
+  .sheet .dialog-head h2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-size: 18px;
+    white-space: normal;
+  }
+  .sheet .row-value {
+    white-space: normal;
+    text-align: right;
+  }
+}
+@media (max-height: 500px) {
+  .sheet .dialog-head {
+    min-height: 52px;
+    padding-block: 4px;
+  }
+  .sheet .foot {
+    padding-block: 8px;
+  }
+  .sheet .foot > *,
+  .asking button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    animation: sheet-in 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .sheet[open]::backdrop {
+    animation: fade-in 0.24s;
+  }
+  .page,
+  .asking {
+    animation: page-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .sheet .doing::before,
+  .seeking {
+    animation: seeking 0.9s linear infinite;
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes seeking {
+  to {
+    transform: rotate(360deg);
+  }
+}

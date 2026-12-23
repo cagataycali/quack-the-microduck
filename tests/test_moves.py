@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import json
 import math
 import time
@@ -8,13 +9,15 @@ from pathlib import Path
 import pytest
 
 from app import steps
+from app.agent import roster
 from app.control import Command, Controller
 from app.library import Library, preview_index, read
-from app.moves import Lesson, Moves
+from app.moves import Lesson, Moves, tipped, verdict
 from app.protocol import Move, Refused
 from app.sim import Simulator
+from app.store import Store
 from tests.conftest import brain_of, run_async, run_async_live
-from tests.hub import OFFICIAL, TOPPLE, entry, network, single
+from tests.hub import OFFICIAL, TOPPLE, entry, network, rolls_over, single
 
 HOP = "friend/microduck-tiny-hop"
 
@@ -130,6 +133,79 @@ async def test_rehearsal_is_physics_and_is_kept(library, hub):
     library.listed = -math.inf
     with pytest.raises(Refused, match="another robot"):
         await library.rehearse(await library.find("other/microduck-arm-hop"))
+
+
+def turned(*degrees):
+    """A rehearsal in which the trunk leans this far, one picture for each."""
+    halves = [math.radians(d) / 2 for d in degrees]
+    frames = [[0, 0, 0, math.cos(h), 0, math.sin(h), 0] for h in halves]
+    return {"frames": frames, "ok": True, "travel": 0.3, "height": 0}
+
+
+def test_a_duck_that_lay_on_its_back_and_got_up_again_tipped_over():
+    assert verdict(turned(0, 60, 180, 90, 0)) == "It tipped over in the rehearsal, and got up again."
+    assert verdict(turned(0, 35, 0)) == "It stayed up in the rehearsal and moved 0.30 m.", (
+        "A bow is no fall"
+    )
+    assert not tipped(turned(180, 90, 40, 0)), "It lay there from the start and got up"
+    assert tipped(turned(180, 90, 0, 90, 0)), "It got up and went over again"
+    assert verdict({**turned(0, 90), "ok": False}) == "It fell over in the rehearsal."
+
+
+@run_async_live
+async def test_a_rehearsal_that_begins_on_the_floor_does_not_tip_over(library, hub):
+    assert not tipped(await library.rehearse(await library.find(HOP)))
+    # The seat of these tests cannot sit, so the duck has rolled off it before the move begins.
+    hub.repos["friend/microduck-nod"] = single(entry("nod", entry_pose="seated"))
+    library.listed = -math.inf
+    run = await library.rehearse(await library.find("friend/microduck-nod"))
+    x, y = run["frames"][0][4:6]
+    assert 1 - 2 * (x * x + y * y) < 0.3 and not tipped(run)
+
+
+@run_async_live
+async def test_a_move_that_tips_over_says_so_everywhere_and_is_not_refused(
+    sim, moves, store, hub, library, monkeypatch
+):
+    name, _ = await moves.learn(sim, Lesson(id=HOP))
+    assert not sim.device.moves()[name].tipped and not sim.about()["moves"][0]["tipped"]
+    assert "tiny-hop (0.4 s)" in roster(brain_of(sim).fleet)
+    rehearse = library.rehearse
+
+    async def rolling(*args):
+        return rolls_over(await rehearse(*args))
+
+    monkeypatch.setattr(library, "rehearse", rolling)
+    name, text = await moves.learn(sim, Lesson(id=HOP), "agent")
+    assert text.endswith("learned tiny-hop. It tipped over in the rehearsal, and got up again.")
+    move = sim.device.moves()[name]
+    assert move.tipped and move.trusted, "It is told, and it stays a move that agents may do"
+    assert sim.about()["moves"][0]["tipped"] is True
+    assert "tiny-hop (0.4 s, tips over on the way)" in roster(brain_of(sim).fleet)
+    fresh = Controller(sim.cfg, Simulator(), store)
+    monkeypatch.setattr(library, "rehearse", rehearse)
+    await moves.prepare(fresh)
+    assert fresh.device.moves()["tiny-hop"].tipped, "It is kept with the move"
+
+
+@run_async_live
+async def test_moves_from_before_find_out_from_their_kept_rehearsal(ctl, sim, moves, store, library):
+    policy = await library.find(HOP)
+    run = rolls_over(await library.rehearse(policy))
+    library.save(library.folder / "run-old.json", json.dumps(run).encode())
+    moves.remember(sim, "tiny-hop", policy, moves.describe(policy, 0.4, run), {**run, "key": "old"})
+    moves.remember(sim, "lost", policy, moves.describe(policy, 0.4, run), {**run, "key": "gone"})
+    path = store.db.execute("PRAGMA database_list").fetchone()["file"]
+    store.db.execute("ALTER TABLE moves DROP COLUMN tipped")
+    with contextlib.closing(Store(Path(path).parent)) as later:
+        assert [row["tipped"] for row in later.moves(sim.cfg.slug)] == [None, None]
+        real = Controller(ctl.cfg, Simulator(), later)
+        await Moves(library, later).prepare(real)
+        assert real.device.known["tiny-hop"].tipped and not real.device.known["lost"].tipped
+        assert {row["name"]: row["tipped"] for row in later.moves(sim.cfg.slug)} == {
+            "tiny-hop": 1,
+            "lost": None,
+        }
 
 
 @run_async_live

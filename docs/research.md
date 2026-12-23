@@ -9,7 +9,7 @@ Automated tests cover both. Walking, turning, head control, the camera, the map 
 | [7cc3999](https://github.com/pollen-robotics/microduck/tree/7cc399920d6ac7b4d7daa6f3f00a0afbb51d0f01) | 78 | Skill entries may omit load errors |
 | [daemon 0.25.0](https://github.com/pollen-robotics/microduck/tree/daemon-v0.25.0) | 79 | Optional skill errors, roller restrictions |
 
-The dashboard advertises API 79. It checks capabilities and uses the loaded skill names from `robot.policies`. A failed override may leave a working built-in move with the same name. The failed configuration is visible under **Care → Policies**. Switching to roller mode blocks sitting down and starting autonomous play. Standing up and ending a game remain available.
+The dashboard advertises API 79. It checks capabilities and uses the loaded skill names from `robot.policies`. A failed override may leave a working built-in move with the same name. The failed configuration is visible under **Care → How it moves**. Switching to roller mode blocks sitting down and starting autonomous play. Standing up and ending a game remain available.
 
 ## Transport
 

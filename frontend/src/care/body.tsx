@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks'
 import { fmt, titleCase } from '../api'
-import { away, Line, Nearby, Reading, day, span, useJob, type Care, type Started } from './kit'
+import { away, Details, Line, Nearby, Reading, day, span, useJob, type Care, type Started } from './kit'
+import { Group, Row } from '../sheet'
 
 type Health = {
   goal_pwm?: number
@@ -29,43 +30,38 @@ type Health = {
 }
 
 export function HealthTopic({ care }: { care: Care }) {
+  const { name } = care.duck
   return (
     <Reading<Health> care={care} call="robot.health">
       {({ data, again }) => {
         const { battery, motors, cpu_throttle: slow, control_loop: loop, bus, imu } = data
+        const missing = bus?.missing ?? []
         return (
           <>
-            <p class={data.degraded ? 'warn' : data.healthy ? 'said' : 'error'}>
+            <p class={data.degraded || !data.healthy ? 'error' : 'said'}>
               {data.degraded
-                ? data.reason || 'Operating with degraded hardware'
+                ? data.reason || 'A part of its hardware is missing or failing'
                 : data.healthy
-                  ? `${care.duck.name} is well`
-                  : data.reason || (data.degraded ? 'The board has a fault' : 'Something is wrong')}
+                  ? name + ' is well'
+                  : data.reason || 'It says something is wrong'}
             </p>
-            <Line label="Battery">
-              {battery ? `${battery.percent.toFixed(0)}% · ${battery.volts.toFixed(2)} V` : '—'}
-            </Line>
+            <Line label="Battery">{battery ? battery.percent.toFixed(0) + '%' : '—'}</Line>
             <Line label="Warmest motor">
               {motors
                 ? `${fmt(motors.max_c, ' °C')}${motors.hottest ? ' · ' + titleCase(motors.hottest) : ''}`
                 : '—'}
             </Line>
-            <Line label="Board">
+            <Line label="Its computer">
               {fmt(data.cpu_temp_c, ' °C')}
-              {slow && (slow.level ? ` · slowed to ${(slow.khz / 1e6).toFixed(1)} GHz` : ' · full speed')}
-            </Line>
-            <Line label="Control loop">
-              {loop
-                ? `${fmt(loop.achieved_hz, ' Hz', 1)} of ${fmt(loop.target_hz)} · ${loop.missed} late`
-                : '—'}
+              {slow && (slow.level ? ' · slowed down to cool off' : ' · full speed')}
             </Line>
             {bus && (
-              <Line label="Motor bus">
-                {bus.missing?.length
-                  ? 'No answer from motor ' + bus.missing.join(', ')
+              <Line label="Motors">
+                {missing.length
+                  ? 'No answer from motor ' + missing.join(', ')
                   : bus.consecutive_errors
                     ? `${bus.consecutive_errors} failed reads in a row`
-                    : 'All motors answer'}
+                    : 'All answer'}
               </Line>
             )}
             {imu && (
@@ -73,18 +69,27 @@ export function HealthTopic({ care }: { care: Care }) {
                 {imu.missing ? 'Missing' : imu.ready ? 'Ready' : 'Warming up'}
               </Line>
             )}
-            <Rows
-              rows={[
-                ['PWM goal', count(data.goal_pwm)],
-                ['Mean motor temperature', count(motors?.mean_c, ' °C')],
-                ['Throttle level', slow?.max_level != null && slow.level + ' / ' + slow.max_level],
-                ['Loop ticks', count(loop?.ticks)],
-                ['Last tick', count(loop?.last_tick_age_ms, ' ms ago')],
-                ['Bus startup failures', count(bus?.startup_failures)],
-                ['Stale IMU blocks', count(imu?.stale_blocks)],
-                ['Consecutive stale blocks', count(imu?.consecutive_stale_blocks)],
-              ]}
-            />
+            <Details>
+              <Line label="Battery voltage">{battery ? battery.volts.toFixed(2) + ' V' : '—'}</Line>
+              <Line label="Control loop">
+                {loop
+                  ? `${fmt(loop.achieved_hz, ' Hz', 1)} of ${fmt(loop.target_hz)} · ${loop.missed} late`
+                  : '—'}
+              </Line>
+              <Rows
+                rows={[
+                  ['Computer speed', !!slow && (slow.khz / 1e6).toFixed(1) + ' GHz'],
+                  ['PWM goal', count(data.goal_pwm)],
+                  ['Mean motor temperature', count(motors?.mean_c, ' °C')],
+                  ['Throttle level', slow?.max_level != null && slow.level + ' / ' + slow.max_level],
+                  ['Loop ticks', count(loop?.ticks)],
+                  ['Last tick', count(loop?.last_tick_age_ms, ' ms ago')],
+                  ['Bus startup failures', count(bus?.startup_failures)],
+                  ['Stale balance readings', count(imu?.stale_blocks)],
+                  ['Stale readings in a row', count(imu?.consecutive_stale_blocks)],
+                ]}
+              />
+            </Details>
             <button class="text-btn" onClick={() => void again()}>
               Check again
             </button>
@@ -95,131 +100,152 @@ export function HealthTopic({ care }: { care: Care }) {
   )
 }
 
-const powers: [call: string, label: string, about: string, doing: string, sure: string][] = [
-  [
-    'robot.enable',
-    'Start',
-    'Powers the joints, stands up and is ready to walk.',
-    'Starting',
-    'It stands up and every joint moves.',
-  ],
-  [
-    'home',
-    'Return home',
-    'Returns to the home pose with policy control off.',
-    'Returning home',
-    'The joints will move.',
-  ],
-  [
-    'robot.init',
-    'Stand stiff',
-    'Powers the joints and holds the home pose without balancing.',
-    'Standing up',
-    'Every joint moves to the home pose.',
-  ],
-  [
-    'robot.rest',
-    'Rest',
-    'Sits down, then switches its joints off.',
-    'Going to rest',
-    'It sits down and its joints go soft.',
-  ],
-  [
-    'robot.relax',
-    'Go limp',
-    'Cuts the power of all joints at once.',
-    'Letting go',
-    'It collapses right away. Hold it with both hands before you go on.',
-  ],
-  [
-    'robot.rebootMotors',
-    'Restart motors',
-    'Brings back a motor that switched itself off from heat or strain.',
-    'Restarting the motors',
-    'It goes limp first and collapses. Hold it with both hands before you go on.',
-  ],
-  [
-    'system.reboot',
-    'Restart computer',
-    'Takes about a minute. Let the duck rest first.',
-    'Restarting',
-    'Its joints may go soft while the computer restarts. Let it rest or hold it first.',
-  ],
-  [
-    'robot.shutdown',
-    'Shut down',
-    'Sits down and switches off. Only its power button wakes it.',
-    'Shutting down',
-    'You can only switch it on again at the robot itself.',
-  ],
+type Power = {
+  call: string
+  label: string
+  about: string
+  doing: string
+  sure: string
+  /** It collapses. */
+  hard?: boolean
+}
+const everyday: Power[] = [
+  {
+    call: 'robot.enable',
+    label: 'Start',
+    about: 'Powers the joints, stands up and is ready to walk.',
+    doing: 'Starting',
+    sure: 'It stands up and every joint moves.',
+  },
+  {
+    call: 'robot.rest',
+    label: 'Rest',
+    about: 'Sits down, then switches its joints off.',
+    doing: 'Going to rest',
+    sure: 'It sits down and its joints go soft.',
+  },
 ]
+const rare: Power[] = [
+  {
+    call: 'home',
+    label: 'Return home',
+    about: 'Goes back to its home pose and stops balancing by itself.',
+    doing: 'Returning home',
+    sure: 'The joints will move.',
+  },
+  {
+    call: 'robot.init',
+    label: 'Stand stiff',
+    about: 'Powers the joints and holds the home pose without balancing.',
+    doing: 'Standing up',
+    sure: 'Every joint moves to the home pose.',
+  },
+  {
+    call: 'robot.rebootMotors',
+    label: 'Restart motors',
+    about: 'Brings back a motor that switched itself off from heat or strain.',
+    doing: 'Restarting the motors',
+    sure: 'It goes limp first and collapses. Hold it with both hands before you go on.',
+    hard: true,
+  },
+  {
+    call: 'system.reboot',
+    label: 'Restart computer',
+    about: 'Takes about a minute. Let the duck rest first.',
+    doing: 'Restarting',
+    sure: 'Its joints may go soft while the computer restarts. Let it rest or hold it first.',
+  },
+]
+const last: Power[] = [
+  {
+    call: 'robot.shutdown',
+    label: 'Shut down',
+    about: 'Sits down and switches off. Only its power button wakes it.',
+    doing: 'Shutting down',
+    sure: 'You can only switch it on again at the robot itself.',
+  },
+  {
+    call: 'robot.relax',
+    label: 'Go limp',
+    about: 'Cuts the power of all joints at once, so it collapses.',
+    doing: 'Letting go',
+    sure: 'It collapses right away. Hold it with both hands before you go on.',
+    hard: true,
+  },
+]
+// What would end an update halfway.
+const cuts = ['system.reboot', 'robot.shutdown']
 
 export function PowerTopic({ care }: { care: Care }) {
-  const { duck } = care
+  const { duck, updating } = care
   const { run, busy, note } = useJob()
   const { enabled, homed } = duck.readiness
   const [ids, select] = useState<number[]>([])
+  const yes = (value: boolean | null | undefined) => (value == null ? '—' : value ? 'Yes' : 'No')
+  const act = ({ call, label, doing, sure, hard }: Power) =>
+    void run(doing, async () => {
+      const answer = await care.ask<Started>(
+        call === 'home' ? 'robot.enable' : call,
+        call === 'home' ? { on: false } : call === 'robot.rebootMotors' ? { ids } : {},
+      )
+      return answer.started ? away : `${duck.name} accepted: ${label.toLowerCase()}`
+    }, [
+      `${label}${call === 'robot.rebootMotors' ? ' (' + (ids.join(', ') || 'all') + ')' : ''}? ${sure}`,
+      label,
+      hard,
+    ])
+  const deed = (power: Power) => (
+    <Row
+      key={power.call}
+      title={power.label}
+      about={power.about}
+      plain
+      danger={power.hard}
+      disabled={busy || !duck.allow_motion || !duck.online || (updating && cuts.includes(power.call))}
+      open={() => act(power)}
+    />
+  )
   return (
     <>
       {!duck.allow_motion && (
-        <p class="warn">Movement is off for {duck.name}. Allow it in the duck’s settings first.</p>
+        <p class="error">Movement is off for {duck.name}. Allow it in the duck’s settings first.</p>
       )}
-      <Line label="Policy control">{enabled == null ? '—' : enabled ? 'Enabled' : 'Disabled'}</Line>
-      <Line label="Homed">{homed == null ? '—' : homed ? 'Yes' : 'No'}</Line>
-      <Line label="Limp">{duck.safety?.limp == null ? '—' : duck.safety.limp ? 'Yes' : 'No'}</Line>
-      <Line label="Active policy">{duck.policy}</Line>
+      {!duck.online && <p class="error">{duck.name} is offline, so these buttons rest.</p>}
+      {updating && (
+        <p class="error">An update is running. Restarting or shutting down has to wait until it is done.</p>
+      )}
       {note}
-      {powers.map(([call, label, about, doing, sure]) => (
-        <div key={call}>
-          {call === 'robot.rebootMotors' && (
-            <details>
-              <summary>Restart {ids.length ? 'motors ' + ids.join(', ') : 'all motors'}</summary>
-              <p>Leave all unchecked to restart every motor.</p>
-              {[20, 30, 10].map((base, i) => (
-                <fieldset class="section-actions" key={base}>
-                  <legend>{['Left leg', 'Head and neck', 'Right leg'][i]}</legend>
-                  {[0, 1, 2, 3, 4]
-                    .map(n => base + n)
-                    .map(id => (
-                      <label key={id}>
-                        <input
-                          type="checkbox"
-                          checked={ids.includes(id)}
-                          onChange={e =>
-                            select(e.currentTarget.checked ? [...ids, id] : ids.filter(v => v !== id))
-                          }
-                        />
-                        {id}
-                      </label>
-                    ))}
-                </fieldset>
+      <Group>{everyday.map(deed)}</Group>
+      <Group title="Switch it off">{last.map(deed)}</Group>
+      <Group title="When something is stuck">{rare.map(deed)}</Group>
+      <Details title={ids.length ? 'Restarts motors ' + ids.join(', ') : 'Restart only some motors'}>
+        <p>Leave all unticked to restart every motor.</p>
+        {[20, 30, 10].map((base, i) => (
+          <fieldset class="ticks" key={base}>
+            <legend>{['Left leg', 'Head and neck', 'Right leg'][i]}</legend>
+            {[0, 1, 2, 3, 4]
+              .map(n => base + n)
+              .map(id => (
+                <label class="check" key={id}>
+                  <input
+                    type="checkbox"
+                    checked={ids.includes(id)}
+                    onChange={e =>
+                      select(e.currentTarget.checked ? [...ids, id] : ids.filter(v => v !== id))
+                    }
+                  />
+                  {id}
+                </label>
               ))}
-            </details>
-          )}
-          <div class="deed">
-            <button
-              class="secondary"
-              disabled={busy || !duck.allow_motion || !duck.online}
-              onClick={() =>
-                void run(
-                  doing,
-                  async () => {
-                    const answer = await care.ask<Started>(
-                      call === 'home' ? 'robot.enable' : call,
-                      call === 'home' ? { on: false } : call === 'robot.rebootMotors' ? { ids } : {},
-                    )
-                    return answer.started ? away : `${duck.name} accepted: ${label.toLowerCase()}`
-                  },
-                  `${label}${call === 'robot.rebootMotors' ? ' (' + (ids.join(', ') || 'all') + ')' : ''}. ${sure} Go on?`,
-                )
-              }
-            >
-              {label}
-            </button>
-            <p>{about}</p>
-          </div>
-        </div>
-      ))}
+          </fieldset>
+        ))}
+      </Details>
+      <Details>
+        <Line label="Balances by itself">{yes(enabled)}</Line>
+        <Line label="Found its home pose">{yes(homed)}</Line>
+        <Line label="Limp">{yes(duck.safety?.limp)}</Line>
+        <Line label="Doing now">{duck.policy}</Line>
+      </Details>
     </>
   )
 }
@@ -252,7 +278,7 @@ function MotorHistory({ motor }: { motor: Motor }) {
         ['Hot', duration(wear.hot_s)],
         ['Travel', count(wear.travel_rad, ' rad')],
         ['Peak', count(wear.hottest_c, ' °C')],
-        ...Object.entries(wear.trips ?? {}).map(([cause, n]): Row => [titleCase(cause), count(n)]),
+        ...Object.entries(wear.trips ?? {}).map(([cause, n]): Fact => [titleCase(cause), count(n)]),
       ]}
     />
   )
@@ -268,12 +294,12 @@ type Book = {
   motors: (Motor & { id: number; joint: string; retired?: Motor[] })[]
   events: { at: number; kind: string; text: string }[]
 }
-type Row = [label: string, value: string | undefined | false]
+type Fact = [label: string, value: string | undefined | false]
 
 const duration = (n?: number) => n != null && span(n)
 const count = (n: number | undefined, unit = '') => n != null && n.toLocaleString() + unit
 
-function Rows({ rows }: { rows: Row[] }) {
+function Rows({ rows }: { rows: Fact[] }) {
   return (
     <>
       {rows.map(
@@ -319,7 +345,7 @@ export function LifetimeTopic({ care }: { care: Care }) {
                 ['Charges', count(life.charges)],
                 ['Switched on', count(life.boots, life.boots === 1 ? ' time' : ' times')],
                 [
-                  'Skills',
+                  'Moves done',
                   Object.entries(skills)
                     .map(([name, n]) => `${titleCase(name.replaceAll('-', ' '))} ${n}×`)
                     .join(', '),
@@ -327,8 +353,7 @@ export function LifetimeTopic({ care }: { care: Care }) {
               ]}
             />
             {duck.mode === 'robot' && (
-              <details>
-                <summary>Activity and maintenance</summary>
+              <Details title="Activity and maintenance">
                 <Rows
                   rows={[
                     ['Joints powered', duration(life.torqued_s)],
@@ -356,12 +381,12 @@ export function LifetimeTopic({ care }: { care: Care }) {
                     ['Gait changes', count(tallies.gait_changes)],
                     ['Thermally limited', duration(tallies.throttled_s)],
                     ['Video', duration(tallies.video_s)],
-                    ['Media sessions', count(tallies.remote_visits)],
+                    ['Remote visits', count(tallies.remote_visits)],
                     ['Floor seen', count(tallies.surface_m2, ' m²')],
                     ['Depth frames', count(tallies.tof_frames)],
                   ]}
                 />
-              </details>
+              </Details>
             )}
             {Object.keys({ ...highs, ...lows }).length > 0 && <h3>Records</h3>}
             <Rows
@@ -423,10 +448,7 @@ export function LifetimeTopic({ care }: { care: Care }) {
                   </tbody>
                 </table>
                 {motors.map(m => (
-                  <details key={m.id}>
-                    <summary>
-                      {titleCase(m.joint)} · ID {m.id}
-                    </summary>
+                  <Details key={m.id} title={`${titleCase(m.joint)} · ID ${m.id}`}>
                     <MotorHistory motor={m} />
                     {m.retired?.map((motor, i) => (
                       <div key={i}>
@@ -434,7 +456,7 @@ export function LifetimeTopic({ care }: { care: Care }) {
                         <MotorHistory motor={motor} />
                       </div>
                     ))}
-                  </details>
+                  </Details>
                 ))}
               </>
             )}
@@ -466,6 +488,7 @@ export function LifetimeTopic({ care }: { care: Care }) {
                   New diary note
                   <input
                     value={text}
+                    disabled={busy}
                     maxLength={400}
                     placeholder="New left foot"
                     onInput={e => setText(e.currentTarget.value)}
@@ -506,7 +529,10 @@ export function LifetimeTopic({ care }: { care: Care }) {
                         setShared(/^https:\/\//.test(card.url) ? card.url : '')
                         return card.pending ? 'Sent. Hugging Face still has to save it.' : 'Published'
                       },
-                      `This puts ${duck.name}’s numbers, without the diary, into a public dataset of the Hugging Face account it is signed in to. Go on?`,
+                      [
+                        `This puts ${duck.name}’s numbers, without the diary, into a public dataset of the Hugging Face account it is signed in to.`,
+                        'Publish',
+                      ],
                     )
                   }
                 >
@@ -577,7 +603,12 @@ export function NameTopic({ care }: { care: Care }) {
             </p>
             <label class="field">
               Name on the robot
-              <input value={name} maxLength={64} onInput={e => setDraft(e.currentTarget.value)} />
+              <input
+                value={name}
+                maxLength={64}
+                disabled={busy}
+                onInput={e => setDraft(e.currentTarget.value)}
+              />
             </label>
             <button
               class="secondary"

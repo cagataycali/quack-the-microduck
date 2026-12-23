@@ -22,9 +22,24 @@ class Lesson(BaseModel):
     anyway: bool = False
 
 
+def tipped(run):
+    """Whether the duck lay on the floor on the way. A rehearsal is "ok" when it stands in the end, also after that.
+    One that starts on the floor and gets up has not tipped over: it must have stood first."""
+    stood = False
+    for frame in run["frames"]:
+        x, y = frame[4:6]
+        up = 1 - 2 * (x * x + y * y)
+        if stood and up < 0.3:
+            return True
+        stood = stood or up > 0.8
+    return False
+
+
 def verdict(run):
     if not run["ok"]:
         return "It fell over in the rehearsal."
+    if tipped(run):
+        return "It tipped over in the rehearsal, and got up again."
     parts = [f"moved {run['travel']:.2f} m"] if run["travel"] >= 0.05 else []
     parts += [f"left the floor by {run['height'] * 100:.0f} cm"] if run["height"] >= 0.01 else []
     return "It stayed up in the rehearsal" + (f" and {' and '.join(parts)}" if parts else "") + "."
@@ -55,6 +70,7 @@ class Moves:
             policy.official or run["ok"],
             run["travel"],
             run["height"],
+            tipped(run),
         )
 
     def name_for(self, control, policy):
@@ -98,6 +114,7 @@ class Moves:
                 "travel": move.travel,
                 "height": move.height,
                 "run": run["key"],
+                "tipped": int(move.tipped),
             }
         )
 
@@ -165,6 +182,12 @@ class Moves:
 
     async def prepare(self, control):
         for row in self.store.moves(control.cfg.slug):
+            unknown = row["tipped"] is None
+            run = self.library.saved(row["run"]) if control.sim or unknown else None
+            if unknown and run:
+                # Learned before anybody looked. Its rehearsal is still here.
+                row["tipped"] = int(tipped(run))
+                self.store.save_move(row)
             move = Move(
                 label(row["name"]),
                 row["seconds"],
@@ -174,10 +197,11 @@ class Moves:
                 bool(row["trusted"]),
                 row["travel"],
                 row["height"],
+                bool(row["tipped"]),
             )
             if not control.sim:
                 control.device.known[row["name"]] = move
-            elif run := self.library.saved(row["run"]):
+            elif run:
                 control.device.learn(row["name"], move, run)
         marker, wait = f"starter:{control.cfg.slug}", 5
         while control.sim and self.store.get(marker) != "done" or not control.sim:

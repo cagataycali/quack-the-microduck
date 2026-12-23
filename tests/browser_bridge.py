@@ -17,8 +17,11 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import bluetooth, hub_sync, lane, server
 from app.config import Config
+from app.library import Library
+from app.protocol import Device, Move, Refused
 from app.sim import Simulator
-from tests.hub import DatasetHub, FakeHub
+from tests.hub import DatasetHub, FakeHub, rolls_over
+from tests.offline import stay_here
 from tests.robot_answers import answer
 
 output = threading.Lock()
@@ -31,7 +34,7 @@ def emit(**payload):
 
 class LabDuck(Simulator):
     def __init__(self):
-        self.lying = False
+        self.lying = self.updating = False
         self.following = None
         super().__init__()
         self.wanted = asyncio.Event()
@@ -45,6 +48,7 @@ class LabDuck(Simulator):
         frame.save(output, "JPEG")
         self.pattern = output.getvalue()
         self.asked = []
+        self.learned = []
         self.bindings = answer("pad.bindings")
         self.slots = answer("robot.policies")["slots"]
 
@@ -66,7 +70,11 @@ class LabDuck(Simulator):
                     if s["overridden"]:
                         s["path"] = None if params["path"] == "none" else params["path"]
         if method == "robot.policies":
-            return {**answer(method), "mode": self.policies["mode"], "slots": self.slots}
+            own = answer(method)
+            skills = own["skills"] + self.learned
+            return {**own, "mode": self.policies["mode"], "slots": self.slots, "skills": skills}
+        if method == "update.status" and self.updating:
+            return [{**part, "phase": "installing"} for part in answer(method)]
         if method == "robot.enable" and params.get("on"):
             self.lying = False
         if method in ("map.wipe", "robot.setVolume"):
@@ -74,9 +82,10 @@ class LabDuck(Simulator):
         return answer(method)
 
     async def command(self, method, params):
+        if method in ("robot.stop", "robot.follow"):
+            self.asked.append([method, params])
         if method != "robot.follow":
             return await super().command(method, params)
-        self.asked.append([method, params])
         self.following = params if params["active"] else None
         return {"accepted": True}
 
@@ -111,6 +120,26 @@ class LabDuck(Simulator):
         }
         if getattr(self, "camera_active", False) and now - self.frame_time > 0.1:
             self.frame, self.frame_time = bytes(bytearray(self.pattern)), time.monotonic()
+
+
+class NoDuck(Device):
+    """A real duck that cannot be used: lost.local does not answer, stranger.local has another code."""
+
+    hosts = ("lost.local", "stranger.local")
+
+    def __init__(self):
+        super().__init__()
+        self.wanted = asyncio.Event()
+
+    async def run(self):
+        self.error = "Check the robot, LAN and setup code"
+        await asyncio.Event().wait()
+
+
+async def reach(self):
+    if self.cfg.host == "stranger.local":
+        raise Refused("Cannot authenticate the Wi-Fi link. Check the address and setup code.")
+    return False
 
 
 class LabLink(bluetooth.Link):
@@ -157,11 +186,24 @@ def forward(ws, key):
         emit(socket=key, closed=True)
 
 
+ROLLING = "other/microduck-chirp"
+rehearse = Library.run
+
+
+async def roll(self, job):
+    """Physics as always, but the duck lies on its back halfway through one of the moves."""
+    run = await rehearse(self, job)
+    return rolls_over(run) if ROLLING.replace("/", "--") in job["policy"] else run
+
+
 def serve(cfg, telegram=None, lab=False):
     sockets = {}
     device = LabDuck() if cfg.mode == "robot" else Simulator()
-    server.Hardware = lambda own: LabDuck()
-    app = server.create_app(cfg, device, FakeHub())
+    server.Hardware = lambda own: NoDuck() if own.host in NoDuck.hosts else LabDuck()
+    lane.Lane.connect = reach
+    hub = FakeHub()
+    Library.run = roll
+    app = server.create_app(cfg, device, hub)
     if "--live" in sys.argv:
         from app import astra
 
@@ -187,12 +229,11 @@ def serve(cfg, telegram=None, lab=False):
 
         astra.react = react
     if lab:
-
-        async def offline(self):
-            return False
-
-        lane.Lane.connect = offline
         LabLink.device, bluetooth.Link = device, LabLink
+        device.known["chirp"] = Move(
+            "Chirp", 0.4, source=f"{ROLLING}#policy.onnx@{hub.sha(ROLLING)}", trusted=True, tipped=True
+        )
+        device.learned.append("chirp")
         from strands import models
 
         from app.agent import LocalCommands
@@ -288,6 +329,9 @@ def serve(cfg, telegram=None, lab=False):
                 elif action == "fall":
                     device.lying = True
                     emit(id=req["id"])
+                elif action == "updating":
+                    device.updating = req["on"]
+                    emit(id=req["id"])
                 elif action == "suggest":
                     client.portal.call(app.state.fleet.store.put_chips, req["duck"], req["chips"])
                     emit(id=req["id"])
@@ -311,6 +355,7 @@ def serve(cfg, telegram=None, lab=False):
 
 
 if __name__ == "__main__":
+    stay_here()
     dataset = DatasetHub()
     hub_sync.client = lambda token: dataset
     lab = "--lab" in sys.argv

@@ -1,23 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { api, err } from './api'
-import { Steady, suggested, type Chip } from './suggest'
+import { starters, Steady, suggested } from './suggest'
 import { Icon } from './icons'
 import type { Flock } from './useFlock'
-
-/** What stands here until an agent suggests something. */
-const fixed: Chip[] = ['Battery?', 'Look left, then chirp', 'Find moves hop'].map(text => ({
-  label: text,
-  say: text,
-}))
 
 /** What can be asked now. The agents set these while they work. */
 export function Suggestions({
   robot,
+  model,
   disabled,
   send,
   notify,
 }: {
   robot: Flock
+  /** A language model answers, not the short commands. */
+  model: boolean
   disabled: boolean
   send: (text: string, byKeyboard: boolean) => void
   notify: (text: string) => void
@@ -25,7 +22,10 @@ export function Suggestions({
   // Somebody who left out all ducks but one talks to that one.
   const duck = robot.targets.length === 1 ? robot.targets[0].id : undefined
   const offered = suggested(robot.chips, duck)
-  const wanted = offered.length ? offered : fixed
+  // Not by what it is doing this second, or they would change with every move.
+  const moves = robot.targets.some(d => d.online && d.control.armed && !d.control.blocked)
+  const own = starters(moves, model)
+  const wanted = offered.length ? offered : own
   const [shown, setShown] = useState(wanted)
   const steady = useRef<Steady | null>(null)
   steady.current ??= new Steady(wanted, setShown)
@@ -45,8 +45,10 @@ export function Suggestions({
     if (!disabled) row.hold()
   }
 
+  // Nobody knows what works until the dashboard answers.
+  if (shown === own && robot.connection !== 'open') return null
   return (
-    <div class="prompts" role="group" aria-label="Suggestions">
+    <div class={'prompts' + (shown === own ? ' own' : '')} role="group" aria-label="Suggestions">
       <div
         class="prompt-row"
         ref={strip}
@@ -79,7 +81,7 @@ export function Suggestions({
           </button>
         ))}
       </div>
-      {shown !== fixed && (
+      {shown !== own && (
         <button
           type="button"
           class="icon"
