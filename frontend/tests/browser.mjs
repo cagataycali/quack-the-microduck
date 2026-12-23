@@ -1224,7 +1224,7 @@ async function friend({ page, service, click, save, checkA11y, until, browser, e
   await context.close()
 }
 
-async function features({ page, button, click, find, save, checkA11y, until }) {
+async function features({ page, service, button, click, find, save, checkA11y, until }) {
   const slide = async (name, key) => {
     await page.locator(`input[aria-label="${name}"]:enabled`).focus()
     await page.keyboard.press(key)
@@ -1300,8 +1300,16 @@ async function features({ page, button, click, find, save, checkA11y, until }) {
   await until(s => !s.games.length && s.control.paused, 'Stop ends every game')
   await click('Resume')
   await click('Map')
-  // A person reads a confirm box for a while, and the page is frozen until they answer.
-  const slowly = () => page.once('dialog', d => setTimeout(() => void d.accept(), 2500))
+  // A person reads a confirm box for a while, and the page is frozen until they answer. On a busy computer the
+  // states of that time come a moment after the answer. The page must not take that for a lost connection.
+  const slowly = () =>
+    page.once('dialog', d => {
+      const deliver = service.late()
+      setTimeout(async () => {
+        await d.accept()
+        setTimeout(deliver, 600)
+      }, 2500)
+    })
   slowly()
   await page.locator('.map-view .text-btn:has-text("Wander")').click()
   await until(s => s.games.includes('solo'), 'It wanders after a slow yes')
@@ -1316,6 +1324,12 @@ async function features({ page, button, click, find, save, checkA11y, until }) {
   await save('map-trip')
   await page.locator('.map-route').waitFor({ state: 'detached', timeout: 30000 })
   await until(s => !s.control.combo, 'The trip ends')
+  // A server that falls silent while the page is awake is a lost connection, and the page connects again.
+  const speak = service.late()
+  const lost = page.getByText('Waiting for the dashboard').first()
+  await lost.waitFor()
+  speak()
+  await lost.waitFor({ state: 'hidden' })
   await click('3D')
   await page.getByRole('button', { name: /^Care for/ }).click()
   await page.getByText(/is simulated/).waitFor()

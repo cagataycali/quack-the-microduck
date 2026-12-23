@@ -438,6 +438,7 @@ class Trip:
             self.watch()
             if (here := self.where.now()) is not None:
                 return here
+            await self.release()
             await self.rest(0.25)
         why = self.where.lost()
         if why == "waiting":

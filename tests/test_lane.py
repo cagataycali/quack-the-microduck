@@ -9,7 +9,7 @@ from noise.connection import NoiseConnection
 from app import bluetooth, lane
 from app.gateway import CLIENT_PROOF, PATTERN, ROBOT_PROOF, read_record, write_record
 from app.protocol import Gone, Refused
-from tests.conftest import run_async
+from tests.conftest import run_async, run_async_live
 
 
 class Gateway:
@@ -80,7 +80,7 @@ class Gateway:
             writer.close()
 
 
-@run_async
+@run_async_live
 async def test_records_and_idle(hardware_config, monkeypatch):
     monkeypatch.setattr(bluetooth, "IDLE", 0.02)
     async with Gateway(hardware_config, monkeypatch) as server:
@@ -94,7 +94,7 @@ async def test_records_and_idle(hardware_config, monkeypatch):
         assert server.sessions == 2
 
 
-@run_async
+@run_async_live
 async def test_keepalive_despite_progress(hardware_config, monkeypatch):
     monkeypatch.setattr(bluetooth, "ALIVE", 0.015)
     async with Gateway(hardware_config, monkeypatch) as server:
@@ -103,7 +103,7 @@ async def test_keepalive_despite_progress(hardware_config, monkeypatch):
         assert len(server.progress) == 10
 
 
-@run_async
+@run_async_live
 async def test_no_replay_on_lost_reply_or_invalid_data(hardware_config, monkeypatch):
     async with Gateway(hardware_config, monkeypatch) as server:
         monkeypatch.setattr(lane, "MAX_RESPONSE", 250)
@@ -114,7 +114,7 @@ async def test_no_replay_on_lost_reply_or_invalid_data(hardware_config, monkeypa
         assert server.calls == ["drop", "huge"]
 
 
-@run_async
+@run_async_live
 async def test_failed_authentication_does_not_fall_back(hardware_config, monkeypatch):
     async with Gateway(hardware_config, monkeypatch) as server:
         server.link.lane.cfg = replace(server.cfg, setup="md1:duck-ab12:" + "aa" * 32)

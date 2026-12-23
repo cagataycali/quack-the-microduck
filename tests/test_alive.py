@@ -9,9 +9,10 @@ from types import SimpleNamespace
 import pytest
 
 from app import astra, providers, robot_thinker, voice_bridge
-from app.agent import make_tools
+from app.agent import make_tools, toolkit
 from app.agents import Agents
 from app.control import Command, Controller
+from app.mcp_server import Caller
 from app.sim import Simulator
 from tests.conftest import brain_of, run_async
 from tests.test_agents import scripted  # noqa: F401
@@ -47,7 +48,9 @@ async def home(config, store, keep=True):
     jobs = [asyncio.create_task(device.run()), asyncio.create_task(ctl.watchdog())]
     await until(lambda: not ctl.blocked())
     try:
-        yield SimpleNamespace(device=device, ctl=ctl, brain=brain, thinker=thinker, fleet=brain.fleet)
+        yield SimpleNamespace(
+            device=device, ctl=ctl, brain=brain, thinker=thinker, fleet=brain.fleet, alive=jobs[0]
+        )
     finally:
         for job in jobs:
             job.cancel()
@@ -242,6 +245,119 @@ async def test_a_person_drives_away_from_its_own_walk(hardware_config, store):
         assert "A person asked for something else" in told["output"][0]["text"]
         await asyncio.sleep(0.06)
         assert await drive() == "Sent" and ctl.driver is person
+
+
+@pytest.mark.parametrize("seconds", [0.35, 0.5, 1.2, 6])
+@run_async
+async def test_its_walk_and_its_turn_outlive_a_slow_moment_of_the_app(
+    hardware_config, store, clock, seconds
+):
+    async with home(hardware_config, store) as at:
+        ctl, device = at.ctl, at.device
+        hands = at.thinker.hands(CHOICE)
+        walk = asyncio.create_task(hands.call(called("duck_go_to", "go", x=0.6, y=0.9)))
+        await until(lambda: any(device.twist.values()))
+        sent = []
+        device.drive = lambda twist: (sent.append(twist), Simulator.drive(device, twist))
+        for _ in range(3):
+            sent.clear()
+            clock.stand_still(seconds)
+            await until(lambda: sent)
+            assert not any(sent[0].values()), "First of all it stands still"
+            await until(lambda: ctl.driver and any(device.twist.values()))
+        told = (await walk)["output"][0]["text"]
+        assert "Arrived" in told and math.dist(device.pose[:2], (0.6, 0.9)) < 0.12
+        await hands.call(called("duck_wander", "roam"))
+        hands.close()
+        assert ctl.roaming == "solo", "What it does next in the same turn is not refused"
+        clock.stand_still(seconds)
+        await asyncio.sleep(4)
+        assert ctl.roaming == "solo" and device.games() == ["solo"]
+
+
+def looker(at, who):
+    """`duck_look` as the Thinker has it with no dashboard open, or as an AI app has it over MCP."""
+    if who == "thinker":
+        hands = at.thinker.hands(CHOICE)
+
+        async def look():
+            told = await hands.call(called("duck_look", "look", yaw=20))
+            hands.close()
+            return told["output"][0]["text"]
+
+        return look
+    kit = toolkit(
+        at.fleet,
+        at.brain.moves,
+        at.brain.firmware,
+        at.fleet.join("mcp"),
+        asyncio.Queue(),
+        "mcp",
+        None,
+        app=Caller(SimpleNamespace(id="key", name="App", access="act")),
+        epochs=lambda: {"duck": at.ctl.epoch},
+    )
+    look = next(t for t in kit if t.tool_name == "duck_look")
+
+    async def ask():
+        return (await look(yaw=20))["content"][0]["text"]
+
+    return ask
+
+
+@pytest.mark.parametrize("who", ["thinker", "app"])
+@pytest.mark.parametrize(
+    "then, words",
+    [
+        ("speaks", ("Gaze yaw 20°", "Gaze yaw 20°")),
+        ("is silent", ("Someone must enable controls", "Stale robot telemetry")),
+        ("is stopped", ("Someone must enable controls", "Somebody pressed Stop")),
+    ],
+)
+@run_async
+async def test_an_agent_does_not_blame_the_duck_for_a_slow_moment_of_the_app(
+    hardware_config, store, clock, who, then, words
+):
+    async with home(hardware_config, store) as at:
+        look, sent = looker(at, who), []
+        command = at.device.command
+
+        async def noted(method, *args, **kwargs):
+            sent.append(method)
+            return await command(method, *args, **kwargs)
+
+        at.device.command = noted
+        at.alive.cancel()
+        await asyncio.sleep(0)
+        # As when it makes the tools for a turn. What the duck told meanwhile has not been read yet.
+        clock.stand_still(1.2)
+        asked = asyncio.create_task(look())
+        await asyncio.sleep(0.1)
+        assert not asked.done() and not sent, "It waits for the duck before it judges it"
+        if then == "is stopped":
+            await at.ctl.stop("A person")
+            sent.clear()
+        if then != "is silent":
+            at.fresh = asyncio.create_task(at.device.run())
+        told = await asked
+        assert ("robot.head" in sent) == (then == "speaks"), told
+        assert told.startswith(words[who == "app"]), told
+
+
+@pytest.mark.parametrize("seconds", [0, 1.2])
+@run_async
+async def test_a_silent_duck_ends_its_own_walk(hardware_config, store, clock, seconds):
+    async with home(hardware_config, store) as at:
+        hands = at.thinker.hands(CHOICE)
+        walk = asyncio.create_task(hands.call(called("duck_go_to", "go", x=1.5, y=1.5)))
+        await until(lambda: any(at.device.twist.values()))
+        at.alive.cancel()
+        began = time.monotonic()
+        clock.stand_still(seconds)
+        told = await walk
+        hands.close()
+        assert "Stopped at go to" in told["output"][0]["text"] and not at.ctl.driver
+        assert time.monotonic() - began - seconds < 1 and not any(at.device.twist.values())
 
 
 @run_async

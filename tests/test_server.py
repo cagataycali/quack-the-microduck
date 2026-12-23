@@ -33,7 +33,9 @@ def websocket(client, cfg, origin=None):
 
 
 def packet(sock, kind="state", where=lambda msg: True, duck="duck"):
-    for _ in range(45):
+    # By time and not by number: packets that queued up while the test did something else do not count.
+    until = time.monotonic() + 10
+    while time.monotonic() < until:
         msg = sock.receive_json()
         if msg["type"] == "state":
             msg["state"] = msg["ducks"].get(duck)
@@ -43,7 +45,12 @@ def packet(sock, kind="state", where=lambda msg: True, duck="duck"):
 
 
 def send(sock, action, key="1", ducks=("duck",), **values):
-    seen = packet(sock)["ducks"]
+    """Act on the newest state, as a browser does. An older one has queued up, and its stamp may have expired."""
+
+    def new(msg):
+        return all(time.monotonic() - msg["ducks"][duck]["control"]["stamp"] < 0.2 for duck in ducks)
+
+    seen = packet(sock, where=new)["ducks"]
     sock.send_json(
         {
             "action": action,

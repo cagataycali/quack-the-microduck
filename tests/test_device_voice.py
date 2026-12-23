@@ -12,7 +12,7 @@ from app import duck_audio
 from app.agent import make_tools
 from app.control import Command
 from app.fleet import DuckForm
-from tests.conftest import brain_of, run_async
+from tests.conftest import brain_of, run_async, run_async_live
 from tests.standins import FakeSpeech, chirp_reply
 from tests.test_server import browser, packet, sign_in, websocket
 
@@ -297,7 +297,7 @@ async def program(code, **pipes):
     return await asyncio.create_subprocess_exec(sys.executable, "-c", code, **pipes)
 
 
-@run_async
+@run_async_live
 async def test_the_bridge_ends_a_recorder_nobody_read_during_a_network_stall():
     flood = "import sys\nwhile True: sys.stdout.buffer.write(bytes(4096))"
     mic = await program(flood, stdout=asyncio.subprocess.PIPE)
@@ -307,7 +307,7 @@ async def test_the_bridge_ends_a_recorder_nobody_read_during_a_network_stall():
     assert mic.returncode is not None
 
 
-@run_async
+@run_async_live
 async def test_the_bridge_takes_turns_at_the_speaker_with_the_robot(monkeypatch, tmp_path, capsys):
     """aplay ends at once while the robot plays a sound of its own. The words wait, and the call goes on."""
     monkeypatch.setattr(duck_audio, "SURE", 0.4)

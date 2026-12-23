@@ -13,7 +13,7 @@ from app.library import Library, preview_index, read
 from app.moves import Lesson, Moves
 from app.protocol import Move, Refused
 from app.sim import Simulator
-from tests.conftest import brain_of, run_async
+from tests.conftest import brain_of, run_async, run_async_live
 from tests.hub import OFFICIAL, TOPPLE, entry, network, single
 
 HOP = "friend/microduck-tiny-hop"
@@ -115,7 +115,7 @@ def test_manifest_values_are_never_trusted():
     assert wild.idle == wild.command == (0, 0, 0)
 
 
-@run_async
+@run_async_live
 async def test_rehearsal_is_physics_and_is_kept(library, hub):
     steady = await library.rehearse(await library.find(HOP))
     assert steady["ok"] and steady["travel"] < 0.05 and len(steady["frames"][0]) == 22
@@ -132,7 +132,7 @@ async def test_rehearsal_is_physics_and_is_kept(library, hub):
         await library.rehearse(await library.find("other/microduck-arm-hop"))
 
 
-@run_async
+@run_async_live
 async def test_a_new_simulated_duck_knows_the_official_set_and_keeps_what_it_learns(sim, moves, store, hub):
     await moves.prepare(sim)
     assert list(sim.device.moves()) == ["bob"] and sim.device.moves()["bob"].trusted
@@ -154,7 +154,7 @@ async def test_a_new_simulated_duck_knows_the_official_set_and_keeps_what_it_lea
     assert fresh.device.moves()["tiny-hop"].source == f"{HOP}#policy.onnx@{hub.sha(HOP)}"
 
 
-@run_async
+@run_async_live
 async def test_simulated_duck_plays_the_recorded_physics(sim, moves):
     await moves.learn(sim, Lesson(id="friend/microduck-topple"))
     device, peer = sim.device, sim.join("owner")
@@ -176,7 +176,7 @@ async def test_simulated_duck_plays_the_recorded_physics(sim, moves):
     assert device.idle() and device.state["sim_body"][0] is None and device.state["sim_body"][1] > 0.99
 
 
-@run_async
+@run_async_live
 async def test_open_ended_policies_take_a_length_and_a_command(sim, moves, library):
     strut = await library.find("friend/microduck-strut")
     assert strut.seconds is None and strut.command == (1, 0, 0)
@@ -243,7 +243,7 @@ def test_turns_stop_at_an_angle_with_no_upper_limit():
     assert steps.parse("wait 30").seconds == 30
 
 
-@run_async
+@run_async_live
 async def test_a_combo_plans_its_posture_and_runs_in_order(sim, moves):
     await moves.learn(sim, Lesson(id=HOP))
     peer = sim.join("owner")
@@ -274,7 +274,7 @@ async def test_a_combo_plans_its_posture_and_runs_in_order(sim, moves):
         worker.cancel()
 
 
-@run_async
+@run_async_live
 async def test_a_combo_is_checked_before_anything_moves(sim, moves):
     await moves.learn(sim, Lesson(id=HOP))
     for wanted, words in (
@@ -358,7 +358,7 @@ class Teachable:
         return {"accepted": True}
 
 
-@run_async
+@run_async_live
 async def test_a_real_duck_learns_the_commit_that_was_rehearsed(ctl, robot, moves, hub, monkeypatch):
     nap = asyncio.sleep
     monkeypatch.setattr("app.moves.asyncio.sleep", lambda seconds: nap(0))
@@ -407,7 +407,7 @@ async def test_a_real_duck_learns_the_commit_that_was_rehearsed(ctl, robot, move
         await moves.learn(ctl, Lesson(id=HOP))
 
 
-@run_async
+@run_async_live
 async def test_agent_finds_learns_and_performs_a_public_move(sim, store):
     brain = brain_of(sim)
     peer = brain.fleet.join("owner")
@@ -429,7 +429,7 @@ async def test_agent_finds_learns_and_performs_a_public_move(sim, store):
         worker.cancel()
 
 
-@run_async
+@run_async_live
 async def test_rehearsals_get_no_secrets_from_the_server(library, monkeypatch):
     seen = {}
     start = asyncio.create_subprocess_exec

@@ -38,6 +38,8 @@ export async function bridge(page, mode = 'preview') {
   let drives = 0
   let counter = 0,
     closing = false
+  // What the server says while the page does not get it, see `late`.
+  let held
   let ready
   const started = new Promise((resolve, reject) => {
     ready = resolve
@@ -54,6 +56,7 @@ export async function bridge(page, mode = 'preview') {
     if (packet.origin) return ready(packet)
     if (packet.socket) {
       const socket = sockets.get(packet.socket)
+      if (held) return held.push(line)
       if (packet.closed) {
         sockets.delete(packet.socket)
         void socket?.close()
@@ -114,6 +117,8 @@ export async function bridge(page, mode = 'preview') {
       socket.onClose(() => {
         sockets.delete(key)
         send({ action: 'close', key })
+        // The page waits for this before it connects again.
+        void socket.close()
       })
     })
   }
@@ -123,6 +128,15 @@ export async function bridge(page, mode = 'preview') {
     owner,
     attach,
     drives: () => drives,
+    // Hold back what the server says. The answer lets it through again.
+    late: () => {
+      held = []
+      return () => {
+        const waiting = held
+        held = undefined
+        waiting.forEach(line => lines.emit('line', line))
+      }
+    },
     camera: active => rpc({ action: 'camera', active }),
     bluetooth: on => rpc({ action: 'bluetooth', on }),
     fall: () => rpc({ action: 'fall' }),

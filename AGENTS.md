@@ -83,6 +83,8 @@ Tests need no robot, key or network. But **nothing blocks the network for the Py
 
 A test that fails under load usually measures time. Wait for a state, not for a number of seconds, and never loosen a safety limit to make a test pass.
 
+`@run_async` runs an async test on the clock in `tests/clock.py`: it stands still while code runs and jumps ahead when everything waits. `clock.stand_still(0.5)` is a slow moment of the whole app. A test with a process, a socket or a thread that waits for the test needs `@run_async_live`, which is real time.
+
 ## Life of a command
 
 ```text

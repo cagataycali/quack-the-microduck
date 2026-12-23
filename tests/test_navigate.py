@@ -13,7 +13,7 @@ from app.agent import make_tools
 from app.control import Command, Controller, Peer
 from app.protocol import Refused
 from app.sim import Simulator
-from tests.conftest import brain_of, run_async
+from tests.conftest import brain_of, run_async, run_async_live
 
 
 def room(rows, res=0.1, origin=(0.0, 0.0)):
@@ -236,6 +236,27 @@ async def test_the_tof_steers_a_trip_around_what_the_map_never_saw(config, store
 
 
 @run_async
+async def test_a_duck_that_loses_its_place_stands_and_then_walks_on(config, store):
+    device, ctl, peer, worker = await start(config, store)
+    watchdog = asyncio.create_task(ctl.watchdog())
+    try:
+        trip = asyncio.create_task(ctl.combo(peer, ["go to 0.9 0.9"], epoch=ctl.epoch))
+        while not any(device.twist.values()):
+            await asyncio.sleep(0.02)
+        sense, device.sense = device.sense, lambda *_: None
+        await asyncio.sleep(navigate.POSE_STALE + 0.5)
+        assert not ctl.driver and not trip.done()
+        here = device.pose[:2]
+        await asyncio.sleep(0.5)
+        assert device.pose[:2] == here, "It stands while it does not know where it is"
+        device.sense = sense
+        assert "Arrived" in await trip
+    finally:
+        watchdog.cancel()
+        worker.cancel()
+
+
+@run_async
 async def test_stop_ends_a_trip(config, store):
     device, ctl, peer, worker = await start(config, store)
     try:
@@ -254,7 +275,7 @@ async def test_stop_ends_a_trip(config, store):
 
 
 @pytest.mark.parametrize("words, work", [("go to 1.5 1.5", "route"), ("explore", "frontiers")])
-@run_async
+@run_async_live
 async def test_everything_goes_on_while_a_duck_plans_its_way(config, store, monkeypatch, words, work):
     # On a big map this takes seconds. Here it takes until the test lets it end.
     began, end, let_go = threading.Event(), threading.Event(), []

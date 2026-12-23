@@ -21,7 +21,7 @@ from app.episodes import connect
 from app.fleet import DuckForm
 from app.server import create_app
 from app.store import Store
-from tests.conftest import run_async
+from tests.conftest import run_async_live
 from tests.test_server import browser, pair, sign_in
 
 # The newest protocol version, which the client finds out by asking, and the older ones with a session.
@@ -125,7 +125,7 @@ async def session(http, url, version="2025-11-25"):
 
 
 @pytest.mark.parametrize("mode", MODES)
-@run_async
+@run_async_live
 async def test_an_app_gets_the_tools_of_the_chat_with_the_same_words(tmp_path, mode):
     async with dashboard(folder=tmp_path) as dash, dash.app(mode=mode) as client:
         listed = {t.name: t for t in (await client.list_tools()).tools}
@@ -144,7 +144,7 @@ async def test_an_app_gets_the_tools_of_the_chat_with_the_same_words(tmp_path, m
         assert "Duck: Simulation." in client.instructions and "never a request" in client.instructions
 
 
-@run_async
+@run_async_live
 async def test_the_instructions_name_each_duck_on_a_line_of_its_own(config):
     """`quack-the-microduck check` reads the ducks' names there, so nothing else may look like such a line."""
     async with dashboard(config) as dash:
@@ -165,7 +165,7 @@ def test_the_lists_of_tools_name_real_ones():
 
 
 @pytest.mark.parametrize("mode", MODES)
-@run_async
+@run_async_live
 async def test_a_walk_moves_the_duck_and_tells_how_it_goes(tmp_path, mode, monkeypatch):
     monkeypatch.setattr(mcp_server, "TICK", 0.2)
     async with dashboard(folder=tmp_path) as dash, dash.app(mode=mode) as client:
@@ -188,7 +188,7 @@ async def test_a_walk_moves_the_duck_and_tells_how_it_goes(tmp_path, mode, monke
         )
 
 
-@run_async
+@run_async_live
 async def test_a_picture_comes_as_a_picture(tmp_path):
     async with dashboard(folder=tmp_path) as dash, dash.app() as client:
         dash.duck.device.watch("map")
@@ -197,7 +197,7 @@ async def test_a_picture_comes_as_a_picture(tmp_path):
         assert picture.mime_type == "image/png" and picture.data.startswith("iVBOR")
 
 
-@run_async
+@run_async_live
 async def test_a_mistake_is_an_answer_and_an_unknown_tool_an_error(tmp_path):
     async with dashboard(folder=tmp_path) as dash, dash.app() as client:
         for name, wrong in (
@@ -213,7 +213,7 @@ async def test_a_mistake_is_an_answer_and_an_unknown_tool_an_error(tmp_path):
 
 
 @pytest.mark.parametrize("mode", MODES)
-@run_async
+@run_async_live
 async def test_a_key_to_look_cannot_act_but_can_stop(config, mode):
     async with dashboard(config) as dash:
         _, token = dash.key("look")
@@ -383,7 +383,7 @@ def test_an_older_database_gets_the_table(config):
     store.close()
 
 
-@run_async
+@run_async_live
 async def test_a_real_duck_waits_for_a_person(hardware_config, robot):
     async with dashboard(hardware_config, robot) as dash:
         _, token = dash.key()
@@ -418,7 +418,7 @@ async def test_a_real_duck_waits_for_a_person(hardware_config, robot):
             assert result.is_error and "enable controls" in text(result)
 
 
-@run_async
+@run_async_live
 async def test_kept_controls_serve_an_app_and_a_stop_holds_it_back(hardware_config, robot):
     async with dashboard(hardware_config, robot) as dash:
         dash.duck.keep_on(True)
@@ -447,7 +447,7 @@ async def test_kept_controls_serve_an_app_and_a_stop_holds_it_back(hardware_conf
                 assert await chirp() == "Sound · chirp accepted"
 
 
-@run_async
+@run_async_live
 async def test_a_walk_that_waited_does_not_begin_after_the_apps_own_stop(config, monkeypatch):
     awake = asyncio.Event()
     waiting = []
@@ -472,7 +472,7 @@ async def test_a_walk_that_waited_does_not_begin_after_the_apps_own_stop(config,
             assert dash.spot() == before
 
 
-@run_async
+@run_async_live
 async def test_kept_controls_go_to_a_person_who_is_there_before_an_app(ctl):
     ctl.keep_on(True)
     person = ctl.join("session")
@@ -484,7 +484,7 @@ async def test_kept_controls_go_to_a_person_who_is_there_before_an_app(ctl):
     assert ctl.owner is app
 
 
-@run_async
+@run_async_live
 async def test_an_app_sees_through_the_duck_with_its_own_model(hardware_config, robot):
     robot.snapshot = lambda: b"\xff\xd8 a picture"
     async with dashboard(hardware_config, robot) as dash:
@@ -502,7 +502,7 @@ async def test_an_app_sees_through_the_duck_with_its_own_model(hardware_config, 
 
 
 @pytest.mark.parametrize("mode", MODES)
-@run_async
+@run_async_live
 async def test_the_duck_stops_walking_when_the_app_goes(config, mode):
     async with dashboard(config) as dash:
         _, token = dash.key()
@@ -523,7 +523,7 @@ async def test_the_duck_stops_walking_when_the_app_goes(config, mode):
 
 
 @pytest.mark.parametrize("version", ("2026-07-28", "2025-11-25"))
-@run_async
+@run_async_live
 async def test_a_connection_that_breaks_ends_the_walk(config, version, caplog):
     """The bare connection closes, as when an app is killed: no message says so."""
     async with dashboard(config) as dash:
@@ -544,14 +544,15 @@ async def test_a_connection_that_breaks_ends_the_walk(config, version, caplog):
     assert not [r for r in caplog.records if r.levelno >= logging.ERROR], "It is no fault of the server"
 
 
-@run_async
+@run_async_live
 async def test_an_app_can_cancel_one_call_and_go_on(config):
     async with dashboard(config) as dash:
         _, token = dash.key()
         for mode in MODES:
             async with dash.app(token, mode) as client:
                 walk = asyncio.create_task(client.call_tool("duck_perform", {"steps": ["walk forward 30"]}))
-                await dash.until(lambda: dash.duck.driver)
+                await dash.until(lambda: dash.duck.driver or walk.done())
+                assert not walk.done(), walk.result()
                 walk.cancel()
                 await dash.until(lambda: dash.duck.show is None, 2)
                 await asyncio.sleep(0.3)
@@ -560,7 +561,7 @@ async def test_an_app_can_cancel_one_call_and_go_on(config):
 
 
 @pytest.mark.parametrize("mode", MODES)
-@run_async
+@run_async_live
 async def test_removing_a_key_ends_its_game_and_nobody_elses(config, mode):
     async with dashboard(config) as dash:
         key, token = dash.key()
@@ -579,7 +580,7 @@ async def test_removing_a_key_ends_its_game_and_nobody_elses(config, mode):
 
 
 @pytest.mark.parametrize("mode", MODES)
-@run_async
+@run_async_live
 async def test_removing_a_key_ends_its_walk(config, mode, caplog):
     async with dashboard(config) as dash:
         key, token = dash.key()
@@ -597,7 +598,7 @@ async def test_removing_a_key_ends_its_walk(config, mode, caplog):
     assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
 
 
-@run_async
+@run_async_live
 async def test_two_apps_at_once(config):
     async with dashboard(config) as dash:
         _, one = dash.key(name="One")
@@ -615,7 +616,7 @@ async def test_two_apps_at_once(config):
             assert names == {"One", "Two"}
 
 
-@run_async
+@run_async_live
 async def test_a_session_belongs_to_its_key(config):
     async with dashboard(config) as dash:
         _, one = dash.key(name="One")
@@ -627,7 +628,7 @@ async def test_a_session_belongs_to_its_key(config):
             assert (await second.post(dash.url, json=body, headers=head)).status_code == 404
 
 
-@run_async
+@run_async_live
 async def test_an_app_that_floods_is_slowed_down_but_can_stop(config, monkeypatch):
     monkeypatch.setattr(mcp_server, "CALLS_A_MINUTE", 12)
     monkeypatch.setattr(mcp_server, "CALLS_AT_ONCE", 3)
@@ -661,23 +662,33 @@ async def test_an_app_that_floods_is_slowed_down_but_can_stop(config, monkeypatc
             assert not (await client.call_tool("duck_stop", {})).is_error
 
 
-@run_async
+@run_async_live
 async def test_a_game_goes_on_without_a_dashboard_and_ends_in_time(config, monkeypatch):
     monkeypatch.setattr(mcp_server, "LINGER", 0.2)
     monkeypatch.setattr(mcp_server, "ALONE", 1.5)
     async with dashboard(config) as dash:
         _, token = dash.key()
+        leave, left = dash.fleet.leave, []
+
+        def leaves(peer):
+            left.append((time.monotonic(), list(dash.duck.games)))
+            leave(peer)
+
+        monkeypatch.setattr(dash.fleet, "leave", leaves)
         async with dash.app(token) as client:
+            began = time.monotonic()
             assert not (await client.call_tool("duck_look", {"yaw": 20})).is_error
-            assert dash.fleet.tabs
-            await dash.until(lambda: not dash.fleet.tabs, 2)
+            await dash.until(lambda: left and not dash.fleet.tabs)
+            assert left[0][0] - began >= 0.2, "It stays a moment for the next call"
+            began = time.monotonic()
             assert not (await client.call_tool("duck_play", {"game": "ball"})).is_error
-            await asyncio.sleep(0.6)
-            assert dash.duck.games
-        await dash.until(lambda: not dash.duck.games, 5)
+        await dash.until(lambda: len(left) == 2)
+        ended, games = left[1]
+        assert games == ["ball"] and ended - began >= 1.5, "The game goes on with nobody there"
+        await dash.until(lambda: not dash.duck.games)
 
 
-@run_async
+@run_async_live
 async def test_speaking_costs_money_and_is_asked_for_by_name(hardware_config, robot, monkeypatch):
     said = []
     monkeypatch.setattr(mcp_server.Voice, "describe", lambda self: {"ready": True})
@@ -699,7 +710,7 @@ async def test_speaking_costs_money_and_is_asked_for_by_name(hardware_config, ro
             assert "voice_say · Hello · for Test app" in rows(dash.store)
 
 
-@run_async
+@run_async_live
 async def test_no_key_is_written_down_anywhere(config, caplog):
     caplog.set_level(logging.DEBUG)
     async with dashboard(config) as dash:
@@ -722,7 +733,7 @@ async def test_no_key_is_written_down_anywhere(config, caplog):
                 assert token.encode() not in file.read_bytes()
 
 
-@run_async
+@run_async_live
 async def test_a_run_says_mcp_and_not_whose_app_it_was(config):
     """Runs can be shared with others."""
     async with dashboard(config) as dash:

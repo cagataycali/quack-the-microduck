@@ -348,6 +348,7 @@ def test_one_tab_drives_several_ducks(config):
             moving = packet(sock, where=lambda m: m["ducks"]["sky"]["control"]["driving"])["ducks"]
             assert moving["sage"]["control"]["driving"] and not moving["duck"]["control"]["driving"]
             assert client.post("/api/control/stop", json={"ducks": ["sky"]}).is_success
+            packet(sock, where=lambda m: m["ducks"]["sky"]["control"]["paused"])
             seen = packet(sock, where=lambda m: not m["ducks"]["sage"]["control"]["driving"])["ducks"]
             assert seen["sky"]["control"]["paused"] and not seen["sage"]["control"]["paused"]
             send(sock, "sound", ducks=("sage", "sky"), name="chirp")
@@ -359,7 +360,8 @@ def test_one_tab_drives_several_ducks(config):
                 sock.send_json({"action": "arm", "to": {}, **wrong})
                 assert packet(sock, "error")["message"] == "Invalid command"
             assert client.delete("/api/ducks/sky").is_success
-            assert [d["name"] for d in packet(sock, "flock")["ducks"]] == ["Duck", "Sage"]
+            left = packet(sock, "flock", where=lambda m: len(m["ducks"]) < 3)["ducks"]
+            assert [d["name"] for d in left] == ["Duck", "Sage"]
             sock.send_json({"action": "sound", "name": "chirp", "id": "x", "to": {"sky": [0, 0]}})
             assert "not on this dashboard" in packet(sock, "error")["message"]
 

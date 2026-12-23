@@ -16,15 +16,40 @@ from app.moves import Moves
 from app.protocol import Refused
 from app.sim import Simulator
 from app.store import Store
+from tests.clock import Clock, Loop
 from tests.hub import FakeHub
 
 
 def run_async(test):
+    """Run an async test on the clock in clock.py. A slow computer then changes nothing for it."""
+
+    @functools.wraps(test)
+    def wrapper(*args, **kwargs):
+        with asyncio.Runner(loop_factory=lambda: Loop(wrapper.clock)) as runner:
+            return runner.run(test(*args, **kwargs))
+
+    wrapper.clock = None
+    return wrapper
+
+
+def run_async_live(test):
+    """Run an async test in real time, because it talks to a process, a socket or a thread that does not know our clock."""
+
     @functools.wraps(test)
     def wrapper(*args, **kwargs):
         return asyncio.run(test(*args, **kwargs))
 
     return wrapper
+
+
+@pytest.fixture(autouse=True)
+def clock(request, monkeypatch):
+    """The clock of an async test. It starts before every other fixture, so that none of them ages meanwhile."""
+    if not hasattr(request.function, "clock"):
+        return None
+    request.function.clock = Clock()
+    request.function.clock.install(monkeypatch)
+    return request.function.clock
 
 
 @pytest.fixture

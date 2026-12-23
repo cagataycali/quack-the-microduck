@@ -54,6 +54,8 @@ SETTLE = 1.5
 PHOTO = 8
 # How long telemetry may stall before an armed owner loses control. Driving stops at once either way.
 STALL_GRACE = 5.0
+# The watchdog looks every 0.04 seconds. When it comes this late, the app itself stood still.
+LATE = 0.3
 
 
 class Command(BaseModel):
@@ -168,6 +170,8 @@ class Controller:
         # Leg readings while driving a real duck, to nudge a walking policy that keeps standing.
         self.legs, self.swung_at, self.moved_at, self.moving_since = None, 0.0, 0.0, 0.0
         self.kick_until = 0.0
+        # When the watchdog last looked, and whether it came late, see stood_still.
+        self.looked, self.late = math.inf, False
         # robotd keeps the last head command, including a clamped camera tap, and shows it again as soon as
         # the duck moves. Unknown after a restart, so the first walk re-centres it.
         self.head_held = not self.sim
@@ -696,23 +700,44 @@ class Controller:
             self.disarm("The owner left")
         if self.driver and self.driving_by_camera and not self.device.snapshot():
             self.halt_drive()
-        if self.driver and (now >= self.deadline or not self.standing()):
+        if self.driver and not self.standing():
             self.halt_drive()
+        if self.driver and now >= self.deadline:
+            if self.show:
+                # The app walks the duck itself and was slow. Nobody let go of anything: the duck stands still, and
+                # the next step of the walk passes every check again.
+                self.release(self.driver)
+            else:
+                self.halt_drive()
         self.adopt()
 
     async def watchdog(self):
-        last, skipped = time.monotonic(), False
-        while True:
-            now = time.monotonic()
-            late, last = now - last, now
-            if late > 0.3 and not skipped:
-                # The event loop itself stalled: let the telemetry that queued up land before judging it.
-                log.warning("%s: event loop stalled for %.0f ms", self.cfg.slug, late * 1000)
-                skipped = True
-            else:
-                skipped = False
-                self.watch()
-            await asyncio.sleep(0.04)
+        self.looked = time.monotonic()
+        try:
+            while True:
+                now = time.monotonic()
+                gap, self.looked = now - self.looked, now
+                self.late = gap > LATE and not self.late
+                if self.late:
+                    # The event loop itself stalled: let the telemetry that queued up land before judging it.
+                    log.warning("%s: event loop stalled for %.0f ms", self.cfg.slug, gap * 1000)
+                else:
+                    self.watch()
+                await asyncio.sleep(0.04)
+        finally:
+            self.looked, self.late = math.inf, False
+
+    def stood_still(self):
+        """Whether the app itself just stood still. What the robot told meanwhile is then still on its way."""
+        return self.late or time.monotonic() - self.looked > LATE
+
+    async def catch_up(self):
+        """Before an agent acts: read what the robot told while the app itself stood still, and arm as the watchdog
+        would. This decides nothing. The checks come after it and see a robot that is silent, or a Stop meanwhile."""
+        if self.stood_still() and self.stalled():
+            with contextlib.suppress(Refused):
+                await self.device.ticked()
+            self.adopt()
 
     async def film_camera(self):
         while not self.sim:
@@ -1296,6 +1321,15 @@ class Controller:
             if any(step.kind in ("pose", "mouth") for step in show.steps):
                 self.level()
 
+    async def stride(self, show, actor, speed=steps.WALK_SPEED, **way):
+        """One drive command of a walk that the app makes itself."""
+        if self.stood_still():
+            # The walk is no reason to act on old readings, and old readings are no reason to end the walk.
+            self.release(show.peer)
+            await self.device.ticked()
+        cmd = Command(action="drive", epoch=show.epoch, stamp=time.monotonic(), speed=speed, **way)
+        await self.perform(show.peer, cmd, actor=actor, show=show)
+
     async def step(self, show, step, actor):
         if step.kind == "wait":
             return await self.rest(show, step.seconds)
@@ -1308,7 +1342,7 @@ class Controller:
             until = began + step.seconds * (3 if heading is not None else 1)
             turned, share = 0.0, 1.0
             try:
-                while (now := time.monotonic()) < until:
+                while time.monotonic() < until:
                     if heading is not None and (now_heading := self.heading()) is not None:
                         turned += math.remainder(now_heading - heading, math.tau)
                         heading = now_heading
@@ -1316,20 +1350,7 @@ class Controller:
                         if left <= 0.03:
                             break
                         share = min(1, max(steps.TURN_SLOWEST, left / (steps.TURN_RATE * steps.TURN_EASE)))
-                    await self.perform(
-                        show.peer,
-                        Command(
-                            action="drive",
-                            epoch=show.epoch,
-                            stamp=now,
-                            x=step.x,
-                            y=step.y,
-                            turn=step.turn * share,
-                            speed=steps.WALK_SPEED,
-                        ),
-                        actor=actor,
-                        show=show,
-                    )
+                    await self.stride(show, actor, x=step.x, y=step.y, turn=step.turn * share)
                     await asyncio.sleep(0.08)
             finally:
                 self.release(show.peer)
@@ -1383,19 +1404,8 @@ class Controller:
             self.device.watch("map")
 
         async def drive(x, turn, pace):
-            await self.perform(
-                show.peer,
-                Command(
-                    action="drive",
-                    epoch=show.epoch,
-                    stamp=time.monotonic(),
-                    x=float(x),
-                    turn=float(turn),
-                    speed=max(0.03, steps.WALK_SPEED * pace) if pace else steps.WALK_SPEED,
-                ),
-                actor=actor,
-                show=show,
-            )
+            speed = max(0.03, steps.WALK_SPEED * pace) if pace else steps.WALK_SPEED
+            await self.stride(show, actor, x=float(x), turn=float(turn), speed=speed)
 
         async def release():
             self.release(show.peer)

@@ -220,8 +220,15 @@ export function useFlock(notify: (message: string) => void) {
       }
     }
     connect()
+    let looked = Date.now(),
+      awake = looked
     const watch = window.setInterval(() => {
-      if (socket.current?.readyState === WebSocket.OPEN && Date.now() - last.current > 1800) {
+      const now = Date.now()
+      // A confirm box or a sleeping computer stops this page, not the server. What came meanwhile is still to be
+      // delivered, so silence counts from the moment the page can hear again.
+      if (now - looked > 1500) awake = now
+      looked = now
+      if (socket.current?.readyState === WebSocket.OPEN && now - Math.max(last.current, awake) > 1800) {
         socket.current.close()
         setConnection('lost')
         setLive({})

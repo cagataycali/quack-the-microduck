@@ -487,6 +487,8 @@ async def test_a_persons_request_ends_what_the_thinker_began(sim, store):
         return {t.tool_name: t for t in tools}
 
     store.put("agent_gestures", "on")
+    # Without a loop of its own the duck falls silent, and what is asked of it after a moment is refused.
+    alive = asyncio.create_task(sim.device.run())
     own = asyncio.create_task(kit("thinker")["duck_perform"](["wait 30"]))
     await until(lambda: sim.show)
     async with asyncio.timeout(3):
@@ -502,3 +504,4 @@ async def test_a_persons_request_ends_what_the_thinker_began(sim, store):
         refused = await kit(channel)["duck_perform"](["look right"])
         assert refused["status"] == "error" and "A combo is running" in refused["content"][0]["text"]
     assert (await asked)["status"] == "success", "Only the Thinker gives way"
+    alive.cancel()

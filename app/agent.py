@@ -317,6 +317,8 @@ def make_tools(
             if not acting:
                 return await job(control, None, 0)
             async with locks.setdefault(control.cfg.slug, asyncio.Lock()):
+                # Making the tools for a turn can hold up the app. Every check comes after this wait, also for a Stop.
+                await control.catch_up()
                 epoch = permit(control)
                 actor = control.owner if channel in REMOTE and not control.sim else peer
                 if actor is None:
@@ -1522,9 +1524,10 @@ class Hands:
     def doing(self):
         return "; ".join(self.running.values())
 
-    def borrow(self):
+    async def borrow(self):
         """With no dashboard open, take the controls someone chose to keep on, as a check-in does."""
         control = self.control
+        await control.catch_up()
         free = control.owner is None or control.lodger
         if self.visitor is None and free and control.epoch == self.epoch:
             self.visitor = self.scope.join("thinker")
@@ -1546,7 +1549,7 @@ class Hands:
         if name not in self.kit or not isinstance(args, dict):
             return self.output(key, [{"text": "Unknown tool or unreadable input. Check the tool list."}])
         self.used = True
-        self.borrow()
+        await self.borrow()
         use = {"toolUseId": key, "name": name, "input": args}
         self.running[key] = f"{name} {json.dumps(args, ensure_ascii=False)}"
         self.show("assistant", {"toolUse": use})
@@ -1584,7 +1587,7 @@ class Search(Hands):
         super().__init__(brain, control, choice, gestures=False)
         self.kit = {"duck_recall": self.kit["duck_recall"]}
 
-    def borrow(self):
+    async def borrow(self):
         """Looking something up needs no controls."""
 
 
@@ -1654,6 +1657,7 @@ class Brain:
                 peer = visitor = fleet.join(channel)
             if check_in and subject:
                 # Before the tools note the control generation they may act in.
+                await subject.catch_up()
                 subject.adopt()
             log = [] if check_in else timeline(store, channel, person)
             recent = [row for row in talk(log) if row["channel"] == channel]

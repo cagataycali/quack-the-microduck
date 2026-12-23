@@ -7,7 +7,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from app import hardware
 from app.hardware import Hardware
-from tests.conftest import run_async
+from tests.conftest import run_async_live
 from tests.test_server import browser, sign_in
 
 
@@ -50,7 +50,7 @@ def test_video_sends_only_the_newest_frame_and_honors_logout(config):
             assert gone.value.code == 4401
 
 
-@run_async
+@run_async_live
 async def test_slow_jpeg_work_cannot_grow_a_frame_backlog(monkeypatch, hardware_config):
     device = Hardware(hardware_config)
     frames = asyncio.Queue()

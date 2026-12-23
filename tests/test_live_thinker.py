@@ -446,15 +446,13 @@ def test_robot_checks_work_without_panel_and_release_the_microphone(hardware_con
             ready = device.receive_json()
             assert ready["type"] == "ready" and ready["capture_only"]
             assert not client.app.state.fleet.tabs
-            for _ in range(17):
+            # A microphone goes on for as long as it is on. A pause in it makes the Thinker listen anew.
+            for _ in range(80):
                 for n in range(2):
                     device.send_bytes(b"\x01\x02" * 2000)
                 time.sleep(0.22)
-            for _ in range(60):
-                rows = client.get("/api/chat/history").json()["rows"]
-                if rows:
+                if rows := client.get("/api/chat/history").json()["rows"]:
                     break
-                time.sleep(0.03)
             assert rows and rows[-1]["duck"] == "Duck" and rows[-1]["text"] == "A person is waving."
             assert (
                 turns[0][0] == "Duck"
