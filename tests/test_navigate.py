@@ -2,6 +2,7 @@ import asyncio
 import io
 import itertools
 import math
+import threading
 import time
 
 import pytest
@@ -248,6 +249,57 @@ async def test_stop_ends_a_trip(config, store):
         with pytest.raises(Refused):
             await trip
         assert math.dist(device.pose[:2], (1.5, 1.5)) > 1 and not ctl.driver
+    finally:
+        worker.cancel()
+
+
+@pytest.mark.parametrize("words, work", [("go to 1.5 1.5", "route"), ("explore", "frontiers")])
+@run_async
+async def test_everything_goes_on_while_a_duck_plans_its_way(config, store, monkeypatch, words, work):
+    # On a big map this takes seconds. Here it takes until the test lets it end.
+    began, end, let_go = threading.Event(), threading.Event(), []
+    plan = getattr(navigate.Planner, work)
+
+    def slow(*args):
+        began.set()
+        let_go.append(end.wait(3))
+        return plan(*args)
+
+    monkeypatch.setattr(navigate.Planner, work, slow)
+    _, ctl, peer, worker = await start(config, store)
+    try:
+        for x, y in ((0, 0), (0.05, 0)):
+            ctl.device.room.mark(x, y, ".")
+        trip = asyncio.create_task(ctl.combo(peer, [words], epoch=ctl.epoch))
+        while not began.is_set():
+            await asyncio.sleep(0.01)
+        assert not let_go, "The watchdogs of all ducks run while it plans"
+        await ctl.perform(peer, Command(action="stop", epoch=ctl.epoch, stamp=time.monotonic()))
+        with pytest.raises(Refused, match="pressed Stop"):
+            await trip
+        assert not let_go, "Stop does not wait for the plan"
+        assert not ctl.show and ctl.route() == []
+    finally:
+        end.set()
+        worker.cancel()
+
+
+@run_async
+async def test_a_map_for_an_agent_is_drawn_beside_the_watchdogs(config, store, monkeypatch):
+    device, ctl, peer, worker = await start(config, store)
+    threads = []
+
+    def noted(draw):
+        return lambda *args: threads.append(threading.current_thread()) or draw(*args)
+
+    for name in ("text", "picture"):
+        monkeypatch.setattr(mapview, name, noted(getattr(mapview, name)))
+    try:
+        brain = brain_of(ctl)
+        tools = make_tools(brain.fleet, brain.moves, brain.firmware, peer, asyncio.Queue())
+        answer = await next(t for t in tools if t.tool_name == "duck_map")(name="")
+        assert answer["status"] == "success" and len(threads) == 2
+        assert threading.main_thread() not in threads
     finally:
         worker.cancel()
 

@@ -10,6 +10,7 @@ obstacle.rs). When the duck loses its place, it stands and looks until mapd reco
 Exploring walks to the edge of what the map knows and looks around there, which is what grows the map.
 """
 
+import asyncio
 import heapq
 import math
 import time
@@ -421,6 +422,16 @@ class Trip:
             answer = await self.device.ask("map.grid", {"res_m": COARSE}, timeout=8)
         return Grid(answer)
 
+    async def work_out(self, plan):
+        """Planning takes seconds on a big map. In a thread it holds up no duck's watchdog, and Stop ends the trip
+        without waiting for it. `plan` may use only what nobody changes meanwhile."""
+        planning = asyncio.get_running_loop().run_in_executor(None, plan)
+        # After a Stop nobody asks for the answer, which may be a refusal.
+        planning.add_done_callback(lambda done: done.cancelled() or done.exception())
+        while not planning.done():
+            await self.rest(0.02)
+        return planning.result()
+
     async def pose(self):
         """Where the duck is, standing and looking until mapd recognises the room if it has to."""
         for _ in range(12):
@@ -479,9 +490,9 @@ class Trip:
 
         async def plan(start):
             nonlocal end, exact
-            planner = Planner(await self.grid(), self.seen)
-            self.points, end, exact = planner.route(start[:2], (x, y))
-            self.at = 0
+            grid, seen = await self.grid(), list(self.seen)
+            points, end, exact = await self.work_out(lambda: Planner(grid, seen).route(start[:2], (x, y)))
+            self.points, self.at = points, 0
             return math.inf, time.monotonic()
 
         best, since = await plan(here)
@@ -605,7 +616,8 @@ class Trip:
         if not grid.known():
             tried.append(here[:2])
             return await self.survey()
-        found = Planner(grid, self.seen).frontiers(here[:2], tried)
+        seen, avoid = list(self.seen), list(tried)
+        found = await self.work_out(lambda: Planner(grid, seen).frontiers(here[:2], avoid))
         if not found:
             return "Nothing left to explore that it can reach: the map has no open edges"
         _, x, y, _ = found[0]

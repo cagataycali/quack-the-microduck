@@ -104,6 +104,27 @@ def describe(row, now=None):
     return f"{row['label']} {where}, {ago(now - row['last'])}{times}"
 
 
+def cut(picture, corners):
+    """The part of a frame that shows one thing, with a little around it, as a small JPEG."""
+    with contextlib.suppress(OSError, ValueError):
+        image = Image.open(io.BytesIO(picture))
+        w, h = image.size
+        x0, y0, x1, y1 = corners
+        pad = 0.15 * max(x1 - x0, y1 - y0)
+        crop = image.crop(
+            (
+                max(0, (x0 - pad) * w),
+                max(0, (y0 - pad) * h),
+                min(w, (x1 + pad) * w),
+                min(h, (y1 + pad) * h),
+            )
+        )
+        crop.thumbnail((320, 320))
+        out = io.BytesIO()
+        crop.convert("RGB").save(out, "JPEG", quality=80)
+        return out.getvalue()
+
+
 class Sightings:
     def __init__(self, fleet, folder, detector=None):
         self.fleet, self.store = fleet, fleet.store
@@ -143,7 +164,10 @@ class Sightings:
         if where.lost() == "waiting":
             device.watch("map")
         pose = where.now()
-        boxes = await asyncio.to_thread(self.detector, picture)
+        boxes, crops = await asyncio.to_thread(self.recognise, picture)
+        if control not in self.fleet.controls:
+            # The duck was removed meanwhile, or its name belongs to another robot with another map.
+            return
         device.sights["yolox"] = (
             time.monotonic(),
             [
@@ -151,15 +175,19 @@ class Sightings:
                 for label, score, *corners in boxes
             ],
         )
-        for box in boxes:
-            self.record(
-                control.cfg.slug, box, pose, floor(state, video, rotation, box, device.model), picture
-            )
+        for box, crop in zip(boxes, crops):
+            self.record(control.cfg.slug, box, pose, floor(state, video, rotation, box, device.model), crop)
 
-    def record(self, duck, box, pose, foot, picture, now=None):
+    def recognise(self, picture):
+        """What a frame shows, and a picture of each thing. It runs in a thread, as every duck's watchdog waits for
+        what runs on the event loop."""
+        boxes = self.detector(picture)
+        return boxes, [cut(picture, corners) for _, _, *corners in boxes]
+
+    def record(self, duck, box, pose, foot, crop, now=None):
         """Add a sighting, or count it again when the same kind of thing was seen close by not long ago."""
         now = now or time.time()
-        label, score, *corners = box
+        label, score, *_ = box
         spot = placed(pose, *foot) if pose and foot else None
         bearing = None
         if pose:
@@ -196,30 +224,19 @@ class Sightings:
             key = self.store.see_again(earlier["id"], row, now)
         else:
             key = self.store.add_sighting(duck, row, now)
-        self.keep_picture(key, picture, corners)
+        if crop:
+            self.keep_picture(key, crop)
         return key
 
-    def keep_picture(self, key, picture, corners):
-        with contextlib.suppress(OSError, ValueError):
-            image = Image.open(io.BytesIO(picture))
-            w, h = image.size
-            x0, y0, x1, y1 = corners
-            pad = 0.15 * max(x1 - x0, y1 - y0)
-            crop = image.crop(
-                (
-                    max(0, (x0 - pad) * w),
-                    max(0, (y0 - pad) * h),
-                    min(w, (x1 + pad) * w),
-                    min(h, (y1 + pad) * h),
-                )
-            )
-            crop.thumbnail((320, 320))
+    def keep_picture(self, key, crop):
+        with contextlib.suppress(OSError):
             self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-            out = io.BytesIO()
-            crop.convert("RGB").save(out, "JPEG", quality=80)
-            (self.folder / f"{key}.jpg").write_bytes(out.getvalue())
-            for old in self.store.sightings_beyond(PICTURES):
-                (self.folder / f"{old}.jpg").unlink(missing_ok=True)
+            (self.folder / f"{key}.jpg").write_bytes(crop)
+            # Only a few files are left to delete, and after months there are many thousand sightings.
+            newest = self.store.newest_sightings(PICTURES)
+            for path in self.folder.glob("*.jpg"):
+                if path.stem not in newest:
+                    path.unlink(missing_ok=True)
 
     def picture(self, key):
         path = self.folder / f"{key}.jpg"

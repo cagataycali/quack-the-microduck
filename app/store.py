@@ -495,10 +495,10 @@ class Store:
                 return self.see_again(old["id"], row, time.time())
         return self.add_sighting(duck, row, time.time())
 
-    def sightings_beyond(self, keep):
-        """Sightings older than the newest `keep`, whose pictures can go."""
-        rows = self.db.execute("SELECT id FROM sightings ORDER BY last DESC LIMIT -1 OFFSET ?", (keep,))
-        return [row[0] for row in rows]
+    def newest_sightings(self, most):
+        """The ids of the sightings that keep their picture, as in the names of the files."""
+        rows = self.db.execute("SELECT id FROM sightings ORDER BY last DESC LIMIT ?", (most,))
+        return {str(row[0]) for row in rows}
 
     def forget_sightings(self, duck):
         rows = [row[0] for row in self.db.execute("SELECT id FROM sightings WHERE duck=?", (duck,))]

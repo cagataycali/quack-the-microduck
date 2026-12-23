@@ -719,8 +719,9 @@ async def test_shared_observations_reach_every_channel_without_starvation(sim, s
     rows = store.conversation()
     assert len(rows) == 40 and store.conversation(rows[0]["id"])[-1]["text"] == "Wave 1"
     assert store.conversation(after=rows[-2]["id"]) == rows[-1:]
+    store.put("telegram.owner", "1")
     for channel in ("chat", "telegram", "voice", "thinker"):
-        prompt = agent_module.instructions(agents.thinker.fleet, channel=channel)
+        prompt = agent_module.instructions(agents.thinker.fleet, channel=channel, person="1")
         assert "Wave 41" in prompt and "Keep an eye out" in prompt
         if channel != "telegram":
             assert "Watch for the red scarf" in prompt
@@ -739,8 +740,9 @@ async def test_independent_thinkers_keep_voice_context_and_target_only_their_duc
     store.add("operator", "user", "Browser request", "voice")
     for n in range(35):
         store.add("agent", "reply", f"Playing {n}", "voice", "Duck")
+    store.put("telegram.owner", "1")
     for channel in ("chat", "telegram", "voice", "thinker"):
-        prompt = agent_module.instructions(fleet, channel=channel)
+        prompt = agent_module.instructions(fleet, channel=channel, person="1")
         assert all(
             s in prompt
             for s in (
@@ -890,6 +892,7 @@ def test_every_agent_knows_what_the_others_and_people_did(sim, store):
     noted("system", "control", "Robot link changed", "chat", "Duck")
     for n in range(40):
         noted("agent", "tool", f"look · {n}", "thinker", "Duck")
+    store.put("telegram.owner", "1")
     for channel, speaker in (
         ("chat", ""),
         ("telegram", ""),
@@ -897,7 +900,7 @@ def test_every_agent_knows_what_the_others_and_people_did(sim, store):
         ("voice", "Duck"),
         ("thinker", ""),
     ):
-        prompt = agent_module.instructions(brain.fleet, channel=channel, speaker=speaker)
+        prompt = agent_module.instructions(brain.fleet, channel=channel, speaker=speaker, person="1")
         me = "you" if speaker or channel == "thinker" else "Duck"
         wanted = [
             f"a person talking to {me}: What a nice day"

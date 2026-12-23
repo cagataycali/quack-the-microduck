@@ -219,8 +219,15 @@ def signed(text, app):
 
 def timeline(store, channel, person=""):
     """The activity log as an agent on this channel may have it. What people write on Telegram stays there, with the
-    one who wrote it. The agents at home get it all."""
-    return store.shared(person=person if channel == "telegram" else None)
+    one who wrote it. What is said at home reaches only the owner there: a friend could simply ask for it. The agents
+    at home get it all."""
+    if channel != "telegram":
+        return store.shared()
+    log = store.shared(person=person)
+    if person and person == store.telegram_owner():
+        return log
+    said = ("user", "reply", "thought", "tool")
+    return [row for row in log if row["channel"] == "telegram" or row["kind"] not in said]
 
 
 def talk(rows):
@@ -734,8 +741,12 @@ def make_tools(
             return report("recall", False, str(exc))
         lately = not (query or since or until) and page == 1
         if lately and (channel != "chat" or providers.saved(fleet.cfg, store).cloud):
-            # What is said on Telegram stays with the person who said it.
-            mine = memory.own_talk(store.shared(), store, channel, person)
+            # What is said on Telegram stays with the person who said it, and is not looked up from home either.
+            mine = [
+                r
+                for r in timeline(store, channel, person)
+                if channel == r["channel"] or r["channel"] != "telegram"
+            ]
             found += f"\n\nRecent conversation:\n{transcript(mine, me)}"
         return report("recall", True, found, summary)
 
@@ -787,19 +798,21 @@ def make_tools(
                 named = "; ".join(
                     f"{i} {p['name']} ({p['x']:.2f}, {p['y']:.2f})" for i, p in enumerate(places, 1)
                 )
+                # Drawing a big map takes a third of a second, and every duck's watchdog waits for the event loop.
+                drawn = await asyncio.to_thread(mapview.text, answer, places)
                 stops = len(answer.get("keyframes") or [])
                 text = (
                     f"{control.cfg.name}'s map, from {stops} stops where it looked around. {where} "
                     + (f"Places: {named}." if named else "No named places yet.")
                     + "\n"
-                    + mapview.text(answer, places)
+                    + drawn
                 )
                 seen = [
                     (f"{r['label']} {sightings.ago(time.time() - r['last'])}", r["x"], r["y"])
                     for r in store.sightings(control.cfg.slug, after=time.time() - 3600)
                     if r["x"] is not None
                 ][:12]
-                picture = mapview.picture(answer, places, control.route(), seen)
+                picture = await asyncio.to_thread(mapview.picture, answer, places, control.route(), seen)
                 content += [{"text": text}, {"image": {"format": "png", "source": {"bytes": picture}}}]
                 said.append(f"{control.cfg.name}: {stops} stops, {len(places)} places")
             except Refused as exc:

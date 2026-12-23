@@ -24,7 +24,7 @@ Hugging Face ── library ── rehearsal in a separate process ── moves
 
 Run a single process and one Uvicorn worker. All browser tabs observe the same connections. The supervisors, control owners, command generations, active session tokens, sign-in challenges and current frames are in process memory. Two processes aimed at one duck would make independent ownership decisions.
 
-`app/fleet.py` holds one controller, recorder and device per duck. They share nothing that could let one duck hold up another: a command for several ducks runs in parallel, and each gives its own answer. Adding, changing and removing ducks happens while the others keep running.
+`app/fleet.py` holds one controller, recorder and device per duck. They share nothing that could let one duck hold up another: a command for several ducks runs in parallel, and each gives its own answer. Adding, changing and removing ducks happens while the others keep running. Every duck's watchdog runs on the same event loop, so planning a route, drawing the map for an agent and cutting out pictures of what a camera recognised run in threads. Stop ends a trip without waiting for its plan.
 
 ## Access and storage
 
@@ -37,7 +37,7 @@ Run a single process and one Uvicorn worker. All browser tabs observe the same c
 
 ## Control
 
-`app/control.py` checks both human and agent commands. It requires fresh state, current health, posture, the local walk policy, homing, enabled servos and a clear safety report before arming physical control. Conflicting onboard behaviors block new control. It never initializes servo power or tries to stand up a fallen robot. The owner can do the first on the [Care page](#care).
+`app/control.py` checks both human and agent commands. It requires fresh state, current health, posture, the robot's own policy for walking or for roller skates, homing, enabled servos and a clear safety report before arming physical control. Conflicting onboard behaviors block new control. Enabling the controls never powers the servos or moves a robot that lies on the floor. **Get up** does both (`Controller.get_up`): it powers the joints and hands the robot to its own standing policy. The owner can press it, and an agent can do it while agents may move and the controls are on or kept on. The [Care page](#care) also switches the servos on and off.
 
 | Condition | Dashboard behavior |
 | --- | --- |
@@ -84,7 +84,7 @@ The decoder drains incoming frames while a background thread rotates and compres
 
 The telemetry summary and picture-in-picture window share the existing dashboard state and Stop action. The detached window follows the selected duck or the whole flock. It opens no additional robot connection. Without Document Picture-in-Picture, the same readings stay on the page.
 
-The browser asks for the map, the distance sensor or the gamepad readout only while it shows them, and the robot's streams stop a moment later.
+The browser asks for the map, the distance sensor or the gamepad readout only while it shows them. The robot starts each of these streams when it is first needed and sends it until the link to the robot closes. The picture of the map and the head sensor stop a moment after nobody looks at them.
 
 The simulator includes two renders of each of eight voice-bank tags alongside the expression audio. A successful action returns the clip URL only to the tab that requested it. **Mute** applies to local playback. The board generates its own voice from its hardware identity. To rebuild the preview files with Rust 2024 support, run `python3 scripts/bake_sounds.py /path/to/microduck` using the [pinned source](research.md).
 
@@ -181,7 +181,7 @@ The new columns and tables are added at start. An older version can still open t
 
 ### Activity log
 
-Everything said and done is a row in the `activity` table, with its channel, duck and actor. Chat, voice, Telegram and each Thinker are one mind in different places, so each gets the same log in its prompt (`Store.shared`), with whose words or deeds each line holds. Only the agent on Telegram gets less: of what was written there, just the talk with the person it answers. The log has
+Everything said and done is a row in the `activity` table, with its channel, duck and actor. Chat, voice, Telegram and each Thinker are one mind in different places, so each gets the same log in its prompt (`Store.shared`), with whose words or deeds each line holds. Only the agent on Telegram gets less: of what was written there, just the talk with the person it answers, and of the rest only what people did with a duck's controls. The owner's gets what was said at home too. The log has
 
 - the last 12 things said or noticed on each channel, and by each duck for voice and the Thinker,
 - the last six tool results of the agents there,

@@ -401,16 +401,36 @@ async def test_nobody_on_telegram_gets_what_others_wrote_there(sim, store, scrip
     for secret in ("surprise", "to myself", "Balloon", "Ada", "Written before", "to nobody"):
         assert secret not in prompt and secret not in str(messages), secret
     assert prompt.count("status · ") == 1, "What the tools did for Cem, and not what they did for Ada"
-    assert "The kettle is on" in prompt, "What was said at home is shared as before"
+    assert "The kettle is on" not in prompt, "What was said at home is not for a friend"
+    store.put("telegram.owner", "5")
+    messages, prompt = await talk("5", "Cem", "What is new?")
+    assert "The kettle is on" in prompt and "Balloon" not in prompt, (
+        "The owner gets it, and no friend's words"
+    )
+    assert "The kettle is on" not in (await talk("7", "Ada", "What is new?"))[1]
+    recalled = {}
+
+    async def recall(tools):
+        recalled[len(recalled)] = str(await tools["duck_recall"]())
+
+    scripted.use = recall
+    await talk("5", "Cem", "What did I miss?")
+    await talk("7", "Ada", "What did I miss?")
+    assert "The kettle is on" in recalled[0] and "Balloon" not in recalled[0]
+    assert "The kettle is on" not in recalled[1] and "Balloon 11" in recalled[1]
+    scripted.use = look
 
     await agent_module.camera_tool(brain.fleet, None, asyncio.Queue(), "telegram", person="5")()
     assert "camera · " in str(store.shared(person="5")) and "camera · " not in str(store.shared(person="7"))
 
-    news = agent_module.News(brain.fleet, "telegram", "5")
+    news, friend = (agent_module.News(brain.fleet, "telegram", person) for person in ("5", "7"))
     store.add("Ada", "user", "Is he there?", "telegram", person="7")
     store.add("operator", "user", "Dinner is ready", "voice")
     told = news.take()
     assert "Dinner is ready" in told and "Is he there" not in told
+    store.add("operator", "control", "Controls enabled", duck="Duck")
+    told = friend.take()
+    assert "Controls enabled" in told and "Dinner" not in told, "What happens to the duck is no secret"
 
     scripted.use = None
     await ask(brain, brain.fleet.join("owner"), "What is new?")

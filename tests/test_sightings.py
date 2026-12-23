@@ -1,6 +1,7 @@
 import asyncio
 import io
 import math
+import threading
 import time
 from types import SimpleNamespace
 
@@ -119,6 +120,64 @@ async def test_the_camera_watch_places_what_it_recognises(hardware_config, robot
     assert row["label"] == "cat" and abs(row["x"] - 0.95) < 0.02 and abs(row["y"] - 1.0) < 0.02
     await memory.look(ctl)
     assert store.sightings(ctl.cfg.slug)[0]["seen"] == 1, "One frame is looked at once"
+
+
+def seeing(control):
+    """The duck's camera shows a cat, and it knows where it is."""
+    picture = io.BytesIO()
+    Image.new("RGB", (128, 72), "white").save(picture, "JPEG")
+    device, now = control.device, time.monotonic()
+    device.state, device.last_state = {**device.state, **level_duck()}, now
+    device.frame, device.frame_time = picture.getvalue(), now
+    device.video, device.rotation = VIDEO, 0
+    device.map, device.samples["map"] = {"pose": {"x": 2.0, "y": 1.0, "yaw": 0.0}}, now
+
+
+@run_async
+async def test_pictures_of_what_a_duck_saw_are_made_beside_the_watchdogs(
+    hardware_config, robot, store, monkeypatch
+):
+    ctl = Controller(hardware_config, robot, store)
+    memory = sightings.Sightings(brain_of(ctl).fleet, hardware_config.folder, Spotter())
+    seeing(ctl)
+    threads, read = [], Image.open
+    monkeypatch.setattr(Image, "open", lambda *a: threads.append(threading.current_thread()) or read(*a))
+    await memory.look(ctl)
+    assert memory.picture(store.sightings(ctl.cfg.slug)[0]["id"])
+    assert threads and threading.main_thread() not in threads
+
+
+@run_async
+async def test_a_duck_that_left_while_its_picture_was_looked_at_leaves_no_sighting(
+    hardware_config, robot, store
+):
+    ctl = Controller(hardware_config, robot, store)
+    fleet, another = brain_of(ctl).fleet, Controller(hardware_config, robot, store)
+
+    class Leaving(Spotter):
+        def __call__(self, picture):
+            fleet.ducks[ctl.cfg.slug].control = another
+            return super().__call__(picture)
+
+    memory = sightings.Sightings(fleet, hardware_config.folder, Leaving())
+    seeing(ctl)
+    await memory.look(ctl)
+    assert store.sightings() == [] and not list(memory.folder.glob("*")), (
+        "Another robot has this name now, with another map"
+    )
+
+
+def test_only_the_newest_sightings_keep_a_picture(store, tmp_path, monkeypatch):
+    monkeypatch.setattr(sightings, "PICTURES", 2)
+    memory = sightings.Sightings(SimpleNamespace(store=store), tmp_path)
+    picture = io.BytesIO()
+    Image.new("RGB", (64, 48), "white").save(picture, "JPEG")
+    box = ("cat", 0.8, 0.4, 0.4, 0.6, 0.6)
+    keys = [
+        memory.record("duck", box, (0.0, 0.0, 0.0), (far, 0.0), picture.getvalue(), now=far)
+        for far in (1.0, 2.0, 3.0, 4.0)
+    ]
+    assert [bool(memory.picture(key)) for key in keys] == [False, False, True, True]
 
 
 @run_async

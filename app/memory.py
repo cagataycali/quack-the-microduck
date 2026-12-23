@@ -296,15 +296,6 @@ def readers(store, channel, person):
     return ["", person] if person == store.telegram_owner() else [person]
 
 
-def own_talk(rows, store, channel, person):
-    """The shared log without what others said on Telegram, for the same reason."""
-    return [
-        r
-        for r in rows
-        if r["channel"] != "telegram" or channel == "telegram" and store.talks_with(r["id"], person)
-    ]
-
-
 def spoken(row, me="", query=None):
     """A row of the log as recall shows it, on one line."""
     when = time.strftime("%Y-%m-%d %H:%M", time.localtime(row["ts"]))
