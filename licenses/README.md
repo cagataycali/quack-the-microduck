@@ -37,7 +37,7 @@ The dashboard recognises people, animals and everyday things in a duck's camera 
 
 ## Fonts
 
-The frontend bundles Inter and JetBrains Mono via Fontsource. Their SIL Open Font Licenses are included here.
+The frontend bundles Inter and JetBrains Mono via Fontsource, and the documentation site serves the same files. Their SIL Open Font Licenses are included here.
 
 ## The Android app
 

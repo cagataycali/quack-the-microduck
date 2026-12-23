@@ -114,13 +114,14 @@
     });
   }
 
-  // The landing page's one duck, which acts out the chapter in front of the reader.
+  // The one duck of the large pictures: the landing page's, which acts out the chapter in front of the reader, and the
+  // one a chapter page opens with. It walks from one page into the next.
   function story() {
-    var root = document.querySelector("[data-story]:not([data-loading])");
+    var root = document.querySelector("[data-story]:not([data-loading]), [data-opening]:not([data-loading])");
     if (!root) return;
     root.dataset.loading = "yes";
     import(new URL(root.dataset.motion, document.baseURI).href).then(function (motion) {
-      return motion.tell(root);
+      return root.dataset.story === undefined ? motion.unfold(root) : motion.tell(root);
     }).catch(function () {
       root.classList.add("is-failed");
     });
@@ -177,11 +178,113 @@
     });
   }
 
+  // Material gives code its copy button only below a page's opening. The first command of the Quickstart stands in it.
+  function firstCommand() {
+    document.querySelectorAll(".open pre > code:not([tabindex])").forEach(function (code, i) {
+      var pre = code.parentNode;
+      pre.id = pre.id || "__first_" + i;
+      code.tabIndex = 0;
+      var nav = document.createElement("nav");
+      nav.className = "md-code__nav";
+      var button = document.createElement("button");
+      button.className = "md-code__button";
+      button.title = "Copy to clipboard";
+      button.dataset.clipboardTarget = "#" + pre.id + " > code";
+      button.dataset.mdType = "copy";
+      nav.append(button);
+      pre.insertBefore(nav, code);
+    });
+  }
+
+  // The copy button answers where it was pressed. Material announces a copy that worked in its dialog; that is the sign.
+  var pressed = null;
+  function copies() {
+    var dialog = document.querySelector(".md-dialog");
+    if (!dialog || dialog.dataset.watched) return;
+    dialog.dataset.watched = "yes";
+    new MutationObserver(function () {
+      if (!pressed || !dialog.classList.contains("md-dialog--active")) return;
+      var button = pressed;
+      pressed = null;
+      button.classList.add("is-copied");
+      setTimeout(function () { button.classList.remove("is-copied"); }, 1800);
+    }).observe(dialog, { attributes: true, attributeFilter: ["class"] });
+  }
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest(".md-code__button, .ask__command button");
+    if (button) pressed = button;
+  }, true);
+
+  // Code whose lines go on past the edge says so.
+  function longLines() {
+    var codes = document.querySelectorAll(".md-typeset pre > code:not([data-measured])");
+    if (!codes.length || !("ResizeObserver" in window)) return;
+    function look(code) {
+      var over = code.scrollWidth - code.clientWidth;
+      code.classList.toggle("is-long", over > 4);
+      code.classList.toggle("is-end", code.scrollLeft > over - 8);
+    }
+    var sizes = new ResizeObserver(function (entries) { entries.forEach(function (entry) { look(entry.target); }); });
+    codes.forEach(function (code) {
+      code.dataset.measured = "yes";
+      code.addEventListener("scroll", function () { look(code); }, { passive: true });
+      sizes.observe(code);
+    });
+  }
+
+  // "Give your duck a home": the house beside the steps has what the reader has done so far. Without this script, and
+  // on paper, it stands there complete.
+  function setups() {
+    if (!("IntersectionObserver" in window)) return;
+    document.querySelectorAll(".setup:not([data-ready])").forEach(function (box) {
+      box.dataset.ready = "yes";
+      var steps = Array.prototype.slice.call(box.querySelectorAll(":scope > ol > li"));
+      var parts = box.querySelectorAll("[data-part]");
+      var reached = new Set();
+      function show() {
+        var here = steps.reduce(function (last, step, i) { return reached.has(step) ? i + 1 : last; }, 0);
+        parts.forEach(function (part) { part.classList.toggle("is-off", Number(part.dataset.part) > here); });
+        steps.forEach(function (step, i) {
+          step.classList.toggle("is-done", i + 1 < here);
+          step.classList.toggle("is-here", i + 1 === here);
+        });
+      }
+      var line = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting || entry.boundingClientRect.top < 0) reached.add(entry.target);
+          else reached.delete(entry.target);
+        });
+        show();
+      }, { rootMargin: "0px 0px -34% 0px" });
+      steps.forEach(function (step) { line.observe(step); });
+      show();
+    });
+  }
+
+  // Wide pictures reach over the side columns, and so does the next page's, so these step back while one passes.
+  function passing() {
+    document.body.classList.remove("is-passing");
+    var wide = document.querySelectorAll(".md-content__inner > .clip:not(.clip--tall), .md-content__inner > .moves, .md-content__inner > p > :is(img, picture):only-child, .md-content__inner > .setup, .md-content__inner > ol:has(> li > p > picture:only-child), .next__on:has(.next__picture)");
+    if (!wide.length || !("IntersectionObserver" in window)) return;
+    var here = new Set();
+    var band = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) here.add(entry.target);
+        else here.delete(entry.target);
+      });
+      document.body.classList.toggle("is-passing", here.size > 0);
+    }, { rootMargin: "0px 0px -45% 0px" });
+    wide.forEach(function (picture) { band.observe(picture); });
+  }
+
+  // A soft way to a place on the same page. A jump across half a long page stays a jump; the landing page is one story,
+  // so there every way is soft. This is not left to the stylesheet: the next page would slide from its end to its top.
   function glide(event) {
     var link = event.target.closest && event.target.closest('a[href*="#"]');
     if (!link || still.matches || link.pathname !== location.pathname) return;
     var place = document.getElementById(decodeURIComponent(link.hash.slice(1)));
-    if (!place || Math.abs(place.getBoundingClientRect().top) > window.innerHeight * 4) return;
+    var far = document.querySelector(".landing") ? Infinity : window.innerHeight * 4;
+    if (!place || Math.abs(place.getBoundingClientRect().top) > far) return;
     var page = document.documentElement;
     page.style.scrollBehavior = "smooth";
     setTimeout(function () { page.style.scrollBehavior = ""; }, 900);
@@ -218,6 +321,11 @@
     scenes();
     clips();
     sections();
+    firstCommand();
+    copies();
+    longLines();
+    setups();
+    passing();
     reveal();
   }
 

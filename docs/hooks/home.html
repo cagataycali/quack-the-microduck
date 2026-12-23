@@ -1,13 +1,14 @@
-<svg viewBox="0 0 640 430" role="img" aria-label="A house with a small computer and a duck inside. A dotted line leads out through the roof to a phone.">
+<svg viewBox="0 0 640 430" role="img" aria-label="A house with a small computer and a duck inside, and a sign with its address. A dotted line leads out through the roof to a phone.">
   <g class="drawing__line">
-    <path d="M36 398H604"/>
-    <path d="M92 398V192L268 58l176 134v206"/>
-    <path d="M56 219L268 58l212 161"/>
-    <rect x="132" y="326" width="104" height="40" rx="10"/><path d="M150 346h28"/><path d="M118 366h132"/><path d="M132 366v32M236 366v32"/>
-    <rect x="534" y="92" width="62" height="118" rx="14"/><path d="M557 193h16"/>
+    <path d="M36 398H604" pathLength="1"/>
+    <g data-part="1"><path d="M92 398V192L268 58l176 134v206" pathLength="1"/><path d="M56 219L268 58l212 161" pathLength="1"/></g>
+    <g data-part="2"><path d="M540 398V312" pathLength="1"/><rect x="466" y="272" width="148" height="40" rx="10" pathLength="1"/></g>
+    <g data-part="3"><rect x="132" y="326" width="104" height="40" rx="10" pathLength="1"/><path d="M150 346h28" pathLength="1"/><path d="M118 366h132" pathLength="1"/><path d="M132 366v32M236 366v32" pathLength="1"/></g>
+    <g data-part="5"><rect x="534" y="62" width="62" height="118" rx="14" pathLength="1"/><path d="M557 163h16" pathLength="1"/></g>
   </g>
-  <circle class="drawing__light" cx="215" cy="346" r="6"/>
-  <path class="drawing__way" d="M184 316C184 214 330 40 524 128"/>
+  <text class="drawing__sign" data-part="2" x="540" y="297" text-anchor="middle">duck.example.com</text>
+  <circle class="drawing__light" data-part="3" cx="215" cy="346" r="6"/>
+  <path class="drawing__way" data-part="4" d="M184 316C184 214 330 20 524 108"/>
 </svg>
-<img src="{base}media/story/duck.webp" width="800" height="900" alt="" style="left:40.3%;top:45.6%;width:28.4%">
-<img src="{base}media/quack-icon.svg" width="32" height="32" alt="" style="left:85.8%;top:28.8%;width:5%">
+<img data-part="6" src="{base}media/story/duck.webp" width="800" height="900" alt="" style="left:40.3%;top:45.6%;width:28.4%">
+<img data-part="5" src="{base}media/quack-icon.svg" width="32" height="32" alt="" style="left:85.8%;top:21.8%;width:5%">

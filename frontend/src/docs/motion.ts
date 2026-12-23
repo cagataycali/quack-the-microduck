@@ -3,9 +3,11 @@
 // in the dashboard's own twin view (scene.ts), with the words that moved it, so the docs show what the dashboard does
 // rather than describe it. docs/hooks/motion.py writes the figure and its transcript; docs/js/docs.js imports this
 // module when the figure comes near the screen.
-import { createView, type ViewProps } from '../scene'
+import type { ViewProps } from '../scene'
+import { breath, draws } from './later'
 import { HOLD, playButton, prompter, sample, still, type Scene } from './play'
 
+export { unfold } from './opening'
 export { stand } from './stand'
 export { tell } from './story'
 
@@ -24,10 +26,10 @@ export async function mount(figure: HTMLElement) {
   stage.append(hint, toggle.button)
 
   let props: ViewProps = sample(scene, 0)
-  let view: Awaited<ReturnType<typeof createView>> | null = null
+  let view: Awaited<ReturnType<Awaited<ReturnType<typeof draws>>['createView']>> | null = null
   let opening: Promise<void> | null = null
   let canvas: HTMLCanvasElement | null = null
-  // data-at holds the scene still at one moment, which is how tools/posters.mjs draws each scene's poster.
+  // data-at holds the scene still at one moment, for a picture of it.
   const at = figure.dataset.at ? Number(figure.dataset.at) : null
   let clock = at ?? (still.matches ? length : 0)
   let chosen = at == null && !still.matches // whether the reader wants it to play
@@ -43,8 +45,11 @@ export async function mount(figure: HTMLElement) {
     stage.prepend(here)
     canvas = here
     opening = (async () => {
+      const { createView } = await draws(figure.dataset.model!)
+      if (canvas !== here) return
       const made = await createView(here, () => props, {
         model: figure.dataset.model,
+        breath,
         wheel: false,
         floor: true,
         ...scene.view,

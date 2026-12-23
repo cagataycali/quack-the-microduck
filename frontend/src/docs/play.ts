@@ -10,7 +10,8 @@ type Spot = [number, number]
 // attitude quaternion, then the ball and the laser dot when a game shows them (0 when not).
 type Frame = [number[], Pose, (number | null)[], Spot | 0, Spot | 0]
 type Line = { t: number; who: 'you' | 'tool' | 'duck'; text: string; end?: number }
-type Key = { t: number; end: number; key: string }
+// `loop` is the part of a held key that repeats, in frames (pad.ts).
+type Key = { t: number; end: number; key: string; loop?: [number, number] }
 export type Scene = {
   fps: number
   seconds: number

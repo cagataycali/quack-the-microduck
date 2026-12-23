@@ -5,7 +5,7 @@ A line on its own in a page
     ::scene look-turn | Ask in plain words. The agent does the steps.
     ::clip find-moves | Simulate a move before your duck tries it.
 
-becomes a figure. A scene is a recording from the dashboard's simulator (frontend/tools/scenes.mjs) that plays in
+becomes a figure. After || a clip may have another caption for phones, whose film shows another screen. A scene is a recording from the dashboard's simulator (frontend/tools/scenes.mjs) that plays in
 the dashboard's own 3D twin, with the words that moved the duck beside it; js/docs.js loads the player when it comes
 into view, and the transcript is written here so it reads without JavaScript too. A clip is a short video of the
 dashboard itself (frontend/tools/clips.mjs). When there is a <name>-phone clip too, phones show that one. The landing
@@ -35,7 +35,15 @@ def _inline(caption: str) -> str:
 
 
 def _plain(caption: str) -> str:
-    return re.sub(r"\*\*|`", "", caption)
+    return re.sub(r"\*\*|`", "", caption.partition(" || ")[0])
+
+
+def _captions(caption: str) -> str:
+    """The words under a clip; after || those for a phone, where the film shows a phone's screen."""
+    wide, _, small = caption.partition(" || ")
+    if not small:
+        return _inline(caption)
+    return f'<span class="clip__said--wide">{_inline(wide)}</span><span class="clip__said--phone">{_inline(small)}</span>'
 
 
 def _load(kind: str, name: str) -> dict:
@@ -69,8 +77,7 @@ def _keys(data: dict) -> str:
     )
 
 
-def scene(name: str, base: str = "", caption: str = "", size: str = "", label: str = "") -> Markup:
-    """size `open` is the large scene a chapter opens with (docs/hooks/opener.py)."""
+def scene(name: str, base: str = "", caption: str = "", label: str = "") -> Markup:
     data = _load("scene", name)
     base = base.rstrip("/") + "/" if base else ""
     lines = _log(data)
@@ -88,7 +95,7 @@ def scene(name: str, base: str = "", caption: str = "", size: str = "", label: s
         else ""
     )
     return Markup(
-        f'<figure class="scene{" scene--" + size if size else ""}{"" if lines else " scene--solo"}" '
+        f'<figure class="scene{"" if lines else " scene--solo"}" '
         f'data-scene="{base}media/scenes/{name}.json" data-model="{base}assets/motion/duck.bin" '
         f'data-motion="{base}assets/motion/motion.js" aria-label="{escape(label)}">'
         f'<div class="scene__stage"><noscript><img class="scene__still" src="{base}media/story/duck.webp" alt=""></noscript>'
@@ -127,7 +134,7 @@ def clip(name: str, base: str = "", caption: str = "", size: str = "", html: boo
         films += _video(f"{name}-phone", base, _plain(caption), " clip__frame--phone")
     return Markup(
         f'<figure class="clip{" clip--" + size if size else ""}">{films}'
-        + (f"<figcaption>{caption if html else _inline(caption)}</figcaption>" if caption else "")
+        + (f"<figcaption>{caption if html else _captions(caption)}</figcaption>" if caption else "")
         + "</figure>"
     )
 

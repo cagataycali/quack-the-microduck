@@ -5,9 +5,12 @@
   <nav class="next" aria-label="{{ lang.t('footer') }}">
     {% if page.next_page %}
     <a class="next__on" href="{{ page.next_page.url | url }}" rel="next">
-      <span>{{ lang.t("footer.next") }}</span>
-      <b>{{ page.next_page.title }}</b>
-      {% if page.next_page.meta.dek %}<em>{{ page.next_page.meta.dek }}</em>{% endif %}
+      <span class="next__words">
+        <span>{{ lang.t("footer.next") }}</span>
+        <b>{{ page.next_page.title }}</b>
+        {% if page.next_page.meta.dek %}<em>{{ page.next_page.meta.dek }}</em>{% endif %}
+      </span>
+      {% if page.next_page.meta.turn %}<span class="next__picture">{% for src, only in page.next_page.meta.turn %}<img{% if only %} class="only-{{ only }}"{% endif %} src="{{ src | url }}" loading="lazy" decoding="async" alt="">{% endfor %}</span>{% endif %}
     </a>
     {% endif %}
     {% if page.previous_page and not page.previous_page.is_homepage %}

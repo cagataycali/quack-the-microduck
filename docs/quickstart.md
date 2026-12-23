@@ -1,8 +1,6 @@
 # Quickstart
 
-Three commands, and a simulated duck walks across your screen.
-
-You need no robot, only macOS or Linux with Git, Make, Node.js 24 and [uv](https://docs.astral.sh/uv/) or Python 3.12.
+Three commands, and a simulated MicroDuck walks across your screen.
 
 ```sh
 git clone https://github.com/cagataycali/quack-the-microduck.git
@@ -10,14 +8,27 @@ cd quack-the-microduck
 make demo
 ```
 
-The first start installs everything into the project's folder and builds the dashboard. That takes a few minutes. Then open [127.0.0.1:8098](http://127.0.0.1:8098). Your duck is waiting.
+You need no robot, only macOS or Linux with Git, Make, Node.js 24 and [uv](https://docs.astral.sh/uv/) or Python 3.12.
+
+**Open [127.0.0.1:8098](http://127.0.0.1:8098). Your duck is waiting.** The first start takes a few minutes: it installs everything into the project's folder and builds the dashboard.
 
 ## Four things to try
 
-1. **Drive.** Open **Drive** and hold **W** **A** **S** **D** to walk and **Q** **E** to turn. **Space** stops. A gamepad works too.
-2. **Talk.** Type `Look left, then turn right 45 degrees and chirp`. The agent turns it into steps, and the duck does them.
-3. **Teach.** Open **Teach → Find moves → Official** and press **Simulate** on any move. You see it rehearsed in physics. **Run now** teaches it to your duck, which then knows it by name.
-4. **Roam.** Open **Roam** and choose **Play ball**. The duck looks for the purple ball, and the **Map** fills in on the way.
+1. <picture><source media="(prefers-reduced-motion: reduce)" srcset="media/story/drive-still.webp"><img src="media/story/drive.webp" width="240" height="180" alt="A duck walks forward and turns"></picture>
+
+    **Drive.** Open **Drive** and hold <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to walk and <kbd>Q</kbd> <kbd>E</kbd> to turn. <kbd>Space</kbd> stops. A gamepad works too.
+
+2. <picture><source media="(prefers-reduced-motion: reduce)" srcset="media/story/talk-still.webp"><img src="media/story/talk.webp" width="240" height="180" alt="A duck looks left, then turns right"></picture>
+
+    **Talk.** Type `Look left, then turn right 45 degrees and chirp`. The agent turns it into steps, and the duck does them.
+
+3. <picture><source media="(prefers-reduced-motion: reduce)" srcset="media/story/teach-still.webp"><img src="media/story/teach.webp" width="240" height="180" alt="A duck kicks with one foot, then with the other"></picture>
+
+    **Teach.** Open **Teach → Find moves → Official** and press **Simulate** on any move. You see it rehearsed in physics. **Run now** teaches it to your duck, which then knows it by name.
+
+4. <picture><source media="(prefers-reduced-motion: reduce)" srcset="media/story/roam-still.webp"><img src="media/story/roam.webp" width="240" height="180" alt="A duck walks, looks around and walks on"></picture>
+
+    **Roam.** Open **Roam** and choose **Play ball**. The duck looks for the purple ball, and the **Map** fills in on the way.
 
 ::clip games | **Play ball**, started under **Roam**.
 

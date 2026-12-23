@@ -1,10 +1,8 @@
 # Let your duck roam
 
-It maps your home, remembers what it saw, goes where you ask, and wanders when you don't.
+A MicroDuck maps your home, remembers what it saw, goes where you ask, and wanders when you don't.
 
-Open **Roam** for the map, the games and everything the duck does by itself.
-
-Most of this page is about a **real duck**. A simulated one has a practice room with a map of its own, plays the games and wanders there, but it recognises nothing and has no Thinker in [the demo](quickstart.md).
+**Say “go to the kitchen door”, and it finds the way.** A real duck draws the map of your home by itself. In [the demo](quickstart.md) a simulated duck has a practice room: it maps it, plays the games and wanders there, but it recognises nothing and has no Thinker.
 
 ## Going somewhere
 
@@ -27,7 +25,11 @@ Click the **Map**, or say “go to the kitchen door”. The duck walks there aro
 
 ## Remembering what it saw
 
-Ask “where did you see the cat?” or “who came by today?”, or say “go to the cat”. A real duck recognises people, cats, dogs, birds and 70 other kinds of everyday things, and puts each on its map. A trip to a name that is not a saved place goes to where that kind of thing was seen last.
+- “Where did you see the cat?”
+- “Who came by today?”
+- “Go to the cat”
+
+A real duck recognises people, cats, dogs, birds and 70 other kinds of everyday things, and puts each on its map. A trip to a name that is not a saved place goes to where that kind of thing was seen last.
 
 Allow agent camera access in **Settings** for this. The dashboard then looks at one frame a second. Frames never leave it for this.
 
@@ -41,6 +43,8 @@ The Map shows the last half hour's sightings, and agents see the last ten minute
 ## Games
 
 Start one under **Roam**, or say “play ball”.
+
+::scene ball | It looks for the purple ball, walks up to it and kicks.
 
 | Game | What the duck does | Needs |
 | --- | --- | --- |

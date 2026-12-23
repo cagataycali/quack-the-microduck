@@ -1,23 +1,21 @@
 # Drive your duck
 
-Hold the controls, take it for a walk, and see what it sees.
+Hold the controls, take your MicroDuck for a walk, and see what it sees.
 
-Start [the demo](quickstart.md) or sign in to your deployed dashboard, then open **Drive**. The duck walks while you hold a key or an arrow, and stops when you let go.
+**Hold W, and it walks. Let go, and it stops.** Open **Drive** in [the demo](quickstart.md) or on your dashboard. A real duck waits until you press **Enable controls**. [Stay safe](quickstart.md#stay-safe) first.
 
-::clip controls | **Drive** opens the panel. Hold an arrow to walk, drag a slider to turn the head, tap an expression.
-
-A real duck moves only after you press **Enable controls** and confirm. Read [Stay safe](quickstart.md#stay-safe) before the first walk.
+::clip controls | **Drive** opens the panel. Hold an arrow to walk, drag a slider to turn the head, tap an expression. || **Drive** opens the controls. Hold an arrow, and it walks. Let go, and it stops.
 
 ## Keys and gamepad
 
 | Input | What it does |
 | --- | --- |
-| **W / S**, **A / D**, **Q / E** | Walk, step sideways and turn while **Drive**, **Teach** or **Roam** is open. On a phone, touch and hold the arrows. |
+| <kbd>W</kbd> <kbd>S</kbd>, <kbd>A</kbd> <kbd>D</kbd>, <kbd>Q</kbd> <kbd>E</kbd> | Walk, step sideways and turn while **Drive**, **Teach** or **Roam** is open. On a phone, touch and hold the arrows. |
 | Gamepad sticks | The left stick walks and the right stick turns. Center them before moving again after typing. |
-| **Space**, or **B** on a gamepad | **Stop**. **B** works even when the panel is hidden. Space works outside text fields and focused controls. |
-| **⌘ K** or **Ctrl K** | **Jump to** a duck, a control or a tool. Use ↑ and ↓ to choose and Enter to open. On a phone, tap the magnifying glass. |
-| **/** | Open **Talk**. **Enter** sends and **Shift+Enter** starts a new line. |
-| **Esc** | Hide the panel or close search. |
+| <kbd>Space</kbd>, or <kbd>B</kbd> on a gamepad | **Stop**. <kbd>B</kbd> works even when the panel is hidden. Space works outside text fields and focused controls. |
+| <kbd>⌘ K</kbd> or <kbd>Ctrl K</kbd> | **Jump to** a duck, a control or a tool. Use <kbd>↑</kbd> and <kbd>↓</kbd> to choose and <kbd>Enter</kbd> to open. On a phone, tap the magnifying glass. |
+| <kbd>/</kbd> | Open **Talk**. <kbd>Enter</kbd> sends and <kbd>Shift Enter</kbd> starts a new line. |
+| <kbd>Esc</kbd> | Hide the panel or close search. |
 
 The duck also stops walking when you type in a field, open Talk or hide the panel.
 

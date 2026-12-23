@@ -20,6 +20,7 @@ extra_css:
   - stylesheets/duck.css
   - stylesheets/landing.css
   - stylesheets/motion.css
+  - stylesheets/open.css
 
 extra_javascript:
   - js/docs.js
@@ -28,7 +29,7 @@ extra_javascript:
 # File names are addresses that the apps and other sites link to, so only the titles here change.
 nav:
   - Home: index.md
-  - Start:
+  - Get started:
       - What is MicroDuck?: what-is-microduck.md
       - Quickstart: quickstart.md
       - Give your duck a home: deployment.md
@@ -77,9 +78,7 @@ theme:
   icon:
     repo: fontawesome/brands/github
     edit: material/pencil-outline
-  font:
-    text: Inter
-    code: JetBrains Mono
+  font: false  # served from docs/assets/fonts/ (stylesheets/duck.css), so no visitor's address goes to Google
   palette:
     - media: "(prefers-color-scheme)"
       toggle:

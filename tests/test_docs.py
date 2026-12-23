@@ -150,7 +150,8 @@ def test_every_page_opens_with_a_sentence_and_its_picture_exists():
     # The sentence is the page's own first paragraph, in plain words, or `dek` where the text is fixed or generated.
     lead = hook("opener").lead
     openers = yaml.safe_load((HOOKS / "pages.yml").read_text())
-    folders = {"scene": "media/scenes/{}.json", "clip": "media/clips/{}.json", "drawing": "hooks/{}.html"}
+    folders = {"clip": "media/clips/{}.json", "drawing": "hooks/{}.html"}
+    flights = (ROOT / "frontend/src/docs/opening.ts").read_text()
     problems = []
     for page, info in openers.items():
         info = info or {}
@@ -159,9 +160,61 @@ def test_every_page_opens_with_a_sentence_and_its_picture_exists():
             problems.append(f"{page}: start with one plain sentence, or give it a dek")
         if "open" in info:
             kind, _, name = info["open"].split("|")[0].strip().partition(" ")
-            if not (DOCS / folders.get(kind, "{}").format(name)).is_file():
+            if kind == "shot":
+                # The first thing to do takes the title's place, and the flight has a wide and a narrow way.
+                name, scene = name.split()
+                assert "<!--open:first-->\n\n**" in hook("opener").mark(text), page
+                assert re.search(
+                    rf"^  {name}: \{{\n    wide: \[.*?\n    narrow: \[", flights, re.M | re.S
+                ), name
+                needed = [f"media/scenes/{scene}.json", f"media/open/{name}.webp"]
+            else:
+                needed = [folders.get(kind, "{}").format(name)]
+            if not all((DOCS / file).is_file() for file in needed):
                 problems.append(f"{page}: opens with {info['open']}, which does not exist")
     assert not problems, "\n".join(problems)
+
+
+def test_every_opening_in_3d_has_its_flight_and_its_pictures():
+    flights = (ROOT / "frontend/src/docs/opening.ts").read_text()
+    recorder = (ROOT / "frontend/tools/portraits.mjs").read_text()
+    names = {
+        info["open"].split()[1]
+        for info in yaml.safe_load((HOOKS / "pages.yml").read_text()).values()
+        if info.get("open", "").startswith("shot ")
+    }
+    for name in names | {"lost"}:
+        assert re.search(rf"^  {name}: \{{$", flights, re.M), f"{name}: add its flight to opening.ts"
+        assert re.search(rf"^  {name}: \{{ scene:", recorder, re.M), f"{name}: add it to portraits.mjs"
+        for file in (f"{name}.webp", f"{name}-small.webp"):
+            assert (DOCS / "media/open" / file).is_file(), f"node tools/portraits.mjs open/{name}"
+
+
+def test_the_steps_to_a_home_show_the_house_and_the_real_answers():
+    opener, text = hook("opener"), (DOCS / "deployment.md").read_text()
+    made = opener.setup(text, "../")
+    assert made.count('class="setup__house"') == 1 and '="../media/story/duck.webp"' in made
+    steps = re.findall(r"^\d\. \*\*", text[text.index(opener.SETUP) : text.index("</div>")], re.M)
+    parts = {int(n) for n in re.findall(r'data-part="(\d)"', made)}
+    assert parts == set(range(1, len(steps) + 1)), "every step adds something to the house"
+    # What the page says a command answers is what scripts/duck.py prints.
+    script = (ROOT / "scripts/duck.py").read_text()
+    assert "Public HTTPS and anonymous access checks passed" in script and "tunnel {route}" in script
+    assert '"configured" if' in script and 'else "pending"' in script
+
+
+def test_large_sentences_and_captions_for_phones():
+    said = hook("opener").said
+    assert said("<ul>\n<li>“Hop”, “sit”, when it stands</li>\n</ul>") == (
+        '<ul class="said">\n<li><span>“Hop”</span> <span>“sit”</span>, when it stands</li>\n</ul>'
+    )
+    plain = "<ul>\n<li>Not a “quote” first</li>\n</ul>"
+    assert said(plain) == plain
+    captions = hook("motion")._captions
+    assert captions("**Hold** it.") == "<b>Hold</b> it."
+    assert captions("Wide. || Small.") == (
+        '<span class="clip__said--wide">Wide.</span><span class="clip__said--phone">Small.</span>'
+    )
 
 
 def test_every_clip_has_its_film_and_its_first_picture():

@@ -18,12 +18,10 @@
   ("roam", "roam", "Roam"),
 ] %}
 
-{#- The duck is on screen at once: fetch its player and its model with the page. -#}
+{#- The picture of the duck and the script for the words come with the page; the 3D follows it (docs/later.ts). -#}
 {% block extrahead %}
   {{ super() }}
   <link rel="modulepreload" href="{{ 'assets/motion/motion.js' | url }}">
-  <link rel="preload" href="{{ 'assets/motion/duck.bin' | url }}" as="fetch" crossorigin>
-  <link rel="preload" href="{{ 'media/scenes/hello.json' | url }}" as="fetch" crossorigin>
 {% endblock %}
 
 {% macro chapter(id, scene, title, line, page, more) %}
@@ -51,10 +49,10 @@
         <div class="device device--left">{{ screen("android", "map", "") }}</div>
         <div class="device device--right">{{ screen("ios", "drive", "") }}</div>
       </div>
-      <div class="story__stage"><img class="story__still" src="{{ 'media/story/duck.webp' | url }}" width="800" height="900" alt=""></div>
+      <div class="story__stage"><img class="story__still" src="{{ 'media/story/duck.webp' | url }}" srcset="{{ 'media/story/duck-small.webp' | url }} 400w, {{ 'media/story/duck.webp' | url }} 800w" sizes="(max-width: 52em) 32vh, 50vh" width="800" height="900" fetchpriority="high" alt=""></div>
       <div class="devices" aria-hidden="true">
         <div class="device device--main">{{ screen("ios", "duck", "") }}</div>
-        <div class="device device--watch"><img src="{{ 'media/story/app/ios-watch.webp' | url }}" width="422" height="514" loading="lazy" alt=""></div>
+        <div class="device device--watch"><img src="{{ 'media/story/app/ios-watch.webp' | url }}" width="422" height="514" loading="lazy" fetchpriority="low" alt=""></div>
       </div>
       <nav class="story__nav" aria-label="The four chapters">
         <i class="story__thumb"></i>

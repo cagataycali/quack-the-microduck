@@ -1,13 +1,16 @@
 {% extends "main.html" %}
-{% block content %}
-<div class="notfound">
-  <img src="{{ 'media/quack-icon.svg' | url }}" width="96" height="96" alt="">
-  <h1>That duck waddled off.</h1>
-  <p class="dek">The page you asked for is not here. Maybe it moved, or the link has a typo. These are always here.</p>
-  <p class="notfound__links">
-    <a href="{{ '' | url }}" class="md-button md-button--primary">Home</a>
-    <a href="{{ 'quickstart/' | url }}" class="md-button">Quickstart</a>
-    <a href="{{ 'troubleshooting/' | url }}" class="md-button">Troubleshooting</a>
-  </p>
-</div>
+{#- The page that is not there: its duck walks out of the picture (`lost` in frontend/src/docs/opening.ts). It can stand
+    in for any address, so every path here starts at the root of the site. -#}
+{% block hero %}
+<header class="md-content open open--shot open--lost" data-opening="lost" data-scene="{{ 'media/scenes/walk.json' | url }}" data-model="{{ 'assets/motion/duck.bin' | url }}" data-motion="{{ 'assets/motion/motion.js' | url }}">
+  <div class="open__stick">
+    <div class="open__stage"><img class="open__still" src="{{ 'media/open/lost.webp' | url }}" srcset="{{ 'media/open/lost-small.webp' | url }} 450w, {{ 'media/open/lost.webp' | url }} 900w" sizes="(max-width: 59.9375em) 42vh, 70vh" width="900" height="900" alt="A duck walks away"></div>
+    <div class="open__text md-typeset">
+      <h1>That duck waddled off.</h1>
+      <p class="dek">The page you asked for is not here. Maybe it moved, or the link has a typo.</p>
+      <p class="open__ways"><a href="{{ '' | url }}" class="md-button md-button--primary">Home</a> <a href="{{ 'quickstart/' | url }}">Quickstart</a> <a href="{{ 'troubleshooting/' | url }}">Troubleshooting</a></p>
+    </div>
+  </div>
+</header>
 {% endblock %}
+{% block container %}{% endblock %}

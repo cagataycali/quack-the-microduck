@@ -2,21 +2,26 @@
 #
 #   needs  what you need to follow the page. It becomes one line, "You need …", under the page's first sentence.
 #   open   the main pages open like a chapter, with one large picture across the page:
-#          scene <name>, clip <name>, picture <file in docs/> or drawing <name of an .html beside this file>,
+#          shot <name> <scene>, a flight around the duck (frontend/src/docs/opening.ts) while it acts out the scene,
+#          clip <name>, picture <file in docs/> or drawing <name of an .html beside this file>,
 #          then | and what it shows, for people who cannot see it.
+#   turn   what the page before shows beside its link to this one, a file in docs/. Without it that is what the page
+#          opens with; pages that open with neither a shot nor a picture have words alone.
 #   dek    the first sentence, only for pages whose own text is fixed or generated. Every other page starts with it.
 #
 # It is kept here and not in the pages, so the Markdown files read cleanly on GitHub.
 # The words follow "How we talk about Quack" in CONTRIBUTING.md.
 
 what-is-microduck.md:
-  open: drawing duck
+  open: shot about hello | A duck turns around while its height, weight, motors and camera are pointed out
+  turn: media/story/duck.webp
 
 quickstart.md:
-  open: scene hello | A simulated duck says hello, looks up and gets excited
+  open: shot quickstart drive | A box opens, and a duck walks out of it
 
 deployment.md:
   open: drawing home
+  turn: media/open/home.webp
   needs: a Linux machine · a domain on Cloudflare
 
 microduck-setup.md:
@@ -26,20 +31,16 @@ phones.md:
   needs: a deployed dashboard
 
 dashboard.md:
-  open: scene drive | A duck walks and turns while keys are held
-  needs: the demo or a real duck
+  open: shot drive drive | A duck walks and turns while keys are held
 
 agents.md:
-  open: scene look-turn | A duck does what it was asked in a chat
-  needs: the demo or a deployed dashboard
+  open: shot talk look-turn | A duck does what it was asked in a chat
 
 moves.md:
-  open: scene kick | A duck kicks with its right foot, then with its left
-  needs: the demo or a real duck
+  open: shot teach kick | A drawing of a duck turns into a real one that kicks
 
 roam.md:
-  open: scene ball | A duck looks for a purple ball, walks up to it and kicks it
-  needs: a real duck for most of it
+  open: shot roam roam | A duck walks through a flat and finds the cat
 
 flock.md:
   open: picture media/story/flock.webp | Three ducks side by side, sky blue, cream and lavender
@@ -49,12 +50,11 @@ dataset.md:
   needs: the demo or a real duck
 
 arena.md:
-  open: clip arena
+  open: picture media/open/arena.webp | Four ducks at the corners of a square, about to trade places
   needs: two public model files
 
 robot.md:
-  open: scene walk | A duck walks forward and turns on the spot
-  needs: the demo or a real duck
+  open: shot robot express | A duck plays three expressions
 
 duck-audio.md: {}
 
@@ -81,6 +81,7 @@ android-privacy.md:
   dek: What the Android app keeps, where it sends things, and how to delete them.
 
 mcp.md:
+  open: shot app hello | A duck looks up and is excited, because an AI app asked it to
   needs: the demo or a deployed dashboard
 
 architecture.md: {}

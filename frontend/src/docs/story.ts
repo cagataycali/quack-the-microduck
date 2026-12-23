@@ -3,18 +3,16 @@
 // its face, around its kick, over the flat it maps, and at last into the phone that shows the same duck. Nothing takes
 // the scrolling over; the page only reads where it stands. Each chapter names a recorded scene, whose chat or keys
 // stand in the chapter itself, and each scene goes on where the last one left the duck.
-import { Mesh, ShadowMaterial, type Object3D } from 'three'
-import { createView, DUCK, type Shot, type ViewProps } from '../scene'
-import { buildBlueprint } from './blueprint'
+import type { Shot } from '../shot'
 import { ask } from './ask'
 import { scrub } from './page'
 import { HOLD, playButton, prompter, sample, still, type Scene } from './play'
-import { buildRoom } from './room'
+import { clamp, flatSize, fly, lerp, smooth, takeStage, walker, type Moment } from './stage'
 
-type Moment = [at: number, shot: Partial<Shot>]
 type Act = {
   name: string
   box: HTMLElement
+  file: string
   scene: Scene
   chat: ReturnType<typeof prompter>
   film: Moment[]
@@ -26,17 +24,6 @@ type Act = {
 }
 type Box = { x: number; y: number; w: number; h: number; r: number }
 
-const PLAIN: Shot = {
-  azimuth: -0.58,
-  tilt: 0.2,
-  size: 0.5,
-  ahead: 0.009,
-  aside: 0,
-  height: 0.136,
-  x: 0,
-  y: 0,
-  grid: 1,
-}
 // The flight, chapter by chapter, for a wide screen, where the words stand on the left.
 const WIDE: Record<string, Moment[]> = {
   hello: [
@@ -86,38 +73,10 @@ const NARROW: Record<string, Moment[]> = {
     [1, { azimuth: -1.6, tilt: 0.98, size: 0 }],
   ],
 }
-// Metres of floor the screen shows once the whole flat is there; a size of 0 in the flight stands for it.
-const ACROSS = { narrow: 2.3, wide: 3.9 }
 // Where the app's own duck stands on its screen, and how tall: the page's duck lands exactly there.
 const IN_APP = { x: 0.5, y: 0.268, size: 0.272, azimuth: -0.58, tilt: 0.245 }
 const LOW = 480 // pixels of height under which a wide screen is a phone on its side, as in landing.css
 const LANDED = 0.5 // how far into the last chapter the screen has become a phone
-const FLAT = { x: 0.575, y: 0.43 }
-const CORNER = 0.81 // metres to the hall, where the recorded walk turns
-const WAY = CORNER + Math.hypot(0.29, 0.76)
-
-// The duck's shadow falls on a square of floor. Here that floor is seen from afar, so the shadow runs out in a circle
-// and the square never shows, not even where a browser cannot compare depths and shades all of it.
-function round(scene: Object3D) {
-  scene.traverse(part => {
-    if (!(part instanceof Mesh && part.material instanceof ShadowMaterial)) return
-    part.material.onBeforeCompile = shader => {
-      const start = 'void main() {'
-      shader.vertexShader = shader.vertexShader.replace(
-        start,
-        `varying vec2 vFrom;\n${start}\nvFrom = position.xy;`,
-      )
-      shader.fragmentShader = shader.fragmentShader
-        .replace(start, `varying vec2 vFrom;\n${start}`)
-        .replace(/}\s*$/, 'gl_FragColor.a *= 1.0 - smoothstep(0.17, 0.34, length(vFrom));\n}')
-    }
-  })
-}
-
-const clamp = (v: number) => Math.min(1, Math.max(0, v))
-const smooth = (v: number) => clamp(v) ** 2 * (3 - 2 * clamp(v))
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k
-const keys = Object.keys(PLAIN) as (keyof Shot)[]
 
 export async function tell(root: HTMLElement) {
   if (root.dataset.mounted) return
@@ -145,7 +104,17 @@ export async function tell(root: HTMLElement) {
         )
       // One duck, one colour, whatever the scene was recorded in.
       const scene: Scene = { ...(await loaded.get(url)!), shell: 'cream' }
-      return { name: box.id, box, scene, chat: prompter(box, scene), film: [], from: 0, hold: 1, p: -1 }
+      return {
+        name: box.id,
+        box,
+        file: url.split('/').at(-1)!,
+        scene,
+        chat: prompter(box, scene),
+        film: [],
+        from: 0,
+        hold: 1,
+        p: -1,
+      }
     }),
   )
   if (!root.isConnected) return
@@ -156,13 +125,13 @@ export async function tell(root: HTMLElement) {
   let clock = 0
   let playing = !still.matches
   let seen = false
-  // Where the duck stood when the act began. The heading runs back to the front, so it never ends up facing away.
-  let base = { x: 0, y: 0, heading: 0 }
-  let props: ViewProps = sample(act.scene, 0)
-  let view: Awaited<ReturnType<typeof createView>> | null = null
-  let canvas: HTMLCanvasElement | null = null
-  let room: ReturnType<typeof buildRoom> | null = null
-  let blueprint: ReturnType<typeof buildBlueprint> | null = null
+  const walk = walker()
+  const actor = takeStage(
+    root,
+    stage,
+    sample(act.scene, 0),
+    'The duck from the dashboard in 3D, acting out what the text says',
+  )
 
   const pause = playButton(() => {
     playing = !playing
@@ -170,50 +139,6 @@ export async function tell(root: HTMLElement) {
   })
   pause.set(playing)
   nav.append(pause.button)
-
-  async function open() {
-    if (canvas) return
-    const here = document.createElement('canvas')
-    here.setAttribute('role', 'img')
-    here.setAttribute('aria-label', 'The duck from the dashboard in 3D, acting out what the text says')
-    stage.prepend(here)
-    canvas = here
-    try {
-      const made = await createView(here, () => props, {
-        model: root.dataset.model,
-        wheel: false,
-        floor: true,
-        azimuth: 0,
-        tilt: 0,
-        setup({ scene, duck, renderer }) {
-          const css = getComputedStyle(root)
-          room = buildRoom(css)
-          blueprint = buildBlueprint(duck, renderer, css)
-          scene.add(room.group, blueprint.level)
-          round(scene)
-        },
-      })
-      if (canvas !== here) return made.dispose()
-      view = made
-      root.classList.add('is-live')
-    } catch {
-      // Without WebGL the picture of the duck stays, and the page tells its story around that.
-      here.remove()
-    }
-  }
-  function close() {
-    view?.dispose()
-    canvas?.remove()
-    view = canvas = room = blueprint = null
-    root.classList.remove('is-live')
-  }
-  // The flat and the drawing take their colours from the page, so a change of theme draws them again.
-  const theme = new MutationObserver(() => {
-    if (!view) return
-    close()
-    void open()
-  })
-  theme.observe(document.body, { attributes: true, attributeFilter: ['data-md-color-scheme'] })
 
   // ---------------------------------------------------------------- where everything is on the page
   let high = 0
@@ -231,7 +156,7 @@ export async function tell(root: HTMLElement) {
         a.box.offsetHeight - a.box.querySelector<HTMLElement>('.chapter__text')!.offsetHeight,
       )
       const slim = narrow.matches
-      const flat = (DUCK * wide) / (slim ? ACROSS.narrow : ACROSS.wide) / high
+      const flat = flatSize(slim, wide, high)
       a.film = (slim ? NARROW : WIDE)[a.name] ?? []
       if (!slim) a.film = a.film.map(([p, shot]) => [p, shot.size ? shot : { ...shot, size: flat }])
       if (!a.film.length || !(slim || a === by.hello)) continue
@@ -283,26 +208,7 @@ export async function tell(root: HTMLElement) {
   sizes.observe(root)
   sizes.observe(stage)
 
-  function shoot(at: number): Shot {
-    let before: [number, Partial<Shot>] | null = null
-    let after: [number, Partial<Shot>] | null = null
-    for (const a of acts)
-      for (const [p, shot] of a.film) {
-        const y = a.from + p * a.hold
-        if (y <= at) before = [y, shot]
-        else after ??= [y, shot]
-      }
-    before ??= after
-    after ??= before
-    const k = after![0] > before![0] ? smooth((at - before![0]) / (after![0] - before![0])) : 0
-    const [a, b] = [
-      { ...PLAIN, ...before![1] },
-      { ...PLAIN, ...after![1] },
-    ]
-    const shot = { ...PLAIN }
-    for (const key of keys) shot[key] = lerp(a[key], b[key], k)
-    return shot
-  }
+  const flight = () => acts.flatMap(a => a.film.map(([p, shot]): Moment => [a.from + p * a.hold, shot]))
 
   // ---------------------------------------------------------------- what the scrolling moves
   let at = scrollY
@@ -318,16 +224,11 @@ export async function tell(root: HTMLElement) {
     }
     choose()
     const calm = still.matches
-    const shot = shoot(calm ? act.from + act.hold * (act === by.hello ? 0 : 0.75) : at)
+    const shot = fly(flight(), calm ? act.from + act.hold * (act === by.hello ? 0 : 0.75) : at)
 
     const { roam, teach } = by
     const from = clock - act.chat.lead
     if (act === roam) {
-      const [x, y] = [props.pose![0] - base.x, props.pose![1] - base.y]
-      const k = calm ? 1 : smooth(roam.p / 0.6)
-      shot.ahead = lerp(shot.ahead, FLAT.x - x, k)
-      shot.aside = lerp(shot.aside, FLAT.y - y, k)
-      room?.group.position.set(-x, -y, 0)
       const left = act.chat.length + HOLD - clock
       const there = calm
         ? 1
@@ -335,16 +236,17 @@ export async function tell(root: HTMLElement) {
           smooth((1.2 - roam.p) / 0.18) *
           smooth((from + 0.15) / 0.5) *
           smooth(left / 0.5)
-      const walked = (x < CORNER - 0.02 ? x : CORNER + Math.hypot(x - CORNER, y)) / WAY
-      room?.show(calm ? 2 : Math.max(from / 8.5, roam.p * 1.75), there, clamp(walked))
-    } else room?.show(0, 0, 0)
+      const seen = calm ? 2 : Math.max(from / 8.5, roam.p * 1.75)
+      actor.over(shot, walk.base, calm ? 1 : smooth(roam.p / 0.6), there, seen)
+    } else actor.away()
     const drawn =
       act === teach || Math.abs(teach.p) < 0.6
         ? smooth((teach.p + 0.24) / 0.3) * (1 - smooth((teach.p - 0.42) / 0.34))
         : 0
-    blueprint?.show(calm ? 0 : drawn)
-    view?.aim(shot)
-    if (drawn || act === roam) view?.redraw()
+    actor.draw(calm ? 0 : drawn)
+    // A page that is opened from here goes on with this shot.
+    const shown = actor.aim(shot, !!drawn || act === roam)
+    actor.remember({ scene: act.file, clock, base: { ...walk.base }, shot: shown })
 
     // The screen shrinks into the phone.
     const e = calm ? Number(act === by.phone) : smooth(by.phone.p / LANDED)
@@ -407,8 +309,7 @@ export async function tell(root: HTMLElement) {
   }
 
   function begin(next: Act) {
-    const [x = 0, y = 0, heading = 0] = props.pose ?? []
-    base = { x, y, heading: Math.atan2(Math.sin(heading), Math.cos(heading)) }
+    walk.from(actor.props.pose!)
     act = next
     // The page has no field to watch the first line being typed in, so it is said at once.
     clock = Math.max(0, act.chat.lead - 0.15)
@@ -422,12 +323,7 @@ export async function tell(root: HTMLElement) {
       act.scene,
       stands ? 0 : rest ? (act.scene.still ?? act.scene.seconds) : Math.max(0, now),
     )
-    base.heading *= Math.exp(-elapsed / 0.35)
-    const c = Math.cos(base.heading),
-      s = Math.sin(base.heading)
-    const [x, y, heading] = made.pose
-    made.pose = [base.x + c * x - s * y, base.y + s * x + c * y, base.heading + heading]
-    props = made
+    actor.props = walk.place(made, elapsed)
     act.box.dataset.keys = act.scene.keys?.find(k => now >= k.t && now < k.end)?.key ?? ''
   }
 
@@ -454,15 +350,19 @@ export async function tell(root: HTMLElement) {
     move(elapsed)
   }
   const visible = new IntersectionObserver(([entry]) => (seen = entry.isIntersecting))
-  const near = new IntersectionObserver(([entry]) => (entry.isIntersecting ? void open() : close()), {
+  const open = async () => {
+    // Back from a chapter's page: it goes on from where it stands.
+    if (await actor.open()) walk.from(actor.props.pose!)
+  }
+  const near = new IntersectionObserver(([entry]) => (entry.isIntersecting ? void open() : actor.close()), {
     rootMargin: '600px 0px',
   })
   visible.observe(root)
   near.observe(root)
   function stop() {
     cancelAnimationFrame(frame)
-    for (const watcher of [visible, near, sizes, theme]) watcher.disconnect()
-    close()
+    for (const watcher of [visible, near, sizes]) watcher.disconnect()
+    actor.leave()
   }
   measure()
   frame = requestAnimationFrame(tick)

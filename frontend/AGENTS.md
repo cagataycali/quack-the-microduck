@@ -86,7 +86,7 @@ Never edit what is generated:
 | `docs/assets/motion/` (not in Git) | `make docs-motion` |
 | `docs/media/scenes/`: 3D scenes | `node tools/scenes.mjs <name>`: records the simulator |
 | `docs/media/clips/`: films of the dashboard | `node tools/clips.mjs <name>`: needs Google Chrome |
-| `docs/media/story/`, preview pictures | `npm run docs`, then `node tools/portraits.mjs` |
+| `docs/media/story/`, `docs/media/open/`, preview pictures | `npm run docs`, then `node tools/portraits.mjs <name>`: without a name it draws every picture anew |
 | Logo and icons | `python3 scripts/logo.py`; a test compares them |
 | `public/duck.bin` | `scripts/bake_model.py`, then `tools/optimize-model.mjs`. Then copy it to `ios/Quack/` |
 

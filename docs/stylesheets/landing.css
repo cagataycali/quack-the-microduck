@@ -22,6 +22,7 @@
 .landing h3 { font-size: 1.25rem; line-height: 1.2; letter-spacing: -.03em; }
 .landing p { margin: 0; text-wrap: pretty; }
 .landing a { color: var(--green); }
+.landing p:not(.l-ctas) > a:not(.l-more, .l-btn) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .landing :is(.l-section, .l-apps) { scroll-margin-top: var(--head); }
 
 .landing .l-more { display: inline-flex; align-items: center; min-height: 2.2rem; font-weight: 600; text-decoration: none; }
@@ -46,7 +47,6 @@ body.is-over-colour:has(.landing) .md-header :is(.md-search__input, .md-search__
 body.is-over-colour:has(.landing) .md-header .md-search__input::placeholder { color: rgba(255, 255, 255, .82); }
 body:has(.landing) .md-header, body:has(.landing) .md-header * { transition: background-color .35s, color .35s; }
 body:has(.landing) .md-tabs { background: none; border: 0; }
-@media (prefers-reduced-motion: no-preference) { html:has(.landing) { scroll-behavior: smooth; } }
 
 /* ------------------------------------------------------------------ 1. one duck, one flight
    .story__stick holds the picture still while the chapters scroll over it. A chapter is as tall as the screen plus
@@ -125,7 +125,7 @@ body:has(.landing) .md-tabs { background: none; border: 0; }
 .devices .device { position: absolute; }
 .device--slot, .device--left, .device--right { width: var(--wide); left: calc(50% - var(--wide) / 2); top: var(--top); aspect-ratio: 620 / 1347; }
 .story__stick { --wide: clamp(11rem, 36vh, 17rem); --top: max(40vh, 18.6rem); }
-.device--slot, .story:not(.is-told) .devices { visibility: hidden; }
+.device--slot, .story:not(.is-shrinking) .devices { visibility: hidden; }
 .device--left { transform: translate(calc(var(--fan) * -92%), calc(var(--fan) * 6%)) rotate(calc(var(--fan) * -7deg)) scale(.88); }
 .device--right { transform: translate(calc(var(--fan) * 92%), calc(var(--fan) * 6%)) rotate(calc(var(--fan) * 7deg)) scale(.88); }
 .device--main { visibility: hidden; background: none; overflow: visible; }
@@ -195,6 +195,7 @@ body:has(.landing) .md-tabs { background: none; border: 0; }
 .ask__command { display: flex; align-items: center; gap: .6rem; max-width: 100%; padding: .4rem .4rem .4rem 1.2rem; border-radius: 1.5rem; background: var(--panel); }
 .landing .ask__command pre { min-width: 0; margin: 0; overflow-x: auto; scrollbar-width: none; } .landing .ask__command code { font-size: .8rem; white-space: pre; overflow-wrap: normal; }
 .ask__command button { flex: none; min-height: 2.2rem; padding: 0 1.1rem; border-radius: 999px; font-weight: 600; font-size: .8rem; color: var(--on-green); background: var(--green); cursor: pointer; transition: background var(--fast), transform var(--slow) var(--ease); }
+.ask__command button { min-width: 5rem; } .ask__command button.is-copied { font-size: 0; } .ask__command button.is-copied::after { content: "Copied"; font-size: .8rem; }
 .ask__command button:hover { background: var(--accent); } .ask__command button:active { transform: scale(.96); }
 .no-js .ask__command button { display: none; }
 
@@ -231,15 +232,15 @@ body:has(.landing) .md-tabs { background: none; border: 0; }
 /* Large words that light up as they are read. */
 .l-big { max-width: 46rem; margin: 0 auto; text-align: center; }
 .landing .l-big p { margin: 1.4rem auto 0; font-size: clamp(1.3rem, 2.8vw, 2rem); line-height: 1.24; font-weight: 620; letter-spacing: -.035em; color: var(--ink); text-wrap: balance; }
-.landing .ink { color: color-mix(in srgb, var(--ink) 20%, transparent); transition: color .35s; }
+.landing .ink { color: color-mix(in srgb, var(--ink) 52%, transparent); transition: color .35s; } /* large type needs a contrast of 3 */
 .landing .ink.is-lit { color: inherit; }
 
 /* You, your computer, your ducks. */
 .way { display: grid; grid-template-columns: auto minmax(2rem, 1fr) auto minmax(2rem, 1fr) auto; align-items: start; max-width: 46rem; margin: 3.4rem auto 0; text-align: center; }
 /* --k runs from 0 to 1 while the reader passes; every part has its moment, --at. */
 .way > * { --k: clamp(0, ((var(--p) - .26) / .3 - var(--at)) * 5, 1); }
-.way > div { opacity: calc(.18 + var(--k) * .82); transform: scale(calc(.9 + var(--k) * .1)); display: grid; justify-items: center; width: 8.4rem; }
-.way svg, .way img { width: 3.6rem; height: 3.6rem; margin-bottom: .8rem; }
+.way > div { transform: scale(calc(.9 + var(--k) * .1)); display: grid; justify-items: center; width: 8.4rem; }
+.way svg, .way img { width: 3.6rem; height: 3.6rem; margin-bottom: .8rem; opacity: calc(.18 + var(--k) * .82); }
 .way svg { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .way svg circle { fill: var(--green); stroke: none; }
 .way img { border-radius: .8rem; image-rendering: pixelated; }
@@ -247,7 +248,7 @@ body:has(.landing) .md-tabs { background: none; border: 0; }
 .way span { color: var(--sub); font-size: .7rem; }
 .way i { position: relative; height: 3.6rem; font-style: normal; }
 .way i::before { content: ""; position: absolute; inset: 50% -.6rem auto; height: 2px; border-radius: 2px; background: var(--green); transform: scaleX(calc(var(--k))); transform-origin: 0 50%; }
-.way i span { opacity: var(--k); position: absolute; inset: auto -2rem calc(50% + .5rem); }
+.way i span { position: absolute; inset: auto -2rem calc(50% + .5rem); }
 .l-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.2rem; max-width: 60rem; margin: 3.4rem auto 2rem; }
 .landing .l-three p { color: var(--sub); }
 .landing .l-three b { color: var(--ink); font-weight: 650; }
@@ -332,7 +333,7 @@ body:has(.landing) .md-tabs { background: none; border: 0; }
   .ask__across { display: none; } .ask__down { display: inline; } .ask__wire path { stroke-dasharray: .1 10; stroke-width: 4.5; }
   .ask__wire b { left: calc(100% + .3rem); top: 50%; translate: 0 -50%; }
   .ask__duck img { height: 100%; }
-  .landing .ask__how > p:not(.l-fine) { font-size: .88rem; } .landing .ask__command code { font-size: .74rem; }
+  .landing .ask__how > p:not(.l-fine) { font-size: .88rem; } .landing .ask__command code { font-size: .74rem; } .ask__command button { min-width: 4.2rem; padding: 0 .7rem; }
 
   .parade { overflow: hidden; }
   .parade img { width: 215vw; max-width: none; margin: 0; transform: translateX(calc((var(--p) - .5) * -115vw - 57.5vw)); }
@@ -371,7 +372,7 @@ body:has(.landing) .md-tabs { background: none; border: 0; }
 @supports (animation-timeline: view(inline)) {
   @media (max-width: 52em) and (prefers-reduced-motion: no-preference) {
     .landing :is(.screens, .shelf) li { animation: l-turn linear both; animation-timeline: view(inline); }
-    @keyframes l-turn { 0%, 100% { transform: scale(.86); opacity: .5; } 50% { transform: none; opacity: 1; } }
+    @keyframes l-turn { 0%, 100% { transform: scale(.86); } 50% { transform: none; } }
   }
 }
 /* A phone on its side: words on the left, the duck on the right, nothing else. 480 px is LOW in story.ts. */
@@ -400,6 +401,14 @@ body:has(.landing) .md-tabs { background: none; border: 0; }
   .chapter__cue { position: static; }
   .chapter__cue ol.scene__log { min-height: 0; }
   :is(.chapter__words, .l-hero, .l-ctas) { pointer-events: auto; }
+}
+/* On paper: the words, and none of the flight. */
+@media print {
+  .story__stick, .ask__stage, .l-stop__red, .l-stop__button { display: none; }
+  .landing .chapter, .landing .ask, .l-stop { height: auto; margin: 0; }
+  .landing :is(.chapter__text, .ask__stick, .l-stop__stick) { position: static; height: auto; min-height: 0; padding: 1rem 0; }
+  .landing :is(.chapter__words, .chapter__cue, .l-hero, .l-ctas, .l-none, .l-stop__words) { opacity: 1; transform: none; }
+  .landing :is(.ink, .l-stop h2, .l-stop p, .l-stop a, .chapter--phone h2, .chapter--phone p) { color: var(--ink); }
 }
 @media (prefers-reduced-motion: reduce) {
   .l-stop { height: auto; }

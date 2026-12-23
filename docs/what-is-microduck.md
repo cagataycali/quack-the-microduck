@@ -2,7 +2,7 @@
 
 A small robot duck that walks on two legs, made by Pollen Robotics. Quack is the open-source home you give it.
 
-MicroDuck is 25&nbsp;cm tall, weighs 825&nbsp;g and moves with 15 motors. It has a camera, a distance sensor, a microphone and a speaker. It walks, sits, kicks a ball, picks things up with its beak and gets back up when it falls. How it does each of these was trained in a simulator, and you can train more.
+**25&nbsp;cm tall, and it walks.** MicroDuck weighs 825&nbsp;g and moves with 15 motors. It has a camera, a distance sensor, a microphone and a speaker. It walks, sits, kicks a ball, picks things up with its beak and gets back up when it falls. How it does each of these was trained in a simulator, and you can train more.
 
 | | |
 | --- | --- |

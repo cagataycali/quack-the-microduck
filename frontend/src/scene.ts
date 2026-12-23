@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createCourse, toys } from './course'
 import { loadDuck, type Shell } from './model'
+import { DUCK, type Shot } from './shot'
 import type { Body, Spot } from './api'
 
 function floorTexture() {
@@ -107,27 +108,11 @@ export type ViewOptions = {
   zoom?: number
   // How clearly the floor's grid shows, from 0 to 1.
   grid?: number
+  // Called between the steps of setting up, so a page that is being read stays quick to answer.
+  breath?: () => Promise<void>
   // Puts more into the picture than the duck, before the first one is drawn.
   setup?: (stage: { scene: T.Scene; duck: T.Object3D; renderer: T.WebGLRenderer }) => void
 }
-
-// One moment of a camera flight around the duck; the landing page's scrolling makes these.
-export type Shot = {
-  azimuth: number
-  tilt: number
-  // How much of the picture's height a standing duck takes.
-  size: number
-  // What the camera looks at, in metres from the duck's feet.
-  ahead: number
-  aside: number
-  height: number
-  // Where that point stands in the picture: 0, 0 is the middle, 1 the right and the upper edge.
-  x: number
-  y: number
-  // How clearly the floor's grid shows, from 0 to 1.
-  grid: number
-}
-export const DUCK = 0.27 // metres a standing duck is high
 
 const CELL = 0.1
 function floorGrid() {
@@ -277,8 +262,9 @@ function pacer(renderer: T.WebGLRenderer) {
   }
 }
 
-async function openStage(canvas: HTMLCanvasElement, model?: string) {
+async function openStage(canvas: HTMLCanvasElement, model?: string, breath?: () => Promise<void>) {
   const duck = await loadDuck(model)
+  await breath?.()
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
@@ -290,8 +276,10 @@ async function openStage(canvas: HTMLCanvasElement, model?: string) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
   renderer.toneMapping = T.NeutralToneMapping
   renderer.toneMappingExposure = 0.9
+  await breath?.()
   const scene = new T.Scene()
   const lights = studio(scene, renderer)
+  await breath?.()
   const near = toys(true)
   scene.add(duck.root, near.group)
   const camera = new T.PerspectiveCamera(30, 1, 0.01, 48)
@@ -357,11 +345,29 @@ async function openStage(canvas: HTMLCanvasElement, model?: string) {
       scene.traverse(obj => {
         if (obj instanceof T.Mesh) {
           obj.geometry.dispose()
-          obj.material.dispose()
+          for (const material of [obj.material].flat()) material.dispose()
         }
       })
       renderer.dispose()
     },
+  }
+}
+
+// Compiles the shaders beside the page instead of in the first picture. A part that a plane cuts has a shader of its own.
+async function prepare(
+  { renderer, scene, camera, duck }: Awaited<ReturnType<typeof openStage>>,
+  breath: () => Promise<void>,
+) {
+  renderer.debug.checkShaderErrors = false
+  for (const part of scene.children) {
+    if (part instanceof T.Light) continue
+    if (part === duck.root)
+      duck.root.traverse(mesh => {
+        if (mesh instanceof T.Mesh) renderer.clippingPlanes = mesh.material.clippingPlanes ?? []
+      })
+    await renderer.compileAsync(part, camera, scene)
+    renderer.clippingPlanes = []
+    await breath()
   }
 }
 
@@ -425,12 +431,13 @@ export async function createView(
   state: () => ViewProps,
   options: ViewOptions = {},
 ) {
-  const stage = await openStage(canvas, options.model)
+  const stage = await openStage(canvas, options.model, options.breath)
   const { duck, renderer, scene, camera } = stage
   const stance = new Stance(duck.rest)
   const floor = options.floor ? floorGrid() : null
   if (floor) scene.add(floor.mesh)
   options.setup?.({ scene, duck: duck.root, renderer })
+  if (options.breath) await prepare(stage, options.breath)
   let course: ReturnType<typeof createCourse> | undefined
   const start = {
     azimuth: options.azimuth ?? FRONT.azimuth,

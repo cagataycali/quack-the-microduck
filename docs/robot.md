@@ -2,7 +2,7 @@
 
 What it can do, how far it moves, how you look after it, and what no dashboard can do.
 
-Everything works for every ticked duck, simulated ones too unless noted. A real duck needs MicroDuck API 78 or 79 ([Firmware compatibility](research.md) lists the tested sources), its factory setup code, and the checks in [Give your duck a home](deployment.md#connect-a-real-duck).
+**One duck, every control.** Everything works for every ticked duck, simulated ones too unless noted. A real duck needs MicroDuck API 78 or 79 ([Firmware compatibility](research.md) lists the tested sources), its factory setup code, and the checks in [Give your duck a home](deployment.md#connect-a-real-duck).
 
 ## On the dashboard
 

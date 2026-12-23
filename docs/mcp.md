@@ -2,7 +2,7 @@
 
 Let Claude, Codex or another AI app use your ducks: look around, take a walk, learn a move, or find the cat.
 
-The app gets the same tools as the [agent in your dashboard](agents.md) and brings its own model, so you need no model provider in the dashboard. The two talk over [MCP](https://modelcontextprotocol.io), an open standard that most AI apps know.
+**Ask your app, and your duck does it.** The app gets the same tools as the [agent in your dashboard](agents.md) and brings its own model, so you need no model provider in the dashboard. The two talk over [MCP](https://modelcontextprotocol.io), an open standard that most AI apps know.
 
 ## Three steps
 

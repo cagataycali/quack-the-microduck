@@ -14,7 +14,8 @@ export default defineConfig({
     assetsInlineLimit: 0,
     rollupOptions: {
       input: 'src/docs/motion.ts',
-      preserveEntrySignatures: 'strict',
+      // The 3D (src/docs/world.ts) shares small parts with the entry and takes them from there.
+      preserveEntrySignatures: 'allow-extension',
       output: { format: 'es', entryFileNames: 'motion.js', chunkFileNames: '[name]-[hash].js' },
     },
   },

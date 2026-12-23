@@ -2,7 +2,7 @@
 
 One small Linux machine looks after every duck at home, and you reach it from anywhere.
 
-It runs your dashboard all the time, with sign-in, real ducks, voice and phones. Nothing opens on your router.
+It runs the dashboard for your MicroDuck day and night, with sign-in, real ducks, voice and phones. Nothing opens on your router.
 
 ## What you need
 
@@ -12,19 +12,72 @@ It runs your dashboard all the time, with sign-in, real ducks, voice and phones.
 
 Replace `example.com` on this page with your own domain.
 
+<div class="setup" markdown>
+
 ## The short way
 
-```sh
-git clone https://github.com/cagataycali/quack-the-microduck.git
-cd quack-the-microduck
-python3 scripts/duck.py init duck --domain example.com
-make up       # start the dashboard on this machine
-make tunnel   # paste the tunnel token from Cloudflare
-make deploy   # start the tunnel and check the dashboard over HTTPS
-make token    # your first sign-in, in a private terminal
-```
+1. **Get Quack.** On the Linux machine, in a folder of your choice:
 
-Then open `https://duck.example.com`, enter the token, [save a passkey](#sign-in) and choose **[Add a duck](flock.md#add-your-ducks)**. Read [Connect a real duck](#connect-a-real-duck) before a real one takes its first step. The rest of this page explains each part.
+    ```sh
+    git clone https://github.com/cagataycali/quack-the-microduck.git
+    cd quack-the-microduck
+    ```
+
+2. **Give your duck an address.** Put your own domain where it says `example.com`:
+
+    ```sh
+    python3 scripts/duck.py init duck --domain example.com
+    ```
+
+    It answers with the duck's name, its address and what is still missing:
+
+    ```text
+    duck  https://duck.example.com  127.0.0.1:8098  sim  tunnel pending
+    ```
+
+3. **Start the dashboard.** It builds everything first, so the first start takes the longest.
+
+    ```sh
+    make up
+    ```
+
+    The same line comes back when it runs. Nobody outside can reach it yet.
+
+4. **Lay the way in.** [Create a tunnel at Cloudflare](#use-a-preconfigured-tunnel), copy its token and paste it when this asks. Nothing shows while you paste.
+
+    ```sh
+    make tunnel
+    ```
+
+    The end of the line has changed:
+
+    ```text
+    duck  https://duck.example.com  127.0.0.1:8098  sim  tunnel configured
+    ```
+
+5. **Open the door.** This starts the tunnel and checks your address from outside.
+
+    ```sh
+    make deploy
+    ```
+
+    When everything is right, it says so:
+
+    ```text
+    https://duck.example.com Public HTTPS and anonymous access checks passed
+    ```
+
+6. **Come in.** This prints your first sign-in, so run it in a private terminal.
+
+    ```sh
+    make token
+    ```
+
+    Open `https://duck.example.com`, enter it and [save a passkey](#sign-in). A simulated duck is already there.
+
+</div>
+
+**To bring your own duck home**, choose **[Add a duck](flock.md#add-your-ducks)**. Read [Connect a real duck](#connect-a-real-duck) before it takes its first step. The rest of this page explains each part.
 
 ## Prepare the host
 

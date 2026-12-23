@@ -4,7 +4,12 @@ import * as T from 'three'
 
 const HIGH = 0.31
 
-export function buildBlueprint(duck: T.Object3D, renderer: T.WebGLRenderer, css: CSSStyleDeclaration) {
+export function buildBlueprint(
+  duck: T.Object3D,
+  renderer: T.WebGLRenderer,
+  css: CSSStyleDeclaration,
+  breath: () => Promise<void>,
+) {
   const color = (name: string) => css.getPropertyValue(name).trim()
   renderer.localClippingEnabled = true
   // A plane keeps what is on the side it points to.
@@ -41,7 +46,7 @@ export function buildBlueprint(duck: T.Object3D, renderer: T.WebGLRenderer, css:
   for (const part of parts) (part.material as T.Material).clippingPlanes = [real]
   real.constant = HIGH * 4
 
-  // Finding the edges of a part takes a moment, so they are found one at a time, long before somebody needs them.
+  // The parts are drawn one at a time between other things, long before somebody scrolls that far.
   function trace() {
     const part = parts.pop()
     if (!part) return
@@ -52,12 +57,20 @@ export function buildBlueprint(duck: T.Object3D, renderer: T.WebGLRenderer, css:
     part.add(line, fill)
     lines.push(line, fill)
   }
+  let begun = false
+  async function begin() {
+    begun = true
+    while (parts.length) {
+      await breath()
+      trace()
+    }
+  }
   return {
     level,
     // The part of the duck that is only drawn, from the head down, 0 to 1.
     show(share: number) {
       const on = share > 0.001
-      trace()
+      if (!begun) void begin()
       while (on && parts.length) trace()
       const at = HIGH * (1 - share)
       real.constant = on ? at : HIGH * 4

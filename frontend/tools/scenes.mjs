@@ -21,7 +21,9 @@ const FPS = 30
 // say: what is typed into chat, in order, each after the duck finished the one before.
 // keys: [key, seconds held] pressed on the dashboard instead. shell: the colour it is shown in.
 // view: where the camera starts (azimuth, tilt, zoom). still: the moment shown under reduced motion.
+// loops: also find the part of every held key that repeats, for the keys that a reader can hold (src/docs/pad.ts).
 export const SCENES = {
+  hello: { say: ['Say hello', 'Look up, then excited, then wheee'], shell: 'sky' },
   'look-turn': { say: ['Look left, then turn right 45 degrees and chirp'] },
   tour: {
     say: [
@@ -40,7 +42,7 @@ export const SCENES = {
     view: { zoom: 0.8 },
   },
   kick: { say: ['Kick right, then kick left'], shell: 'graphite' },
-  ball: { say: ['Play ball'], seconds: 14, view: { zoom: 0.7, tilt: 0.5 } },
+  ball: { say: ['Play ball'], seconds: 14, view: { zoom: 1.25, tilt: 0.42 } },
   drive: {
     keys: [
       ['w', 2.2],
@@ -50,6 +52,7 @@ export const SCENES = {
     ],
     view: { zoom: 0.8 },
   },
+  pad: { keys: ['w', 's', 'a', 'd', 'q', 'e'].map(key => [key, 2.6]), loops: true },
 }
 
 // What the chat shows, in order: a request, a tool card with its state, or a reply.
@@ -218,13 +221,41 @@ function scene(name, spec, samples, lines, keys) {
   }
 }
 
+// What is left of a recording when only its keys count: the duck standing, then for each key the steps that repeat, from
+// one moment of the walk to the next that looks the same.
+function repeats({ frames, keys, ...rest }) {
+  const far = (a, b) => Math.hypot(...a[0].map((v, j) => v - b[0][j]))
+  const kept = [frames[0]]
+  const loops = keys.map(({ key, t, end }) => {
+    const [from, to] = [Math.round((t + 0.5) * FPS), Math.round((end - 0.1) * FPS)]
+    let best = [Infinity]
+    for (let i = from; i < to; i++)
+      for (let j = i + FPS; j < to; j++) {
+        const off = far(frames[i], frames[j]) + far(frames[i + 1], frames[j + 1])
+        if (off < best[0]) best = [off, i, j]
+      }
+    const [off, i, j] = best
+    console.log(`  ${key}: ${j - i} frames, ${off.toFixed(3)} rad apart`)
+    const loop = [kept.length, kept.length + j - i]
+    kept.push(...frames.slice(i, j + 1))
+    return { key, t: round(loop[0] / FPS, 2), end: round(loop[1] / FPS, 2), loop }
+  })
+  return { ...rest, seconds: round((kept.length - 1) / FPS, 2), keys: loops, frames: kept }
+}
+
 const wanted = process.argv.slice(2)
+const unknown = wanted.filter(n => !SCENES[n])
+if (unknown.length) {
+  console.error(`No scene named ${unknown.join(', ')}. There are: ${Object.keys(SCENES).join(', ')}`)
+  process.exit(1)
+}
 const names = Object.keys(SCENES).filter(n => !wanted.length || wanted.includes(n))
 mkdirSync(OUT, { recursive: true })
 const browser = await chromium.launch()
 let port = 8300
 for (const name of names) {
-  const result = await record(name, SCENES[name], browser, port++)
+  const recorded = await record(name, SCENES[name], browser, port++)
+  const result = SCENES[name].loops ? repeats(recorded) : recorded
   writeFileSync(join(OUT, name + '.json'), JSON.stringify(result) + '\n')
   console.log(
     `${name}: ${result.seconds}s, ${result.frames.length} frames, ` +

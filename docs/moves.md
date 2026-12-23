@@ -2,7 +2,7 @@
 
 Pick a move that somebody trained, watch it rehearsed, and your duck knows it by name.
 
-People train MicroDuck moves and share them on Hugging Face. They work on simulated ducks too.
+**Watch it first. Then teach it.** Open **Teach → Find moves**. **Simulate** rehearses a move in physics and installs nothing. **Run now** teaches it to your duck, in [the demo](quickstart.md) too.
 
 ## Moves to try
 

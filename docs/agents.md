@@ -1,10 +1,8 @@
 # Talk to your duck
 
-Say what you want in plain words, by text or by voice, and the duck does it.
+Say what you want in plain words, by text or by voice, and your MicroDuck does it.
 
-An agent turns your words into steps. Every tool it uses shows in the chat, from Running to Done, beside the reply.
-
-[The demo](quickstart.md) understands short commands such as `Battery?` or `Look left, then chirp`. Everything else on this page needs a [deployed dashboard](deployment.md) and a [model](#choose-a-model).
+**Say it the way you would to a friend.** An agent turns your words into steps. [The demo](quickstart.md) understands short commands. Conversation needs a [deployed dashboard](deployment.md) and a [model](#choose-a-model).
 
 ## What you can say
 
