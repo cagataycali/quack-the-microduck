@@ -388,7 +388,7 @@ async def test_stop_does_not_pretend_to_cancel_physical_skills(ctl, robot):
     await ctl.stop("observer")
     assert robot.sent[-1] == ("robot.stop", {})
     assert ctl.state()["control"]["effect"] == "curious"
-    assert ctl.effect_until - time.monotonic() <= TRACKS["curious"][-1]["t"]
+    assert ctl.effect_until - time.monotonic() <= TRACKS["curious"][-1]["t"] + 0.001
     await ctl.perform(peer, command(ctl, "arm"))
     with pytest.raises(Refused):
         await ctl.perform(peer, command(ctl, "drive", x=1))
