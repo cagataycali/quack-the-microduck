@@ -5,8 +5,9 @@ import {
   api,
   type Access,
   type Feature,
-  Guest,
+  type Guest,
   err,
+  outdated,
   type About,
   type Duck,
   type Grid,
@@ -176,7 +177,8 @@ export function useFlock(notify: (message: string) => void, visitor: Guest | nul
   useEffect(() => {
     let closed = false,
       retry = 0,
-      delay = 400
+      delay = 400,
+      lost = false
     function connect() {
       const ws = new WebSocket(
         (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws',
@@ -200,6 +202,11 @@ export function useFlock(notify: (message: string) => void, visitor: Guest | nul
           if (!stamp || behind - lag.current < 0.3) {
             waiting.current.forEach(wake => wake())
             waiting.current.clear()
+          }
+          if (lost) {
+            lost = false
+            // A restart is what closes most connections, and it may have brought an update.
+            void outdated().then(old => old && !closed && window.dispatchEvent(new Event('locked')))
           }
           delay = 400
           peer.current = data.peer
@@ -225,6 +232,7 @@ export function useFlock(notify: (message: string) => void, visitor: Guest | nul
       ws.onclose = event => {
         if (closed || socket.current !== ws) return
         window.dispatchEvent(new Event('drive-cancel'))
+        lost = true
         lag.current = Infinity
         waiting.current.forEach(wake => wake())
         waiting.current.clear()

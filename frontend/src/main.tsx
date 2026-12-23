@@ -2,7 +2,7 @@ import './style.css'
 import './panels.css'
 import { render } from 'preact'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { api, can, err, type Access, type Session } from './api'
+import { api, can, err, outdated, type Access, type Session } from './api'
 import { useFlock } from './useFlock'
 import { useStop } from './useStop'
 import { ignoreDoublePress } from './doublePress'
@@ -416,16 +416,18 @@ function App() {
     setCode('')
   }
   useEffect(() => {
-    const lock = () => {
+    const lock = async () => {
       setCfg(null)
+      if (await outdated()) return location.reload()
       void refresh()
     }
+    const onLock = () => void lock()
     const changed = () => setCode(invitation())
-    window.addEventListener('locked', lock)
+    window.addEventListener('locked', onLock)
     window.addEventListener('hashchange', changed)
     void refresh()
     return () => {
-      window.removeEventListener('locked', lock)
+      window.removeEventListener('locked', onLock)
       window.removeEventListener('hashchange', changed)
     }
   }, [])

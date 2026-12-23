@@ -1797,8 +1797,19 @@ async function friend({
   other.setDefaultTimeout(11000)
   other.on('pageerror', e => errors.push(e))
   await service.attach(other)
+  // This page is from before an update. It begins again by itself as soon as it notices.
+  const page0 = await readFile('dist/index.html', 'utf8')
+  const old = page0.replace(/(src="[^"]+\.js)"/, '$1?before"')
+  assert.notEqual(old, page0)
+  await other.route(
+    url => url.pathname === '/',
+    route => route.fulfill({ contentType: 'text/html', body: old }),
+    { times: 1 },
+  )
+  const from = () => other.locator('script[type="module"]').getAttribute('src')
   await other.goto(link)
   await other.getByText('You are invited').waitFor()
+  assert.match(await from(), /\?before$/)
   await other.locator('.viewer-status').waitFor({ state: 'hidden' })
   await other.screenshot({ path: output + '/join.png' })
   await other.getByRole('button', { name: 'Join' }).click()
@@ -1874,6 +1885,7 @@ async function friend({
   await ada.getByText('Everything · Sky').waitFor()
   await other.getByRole('button', { name: 'Talk', exact: true }).click()
   await other.getByText('Shared with the owner').waitFor()
+  assert.doesNotMatch(await from(), /before/, 'The page is the new one')
   await other.getByRole('button', { name: 'Speak' }).waitFor()
   await other.getByLabel('Ask Sky').fill('How are you?')
   await other.getByRole('button', { name: 'Send', exact: true }).click()

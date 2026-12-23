@@ -72,6 +72,16 @@ export type Settings = Site & {
 export type Access = Settings | (Site & { guest: Guest; agent?: undefined })
 /** Whether this is there for whoever looks: always for the owner, for a friend when the owner switched it on. */
 export const can = ({ guest }: Access, what: Feature) => !guest || guest.features.includes(what)
+/** Whether the dashboard was updated since this page was opened. An open page would leave out everything new. */
+export async function outdated() {
+  const mine = document.querySelector('script[type="module"][src]')?.getAttribute('src')
+  try {
+    const now = await (await fetch('/', { cache: 'no-store' })).text()
+    return !!mine && now.includes('type="module"') && !now.includes(`src="${mine}"`)
+  } catch {
+    return false
+  }
+}
 /** Whether a language model answers whoever looks, not the short commands. */
 export const clever = (cfg: Access) =>
   cfg.guest ? can(cfg, 'talk') && cfg.guest.model : cfg.agent?.provider !== 'local'
