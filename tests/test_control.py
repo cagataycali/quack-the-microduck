@@ -545,6 +545,30 @@ def test_a_moving_command_with_still_legs_gets_a_sideways_nudge(ctl, robot):
 
 
 @run_async
+async def test_a_trip_of_many_legs_is_one_line_in_the_log(ctl, robot, monkeypatch):
+    from app.control import Show
+
+    peer, lines = await arm(ctl), []
+    monkeypatch.setattr(ctl, "note", lambda actor, kind, text, *_: lines.append(text))
+    ctl.show = Show(peer, [], ctl.epoch)
+    try:
+        for _ in range(3):
+            peer.last_write.clear()
+            robot.last_state = robot.last_health = time.monotonic()
+            await ctl.stride(ctl.show, "operator", x=1.0)
+            assert ctl.driver is peer
+            ctl.release(peer)
+        assert lines == ["Walking in a combo"]
+    finally:
+        ctl.show = None
+    peer.last_write.clear()
+    robot.last_state = robot.last_health = time.monotonic()
+    await ctl.perform(peer, command(ctl, "drive", x=1.0), actor="operator")
+    ctl.release(peer)
+    assert lines[1:] == ["Driving by hand", "Released drive"], "A person's own drive still says both"
+
+
+@run_async
 async def test_a_walk_whose_legs_never_step_is_reported(ctl, robot):
     from app import steps
     from app.control import Show

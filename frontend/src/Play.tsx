@@ -314,7 +314,7 @@ export function Play({ robot, guest, notify, enable }: GameProps & { guest: bool
         <div class="section-head">
           <h2>Games</h2>
         </div>
-        <p class="hint">A game goes on until you press End or Stop.</p>
+        <p class="hint">A game goes on until you press End or Stop, or leave the dashboard.</p>
         <div class="tiles">
           {kinds.filter(kind => !kind.real || targets.some(d => d.mode === 'robot')).map(game)}
           {!guest &&

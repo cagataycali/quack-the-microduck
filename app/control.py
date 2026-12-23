@@ -132,6 +132,8 @@ class Show:
     app: object = None
     # What steps had to say about how they went, such as where a trip ended.
     said: list = field(default_factory=list)
+    # A trip walks in many short legs. The log says once that it walks.
+    walked: bool = False
 
 
 # Steps that walk on the duck's own map: see navigate.py.
@@ -606,7 +608,8 @@ class Controller:
             self.device.drive(ZERO.copy())
             if self.capture:
                 self.capture.event("release", step=self.show.at if self.show else None)
-            self.note("operator", "drive", "Released drive")
+            if not self.show:
+                self.note("operator", "drive", "Released drive")
         except Refused as exc:
             self.note("system", "warning", f"Zero velocity unconfirmed. {exc}")
 
@@ -894,8 +897,10 @@ class Controller:
             self.device.drive(twist)
             if self.capture:
                 self.capture.accept(peer, cmd, "Drive", twist=list(twist.values()))
-            if not self.driver:
+            if not self.driver and not (show and show.walked):
                 self.note(who, "drive", "Walking in a combo" if show else "Driving by hand")
+                if show:
+                    show.walked = True
             self.driver, self.deadline = peer, now + 0.32
             self.driving_by_camera = cmd.camera and not self.sim
             peer.last_write[self.cfg.slug, action] = now

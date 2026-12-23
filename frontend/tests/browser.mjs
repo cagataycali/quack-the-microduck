@@ -3702,10 +3702,12 @@ async function sheet({ page, service, button, click, save, checkA11y, until, abo
   }
   const drag = async (from, to) => {
     const head = await at('.panel:not([hidden]) .panel-head')
-    const x = head.x + 60
+    // From within the title, whatever the width of the font.
+    const x = head.x + 40
     await page.mouse.move(x, head.y + from)
     await page.mouse.down()
-    for (let i = 1; i <= 6; i++) await page.mouse.move(x, head.y + from + (to * i) / 6)
+    // No hand pulls quite straight.
+    for (let i = 1; i <= 6; i++) await page.mouse.move(x + i * 4, head.y + from + (to * i) / 6)
     await page.mouse.up()
     await still(page)
   }
@@ -3742,6 +3744,7 @@ async function sheet({ page, service, button, click, save, checkA11y, until, abo
   await drag(20, -160)
   assert.equal((await at('.panel:not([hidden])')).height, high.height, 'Dragging up makes it tall')
   await drag(20, 90)
+  assert.equal(await page.evaluate(() => String(getSelection())), '', 'Dragging selects no text')
   assert.equal((await at('.panel:not([hidden])')).height, low.height, 'Dragging down makes it low')
   await drag(20, 220)
   assert.equal(await button('Drive').getAttribute('aria-pressed'), 'false', 'Dragging far down closes it')

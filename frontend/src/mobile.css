@@ -103,6 +103,9 @@
     min-height: 58px;
     padding-top: 12px;
     touch-action: none;
+    /* A mouse that drags it would select the title, and the next drag would pull that text along. */
+    user-select: none;
+    -webkit-user-select: none;
     cursor: grab;
   }
   .panel-head::before {
