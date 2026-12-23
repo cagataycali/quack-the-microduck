@@ -33,9 +33,11 @@
   image-rendering: pixelated;
 }
 .duck-button {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  place-content: center start;
+  align-items: center;
+  gap: 0 10px;
   min-width: 0;
   min-height: 48px;
   padding: 3px 12px;
@@ -59,7 +61,13 @@
 .duck-button b svg {
   color: var(--sub);
 }
+.duck-button .battery {
+  color: var(--text);
+  font-size: var(--small);
+  font-weight: 560;
+}
 .duck-button .doing {
+  grid-column: 1 / -1;
   max-width: 100%;
   font-size: var(--small);
   font-weight: 500;

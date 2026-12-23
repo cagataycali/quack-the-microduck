@@ -7,6 +7,7 @@ import { hearing, neighbours } from './hearing'
 import { mood } from './mood'
 import { StopButton } from './StopButton'
 import type { Flock } from './useFlock'
+import { vitals } from './vitals'
 
 type PictureInPicture = {
   requestWindow: (options: { width: number; height: number }) => Promise<Window>
@@ -37,6 +38,23 @@ function Readings({ duck }: { duck: Duck }) {
         {fmt(applied && Math.hypot(applied[0], applied[1]), ' m/s', 2)}
       </span>
     </>
+  )
+}
+
+/** How the body is doing, on the picture. The battery is in the header, at any time. */
+export function Vitals({ duck }: { duck: Duck }) {
+  const known = vitals(duck)
+  return (
+    known.length > 0 && (
+      <ul class="vitals" aria-label={'Vitals of ' + duck.name}>
+        {known.map(({ label, value, warn }) => (
+          <li key={label} class={warn ? 'warn' : ''}>
+            {warn && <Icon name="alert" size={13} />}
+            {label} <b>{value}</b>
+          </li>
+        ))}
+      </ul>
+    )
   )
 }
 

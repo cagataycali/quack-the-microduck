@@ -33,7 +33,7 @@ The duck also stops walking when you type in a field, open Talk or hide the pane
 
 **Drive**, [**Talk**](agents.md), [**Teach**](moves.md) and [**Roam**](roam.md) stand at the top of the dashboard, and at the bottom of the screen on a phone. They lead to everything a duck does, and all open in the same panel: beside the picture on a computer, over its lower part on a phone, where you drag it up for more room.
 
-Press the duck's name at the top left for everything about that duck: how it is doing, its battery, **Care**, its settings, **Details** and your other ducks. Everything else is in the **Menu**. The first visit offers a short welcome, and the menu has it again.
+The duck's name at the top left has its battery and what it is doing beside it. Press it for everything about that duck: **Care**, its settings, **Details** and your other ducks. Everything else is in the **Menu**. The first visit offers a short welcome, and the menu has it again.
 
 | Where | What it is for |
 | --- | --- |
@@ -51,7 +51,9 @@ The dashboard works in the browser of your phone. The app for [iPhone](ios-app.m
 
 <picture><source media="(max-width: 45em)" srcset="screens/telemetry-phone.png"><img src="screens/telemetry.png" width="1440" alt="Telemetry for one duck: battery, control loop, temperatures, requested and applied speeds, and joint angles"></picture>
 
-Press the duck's name and open **Details** for its readings: temperatures, motion, target and measured joint angles, and what the servos draw when the duck reports it.
+The picture shows how the duck's body is doing: its warmest motor, its board, and how often per second it corrects its balance (**Loop**, 50 is normal). A motor turns amber from 60 °C, ten degrees before it switches itself off, and the board when it slows down to cool off. Let the duck sit for a while then.
+
+Press the duck's name and open **Details** for all readings: temperatures, motion, target and measured joint angles, and what the servos draw when the duck reports it.
 
 - **Keep in a small window** keeps status, battery, speed and temperature in view while you do something else. Some browsers open a separate window with **Stop**; others pin the readings in the dashboard.
 - **Record**, further down in Details, saves up to ten minutes of movement to replay in 3D.

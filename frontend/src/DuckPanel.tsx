@@ -70,6 +70,7 @@ export function DuckButton({
         <span>{focus?.name ?? (ducks.length > 1 ? 'All ducks' : name)}</span>
         <Icon name="chevron" size={15} rotate={on ? 180 : 0} />
       </b>
+      {focus?.online && focus.health.battery && <Battery value={focus.health.battery.percent} />}
       <Doing {...doing(robot)} />
     </button>
   )

@@ -3,6 +3,7 @@ import type { Show } from './Controls'
 import { Icon, Face, type IconName } from './icons'
 import { LiveFeed } from './LiveFeed'
 import { MapView } from './MapView'
+import { Vitals } from './Monitor'
 import type { Access, Body, Duck } from './api'
 import { playing } from './mood'
 import type { createView, ViewProps } from './scene'
@@ -183,6 +184,7 @@ export function Viewer({
           setView(next)
         }}
       />
+      {s?.online && !replay && <Vitals duck={s} />}
       {s && view === 'map' && <MapView duck={s} robot={robot} notify={notify} cfg={cfg} show={show} />}
       {s && view === 'depth' && <DepthView duck={s} />}
       <div

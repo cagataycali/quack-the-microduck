@@ -106,7 +106,7 @@ export function Icon({
 export function Battery({ value }: { value: number | undefined }) {
   return (
     <span class="battery">
-      <svg width="25" height="16" viewBox="0 0 25 16" fill="none" aria-hidden="true">
+      <svg width="25" height="16" viewBox="0 0 25 16" fill="none" role="img" aria-label="Battery">
         <rect x="1" y="2.5" width="20.5" height="11" rx="2.5" stroke="currentColor" stroke-width="1.5" />
         <path d="M23.5 6v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
         <rect

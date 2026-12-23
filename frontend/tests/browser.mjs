@@ -958,6 +958,11 @@ async function monitor({ page, service, click, button, save, checkA11y, until, m
   }
 
   await button('Zoom in').waitFor()
+  // The battery and the vitals are there without opening anything.
+  assert.equal(await page.locator('#to-Duck .battery').innerText(), '86%')
+  assert.equal(await page.getByRole('img', { name: 'Battery' }).count(), 1)
+  const vitals = page.getByRole('list', { name: 'Vitals of Duck' })
+  assert.match(await vitals.innerText(), /^Motors\s+3\d °C\s+Board\s+4\d °C\s+Loop\s+50 Hz$/)
   await about('Details')
   await readings.getByText('50.0 Hz').waitFor()
   await click('Close panel')
@@ -1067,6 +1072,29 @@ async function monitor({ page, service, click, button, save, checkA11y, until, m
   await page.setViewportSize({ width: 390, height: 844 })
   await page.locator('.toast').waitFor({ state: 'hidden' })
   await save('monitor-phone')
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+    [844, 390],
+    [700, 800],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const [strip, views, name, menuButton] = await Promise.all(
+      [vitals, page.locator('.stage-menu'), page.locator('#to-Duck'), page.locator('.menu-open')].map(x =>
+        x.boundingBox(),
+      ),
+    )
+    const apart = (a, b) =>
+      a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y
+    assert(strip.x >= 0 && strip.x + strip.width <= width, 'The vitals fit at ' + width)
+    assert(apart(strip, views), 'The vitals cover no view at ' + width)
+    assert(apart(name, menuButton), 'The battery pushes nothing away at ' + width)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await click('Map')
+  assert(await vitals.isHidden(), 'A phone’s map needs the room')
+  assert(await page.locator('#to-Duck .battery').isVisible())
+  await click('3D')
   await click('Drive')
   assert(await reachable(button('Forward')))
   await save('monitor-pad')
@@ -1081,6 +1109,7 @@ async function monitor({ page, service, click, button, save, checkA11y, until, m
   assert(await reachable(pip))
   await pip.click()
   await page.locator('.pip .battery').waitFor()
+  assert(await vitals.isHidden(), 'The pinned readings say it already')
   assert(await reachable(button('Stop')))
   await save('monitor-fallback')
   await checkA11y('Pinned readings')

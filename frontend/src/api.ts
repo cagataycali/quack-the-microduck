@@ -173,6 +173,7 @@ export type Live = {
     healthy?: boolean
     reason?: string
     cpu_temp_c?: number
+    cpu_throttle?: { level: number } | null
     motors?: { max_c: number; hottest?: string }
     battery?: { percent: number; volts: number }
   }
