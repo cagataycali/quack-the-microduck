@@ -88,6 +88,23 @@ struct ErrandLiveTests {
             #expect(said.contains("%"))
         }
     }
+    /// Without a link nothing is known of the duck. It must not claim that the duck got there.
+    @Test func aWalkEndsWithTheLinkItUses() async throws {
+        let address = Dashboard(url: URL(string: ProcessInfo.processInfo.environment["QUACK_TEST_URL"]!)!, token: "")
+        let watcher = Flock(API(address)); watcher.start(); defer { watcher.stop() }
+        for asked in [{ _ = try await Remote.run(["walk forward 9"]) }, { _ = try await Remote.perform(["walk forward 9"]) }] as [@MainActor @Sendable () async throws -> Void] {
+            try await linked {
+                let own = try #require(Remote.shared)
+                let walk = Task { try await asked() }
+                for _ in 0..<200 where watcher.about.isEmpty || watcher.ducks[0].live.control.combo == nil { try await Task.sleep(for: .milliseconds(50)) }
+                #expect(watcher.ducks[0].live.control.combo != nil, "it never walked")
+                own.stop()
+                await #expect(throws: QuackError.refused("The link to \(watcher.ducks[0].name) broke. It stops by itself.")) { try await walk.value }
+                for _ in 0..<200 where watcher.ducks[0].live.control.combo != nil { try await Task.sleep(for: .milliseconds(50)) }
+                #expect(watcher.ducks[0].live.control.combo == nil)
+            }
+        }
+    }
     @Test func runsOutOfTime() async throws {
         try await linked {
             let late = try await Remote.run(["wait 5"], within: 0.5)

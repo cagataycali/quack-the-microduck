@@ -287,15 +287,13 @@ def moment(text, *, end=False):
 
 
 def readers(store, channel, person):
-    """Whose talk may be found from here. What was said on Telegram stays there, with the person who said it. The first
-    person there is the owner (see Telegram.tell). Others find only their own words, as before there was a search."""
+    """Whose talk may be found from here. What was said on Telegram stays there, with the person who said it. The owner
+    finds what was said at home too. Others find only their own words, as before there was a search."""
     if channel != "telegram":
         return [""]
     if not person or person == NOBODY:
         return []
-    people = store.telegram_people()
-    owner = bool(people) and str(people[0]["id"]) == person
-    return ["", person] if owner else [person]
+    return ["", person] if person == store.telegram_owner() else [person]
 
 
 def own_talk(rows, store, channel, person):
@@ -380,8 +378,7 @@ async def look_up(fleet, query="", since="", until="", page=1, *, channel="chat"
         rows = await asyncio.to_thread(store.index.between, who, begin, end)
     if channel == "telegram":
         # /clear promised to leave out what was said before.
-        cleared = int(store.get("since.telegram", "0"))
-        rows = [r for r in rows if r["channel"] != "telegram" or r["id"] > cleared]
+        rows = [r for r in rows if r["channel"] != "telegram" or r["id"] > store.cleared(person)]
     first = (page - 1) * size
     shown, more = rows[first : first + size], max(len(notes), len(rows)) > first + size
     parts = []

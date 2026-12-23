@@ -66,6 +66,54 @@ async def test_get_up_reaches_a_fallen_duck_through_any_agent(monkeypatch, ctl, 
     assert ("robot.enable", {"on": True, "toggle": False}) in robot.sent
 
 
+@run_async
+async def test_getting_up_asks_the_same_permission_as_everything_else(monkeypatch, ctl, robot):
+    brain, store = brain_of(ctl), ctl.store
+    captured = {}
+    monkeypatch.setattr(module, "Agent", lambda **kwargs: captured.update(kwargs))
+    peer = brain.fleet.join("owner")
+
+    async def built(**options):
+        """The tool of an answer that begins now."""
+        await module.build_agent(
+            brain.fleet, brain.moves, brain.firmware, peer, asyncio.Queue(), [], **options
+        )
+        tool = next(t for t in captured["tools"] if t.tool_name == "duck_get_up")
+
+        async def get_up():
+            robot.sent.clear()
+            result = await tool()
+            up = ("robot.enable", {"on": True, "toggle": False}) in robot.sent
+            assert up == (result["status"] == "success"), result
+            return "up" if up else result["content"][0]["text"]
+
+        return get_up
+
+    ctl.keep_on(True)
+    ctl.watch()
+    assert ctl.owner is peer
+    before = await built()
+    # It falls while the agent works. That pauses the controls and starts a new generation.
+    robot.state["safety"]["fallen"] = True
+    robot.policies["homed"] = False
+    robot.answers["robot.policies"] = robot.policies
+    began = ctl.epoch
+    ctl.watch()
+    assert ctl.owner is None and ctl.epoch > began
+    assert await before() == "up", "The fall itself takes nothing away from it"
+
+    assert "gestures are off" in await (await built(gestures=False))(), "Such as the Thinker's own switch"
+    for key in ("agent_gestures", "agent_moves"):
+        store.put(key, "off")
+        assert "are off" in await before(), key
+        store.put(key, "on")
+
+    robot.answers["robot.stop"] = {"accepted": True}
+    await ctl.stop("operator")
+    assert "Controls changed" in await before(), "Somebody pressed Stop since this answer began"
+    assert await (await built())() == "up", "The next answer may again"
+
+
 async def ask(brain, peer, text, **kwargs):
     events = [ev async for ev in brain.turn(peer, text, **kwargs)]
     assert events[-1]["type"] == "done"

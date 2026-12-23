@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { bridge } from './asgi.mjs'
-import { mkdir } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdir, readFile } from 'node:fs/promises'
 import { setTimeout as wait } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 import axe from 'axe-core'
@@ -239,6 +240,30 @@ async function agents({ page, service, button, click, save, checkA11y }) {
   await page.getByLabel('Bot token').fill('123456789:' + 'AbCdEfGh_-'.repeat(4))
   await click('Connect bot')
   await toggle('@test_duck_bot').waitFor()
+  await page.locator('button:has-text("Add a person"):enabled').waitFor()
+
+  // Who wrote without being allowed is offered by name and number.
+  await service.telegram({ user: 9, text: 'Hello?' })
+  await click('Allow Person9')
+  await toggle('This is me').click()
+  await page.getByRole('switch', { name: 'This is me', checked: false }).waitFor()
+  await card('Telegram').getByRole('button', { name: 'Allow', exact: true }).click()
+  await button('Remove Person9').waitFor()
+  if (await card('Telegram').getByText('(you)').count()) throw new Error('A friend is shown as the owner')
+  await click('Add by user ID')
+  await page.getByLabel('Telegram user ID').fill('@ada')
+  await card('Telegram').getByRole('button', { name: 'Allow', exact: true }).click()
+  if (!(await page.locator('input:invalid').count())) throw new Error('A @name passed for a number')
+  await page.getByLabel('Telegram user ID').fill('123456789')
+  await page.getByLabel('Name (optional)').fill('Ada')
+  await save('agents-telegram-id')
+  await checkA11y('telegram user ID')
+  await card('Telegram').getByRole('button', { name: 'Allow', exact: true }).click()
+  await card('Telegram').getByText('Ada (you) · 123456789').waitFor()
+  await click('Remove Ada')
+  await click('Remove Person9')
+  await button('Remove Person9').waitFor({ state: 'detached' })
+
   await page.locator('button:has-text("Add a person"):enabled').click()
   const link = await page.getByRole('link', { name: 'Open in Telegram' }).getAttribute('href')
   await save('agents-telegram')
@@ -832,6 +857,13 @@ async function preview({ page, button, click, find, save, checkA11y, until, serv
   await page.locator('.bubble.reply:has-text("Finished chirp")').last().waitFor()
   await page.keyboard.press('Escape')
   await click('Settings')
+  const apps = page.getByRole('region', { name: 'Connect an AI app' })
+  await apps.getByText('The demo needs no key.').waitFor()
+  assert.equal(
+    await apps.locator('pre').textContent(),
+    'claude mcp add --transport http quack http://127.0.0.1:8098/mcp',
+  )
+  assert.equal(await apps.getByRole('button', { name: 'Make a key' }).count(), 0)
   await click('Show log')
   await page.locator('.entry:has-text("Released drive")').first().waitFor()
   await save('activity')
@@ -1307,6 +1339,125 @@ async function features({ page, button, click, find, save, checkA11y, until }) {
     await save(key, true)
   }
   await checkA11y('features phone')
+}
+
+// Settings, "Connect an AI app": make a key, use it, find the right set-up, and take the key away again.
+async function keys({ page, service, button, click, find, save, checkA11y }) {
+  await page.getByLabel('Owner token').fill(service.owner)
+  await click('Sign in')
+  await button('Zoom in').waitFor()
+  await page.evaluate(() => {
+    window.pasted = ''
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async text => void (window.pasted = text) },
+    })
+  })
+  const part = page.getByRole('region', { name: 'Connect an AI app' })
+  const setup = part.getByRole('combobox', { name: 'Set up' })
+  const shown = part.locator('pre')
+  const show = async (name, width, height) => {
+    await page.setViewportSize({ width, height })
+    await part.evaluate(node => node.scrollIntoView())
+    const over = await part.evaluate(node => {
+      const right = node.closest('dialog').getBoundingClientRect().right
+      return [...node.querySelectorAll('*')].filter(
+        n => !n.closest('pre *') && n.getBoundingClientRect().right > right,
+      ).length
+    })
+    assert.equal(over, 0, name + ' is wider than the dialog')
+    await save(name)
+    await checkA11y(name)
+  }
+
+  await click('Settings')
+  await part.waitFor()
+  // Everything by keyboard: name, what it may do, make.
+  await part.getByLabel('Which app').focus()
+  await page.keyboard.type('Claude Code')
+  await page.keyboard.press('Tab')
+  assert(
+    await part.getByRole('radio', { name: /^Look See/ }).isChecked(),
+    'Looking is what a key may do at first',
+  )
+  await page.keyboard.press('ArrowDown')
+  assert(await part.getByRole('radio', { name: /^Look and act/ }).isChecked())
+  await show('keys-form', 1440, 900)
+  await show('keys-form-phone', 320, 670)
+  await page.keyboard.press('Enter')
+  const heading = part.getByRole('heading', { name: 'The key for Claude Code' })
+  await heading.waitFor()
+  assert(await heading.evaluate(node => node === document.activeElement), 'The new key takes the focus')
+  const key = await part.locator('code').textContent()
+  assert.match(key, /^quack_[\w-]{43}$/)
+  await part.getByRole('button', { name: 'Copy key' }).click()
+  await part.getByText('Copied').waitFor()
+  assert.equal(await page.evaluate(() => window.pasted), key)
+
+  // The guide and this screen give the same set-ups, whatever their line breaks.
+  const guide = new URL('../../docs/mcp.md', import.meta.url)
+  const squeeze = text => text.replace(/\s/g, '')
+  const told = existsSync(guide) && squeeze(await readFile(guide, 'utf8'))
+  for (const app of await setup.locator('option').allTextContents()) {
+    await setup.selectOption(app)
+    const text = await shown.textContent()
+    if (text.startsWith('{')) JSON.parse(text)
+    assert(text.includes(service.origin), app + ' has the address')
+    assert(text.includes(key) || app === 'Claude on the web', app + ' has the key')
+    for (const part of app.endsWith('by address') ? text.split('\n') : [text])
+      assert(
+        !told || told.includes(squeeze(part).replaceAll(key, 'quack_your_key')),
+        app + ' is as in docs/mcp.md',
+      )
+  }
+  await setup.selectOption('Claude Code')
+  await part.getByRole('button', { name: 'Copy set-up' }).click()
+  await page.waitForFunction(() =>
+    window.pasted.startsWith('claude mcp add --transport http --scope user quack https://'),
+  )
+  await show('keys-made', 1440, 900)
+  await show('keys-made-phone', 320, 670)
+
+  const ask = () =>
+    page.evaluate(
+      key =>
+        fetch('/mcp', {
+          method: 'POST',
+          credentials: 'omit',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json, text/event-stream',
+            Authorization: 'Bearer ' + key,
+          },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'initialize',
+            params: {
+              protocolVersion: '2025-11-25',
+              capabilities: {},
+              clientInfo: { name: 'browser test', version: '1' },
+            },
+          }),
+        }).then(r => r.status),
+      key,
+    )
+  assert.equal(await ask(), 200)
+  await part.getByRole('button', { name: 'Done' }).click()
+  assert(!(await page.content()).includes(key), 'The key is shown once')
+  await click('Close')
+  await click('Settings')
+  await part.getByText(/Look and act, last used/).waitFor()
+
+  await click('Close')
+  await find('dark theme')
+  await click('Settings')
+  await show('keys-dark', 1440, 900)
+  await show('keys-dark-phone', 320, 670)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  page.once('dialog', dialog => void dialog.accept())
+  await part.getByRole('button', { name: 'Remove the key of Claude Code' }).click()
+  await part.getByText(/last used/).waitFor({ state: 'detached' })
+  assert.equal(await ask(), 401)
 }
 
 async function memory({ page, service, button, click, save, checkA11y }) {
@@ -2156,6 +2307,7 @@ if (!suite || suite === 'voice') await run('voice', voice)
 if (!suite || suite === 'flock') await run('flock', flock)
 if (!suite || suite === 'care') await run('care', care)
 if (!suite || suite === 'memory') await run('memory', memory)
+if (!suite || suite === 'keys') await run('keys', keys)
 if (!suite || suite === 'features') await run('features', features)
 if (!suite || suite === 'places') await run('places', places)
 if (!suite || suite === 'navigation') await run('navigation', navigation)

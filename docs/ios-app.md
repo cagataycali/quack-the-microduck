@@ -1,8 +1,10 @@
 # The iPhone app
 
-**Quack: MicroDuck Control** puts your flock in your pocket: see what a duck sees, drive it with two sticks, talk to it, and keep Stop close. It works with your own dashboard, on iPhone, iPad and Apple Watch.
+Your flock in your pocket: see what a duck sees, drive it with two sticks, talk to it, and keep Stop close.
 
-![Five screens of the app: a duck with its camera, driving with two sticks, the floor map, a chat about what the duck sees, and driving from an Apple Watch](media/ios-screens.webp)
+**Quack: MicroDuck Control** is a free, open-source remote for MicroDuck robots. It works with your own dashboard, on iPhone, iPad and Apple Watch.
+
+![Three ducks around an iPhone, which shows what one of them sees and two sticks to drive it](media/ios-header.webp)
 
 ## Get it
 
@@ -27,19 +29,21 @@ That is all. Your ducks appear, and Siri and the widgets know them from now on. 
 
 You need a [deployed dashboard](deployment.md). The demo on your computer (`make demo`) only answers that computer, so it cannot pair phones. Its simulated ducks work on a deployed dashboard as well.
 
-### At home and away
+??? note "At home and away"
+    The code holds your dashboard's `https` address, and the app uses that one address everywhere. If you set up the [Cloudflare Tunnel](deployment.md), the whole app works on your Wi-Fi and on mobile data alike. If the address only opens in your own network, so does the app.
 
-The code holds your dashboard's `https` address, and the app uses that one address everywhere. If you set up the [Cloudflare Tunnel](deployment.md), the whole app works on your Wi-Fi and on mobile data alike. If the address only opens in your own network, so does the app.
-
-Pictures and commands take longer on a slow connection. **Settings**, then your dashboard, shows how long a message takes. Driving feels direct below 150 milliseconds.
+    Pictures and commands take longer on a slow connection. **Settings**, then your dashboard, shows how long a message takes. Driving feels direct below 150 milliseconds.
 
 ### How it works, for the curious
 
-- **A code, then a key.** The code is a link with the dashboard's address and a one-time secret. The app trades it for a key of its own. Your owner token and passkeys never reach the phone.
-- **Where the key lives.** In the keychain of this one device. It does not move to another phone with a backup. Siri and the widgets use the same key, and a paired Apple Watch gets a copy. The dashboard keeps only a fingerprint of it.
-- **How they talk.** Over HTTPS and WebSockets, straight to the address in the code. There is no server of ours in between, only what you set up yourself, such as the tunnel. The app refuses an unencrypted address outside your own network, and never follows a redirect with the key.
-- **What the key may do.** Everything you can do, except pair or remove phones and manage passkeys.
-- **How to end it.** **Remove** under **Settings → Phones** on the dashboard ends the key at once and closes the phone's connections. **Forget this dashboard** in the app deletes the key from the phone.
+The code gives this phone a key of its own. The app then talks straight to your dashboard, with no server of ours in between.
+
+??? note "The code, the key and what it may do"
+    - **A code, then a key.** The code is a link with the dashboard's address and a one-time secret. The app trades it for a key of its own. Your owner token and passkeys never reach the phone.
+    - **Where the key lives.** In the keychain of this one device. It does not move to another phone with a backup. Siri and the widgets use the same key, and a paired Apple Watch gets a copy. The dashboard keeps only a fingerprint of it.
+    - **How they talk.** Over HTTPS and WebSockets, straight to the address in the code. There is no server of ours in between, only what you set up yourself, such as the tunnel. The app refuses an unencrypted address outside your own network, and never follows a redirect with the key.
+    - **What the key may do.** Everything you can do, except pair or remove phones and manage passkeys.
+    - **How to end it.** **Remove** under **Settings → Phones** on the dashboard ends the key at once and closes the phone's connections. **Forget this dashboard** in the app deletes the key from the phone.
 
 [Pair a phone](phones.md#for-app-developers) has the protocol, if you want to write an app of your own.
 

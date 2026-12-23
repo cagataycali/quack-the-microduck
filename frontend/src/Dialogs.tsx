@@ -26,6 +26,7 @@ import type { Place } from './Navigation'
 import { QuickSearch } from './QuickSearch'
 import { DuckForm } from './Ducks'
 import { Friends } from './Friends'
+import { Keys } from './Keys'
 import { MoveLibrary } from './Library'
 import { canEnable, ready, type Flock } from './useFlock'
 
@@ -64,6 +65,7 @@ function Activity({ robot }: { robot: Flock }) {
         <option value="chat">Dashboard</option>
         <option value="voice">Voice</option>
         <option value="telegram">Telegram</option>
+        <option value="mcp">AI apps</option>
         <option value="thinker">Thinker</option>
       </select>
       {!shown.length && !error && (
@@ -462,6 +464,7 @@ function Preferences({
       )}
       {!cfg.preview && <Passkeys />}
       {!cfg.preview && <Phones />}
+      <Keys cfg={cfg} />
       {error && (
         <p class="error" role="alert">
           {error}

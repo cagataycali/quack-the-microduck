@@ -1,6 +1,6 @@
 // motion.ts: the docs site's 3D scenes. A scene is a recording made in the dashboard's simulator by
 // tools/scenes.mjs: the duck's joints, body and travel at 30 frames a second, and the chat that moved it. It plays
-// in the dashboard's own twin view (scene.ts), with the chat beside it, so the docs show what the dashboard does
+// in the dashboard's own twin view (scene.ts), with the words that moved it, so the docs show what the dashboard does
 // rather than describe it. docs/hooks/motion.py writes the figure and its transcript; docs/js/docs.js imports this
 // module when the figure comes near the screen.
 import { createView, type ViewProps } from '../scene'
@@ -17,17 +17,11 @@ export async function mount(figure: HTMLElement) {
   const { length } = chat
   const stage = figure.querySelector<HTMLElement>('.scene__stage')!
 
-  const controls = document.createElement('div')
-  controls.className = 'scene__controls'
   const toggle = playButton(() => set(!chosen))
-  const bar = document.createElement('span')
-  bar.className = 'scene__progress'
-  bar.innerHTML = '<i></i>'
-  controls.append(bar, toggle.button)
   const hint = document.createElement('span')
   hint.className = 'scene__hint'
   hint.textContent = 'Drag to turn'
-  stage.append(hint, controls)
+  stage.append(hint, toggle.button)
 
   let props: ViewProps = sample(scene, 0)
   let view: Awaited<ReturnType<typeof createView>> | null = null
@@ -71,7 +65,6 @@ export async function mount(figure: HTMLElement) {
 
   function show(at: number) {
     const now = chat.show(at)
-    bar.style.setProperty('--done', String(Math.min(1, at / length)))
     const rest = still.matches && !chosen && at == null
     props = sample(scene, rest ? (scene.still ?? scene.seconds) : Math.max(0, now))
   }

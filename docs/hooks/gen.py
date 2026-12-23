@@ -58,6 +58,7 @@ OWNERS = {
     "Voice.camera": "voice",
     "Thinker.message_tool": "thinker",
     "Thinker.voice_tool": "aloud",
+    "speech_tool": "apps",
 }
 GROUPS = {
     "every": (
@@ -82,6 +83,11 @@ GROUPS = {
         "The Thinker, out loud",
         "A duck's Thinker gets this while a voice call or its audio bridge can speak for it. Live video checks with GPT-6.3 Astra "
         "fill in a `voice_say` line with their answer instead of calling the tool.",
+    ),
+    "apps": (
+        "AI apps over MCP",
+        "An AI app that connects over [MCP](../mcp-spec.md) gets the tools of every agent, seeing through the "
+        "ducks, and this one to speak through a duck.",
     ),
 }
 
@@ -205,12 +211,14 @@ def api_page(repo: str, ref: str = "main", root: Path = ROOT) -> str:
         "guest list in `app/guests.py`. [How it works](../architecture.md#api-reference) explains what the "
         "main routes are for.\n",
         "- **owner**: a signed-in session cookie, `Authorization: Bearer` with the owner token for a "
-        "trusted local integration, or a [paired phone](../phones.md)'s key. Phones cannot manage phones or "
-        "passkeys. Never put a token or key in a URL.",
+        "trusted local integration, or a [paired phone](../phones.md)'s key. Phones cannot manage phones, "
+        "passkeys or the keys of AI apps. Never put a token or key in a URL.",
         "- **guest**: a friend's invitation session. The handler then checks which ducks they were given.",
         "- **public**: no sign-in. Every request still needs the instance's exact Host, and every write the "
         "exact Origin.",
         "- **duck key**: the audio bridge on a paired duck, with its own pairing key.\n",
+        "AI apps use `/mcp` with a key of their own, which opens none of these routes. See the "
+        "[MCP specification](../mcp-spec.md).\n",
         "The demo (`make demo`) answers loopback requests without a sign-in.\n",
         '<div class="filterable" data-id="route" data-key="2" markdown>\n',
     ]

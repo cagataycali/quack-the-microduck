@@ -24,3 +24,5 @@ docs/handover.md
 duck-*.zip
 ios
 android
+client
+**/AGENTS.md

@@ -15,8 +15,8 @@ PAIRING_SECONDS = 300
 SEEN_EVERY = 60
 # What every phone identity starts with.
 PREFIX = "phone:"
-# What a phone may not do with its key: pair or remove phones, or manage passkeys.
-OWNER_ONLY = ("/api/phones", "/api/auth/credentials", "/api/auth/register")
+# What a phone may not do with its key: pair or remove phones, or manage passkeys and the keys of AI apps.
+OWNER_ONLY = ("/api/phones", "/api/keys", "/api/auth/credentials", "/api/auth/register")
 
 
 class Pairing(BaseModel):

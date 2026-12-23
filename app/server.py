@@ -1,6 +1,8 @@
 import asyncio
 import contextlib
 import json
+import time
+from collections import deque
 from contextlib import asynccontextmanager
 from typing import Literal
 
@@ -11,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from . import phones, providers, steps, suggest
+from . import keys, mcp_server, phones, providers, steps, suggest
 from .agent import Brain
 from .agents import Agents
 from .agents import router as agent_routes
@@ -36,6 +38,9 @@ from .recorder import router as recorder_routes
 from .sim import Simulator
 from .store import Store
 from .voice import Hangup
+
+# The longest text that a socket acts on, in bytes.
+SHORT = 4 << 10
 
 
 def body_limit(path):
@@ -68,7 +73,8 @@ class Preferences(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     personality: str
     agent_gestures: bool
-    agent_moves: bool = False
+    # None leaves a switch as it is.
+    agent_moves: bool | None = None
     agent_camera: bool | None = None
     agent: providers.ModelChoice | None = None
 
@@ -108,7 +114,7 @@ def create_app(config: Config | None = None, device=None, hub=None):
         nonlocal store, fleet, moves, guests, brain, agents, firmware
         store = Store(cfg.folder)
         guests = Guests(cfg, store)
-        fleet = Fleet(cfg, store, build)
+        fleet = Fleet(cfg, store, build, uninvite=guests.forget_duck)
         library = Library(cfg.folder, hub)
         moves = Moves(library, store)
         fleet.prepare = moves.prepare
@@ -121,7 +127,8 @@ def create_app(config: Config | None = None, device=None, hub=None):
         fleet.start()
         workers = [asyncio.create_task(job) for job in [*agents.jobs(), fleet.sightings.supervise()]]
         try:
-            yield
+            async with apps.open(agents):
+                yield
         finally:
             for task in workers:
                 task.cancel()
@@ -138,6 +145,9 @@ def create_app(config: Config | None = None, device=None, hub=None):
     gate = Gate(cfg, None)
     app.include_router(gate.router())
     app.include_router(gate.phones.router())
+    app.include_router(gate.keys.router())
+    apps = mcp_server.Apps(gate)
+    mcp_server.routes(app, apps)
     app.include_router(arena_routes(cfg.folder))
     app.include_router(dataset_routes(lambda: fleet.dataset))
     app.include_router(agent_routes(lambda: agents))
@@ -149,6 +159,9 @@ def create_app(config: Config | None = None, device=None, hub=None):
     @app.middleware("http")
     async def protection(req: Request, call_next):
         code = gate.admit(req)
+        over_mcp = req.url.path in keys.PATHS
+        if over_mcp and code in (401, 429):
+            return keys.refusal(code)
         if code:
             return JSONResponse(
                 {"detail": "Sign in required" if code == 401 else "Request refused"},
@@ -161,7 +174,11 @@ def create_app(config: Config | None = None, device=None, hub=None):
         if len(size) > 10 or int(size) > body_limit(req.url.path):
             return Response(status_code=413)
         response = await call_next(req)
-        response.headers["Cache-Control"] = "no-store" if req.url.path.startswith("/api/") else "no-cache"
+        private = over_mcp or req.url.path.startswith("/api/")
+        # A proxy that compresses a stream would hold it back.
+        response.headers["Cache-Control"] = ("no-store" if private else "no-cache") + (
+            ", no-transform" if over_mcp else ""
+        )
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Frame-Options"] = "DENY"
@@ -275,9 +292,9 @@ def create_app(config: Config | None = None, device=None, hub=None):
             agents.provider_changed()
         store.put("personality", settings.personality.strip())
         store.put("agent_gestures", "on" if settings.agent_gestures else "off")
-        store.put("agent_moves", "on" if settings.agent_moves else "off")
-        if settings.agent_camera is not None:
-            store.put("agent_camera", "on" if settings.agent_camera else "off")
+        for key in ("agent_moves", "agent_camera"):
+            if (on := getattr(settings, key)) is not None:
+                store.put(key, "on" if on else "off")
         store.add("operator", "settings", "Updated cockpit preferences")
         return await configuration(req)
 
@@ -297,7 +314,6 @@ def create_app(config: Config | None = None, device=None, hub=None):
     @app.delete("/api/ducks/{key}")
     async def remove_duck(key: str):
         await fleet.remove(key)
-        guests.forget_duck(key)
         return fleet.details()
 
     def friends():
@@ -532,14 +548,14 @@ def create_app(config: Config | None = None, device=None, hub=None):
         await ws.accept()
         return True
 
-    async def read_text(ws):
+    async def read_text(ws, most=SHORT):
         msg = await ws.receive()
         if msg["type"] == "websocket.disconnect":
             raise WebSocketDisconnect(msg["code"])
         if not isinstance(msg.get("text"), str):
             await ws.close(code=1003)
             raise WebSocketDisconnect(1003)
-        if len(msg["text"].encode()) > 4 << 10:
+        if len(msg["text"].encode()) > most:
             await ws.close(code=1009)
             raise WebSocketDisconnect(1009)
         return msg["text"]
@@ -734,15 +750,30 @@ def create_app(config: Config | None = None, device=None, hub=None):
                 await send({"type": "ack", "id": key, "message": summary(results), "results": results})
 
         async def receive():
+            too_long = deque(maxlen=5)
             while True:
-                raw = await read_text(ws)
+                # Closing the socket takes the controls of a real duck away, and a person can build a combo longer
+                # than SHORT. So it is read, up to what the server takes, and refused with a reason.
+                raw = await read_text(ws, most=64 << 10)
                 if not welcome(ws):
                     await ws.close(code=4401)
                     return
+                if long := len(raw.encode()) > SHORT:
+                    now = time.monotonic()
+                    if len(too_long) == 5 and now - too_long[0] < 10:
+                        await ws.close(code=1009)
+                        return
+                    too_long.append(now)
                 try:
                     packet = json.loads(raw)
                     if not isinstance(packet, dict):
                         raise ValueError
+                    if long and packet.get("action") != "stop":
+                        key = packet.get("id")
+                        key = key if isinstance(key, str) and len(key) <= 80 else ""
+                        why = "That is too long to send at once. Split a long combo into shorter ones."
+                        await send({"type": "error", "id": key, "message": why})
+                        continue
                     if "select" in packet:
                         wanted = Halt(ducks=packet["select"]).ducks
                         peer.selected = [c.cfg.slug for c in mine() if c.cfg.slug in wanted]

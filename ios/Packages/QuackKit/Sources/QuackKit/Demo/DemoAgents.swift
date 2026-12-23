@@ -46,9 +46,13 @@ extension DemoWorld {
         return ["locked": false, "model": true,
                 "voice": ["provider": .string(agents.provider), "active": .bool(agents.voiceActive), "error": "", "ready": .bool(agents.provider == "openai"), "options": .array(options), "devices": .array(devices)],
                 "telegram": ["on": .bool(agents.telegram), "state": agents.telegram ? "on" : "off", "error": "", "has_token": .bool(agents.telegramToken), "username": agents.telegramToken ? "demo_flock_bot" : "",
-                             "people": .array(agents.people.map { ["id": .number(Double($0.id)), "name": .string($0.name)] })],
+                             "people": .array(agents.people.map { ["id": .number(Double($0.id)), "name": .string($0.name), "owner": .bool($0.id == agents.people[0].id)] }), "strangers": []],
                 "thinkers": .object(thinkers), "thinker": thinkers[ducks.first?.id ?? ""] ?? .null,
-                "notes": .array(store.notes.map { ["id": .number(Double($0.id)), "ts": .number($0.ts), "text": .string($0.text)] }), "max_notes": 300]
+                "notes": .array(store.notes.map(noteJSON)), "notes_total": .number(Double(store.notes.count)), "max_notes": 300,
+                "memory": ["reflect": false, "reading": false, "last_at": 0, "past": false, "piece": 0, "pieces": 0, "error": ""]]
+    }
+    private func noteJSON(_ note: Note) -> JSON {
+        ["id": .number(Double(note.id)), "ts": .number(note.ts), "text": .string(note.text), "about": "", "confirmed": .number(note.ts), "channel": "page", "duck": "", "important": false, "private": ""]
     }
     private func thinkerJSON(_ d: DemoDuck) -> JSON {
         let t = agents.thinkers[d.id] ?? DemoThinker(), wall = Date().timeIntervalSince1970

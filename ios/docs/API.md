@@ -11,6 +11,7 @@ The source of truth is `../app` (server) and `../frontend/src` (how the web clie
 - In: `flock` (who the ducks are), `state` about 15 times a second (how they are), `grid` (the map), `ack` / `error` for a command id.
 - Out: `select` (detailed telemetry only comes when exactly one duck is selected), `watch` (`map depth pad updates diagnostics imu`; use `flock.watch("my screen", .map)` and nil when it closes) and commands.
 - Commands name an epoch and a stamp per duck, taken from the newest state. A command older than 1.5 s, or a drive packet older than 0.45 s, is refused. `Flock.send` and `Drive` do this for you.
+- A command over 4 KiB, such as a combo of 200 steps, gets an `error` that says so. More than five of those within 10 seconds close the socket.
 
 | action | parameters | which ducks | notes |
 |---|---|---|---|

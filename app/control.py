@@ -37,7 +37,7 @@ ALONGSIDE = ("head", "aim", "mouth", "sound", "light", "volume")
 PLAYFUL = ("sound", "light", "volume", "play", "drive")
 LASTING = {"photo": "Only the owner takes photos", "volume": "Only the owner changes the volume"}
 # Agents that work without a dashboard. They borrow the controls that a person kept on.
-REMOTE = ("telegram", "thinker")
+REMOTE = ("telegram", "thinker", "mcp")
 # What a person does by hand that ends whatever the duck's Thinker began by itself.
 TAKES_OVER = ("drive", "combo", "move", "seat", "express", "photo", "play")
 PACE = {
@@ -126,6 +126,8 @@ class Show:
     # Whether the duck's own Thinker began it. A person's request then takes over, for the reason in `over`.
     own: bool = False
     over: str = ""
+    # The call of an AI app that waits for it. See mcp_server.py.
+    app: object = None
     # What steps had to say about how they went, such as where a trip ended.
     said: list = field(default_factory=list)
 
@@ -170,6 +172,9 @@ class Controller:
         # the duck moves. Unknown after a restart, so the first walk re-centres it.
         self.head_held = not self.sim
         self.epoch = 0
+        # The generation in which a person last enabled the controls or anyone pressed Stop. A fall only adds to
+        # `epoch`, so an answer from before it may still get the duck up.
+        self.decided = 0
         self.paused = self.stopping = self.busy = False
         self.loading = False
         self.revision = device.revision
@@ -197,6 +202,8 @@ class Controller:
         self.ride = -math.inf
         self.lamp = {"color": "white", "level": 1.0}
         self.attended = lambda: True
+        # When Stop was last pressed, by whom. An AI app's key stands for itself, "" for everyone else.
+        self.stops = {}
 
     def note(self, actor, kind, text, channel="chat"):
         self.store.add(actor, kind, text, channel, self.cfg.name)
@@ -379,7 +386,8 @@ class Controller:
         tabs = [peer for peer in self.peers.values() if peer.guest is None]
         if not tabs:
             return
-        self.owner = tabs[-1]
+        # A person who is there comes before an agent that only visits.
+        self.owner = next((peer for peer in reversed(tabs) if peer.identity not in REMOTE), tabs[-1])
         self.epoch += 1
         self.paused = False
         self.pause_reason = ""
@@ -455,6 +463,7 @@ class Controller:
             # A fall pauses even kept controls, so keeping them on is the person's standing yes.
             if not self.keep and not self.armed(peer):
                 raise Refused("Press Get up in the dashboard, or keep the controls on so agents can.")
+        decided = self.decided
         self.device.policies = await self.device.ask("robot.policies", {})
         if not self.down():
             return f"{self.cfg.name} is already up"
@@ -465,6 +474,8 @@ class Controller:
         if started:
             await self.device.ask("robot.enable", {"on": False, "toggle": False})
             await self.device.ticked()
+        if self.decided != decided:
+            raise Refused("Somebody pressed Stop, so it stays down.")
         await self.device.ask("robot.enable", {"on": True, "toggle": False})
         return f"{self.cfg.name} is getting up" if fallen else f"{self.cfg.name} is starting"
 
@@ -708,7 +719,8 @@ class Controller:
             self.remember_frame()
             await asyncio.sleep(0.5)
 
-    async def stop(self, actor, source="", release=False):
+    async def stop(self, actor, source="", release=False, by=""):
+        self.stops[by] = time.monotonic()
         if self.capture:
             self.capture.event("stop")
             self.release(self.driver)
@@ -718,6 +730,7 @@ class Controller:
         self.disarm(
             f"{actor} pressed {'Release' if release else 'Stop'}" + (f" · {source}" if source else "")
         )
+        self.decided = self.epoch
         if self.stopping:
             raise Refused("Stop already pending")
         self.stopping = True
@@ -800,6 +813,7 @@ class Controller:
                 if peer.guest is None:
                     self.keep_on(cmd.keep)
             self.epoch += 1
+            self.decided = self.epoch
             self.paused = False
             self.pause_reason = ""
             self.note(who, "control", "Controls enabled")
@@ -1244,15 +1258,21 @@ class Controller:
                     break
                 await asyncio.sleep(0.04)
 
-    async def combo(self, peer, texts, *, epoch, actor="operator", own=False):
+    async def combo(self, peer, texts, *, epoch, actor="operator", own=False, app=None):
         await self.perform(
             peer,
             Command(action="combo", epoch=epoch, stamp=time.monotonic(), steps=list(texts)),
             actor=actor,
         )
         show = self.show
-        show.own = own
-        if problem := await asyncio.shield(show.task):
+        show.own, show.app = own, app
+        try:
+            problem = await asyncio.shield(show.task)
+        except asyncio.CancelledError:
+            if app:
+                show.over = "The app that asked for it stopped waiting."
+            raise
+        if problem:
             raise Refused(problem)
         return ". ".join(["Finished " + ", ".join(s.label for s in show.steps), *show.said])
 

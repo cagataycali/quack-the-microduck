@@ -91,6 +91,30 @@ See, drive, talk and stop, from the sofa or from the train. The apps are free, n
 
 To see your own ducks, choose **Settings → Phones → Pair a phone** on your [deployed dashboard](#give-your-duck-a-home) and scan the code with the app.
 
+## In your AI app
+
+Claude, Codex and other AI apps can use your ducks too: look around, walk, learn a move or find the cat. In your dashboard, choose **Settings → Connect an AI app** and make a key. The set-up for your app appears beside it. For Claude Code it is one command:
+
+```sh
+claude mcp add --transport http quack https://duck.example.com/mcp --header "Authorization: Bearer quack_your_key"
+```
+
+Apps that start a program on your computer, such as Claude Desktop, use [a small one from PyPI](https://pypi.org/project/quack-the-microduck/):
+
+```json
+{
+  "mcpServers": {
+    "quack": {
+      "command": "uvx",
+      "args": ["quack-the-microduck"],
+      "env": { "QUACK_URL": "https://duck.example.com", "QUACK_API_KEY": "quack_your_key" }
+    }
+  }
+}
+```
+
+The demo needs no key: its address is `http://127.0.0.1:8098/mcp`. A real duck still moves only while someone has enabled its controls. [Connect an AI app](docs/mcp.md) has the set-up for each app.
+
 <a id="bring-your-real-ducks"></a>
 
 ## Give your duck a home
@@ -125,14 +149,10 @@ A MicroDuck is a walking robot, and agents can move it once someone enables its 
 
 | | |
 | --- | --- |
-| **Start** | [Quickstart](docs/quickstart.md) · [Give your duck a home](docs/deployment.md) · [Prepare a MicroDuck](docs/microduck-setup.md) · [Pair a phone](docs/phones.md) |
-| **Use** | [Drive](docs/dashboard.md) · [Talk](docs/agents.md) · [Teach](docs/moves.md) · [Roam](docs/roam.md) · [Ducks and friends](docs/flock.md) · [Runs](docs/dataset.md) · [Team arena](docs/arena.md) |
+| **Start** | [What is MicroDuck?](docs/what-is-microduck.md) · [Quickstart](docs/quickstart.md) · [Give your duck a home](docs/deployment.md) · [Prepare a MicroDuck](docs/microduck-setup.md) · [Pair a phone](docs/phones.md) |
+| **Use** | [Drive](docs/dashboard.md) · [Talk](docs/agents.md) · [Teach](docs/moves.md) · [Roam](docs/roam.md) · [Ducks and friends](docs/flock.md) · [Connect an AI app](docs/mcp.md) · [Runs](docs/dataset.md) · [Team arena](docs/arena.md) |
 | **Real ducks** | [Everything it can do](docs/robot.md) · [Its voice](docs/duck-audio.md) · [Firmware](docs/research.md) · [Troubleshooting](docs/troubleshooting.md) |
 | **Under the hood** | [How it works](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) |
-
-## Join the flock
-
-Bug reports, docs, [moves](docs/moves.md#share-a-move) and new features are all welcome, and none of the tests needs a robot. [Contributing](CONTRIBUTING.md) shows how to begin. If Quack made you smile, a star helps other duck owners find it.
 
 ## Thanks
 
@@ -143,3 +163,15 @@ Quack builds on [Pollen Robotics](https://www.pollen-robotics.com)' open MicroDu
 The code of the dashboard and of both apps is MIT licensed. [Third-party credits and license texts](licenses/README.md) cover everything else bundled, such as Pollen's assets, the servo measurements and the fonts. The duck's 3D shapes, the 8-bit logo drawn from them, the pictures and films of them and of the apps, and the move previews are shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), so they may only be used non-commercially.
 
 <sub>Quack the MicroDuck is an independent project. It is not made, endorsed or supported by Pollen Robotics.</sub>
+
+## Join the flock
+
+**If Quack made you smile, [give it a star](https://github.com/cagataycali/quack-the-microduck).** The button is at the top of this page, and every star helps another duck find a home.
+
+Have a MicroDuck? [Bring it home](#give-your-duck-a-home). No duck yet? [Meet a simulated one](#try-it-now). Then share what yours can do: bug reports, docs, [moves](docs/moves.md#share-a-move) and new features are all welcome, and none of the tests needs a robot. [Contributing](CONTRIBUTING.md) shows how to begin.
+
+<div align="center">
+
+<a href="https://www.star-history.com/#cagataycali/quack-the-microduck&Date"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=cagataycali/quack-the-microduck&type=Date&theme=dark"><img src="https://api.star-history.com/svg?repos=cagataycali/quack-the-microduck&type=Date" width="600" alt="How the number of stars on GitHub grew over time"></picture></a>
+
+</div>

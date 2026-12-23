@@ -26,10 +26,13 @@ make demo                  # simulated ducks on 127.0.0.1:8098
 | `frontend/` | The Preact and TypeScript dashboard, built with Vite, and its browser tests |
 | `ios/` | The iPhone, iPad and Apple Watch app in SwiftUI. See [The iPhone app](#the-iphone-app) |
 | `android/` | The app for Android phones, tablets and Wear OS watches in Kotlin and Compose. See [The Android app](#the-android-app) |
+| `client/` | [quack-the-microduck](https://pypi.org/project/quack-the-microduck/), the program that connects an AI app to a dashboard, with its own tests. See [The program for AI apps](#the-program-for-ai-apps) |
 | `deploy/`, `scripts/` | Instance profiles, Cloudflare provisioning, and tools that bake the 3D model, physics and sounds |
-| `docs/` | The guides and the documentation site. [How we talk about Quack](#how-we-talk-about-quack) has their words. The README's screenshots are in `docs/screens/` and its animations in `docs/media/`. The site's 3D scenes (`docs/media/scenes/`) and dashboard clips (`docs/media/clips/`) are recorded from the simulator by `frontend/tools/scenes.mjs` and `clips.mjs`; `make docs` needs Node for their player. |
+| `docs/` | The guides and the documentation site. [How we talk about Quack](#how-we-talk-about-quack) has their words. The README's screenshots are in `docs/screens/` and its animations in `docs/media/`. The site's 3D scenes (`docs/media/scenes/`) and dashboard clips (`docs/media/clips/`) are recorded from the simulator by `frontend/tools/scenes.mjs` and `clips.mjs`; `make docs` needs Node for their player. A new page needs a line in `docs/hooks/pages.yml`, for its opening, and in `docs/hooks/seo.yml`, for its title and description in search results. `frontend/tools/cards.mjs` draws the picture that a link to it shows. |
 | `tests/` | Python tests. None of them needs a robot. |
 | `licenses/` | Third-party credits and license texts |
+
+[AGENTS.md](AGENTS.md) goes deeper: the rules that no error message tells you, and what to touch when you add a tool, a route, a setting or a page. It is written for coding agents, and it is just as useful for people.
 
 ## Check your change
 
@@ -41,7 +44,7 @@ make lint                  # ruff and Prettier, as the checks on GitHub run them
 To fix what `make lint` finds:
 
 ```sh
-.venv/bin/python -m ruff format app tests scripts
+.venv/bin/python -m ruff format app tests scripts client
 (cd frontend && npx prettier --write src tests)
 ```
 
@@ -82,6 +85,20 @@ android/scripts/shot.sh duck   # a picture of a screen, in an emulator (on a Mac
 ```
 
 If you change a route, a message or an answer of the server, run `android/scripts/kit.sh` too. GitHub runs it for every change in `app/` and `android/`. A feature that one of the two apps gets belongs into the other as well. If you cannot build both, say so in the pull request. Please add no library that needs Google Play services in the phone app, counts or tracks people, or talks to a server of its own.
+
+## The program for AI apps
+
+`client/` is a package of its own and needs nothing from the dashboard. Its tests use a small stand-in for one:
+
+```sh
+uv run --no-project --with-editable ./client --with pytest pytest client
+```
+
+With `make demo` running and `QUACK_DEMO=http://127.0.0.1:8098` set, they use the real one too.
+
+It has no list of tools. A tool you add to the agent reaches AI apps through the dashboard, without a new version of the program.
+
+**To publish a version,** raise `version` in `client/pyproject.toml`, merge it, and push the tag with the same number, such as `v0.1.1`. `.github/workflows/publish.yml` builds it, tests it and sends it to PyPI. It makes no GitHub release, because the latest one has to stay the Android app.
 
 ## How we talk about Quack
 

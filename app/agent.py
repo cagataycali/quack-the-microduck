@@ -212,8 +212,19 @@ def ago(ts):
     return "just now"
 
 
-def talk(store):
-    return [r for r in store.shared() if r["kind"] in ("user", "reply")]
+def signed(text, app):
+    """A line of the activity log, with the AI app that asked for it."""
+    return f"{text} · for {app.key.name}" if app else text
+
+
+def timeline(store, channel, person=""):
+    """The activity log as an agent on this channel may have it. What people write on Telegram stays there, with the
+    one who wrote it. The agents at home get it all."""
+    return store.shared(person=person if channel == "telegram" else None)
+
+
+def talk(rows):
+    return [r for r in rows if r["kind"] in ("user", "reply")]
 
 
 def transcript(rows, me=""):
@@ -225,9 +236,10 @@ def transcript(rows, me=""):
     return "\n".join(lines)
 
 
-def can_look(fleet, choice):
+def can_look(fleet, choice=None):
+    """Whether an agent may see through a duck. `choice` is its model, or None when an AI app calls with its own."""
     return (
-        choice.cloud
+        (choice is None or choice.cloud)
         and fleet.store.get("agent_camera", "off") == "on"
         and any(not c.sim for c in fleet.controls)
     )
@@ -247,7 +259,9 @@ def make_tools(
     request=None,
     chips=True,
     person="",
+    app=None,
 ):
+    """The tools every agent has. `app` is the call of an AI app over MCP, see mcp_server.Caller."""
     store = fleet.store
     me = speaker or myself(fleet, channel)
     # Whose hand ends a game, so that a Thinker can tell its own from someone who had enough of it.
@@ -262,7 +276,7 @@ def make_tools(
         store.add(
             "agent",
             "tool",
-            f"{tool_name} · {text}",
+            signed(f"{tool_name} · {text}", app),
             channel,
             me or duck,
             parts=[event] if channel == "voice" else None,
@@ -283,18 +297,23 @@ def make_tools(
         """Speech models take no pictures from tools. One would end the call, so voice gets the text alone."""
         return [part for part in content if "image" not in part] if channel == "voice" else content
 
+    def permit(control):
+        """What an agent needs before anything that moves a duck. Returns the control generation it may act in."""
+        if not gestures or not control.sim and not store.allows("agent_gestures"):
+            raise Refused("Agent gestures are off. Enable them in settings.")
+        if app:
+            app.check(control)
+        return (epochs() if epochs else started).get(control.cfg.slug, -1)
+
     async def on_ducks(tool_name, name, job, *, acting=True):
         async def one(control):
             if not acting:
                 return await job(control, None, 0)
             async with locks.setdefault(control.cfg.slug, asyncio.Lock()):
-                if not gestures or not control.sim and not store.allows("agent_gestures"):
-                    raise Refused("Agent gestures are off. Enable them in settings.")
-
+                epoch = permit(control)
                 actor = control.owner if channel in REMOTE and not control.sim else peer
                 if actor is None:
                     raise Refused("Someone must enable controls in the dashboard first.")
-                epoch = (epochs() if epochs else started).get(control.cfg.slug, -1)
                 if epoch != control.epoch:
                     raise Refused("Controls changed. Ask again.")
                 if channel != "thinker":
@@ -325,7 +344,7 @@ def make_tools(
             tool_name,
             name,
             lambda control, actor, epoch: control.combo(
-                actor, wanted, epoch=epoch, actor="agent", own=channel == "thinker"
+                actor, wanted, epoch=epoch, actor="agent", own=channel == "thinker", app=app
             ),
         )
 
@@ -370,14 +389,14 @@ def make_tools(
         """
         expression = expression.replace(" ", "_")
         if expression not in TRACKS:
-            return report("expression", False, "Choose an available expression.")
+            return report("expression", False, f"Choose one of {', '.join(TRACKS)}")
         if seats(expression):
 
             async def seated(control, actor, epoch):
                 if expression not in control.device.expressions():
                     raise Refused("Expression unavailable on this duck")
                 return await control.combo(
-                    actor, [expression], epoch=epoch, actor="agent", own=channel == "thinker"
+                    actor, [expression], epoch=epoch, actor="agent", own=channel == "thinker", app=app
                 )
 
             return await on_ducks("expression", name, seated)
@@ -541,7 +560,12 @@ def make_tools(
             name: Whom to stop. Leave it empty to stop every duck.
         """
         return await on_ducks(
-            "stop", name or "all", lambda control, *_: control.stop("agent"), acting=False
+            "stop",
+            name or "all",
+            lambda control, *_: control.stop(
+                "agent", by=app.key.id if app else by if by == "thinker" else ""
+            ),
+            acting=False,
         )
 
     @tool
@@ -556,7 +580,12 @@ def make_tools(
         """
 
         async def up(control, *_):
-            return (await firmware.get_up(control, control.owner, actor="agent"))["reason"]
+            # Not `acting`, because a fall takes the controls away from whoever held them and starts a new
+            # generation. A person who keeps them on has said yes to this, see Controller.get_up.
+            async with locks.setdefault(control.cfg.slug, asyncio.Lock()):
+                if permit(control) < control.decided:
+                    raise Refused("Controls changed. Ask again.")
+                return (await firmware.get_up(control, control.owner, actor="agent"))["reason"]
 
         return await on_ducks("get_up", name, up, acting=False)
 
@@ -975,7 +1004,7 @@ def pictures(pairs):
     ]
 
 
-def camera_tool(fleet, peer, events, channel):
+def camera_tool(fleet, peer, events, channel, app=None, person=""):
     @tool
     async def duck_camera(name: str = "", seconds: int = 0) -> dict:
         """See through a duck's camera.
@@ -993,9 +1022,10 @@ def camera_tool(fleet, peer, events, channel):
         fleet.store.add(
             "agent",
             "tool",
-            f"camera · {text}",
+            signed(f"camera · {text}", app),
             channel,
             fleet.names[0] if channel == "thinker" and len(fleet.controls) == 1 else "",
+            person=person,
         )
         events.put_nowait({"type": "tool", "name": "camera", "ok": ok, "text": text})
         return {"status": "success" if ok else "error", "content": [{"text": text}, *content]}
@@ -1045,13 +1075,13 @@ async def record(control, seconds, link=None):
 VIDEO_KEPT = 3600
 
 
-def video_tools(fleet, peer, events, channel, devices=None):
+def video_tools(fleet, peer, events, channel, devices=None, app=None, person=""):
     """The recording tools, for every agent that may see through the ducks, when Astra can watch."""
     choice = astra.video_choice(fleet.cfg, fleet.store)
-    return list(video_tool(fleet, peer, events, channel, choice, devices)) if choice else []
+    return list(video_tool(fleet, peer, events, channel, choice, devices, app, person)) if choice else []
 
 
-def video_tool(fleet, peer, events, channel, choice, devices=None):
+def video_tool(fleet, peer, events, channel, choice, devices=None, app=None, person=""):
     def told(video):
         if not video["task"].done():
             return {
@@ -1076,7 +1106,7 @@ def video_tool(fleet, peer, events, channel, choice, devices=None):
             ok = True
             text = f"{who} recorded {length:g} s {sound}. Astra watched {seen} frames: {answer}"
             summary = f"{length:g} s {sound} · {seen} frames watched"
-        fleet.store.add("agent", "tool", f"video · {summary}", channel, who)
+        fleet.store.add("agent", "tool", signed(f"video · {summary}", app), channel, who, person=person)
         return ok, text, pairs
 
     @tool
@@ -1108,7 +1138,7 @@ def video_tool(fleet, peer, events, channel, choice, devices=None):
             if control.device.snapshot() is None:
                 raise Refused("No fresh camera frame")
         except Refused as exc:
-            fleet.store.add("agent", "tool", f"video · {exc}", channel, who)
+            fleet.store.add("agent", "tool", signed(f"video · {exc}", app), channel, who, person=person)
             events.put_nowait({"type": "tool", "name": "video", "ok": False, "text": str(exc)})
             return {"status": "error", "content": [{"text": str(exc)}]}
         link = devices.links.get(control.cfg.slug) if devices else None
@@ -1181,7 +1211,12 @@ def introduce(fleet, peer, speaker=""):
                 else "When it is unclear which duck is meant, ask."
             )
         )
-    lines = []
+    return who + "\n" + roster(fleet)
+
+
+def roster(fleet):
+    """How each duck is now and what it can do."""
+    controls, lines = fleet.controls, []
     for c in controls:
         known = (
             ", ".join(
@@ -1199,7 +1234,7 @@ def introduce(fleet, peer, speaker=""):
             + (f" Lately seen: {seen}." if seen else "")
         )
     faces = sorted({face for c in controls for face in c.device.expressions()})
-    return who + "\n" + "\n".join(lines) + f"\nExpressions: {', '.join(faces) or 'none right now'}."
+    return "\n".join(lines) + f"\nExpressions: {', '.join(faces) or 'none right now'}."
 
 
 def myself(fleet, channel):
@@ -1211,8 +1246,9 @@ class News:
     """What the others add to the activity log while an agent works. Its next tool result carries it, so one
     that is busy for minutes still learns what was said and done meanwhile."""
 
-    def __init__(self, fleet, channel):
+    def __init__(self, fleet, channel, person=""):
         self.store, self.channel, self.me = fleet.store, channel, myself(fleet, channel)
+        self.person = person
         self.seen = self.store.last_shared
 
     def own(self, row):
@@ -1224,7 +1260,8 @@ class News:
     def take(self):
         if self.seen == self.store.last_shared:
             return ""
-        rows = [row for row in self.store.shared() if row["id"] > self.seen and not self.own(row)]
+        log = timeline(self.store, self.channel, self.person)
+        rows = [row for row in log if row["id"] > self.seen and not self.own(row)]
         self.seen = self.store.last_shared
         if not rows:
             return ""
@@ -1243,6 +1280,18 @@ class News:
 
 # Tools that a model calls with its answer. Nothing they report needs another word.
 QUIET = {"set_chips", "duck_remember"}
+# Tools that only read. An AI app whose key may only look gets these and duck_stop, see mcp_server.py. A new tool
+# needs a key that may act until its name is here.
+READ_ONLY = {
+    "duck_status",
+    "duck_map",
+    "duck_sightings",
+    "duck_report",
+    "duck_recall",
+    "duck_find_moves",
+    "duck_camera",
+    "duck_video_result",
+}
 
 
 class LastWords:
@@ -1259,10 +1308,22 @@ class LastWords:
             event.end_turn = words
 
 
+def moving():
+    """How to put movement together, for every agent that has the tools."""
+    return f"""Combine freely. Put everything that belongs together into one duck_perform call, in the order it should happen.
+If no learned move fits the request, search with duck_find_moves, add a good match with duck_learn_move and
+perform it in the same turn. Never say that you cannot combine actions or that you are limited to one.
+Walking is {steps.WALK_SPEED:g} metres a second. Turns happen on the spot at {math.degrees(steps.TURN_RATE):.0f}° a
+second and stop at the angle the duck measures. Steps and combinations have no length limit.
+To go somewhere in the room, look at duck_map and walk with duck_go_to: it plans around furniture and
+obstacles, which timed walks do not. Name spots people mention with duck_place, and explore unknown
+parts with duck_explore, or let it roam on its own with duck_wander. duck_sightings tells where the camera recognised people, animals and things."""
+
+
 def instructions(fleet, peer=None, channel="chat", extra="", *, speaker="", said="", person=""):
     """The prompt. `said` is what the agent answers now, so that the notes that fit it are there."""
     store = fleet.store
-    log = store.shared()
+    log = timeline(store, channel, person)
     # A Thinker lives by itself. Everyone else acts for the person who is there.
     alone = channel == "thinker"
     elsewhere = [
@@ -1271,18 +1332,10 @@ def instructions(fleet, peer=None, channel="chat", extra="", *, speaker="", said
         if r["channel"] != channel or channel in ("voice", "thinker") or r["kind"] not in ("user", "reply")
     ]
     me = speaker or myself(fleet, channel)
-    moving = f"""
-Combine freely. Put everything that belongs together into one duck_perform call, in the order it should happen.
-If no learned move fits the request, search with duck_find_moves, add a good match with duck_learn_move and
-perform it in the same turn. Never say that you cannot combine actions or that you are limited to one.
-Walking is {steps.WALK_SPEED:g} metres a second. Turns happen on the spot at {math.degrees(steps.TURN_RATE):.0f}° a
-second and stop at the angle the duck measures. Steps and combinations have no length limit.
-To go somewhere in the room, look at duck_map and walk with duck_go_to: it plans around furniture and
-obstacles, which timed walks do not. Name spots people mention with duck_place, and explore unknown
-parts with duck_explore, or let it roam on its own with duck_wander. duck_sightings tells where the camera recognised people, animals and things."""
     return f"""{introduce(fleet, peer, speaker)}
 Match the level of detail to the request. Sound is a voice bank, not speech. Use current tools for readings.
-{"You need no request to act." if alone else "Only act on an unambiguous request from the present user."}{moving}
+{"You need no request to act." if alone else "Only act on an unambiguous request from the present user."}
+{moving()}
 You cannot enable motors, install updates, join networks or switch settings. The owner does that on the duck's
 Care page.
 An accepted command is not proof of motion. Always report refusals and simulation honestly, and say which duck
@@ -1315,16 +1368,29 @@ def toolkit(
     tools=(),
     gestures=True,
     devices=None,
+    app=None,
+    person="",
     **options,
 ):
-    """Every tool an agent on this channel has."""
+    """Every tool an agent on this channel has. `choice` is its model, or None for an AI app with its own."""
     kit = [
-        *make_tools(fleet, moves, firmware, peer, events, channel, gestures=gestures, **options),
+        *make_tools(
+            fleet,
+            moves,
+            firmware,
+            peer,
+            events,
+            channel,
+            gestures=gestures,
+            app=app,
+            person=person,
+            **options,
+        ),
         *tools,
     ]
     if can_look(fleet, choice):
-        kit.append(camera_tool(fleet, peer, events, channel))
-        kit.extend(video_tools(fleet, peer, events, channel, devices))
+        kit.append(camera_tool(fleet, peer, events, channel, app, person))
+        kit.extend(video_tools(fleet, peer, events, channel, devices, app, person))
     return kit
 
 
@@ -1346,7 +1412,7 @@ async def build_agent(
 ):
     choice = providers.usable(providers.saved(fleet.cfg, fleet.store))
     model = await asyncio.to_thread(providers.build, choice) if choice.cloud else LocalCommands(fleet)
-    news = News(fleet, channel)
+    news = News(fleet, channel, person)
     return Agent(
         model=model,
         tools=toolkit(
@@ -1576,7 +1642,8 @@ class Brain:
             if check_in and subject:
                 # Before the tools note the control generation they may act in.
                 subject.adopt()
-            recent = [] if check_in else [row for row in talk(store) if row["channel"] == channel]
+            log = [] if check_in else timeline(store, channel, person)
+            recent = [row for row in talk(log) if row["channel"] == channel]
             history = []
 
             for user, answer in zip(recent, recent[1:]):

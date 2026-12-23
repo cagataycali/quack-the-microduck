@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Find what you see on the left. Most of it is about real ducks.
+Find what you see, and what to do about it. Most of it is about real ducks.
 
 | What you see | What to do |
 | --- | --- |

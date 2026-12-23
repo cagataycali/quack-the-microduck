@@ -17,7 +17,7 @@ from fido2.webauthn import (
 )
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import phones
+from . import keys, phones
 from .config import LOCAL, Config
 from .guests import allowed
 from .store import Store
@@ -48,6 +48,7 @@ class Gate:
         self.store = store
         self.guests = self.fleet = None
         self.phones = phones.Phones(self)
+        self.keys = keys.Keys(self)
         self.cookie = ("__Host-" if cfg.secure else "") + f"duck-{cfg.slug}"
         self.guest_cookie = self.cookie + "-guest"
         self.sessions = {}
@@ -100,6 +101,9 @@ class Gate:
         if req.headers.get("origin") not in (None, self.cfg.origin):
             return 403
         path = req.url.path
+        # AI apps come in with a key of their own. It opens nothing else, and nothing else opens this.
+        if path in keys.PATHS:
+            return self.keys.admit(req)
         if not path.startswith("/api/"):
             return
         who = self.identity(req)
@@ -202,7 +206,7 @@ class Gate:
             return {"ok": True}
 
         @router.get("/credentials")
-        async def keys():
+        async def passkeys():
             return [
                 {"id": k["id"], "label": k["label"], "created": k["created"]} for k in self.store.keys()
             ]

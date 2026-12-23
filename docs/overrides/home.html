@@ -4,9 +4,11 @@
     start. The README and the dashboard's own navigation follow the same order and the same words (CONTRIBUTING.md,
     "How we talk about Quack").
 
-    The duck is the dashboard's own 3D duck. It stays on the screen while the chapters scroll past and acts each one
-    out from a recording of the simulator (frontend/src/docs/story.ts; recorded by frontend/tools/scenes.mjs). The
-    moves come from mkdocs.yml (extra.moves). Styles: stylesheets/landing.css. -#}
+    The first half is one camera shot that the reader's scrolling flies: the dashboard's own 3D duck fills the screen,
+    acts each chapter out from a recording of the simulator, and ends inside the phone (frontend/src/docs/story.ts;
+    recorded by frontend/tools/scenes.mjs). The second half moves with the page too (frontend/src/docs/page.ts gives
+    every [data-scrub] its progress as --p). Without JavaScript everything stands there, readable. The moves come from
+    mkdocs.yml (extra.moves), the app's screens from docs/screens. Styles: stylesheets/landing.css. -#}
 {% extends "main.html" %}
 
 {% set acts = [
@@ -24,74 +26,131 @@
   <link rel="preload" href="{{ 'media/scenes/hello.json' | url }}" as="fetch" crossorigin>
 {% endblock %}
 
-{% macro chapter(id, scene, title, line, zoom=1) %}
-<article class="chapter" id="{{ id }}" data-scene="{{ ('media/scenes/' ~ scene ~ '.json') | url }}" data-zoom="{{ zoom }}" aria-labelledby="c-{{ id }}">
+{% macro chapter(id, scene, title, line, page, more) %}
+<article class="chapter" id="{{ id }}" data-scene="{{ ('media/scenes/' ~ scene ~ '.json') | url }}" aria-labelledby="c-{{ id }}">
   <div class="chapter__text">
-    <h2 id="c-{{ id }}">{{ title }}. <span>{{ line }}</span></h2>
-    {{ caller() }}
+    <div class="chapter__words">
+      <h2 id="c-{{ id }}">{{ title }}. <span>{{ line }}</span></h2>
+      {{ caller() }}
+      <a class="l-more" href="{{ page | url }}">{{ more }}</a>
+    </div>
+    {% if id != "roam" %}<div class="chapter__cue">{{ cue(scene) }}{% if id == "drive" %}<div class="sticks" aria-hidden="true"><i></i><i></i></div>{% endif %}</div>{% endif %}
   </div>
 </article>
 {% endmacro %}
 
+{% macro screen(platform, name, alt) %}<img src="{{ ('media/story/app/' ~ platform ~ '-' ~ name ~ '.webp') | url }}" width="620" height="{{ 1347 if platform == 'ios' else 1378 }}" loading="lazy" decoding="async" alt="{{ alt }}">{% endmacro %}
+
 {% block hero %}
 <div class="landing">
 
-  <header class="l-hero">
-    <h1>Bring your MicroDuck to&nbsp;life.</h1>
-    <p>MicroDuck is a small walking robot from Pollen Robotics. Quack gives it a home: a dashboard, an app for your phone, and agents that understand plain words.</p>
-    <p class="l-ctas"><a class="l-btn l-btn--primary" href="#start">Try it now</a> <a class="l-more" href="{{ config.repo_url }}">See it on GitHub</a></p>
-    <p class="l-none">Free and open source. No robot yet? Start with a simulated one.</p>
-  </header>
-
-  <section class="story" data-story data-at="hello" data-model="{{ 'assets/motion/duck.bin' | url }}" data-motion="{{ 'assets/motion/motion.js' | url }}" aria-label="Drive, talk, teach, roam">
+  <section class="story" data-story data-colour="#0b7a43" data-at="hello" data-model="{{ 'assets/motion/duck.bin' | url }}" data-motion="{{ 'assets/motion/motion.js' | url }}" aria-label="Drive, talk, teach, roam">
     <div class="story__stick">
+      <div class="devices" aria-hidden="true">
+        <div class="device device--slot"></div>
+        <div class="device device--left">{{ screen("android", "map", "") }}</div>
+        <div class="device device--right">{{ screen("ios", "drive", "") }}</div>
+      </div>
       <div class="story__stage"><img class="story__still" src="{{ 'media/story/duck.webp' | url }}" width="800" height="900" alt=""></div>
+      <div class="devices" aria-hidden="true">
+        <div class="device device--main">{{ screen("ios", "duck", "") }}</div>
+        <div class="device device--watch"><img src="{{ 'media/story/app/ios-watch.webp' | url }}" width="422" height="514" loading="lazy" alt=""></div>
+      </div>
       <nav class="story__nav" aria-label="The four chapters">
+        <i class="story__thumb"></i>
         {% for id, scene, title in acts %}<a href="#{{ id }}">{{ title }}</a>{% endfor %}
       </nav>
     </div>
+
     <div class="story__chapters">
-      <div class="chapter chapter--hello" id="hello" data-scene="{{ 'media/scenes/hello.json' | url }}" data-grid="0"></div>
-
-      {% call chapter("drive", "drive", "Drive", "Take it for a walk.", 0.86) %}
-        <p>Hold W A S D to walk and Q E to turn, push two sticks on your phone, or pick up a gamepad. You see what your duck sees while it goes.</p>
-        <div class="chapter__cue">{{ cue("drive") }}</div>
-        <a class="l-more" href="{{ 'dashboard/' | url }}">Drive your duck</a>
-      {% endcall %}
-
-      {% call chapter("talk", "look-turn", "Talk", "Just say it.") %}
-        <p>An agent, an AI model that can move your duck, turns your words into steps. Type, call it, or write to it on Telegram. You choose the model.</p>
-        <div class="chapter__cue">{{ cue("look-turn") }}</div>
-        <a class="l-more" href="{{ 'agents/' | url }}">Talk to your duck</a>
-      {% endcall %}
-
-      {% call chapter("teach", "kick", "Teach", "Show it a trick.") %}
-        <p>People train moves and share them on Hugging Face. Watch one tried out in a physics simulator first. Then teach it to your duck, and from now on just say its name.</p>
-        <div class="chapter__cue">{{ cue("kick") }}</div>
-        <a class="l-more" href="{{ 'moves/' | url }}">Teach your duck</a>
-      {% endcall %}
-
-      {% call chapter("roam", "roam", "Roam", "Let it find its own way.", 0.86) %}
-        <p>A real duck can map your home and remember where it saw the cat. Send it there, or turn on its Thinker, an agent that lives in the duck: it greets people, explores, and rests when its battery is low.</p>
-        <div class="chapter__cue">
-          {#- The demo flock's flat, from ios/Packages/QuackKit/Sources/QuackKit/Demo/DemoRoom.swift: 100 units a metre. -#}
-          <svg class="plan" viewBox="0 0 700 560" role="img" aria-label="A map of a flat with a kitchen, a hall and a sofa. The duck walks from the hall to where it last saw the cat.">
-            <path class="plan__floor" d="M10 10h680v540H10z"/>
-            <path class="plan__wall" d="M10 10h680v540H10zM400 550v-70M400 380v-80M405 310h170M660 310h30M10 220h65M165 220h230M405 220h10M490 220h75M645 220h45M220 10v205M510 10v205"/>
-            <path class="plan__way" pathLength="1" d="M510 265H400C360 265 330 320 325 360S322 400 330 425"/>
-            <g class="plan__place"><circle cx="125" cy="310" r="7"/><text x="142" y="318">sofa</text><circle cx="510" cy="265" r="7"/><text x="528" y="273">hall</text><circle cx="455" cy="425" r="7"/><text x="473" y="433">kitchen</text></g>
-            <g class="plan__cat"><path d="M348 442l13 24h-26z"/><text x="386" y="498" text-anchor="end">cat, 12 min ago</text></g>
-            <path class="plan__duck" d="M-14 -13L18 0L-14 13L-7 0z"/>
-          </svg>
+      <header class="chapter chapter--hello" id="hello" data-scene="{{ 'media/scenes/hello.json' | url }}">
+        <div class="chapter__text">
+          <div class="l-hero">
+            <h1>Bring your MicroDuck to&nbsp;life.</h1>
+            <p>MicroDuck is a small walking robot from Pollen Robotics. Quack gives it a home: a dashboard, an app for your phone, and agents that understand plain words.</p>
+          </div>
+          <p class="l-ctas"><a class="l-btn l-btn--primary" href="#start">Try it now</a> <a class="l-more" href="{{ config.repo_url }}">See it on GitHub</a></p>
+          <p class="l-none">Free and open source. No robot yet? Start with a simulated one.</p>
         </div>
-        <a class="l-more" href="{{ 'roam/' | url }}">Let your duck roam</a>
+      </header>
+
+      {% call chapter("drive", "drive", "Drive", "Take it for a walk.", "dashboard/", "Drive your duck") %}
+        <p>Hold W A S D, push two sticks on your phone, or pick up a gamepad. You see what your duck sees while it goes.</p>
       {% endcall %}
+
+      {% call chapter("talk", "look-turn", "Talk", "Just say it.", "agents/", "Talk to your duck") %}
+        <p>An agent, an AI model that can move your duck, turns your words into steps. Type, call it, or write to it on Telegram. You choose the model.</p>
+      {% endcall %}
+
+      {% call chapter("teach", "kick", "Teach", "Show it a trick.", "moves/", "Teach your duck") %}
+        <p>People train moves and share them. Watch one tried out in a physics simulator first. Then teach it to your duck, and from now on just say its name.</p>
+      {% endcall %}
+
+      {% call chapter("roam", "roam", "Roam", "Let it find its own way.", "roam/", "Let your duck roam") %}
+        <p>A real duck can map your home and remember where it saw the cat. Send it there, or turn on its Thinker, an agent that explores and greets people by itself.</p>
+      {% endcall %}
+
+      <article class="chapter chapter--phone" id="phone" data-scene="{{ 'media/scenes/hello.json' | url }}" aria-labelledby="l-phone">
+        <div class="chapter__text">
+          <div class="chapter__words">
+            <h2 id="l-phone">In your pocket. On&nbsp;your&nbsp;wrist.</h2>
+            <p>See, drive, talk and stop, from the sofa or from the train.</p>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="l-apps" id="app" aria-label="Get the app">
+    {% for platform, title, about, button, link, guide, screens in [
+      ("ios", "iPhone, iPad and Apple Watch", "With widgets, Siri and Control Center. The App Store version is with Apple for review.", "Get it on TestFlight", "https://testflight.apple.com/join/SHYrvmfY", "ios-app/",
+        [("duck", "The Duck screen: the duck in 3D, what it sees and its favourite moves"), ("drive", "The Drive screen: the duck's camera over two sticks"), ("talk", "The Talk screen: the duck answers what it sees"), ("map", "The Map screen: the rooms of a flat and the way to the kitchen")]),
+      ("android", "Android and Wear OS", "With widgets, Quick Settings and Tasker. Android 9 or later, no Google services needed.", "Download Quack.apk", "https://github.com/cagataycali/quack-the-microduck/releases/latest/download/Quack.apk", "android-app/",
+        [("drive", "The Drive screen on Android"), ("map", "The Map screen on Android"), ("talk", "The Talk screen on Android"), ("duck", "The Duck screen on Android")]),
+    ] %}
+    <div class="l-app" data-scrub>
+      <header>
+        <h3>{{ title }}</h3>
+        <p>{{ about }}</p>
+        <p class="l-ctas"><a class="l-btn l-btn--primary" href="{{ link }}">{{ button }}</a> <a class="l-more" href="{{ guide | url }}">Guide</a></p>
+      </header>
+      <ul class="screens" tabindex="0" aria-label="{{ title }}: four screens">
+        {% for name, alt in screens %}<li class="device">{{ screen(platform, name, alt) }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </section>
+
+  {#- Another way in, like the phones: a request in somebody's own AI app, and the duck that carries it out. The words
+      are typed and sent by the scrolling, the duck acts from a recording (frontend/src/docs/ask.ts). -#}
+  <section class="l-connect" id="connect" aria-labelledby="l-connect">
+    <div class="ask" data-scrub="pin" data-ask data-scene="{{ 'media/scenes/hello.json' | url }}" data-part="1.85 8.6" data-model="{{ 'assets/motion/duck.bin' | url }}">
+    <div class="ask__stick">
+      <div class="ask__stage"></div>
+      <h2 id="l-connect">Your AI app. <span>Now with&nbsp;legs.</span></h2>
+      <div class="ask__app">
+        <p class="ask__name">Your AI app</p>
+        <p class="ask__you"><span>I got the job. Let the duck celebrate.</span></p>
+        <p class="ask__tool"><i></i><b>Quack</b> look up, excited, wheee</p>
+        <p class="ask__answer">Done. It looked up and went wheee.</p>
+        <p class="ask__field" aria-hidden="true"><span class="ask__typed"></span><i><svg viewBox="0 0 16 16"><path d="M8 13V3.4M3.8 7.4 8 3.2l4.2 4.2"/></svg></i></p>
+      </div>
+      <p class="ask__wire" aria-hidden="true"><svg viewBox="0 0 100 40" preserveAspectRatio="none"><path class="ask__across" d="M1 34C34 46 58 -8 99 6"/><path class="ask__down" d="M50 1C30 14 70 26 50 39"/></svg><b>MCP</b></p>
+      <div class="ask__duck"><img src="{{ 'media/story/ask.webp' | url }}" width="800" height="900" loading="lazy" decoding="async" alt="A MicroDuck that is happy"></div>
+    </div>
+    </div>
+    <div class="ask__how">
+      <p>Any AI app that speaks MCP can use your ducks. It gets the same tools as the agent in your dashboard: it looks, walks, learns moves and finds the cat. A real duck moves only while somebody has enabled its controls.</p>
+      <p>Make a key in your dashboard, under Settings, Connect an AI app. Then give your app the address <code>https://your-dashboard/mcp</code>, or this command:</p>
+      <div class="ask__command"><pre tabindex="0" aria-label="The command for your AI app"><code>uvx quack-the-microduck</code></pre><button type="button" data-clipboard-text="uvx quack-the-microduck" aria-label="Copy the command">Copy</button></div>
+      <p class="l-fine">The demo needs no key.</p>
+      <a class="l-more" href="{{ 'mcp/' | url }}">Connect an AI app</a>
     </div>
   </section>
 
   {% if config.extra.moves %}
-  <section class="l-section" id="moves" aria-labelledby="l-moves">
-    <header class="l-head" data-reveal>
+  <section class="l-section l-moves" id="moves" aria-labelledby="l-moves" data-scrub>
+    <header class="l-head">
       <h2 id="l-moves">Nine moves to begin with. <span>Hundreds more to find.</span></h2>
     </header>
     <ul class="shelf" tabindex="0" aria-label="Moves to try">
@@ -113,47 +172,25 @@
   {% endif %}
 
   <section class="l-section l-flock" id="flock" aria-labelledby="l-flock">
-    <header class="l-head" data-reveal>
+    <header class="l-head">
       <h2 id="l-flock">One duck, <span>or a whole flock.</span></h2>
       <p>Drive them all at once, or ask for one by name. Send a friend a link, and they can drive too, for as long as you allow.</p>
       <a class="l-more" href="{{ 'flock/' | url }}">Ducks and friends</a>
     </header>
-    <img data-reveal src="{{ 'media/story/flock.webp' | url }}" width="1600" height="700" loading="lazy" alt="Three MicroDucks side by side: cream, sky blue and lavender">
-  </section>
-
-  <section class="l-phone" id="phone" aria-labelledby="l-phone">
-    <header class="l-head" data-reveal>
-      <h2 id="l-phone">In your pocket. On&nbsp;your&nbsp;wrist.</h2>
-      <p>See, drive, talk and stop, from the sofa or from the train.</p>
-    </header>
-    <img class="l-phone__picture" src="{{ 'media/ios-header.webp' | url }}" width="1920" height="823" loading="lazy" alt="Three robot ducks around an iPhone held sideways. The phone shows a duck's camera with two sticks, a small map and the Stop button.">
-  </section>
-  <section class="l-section l-pair" aria-label="Get the app">
-    <div data-reveal>
-      <img src="{{ 'media/ios-screens.webp' | url }}" width="1946" height="908" loading="lazy" alt="Quack on four iPhones and an Apple Watch">
-      <h3>iPhone, iPad and Apple Watch</h3>
-      <p>With widgets, Siri and Control Center. The App Store version is with Apple for review.</p>
-      <p class="l-ctas"><a class="l-btn l-btn--primary" href="https://testflight.apple.com/join/SHYrvmfY">Get it on TestFlight</a> <a class="l-more" href="{{ 'ios-app/' | url }}">Guide</a></p>
-    </div>
-    <div data-reveal>
-      <img src="{{ 'media/android-screens.webp' | url }}" width="1946" height="925" loading="lazy" alt="Quack on four Android phones and a round watch">
-      <h3>Android and Wear OS</h3>
-      <p>With widgets, Quick Settings and Tasker. Android 9 or later, no Google services needed.</p>
-      <p class="l-ctas"><a class="l-btn l-btn--primary" href="https://github.com/cagataycali/quack-the-microduck/releases/latest/download/Quack.apk">Download Quack.apk</a> <a class="l-more" href="{{ 'android-app/' | url }}">Guide</a></p>
-    </div>
+    <div class="parade" data-scrub><img src="{{ 'media/story/flock.webp' | url }}" width="1600" height="700" loading="lazy" alt="Three MicroDucks side by side: cream, sky blue and lavender"></div>
   </section>
 
   <section class="l-section l-home" id="home" aria-labelledby="l-home">
-    <header class="l-head" data-reveal>
+    <header class="l-big" data-scrub>
       <h2 id="l-home">Its home is your home.</h2>
-      <p>One small Linux computer looks after every duck and keeps what they learn. There is no Quack cloud and no Quack account.</p>
+      <p data-ink>One small Linux computer looks after every duck and keeps what they learn. There is no Quack cloud and no Quack account.</p>
     </header>
-    <div class="way" data-reveal role="img" aria-label="You, on a browser, a phone or a watch, reach your own computer at home through an encrypted tunnel. It talks to your ducks over your own network.">
-      <div><svg viewBox="0 0 64 64"><rect x="4" y="12" width="38" height="28" rx="3"/><path d="M15 48h16M23 40v8"/><rect x="44" y="22" width="16" height="30" rx="3.5"/></svg><b>You</b><span>browser, phone, watch</span></div>
-      <i><span>encrypted tunnel</span></i>
-      <div><svg viewBox="0 0 64 64"><rect x="8" y="20" width="48" height="24" rx="5"/><path d="M17 32h14"/><circle cx="46" cy="32" r="2.5"/></svg><b>Your computer</b><span>dashboard, agents, memory</span></div>
-      <i><span>your Wi-Fi</span></i>
-      <div><img src="{{ 'media/quack-icon.svg' | url }}" width="64" height="64" alt=""><b>Your ducks</b><span>they check every command</span></div>
+    <div class="way" data-scrub role="img" aria-label="You, on a browser, a phone or a watch, reach your own computer at home through an encrypted tunnel. It talks to your ducks over your own network.">
+      <div style="--at: 0"><svg viewBox="0 0 64 64"><rect x="4" y="12" width="38" height="28" rx="3"/><path d="M15 48h16M23 40v8"/><rect x="44" y="22" width="16" height="30" rx="3.5"/></svg><b>You</b><span>browser, phone, watch</span></div>
+      <i style="--at: .12"><span>encrypted tunnel</span></i>
+      <div style="--at: .4"><svg viewBox="0 0 64 64"><rect x="8" y="20" width="48" height="24" rx="5"/><path d="M17 32h14"/><circle cx="46" cy="32" r="2.5"/></svg><b>Your computer</b><span>dashboard, agents, memory</span></div>
+      <i style="--at: .52"><span>your Wi-Fi</span></i>
+      <div style="--at: .8"><img src="{{ 'media/quack-icon.svg' | url }}" width="64" height="64" alt=""><b>Your ducks</b><span>they check every command</span></div>
     </div>
     <div class="l-three">
       <p data-reveal><b>No open ports.</b> You come in through a Cloudflare Tunnel with your passkey, friends with a link that ends when you say so.</p>
@@ -163,19 +200,26 @@
     <p class="l-center"><a class="l-more" href="{{ 'architecture/' | url }}">How it works</a></p>
   </section>
 
-  <section class="l-section l-stop" id="stop" aria-labelledby="l-stop">
-    <div class="l-stop__button" aria-hidden="true"><i></i>Stop</div>
-    <h2 id="l-stop">Always one press away.</h2>
-    <p>On every screen, on the space bar, on the locked phone and on your watch. It ends walking, trips, games and combos on every duck. Two things to know: a single move that has begun plays to its end, and the motors stay on.</p>
-    <a class="l-more" href="{{ 'quickstart/' | url }}#stay-safe">Before a real duck walks</a>
+  <section class="l-stop" id="stop" aria-labelledby="l-stop" data-scrub="pin" data-colour="#ba2b2b">
+    <div class="l-stop__stick">
+      <div class="l-stop__red"></div>
+      <div class="l-stop__button" aria-hidden="true"><i></i>Stop</div>
+      <div class="l-stop__words">
+        <h2 id="l-stop">Always one press away.</h2>
+        <p>On every screen, on the space bar, on the locked phone and on your watch. It ends walking, trips, games and combos on every duck.</p>
+        <p>Two things to know: a single move that has begun plays to its end, and the motors stay on.</p>
+        <a class="l-more" href="{{ 'quickstart/' | url }}#stay-safe">Before a real duck walks</a>
+      </div>
+    </div>
   </section>
 
   <section class="l-section l-start" id="start" aria-labelledby="l-start">
     <header class="l-head" data-reveal>
       <h2 id="l-start">Three ways to say hello.</h2>
+      <p>New here? <a class="l-more" href="{{ 'what-is-microduck/' | url }}">What is MicroDuck?</a></p>
     </header>
     <div class="l-doors">
-      <div data-reveal>
+      <div data-scrub>
         <h3>On a computer</h3>
         <p>A simulated duck, in a few minutes. No robot, no account. It walks, learns moves and understands short commands. Needs macOS or Linux with Git, Make, Node.js 24 and uv or Python 3.12.</p>
         <pre tabindex="0" aria-label="Commands that start the demo"><code>git clone https://github.com/cagataycali/quack-the-microduck.git
@@ -183,12 +227,12 @@ cd quack-the-microduck
 make demo</code></pre>
         <a class="l-more" href="{{ 'quickstart/' | url }}">Quickstart</a>
       </div>
-      <div data-reveal>
+      <div data-scrub>
         <h3>On your phone</h3>
         <p>A demo flock lives inside the app, with a camera, a map and agents that answer. It needs no dashboard and no network.</p>
-        <a class="l-more" href="#phone">Get the app</a>
+        <a class="l-more" href="#app">Get the app</a>
       </div>
-      <div data-reveal>
+      <div data-scrub>
         <h3>With your own duck</h3>
         <p>Give it a home on a small Linux computer that stays on, with a domain on Cloudflare. This adds real ducks, open conversation, voice and friends.</p>
         <a class="l-more" href="{{ 'deployment/' | url }}">Give your duck a home</a>

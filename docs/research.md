@@ -1,6 +1,8 @@
 # Firmware compatibility
 
-The dashboard works with the MicroDuck firmware below. Automated tests cover both versions. Walking, turning, head control, the camera, the map and the audio bridge were checked on one real MicroDuck running daemon 0.24.2.
+The dashboard is tested with two versions of the MicroDuck firmware.
+
+Automated tests cover both. Walking, turning, head control, the camera, the map and the audio bridge were checked on one real MicroDuck running daemon 0.24.2.
 
 | Firmware | Protocol | Contract |
 | --- | --- | --- |

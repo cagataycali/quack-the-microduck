@@ -56,6 +56,13 @@ export function DuckForm({
   }
   const save = () =>
     run(async () => {
+      const code = setup.match(/md1:([\w-]+):/)?.[1]
+      const another = saved && (saved.mode !== draft.mode || (code && code !== saved.robot_id))
+      if (
+        another &&
+        !confirm('This is another robot. Recordings, photos, moves and places of the old one go. Save?')
+      )
+        return
       const form = { ...draft, setup: draft.mode === 'robot' ? setup.trim() : '' }
       if (id) {
         await api('ducks/' + id, form, 'PUT')
@@ -70,7 +77,7 @@ export function DuckForm({
     })
   const remove = () =>
     run(async () => {
-      if (!confirm(`Remove ${draft.name}? Its recordings and learned moves go too.`)) return
+      if (!confirm(`Remove ${draft.name}? Its recordings, photos and learned moves go too.`)) return
       await api('ducks/' + id, undefined, 'DELETE')
       notify(draft.name + ' left the flock')
       close()
@@ -118,6 +125,8 @@ export function DuckForm({
       </div>
     )
   }
+  // What somebody changed before the duck is here would be lost when it comes.
+  if (id && !saved && !error) return <p role="status">Loading…</p>
   const real = draft.mode === 'robot'
   return (
     <form

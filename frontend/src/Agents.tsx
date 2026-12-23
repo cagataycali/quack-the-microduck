@@ -245,7 +245,9 @@ function TelegramCard({ info, act, busy, report }: Card & { report: (e: unknown)
   const [token, setToken] = useState('')
   const [link, setLink] = useState('')
   const [copied, setCopied] = useState(false)
+  const [entry, setEntry] = useState<{ id: string; name: string; owner: boolean } | null>(null)
   const count = telegram.people.length
+  const add = (id = '', name = '') => setEntry({ id, name, owner: !telegram.people.some(p => p.owner) })
   const joined = useRef(count)
   useEffect(() => {
     if (count > joined.current) setLink('')
@@ -324,7 +326,11 @@ function TelegramCard({ info, act, busy, report }: Card & { report: (e: unknown)
           />
           {telegram.people.map(p => (
             <div class="line" key={p.id}>
-              <span>{p.name}</span>
+              <span>
+                {p.name}
+                {p.owner && ' (you)'}
+                {p.name !== String(p.id) && <small> · {p.id}</small>}
+              </span>
               <button
                 class="text-btn"
                 aria-label={'Remove ' + p.name}
@@ -336,7 +342,79 @@ function TelegramCard({ info, act, busy, report }: Card & { report: (e: unknown)
             </div>
           ))}
           {!count && telegram.state === 'on' && <p>Nobody is connected yet. The bot ignores strangers.</p>}
-          {link ? (
+          {!entry && telegram.strangers.length > 0 && (
+            <>
+              <p>Wrote to the bot, but may not yet:</p>
+              {telegram.strangers.map(p => (
+                <div class="line" key={p.id}>
+                  <span>
+                    {p.name}
+                    <small> · {p.id}</small>
+                  </span>
+                  <button
+                    class="text-btn"
+                    aria-label={'Allow ' + p.name}
+                    disabled={busy}
+                    onClick={() => add(String(p.id), p.name)}
+                  >
+                    Allow
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
+          {entry ? (
+            <form
+              onSubmit={e => {
+                e.preventDefault()
+                const { id, name, owner } = entry
+                void act('agents/telegram/people', { id: Number(id), name, owner }).then(
+                  done => done && setEntry(null),
+                )
+              }}
+            >
+              <label class="field">
+                Telegram user ID
+                <input
+                  inputMode="numeric"
+                  autoComplete="off"
+                  pattern="[0-9]{1,15}"
+                  title="The number that Telegram gives a person, such as 123456789"
+                  required
+                  value={entry.id}
+                  onInput={e => setEntry({ ...entry, id: e.currentTarget.value.trim() })}
+                />
+                <small>
+                  A number, not the @name. If you do not know it, write anything to{' '}
+                  {telegram.username ? '@' + telegram.username : 'the bot'}. It shows up here.
+                </small>
+              </label>
+              <label class="field">
+                Name (optional)
+                <input
+                  autoComplete="off"
+                  maxLength={32}
+                  value={entry.name}
+                  onInput={e => setEntry({ ...entry, name: e.currentTarget.value })}
+                />
+              </label>
+              <Switch
+                label="This is me"
+                on={entry.owner}
+                disabled={busy}
+                change={owner => setEntry({ ...entry, owner })}
+              />
+              <p>You get the Thinker’s messages and can ask what was said at home. Friends cannot.</p>
+              <div class="model-actions">
+                <button class="primary" disabled={busy}>
+                  Allow
+                </button>
+                <button type="button" class="text-btn" onClick={() => setEntry(null)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : link ? (
             <div class="invite">
               <p>This link adds one person. It works once, for ten minutes.</p>
               <div class="model-actions">
@@ -361,6 +439,9 @@ function TelegramCard({ info, act, busy, report }: Card & { report: (e: unknown)
                 onClick={() => void invite()}
               >
                 Add a person
+              </button>
+              <button class="text-btn" disabled={busy} onClick={() => add()}>
+                Add by user ID
               </button>
               <button
                 class="text-btn"

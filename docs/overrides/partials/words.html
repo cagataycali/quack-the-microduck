@@ -1,0 +1,26 @@
+{#- On a phone the four words stay in reach of the thumb, as in the dashboard, with the page's own sections beside
+    them. The list is a popover, so it opens and closes without JavaScript. The landing page has a bar of its own. -#}
+{% if not (page and page.meta and page.meta.template) %}
+{% set toc = page.toc if page and page.toc else [] %}
+{% if toc and (toc | first).level == 1 %}{% set toc = (toc | first).children %}{% endif %}
+<nav class="words" aria-label="Drive, Talk, Teach, Roam">
+  <div class="words__bar">
+    {% for title, url in [("Drive", "dashboard/"), ("Talk", "agents/"), ("Teach", "moves/"), ("Roam", "roam/")] %}
+    <a href="{{ url | url }}"{% if page and page.url == url %} aria-current="page"{% endif %}>{{ title }}</a>
+    {% endfor %}
+  </div>
+  {% if toc %}
+  <button class="words__more" type="button" popovertarget="sections" aria-label="On this page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+  </button>
+  {% endif %}
+</nav>
+{% if toc %}
+<nav class="sheet" id="sections" popover aria-label="On this page">
+  <p>On this page</p>
+  <ul>
+    {% for item in toc %}<li><a href="{{ item.url }}">{{ item.title }}</a></li>{% endfor %}
+  </ul>
+</nav>
+{% endif %}
+{% endif %}

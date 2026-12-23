@@ -1,0 +1,86 @@
+/* Settings, "Connect an AI app". See Keys.tsx. */
+.app-keys {
+  margin-top: 26px;
+}
+.app-keys :is(h3, h4):focus {
+  outline: none;
+}
+.app-keys h4 {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.app-keys ul {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.app-keys li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.app-keys :is(small, b) {
+  display: block;
+}
+.app-keys small {
+  color: var(--sub);
+}
+.app-keys fieldset {
+  display: grid;
+  gap: 8px;
+}
+.app-keys legend {
+  margin-bottom: 7px;
+}
+.app-keys li button {
+  flex-shrink: 0;
+}
+.app-keys fieldset label {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--control);
+  color: var(--text);
+  font-size: 13px;
+}
+.app-keys fieldset label:has(:checked) {
+  border-color: var(--green);
+}
+.app-keys fieldset b {
+  color: var(--ink);
+}
+.app-keys fieldset input {
+  flex-shrink: 0;
+  margin: 3px 0 0;
+  accent-color: var(--green);
+}
+.app-key {
+  padding: 14px;
+  border: 1px solid var(--green);
+  border-radius: var(--radius);
+}
+.app-key > .text-btn {
+  margin-left: 14px;
+}
+.app-keys :is(code, pre) {
+  display: block;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--base);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

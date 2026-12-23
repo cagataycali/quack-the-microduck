@@ -107,7 +107,27 @@ export type ViewOptions = {
   zoom?: number
   // How clearly the floor's grid shows, from 0 to 1.
   grid?: number
+  // Puts more into the picture than the duck, before the first one is drawn.
+  setup?: (stage: { scene: T.Scene; duck: T.Object3D; renderer: T.WebGLRenderer }) => void
 }
+
+// One moment of a camera flight around the duck; the landing page's scrolling makes these.
+export type Shot = {
+  azimuth: number
+  tilt: number
+  // How much of the picture's height a standing duck takes.
+  size: number
+  // What the camera looks at, in metres from the duck's feet.
+  ahead: number
+  aside: number
+  height: number
+  // Where that point stands in the picture: 0, 0 is the middle, 1 the right and the upper edge.
+  x: number
+  y: number
+  // How clearly the floor's grid shows, from 0 to 1.
+  grid: number
+}
+export const DUCK = 0.27 // metres a standing duck is high
 
 const CELL = 0.1
 function floorGrid() {
@@ -276,6 +296,7 @@ async function openStage(canvas: HTMLCanvasElement, model?: string) {
   scene.add(duck.root, near.group)
   const camera = new T.PerspectiveCamera(30, 1, 0.01, 48)
   camera.up.set(0, 0, 1)
+  const target = new T.Vector3()
   return {
     duck,
     renderer,
@@ -305,6 +326,26 @@ async function openStage(canvas: HTMLCanvasElement, model?: string) {
         zoom
       camera.position.set(cx + r * front * horizontal, cy + r * side * horizontal, 0.136 + r * height)
       camera.lookAt(cx, cy, 0.136)
+    },
+    film(stance: Stance, shot: Shot, azimuth: number, tilt: number, zoom: number) {
+      stance.place(near)
+      target.set(shot.ahead, shot.aside, shot.height)
+      const elevation = T.MathUtils.clamp(tilt, 0.01, 1.5)
+      const r = DUCK / (shot.size * zoom * 2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)))
+      camera.position
+        .set(
+          Math.cos(azimuth) * Math.cos(elevation),
+          Math.sin(azimuth) * Math.cos(elevation),
+          Math.sin(elevation),
+        )
+        .multiplyScalar(r)
+        .add(target)
+      camera.lookAt(target)
+      // The picture moves on the film rather than the camera, so the duck keeps its shape off the middle.
+      camera.updateProjectionMatrix()
+      camera.projectionMatrix.elements[8] = -shot.x
+      camera.projectionMatrix.elements[9] = -shot.y
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
     },
     resize(w: number, h: number) {
       renderer.setSize(w, h, false)
@@ -389,6 +430,7 @@ export async function createView(
   const stance = new Stance(duck.rest)
   const floor = options.floor ? floorGrid() : null
   if (floor) scene.add(floor.mesh)
+  options.setup?.({ scene, duck: duck.root, renderer })
   let course: ReturnType<typeof createCourse> | undefined
   const start = {
     azimuth: options.azimuth ?? FRONT.azimuth,
@@ -398,8 +440,8 @@ export async function createView(
   let w = 0,
     h = 0,
     { azimuth, tilt, zoom } = start
-  let grid = options.grid ?? 1
-  let gliding = false
+  let shot: Shot | null = null
+  let returning = false
   let last = 0,
     frame = 0,
     dirty = true
@@ -421,7 +463,7 @@ export async function createView(
   function move(e: PointerEvent) {
     const prev = pointers.get(e.pointerId)
     if (!prev) return
-    gliding = false
+    returning = false
     pointers.set(e.pointerId, [e.clientX, e.clientY])
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()]
@@ -458,14 +500,13 @@ export async function createView(
     const elapsed = now - last
     if (stance.follow(data, duck.rest, elapsed)) dirty = true
     last = now
-    if (gliding) {
+    if (returning) {
       const ease = 1 - Math.exp(-elapsed / 260)
       azimuth += (start.azimuth - azimuth) * ease
       tilt += (start.tilt - tilt) * ease
       zoom += (start.zoom - zoom) * ease
-      grid += ((options.grid ?? 1) - grid) * ease
       dirty = true
-      gliding =
+      returning =
         Math.abs(start.azimuth - azimuth) + Math.abs(start.tilt - tilt) + Math.abs(start.zoom - zoom) >
         0.002
     }
@@ -493,9 +534,10 @@ export async function createView(
       pace.drew()
       return
     }
-    stage.orbit(stance, azimuth, tilt, zoom)
+    if (shot) stage.film(stance, shot, shot.azimuth + azimuth, shot.tilt + tilt, zoom)
+    else stage.orbit(stance, azimuth, tilt, zoom)
     floor?.follow(stance.x, stance.y)
-    if (floor) floor.mesh.material.opacity = grid
+    if (floor) floor.mesh.material.opacity = (shot ?? options).grid ?? 1
     renderer.render(scene, camera)
     pace.drew()
   }
@@ -509,11 +551,17 @@ export async function createView(
       ;({ azimuth, tilt, zoom } = start)
       dirty = true
     },
-    // Glides to another view. A finger on the duck ends the glide.
-    look: ({ azimuth = FRONT.azimuth, tilt = FRONT.tilt, zoom = 1, grid = 1 }: ViewOptions) => {
-      Object.assign(start, { azimuth, tilt, zoom })
-      options = { ...options, grid }
-      gliding = true
+    // Flies to a shot. How far a finger turned the duck is kept on top of it, until the page scrolls on.
+    aim: (next: Shot) => {
+      const moved =
+        !shot || Object.entries(next).some(([k, v]) => Math.abs(shot![k as keyof Shot] - v) > 1e-4)
+      if (!moved) return
+      if (!pointers.size) returning = true
+      shot = next
+      dirty = true
+    },
+    redraw: () => {
+      dirty = true
     },
     dispose: () => {
       cancelAnimationFrame(frame)

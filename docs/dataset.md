@@ -1,12 +1,17 @@
 # Runs: watch again, rate and share
 
-Whenever a duck does something, the dashboard records it. Watch a run again in 3D, video and sound, say how it went, and share it for training if you like.
+Whenever a duck does something, the dashboard records it, so you can watch it again and say how it went.
 
-Open **Runs**. Filter by duck and outcome, and choose a run to replay it, check commands and safety limits, give it a task, and record an outcome and a note. **Export ZIP** saves one run, **Export filtered** the entire selection across pages.
+<picture><source media="(max-width: 45em)" srcset="screens/runs-phone.png"><img src="screens/runs.png" width="1440" alt="One recorded run of a ball game, played again in 3D"></picture>
+
+1. Open **Runs**. Filter by duck and outcome.
+2. Choose a run to replay it in 3D, video and sound, and to check commands and safety limits.
+3. Give it a task, an outcome and a note.
+4. Share it for training if you like. **Export ZIP** saves one run, **Export filtered** the entire selection across pages.
 
 ## What is recorded
 
-A run starts with an accepted command and ends after one idle second or when control ends. It follows combos, active effects, games and driving. Every run keeps:
+A run starts with an accepted command and ends after one idle second or when control ends. Combos, games and driving all count. Every run keeps:
 
 - **Sensors** at 10 Hz: joints, servo targets, currents and velocities, odometry, body IMU, the pose on the SLAM map, the planned route, the depth grid, sensor poses, safety, detections, impact guard, loop rate and battery.
 - **Camera frames**: one JPEG per sample, from the existing feed.
@@ -58,11 +63,13 @@ Review edits replace that run’s files in a new commit. Removing a run locally 
 
 The rest of this page is for people who work with the data.
 
-The capture process samples at a nominal 10 Hz. Actual times are preserved. A bounded queue feeds a background SQLite writer in `runs.db` alongside the dashboard database. The writer commits in batches roughly every 200 ms. Abrupt shutdown can lose a pending batch. On restart, partially committed runs are marked interrupted. A storage failure, an overfull queue or less than 1 GiB free pauses capture. Check disk space and restart the dashboard to resume. SQLite can reuse freed pages after deletion.
+??? note "How a run is captured"
+    The capture process samples at a nominal 10 Hz. Actual times are preserved. A bounded queue feeds a background SQLite writer in `runs.db` alongside the dashboard database. The writer commits in batches roughly every 200 ms. Abrupt shutdown can lose a pending batch. On restart, partially committed runs are marked interrupted. A storage failure, an overfull queue or less than 1 GiB free pauses capture. Check disk space and restart the dashboard to resume. SQLite can reuse freed pages after deletion.
 
-The [ECoT paper](https://arxiv.org/abs/2407.08693) connects language, visual grounding and actions. Each run's `ecot.json` follows that chain: the request, then for each command what the agent said and reasoned before it, the command itself and what the duck observed after it. Each command's `_meta.time_span` gives its start and end in seconds from the run's start, the clock `camera.mp4` and `microphone.wav` use, so you can play the moment each thought led to. `media` names both files in the archive. A synced run's files are in its `microduck/runs/` archive.
+??? note "How a thought finds its moment in the video"
+    The [ECoT paper](https://arxiv.org/abs/2407.08693) connects language, visual grounding and actions. Each run's `ecot.json` follows that chain: the request, then for each command what the agent said and reasoned before it, the command itself and what the duck observed after it. Each command's `_meta.time_span` gives its start and end in seconds from the run's start, the clock `camera.mp4` and `microphone.wav` use, so you can play the moment each thought led to. `media` names both files in the archive. A synced run's files are in its `microduck/runs/` archive.
 
-Thoughts come from the agent's own words and, for models that share it, its reasoning. Manual commands have none. The dashboard records them as they happen and does not write explanations afterwards.
+    Thoughts come from the agent's own words and, for models that share it, its reasoning. Manual commands have none. The dashboard records them as they happen and does not write explanations afterwards.
 
 Each ZIP contains `schema.json` and one `episodes/<id>/` folder per run.
 
@@ -76,7 +83,8 @@ Each ZIP contains `schema.json` and one `episodes/<id>/` folder per run.
 | `camera.mp4` | The head camera at its own frame rate, H.264, timestamps in seconds from the run's start, when the camera is shared. `run.json` `footage.video` gives its frames, measured frame rate, size and first and last times |
 | `microphone.wav` | The duck's microphone, 16 kHz mono, starting at the run's start, when sound is shared. `run.json` `footage.audio` gives its length and how much of it was heard |
 
-`ts` is Unix time. Relative `t` and `image_t` are seconds from the monotonic start. `state_age` is the age of the latest device update. `frame_index` identifies the last sample at or before a command. An action span starts with the next available sample and ends at the next command boundary. Very short commands can share a sample. Use the raw events for exact ordering. The applied twist reports the velocity selected by the controller. `odom` is the robot's own estimate of where it went since it started, and `map_pose` places it on the SLAM map. `schema.json` describes each field and its units. Simulated joints and camera views come from the simulator. Values that are not finite numbers are saved as null.
+??? note "What the clocks and indices mean"
+    `ts` is Unix time. Relative `t` and `image_t` are seconds from the monotonic start. `state_age` is the age of the latest device update. `frame_index` identifies the last sample at or before a command. An action span starts with the next available sample and ends at the next command boundary. Very short commands can share a sample. Use the raw events for exact ordering. The applied twist reports the velocity selected by the controller. `odom` is the robot's own estimate of where it went since it started, and `map_pose` places it on the SLAM map. `schema.json` describes each field and its units. Simulated joints and camera views come from the simulator. Values that are not finite numbers are saved as null.
 
 ## Convert offline
 
@@ -86,13 +94,19 @@ Use the [LeRobot v3](https://huggingface.co/docs/lerobot/en/lerobot-dataset-v3) 
 uv run --no-project --python 3.12 --with lerobot==0.5.1 scripts/export_dataset.py duck-runs.zip --output .data/drive --mode sim
 ```
 
-The converter accepts multiple ZIPs and skips duplicate IDs, interrupted sessions, missing actions, stale measurements and timing gaps. It expects one observation per 100 ms interval and keeps the actual time of each sample. It saves one episode per segment. `observation.state` has 15 joint angles in radians. The default `action` contains forward and lateral speed in m/s and yaw rate in rad/s. For expressions and posture policies, `--action targets` selects the 15 servo targets in radians where available. These samples are intended for post-training at dashboard rate. The firmware control loop runs at a different rate.
+??? note "What a sample holds, and what is skipped"
+    The converter accepts multiple ZIPs and skips duplicate IDs, interrupted sessions, missing actions, stale measurements and timing gaps. It expects one observation per 100 ms interval and keeps the actual time of each sample. It saves one episode per segment. `observation.state` has 15 joint angles in radians. The default `action` contains forward and lateral speed in m/s and yaw rate in rad/s. For expressions and posture policies, `--action targets` selects the 15 servo targets in radians where available. These samples are intended for post-training at dashboard rate. The firmware control loop runs at a different rate.
 
-Use `--outcome success` to select reviewed examples. Use `--mode robot --camera` to require complete camera coverage. `--sensors` adds `observation.odometry` (x, y in metres and yaw) and `observation.imu` (gyro and orientation quaternion), and skips runs without them. Every other measurement stays in the raw frames next to each episode. The camera feature is RGB at 320 × 240. For synthetic head views, install the frontend dependencies and Chromium once.
+- `--outcome success` selects reviewed examples.
+- `--mode robot --camera` requires complete camera coverage. The camera feature is RGB at 320 × 240.
+- `--sensors` adds `observation.odometry` (x, y in metres and yaw) and `observation.imu` (gyro and orientation quaternion), and skips runs without them. Every other measurement stays in the raw frames next to each episode.
+
+For synthetic head views, install the frontend dependencies and Chromium once.
 
 ```sh
 (cd frontend && npm ci && npx playwright install chromium)
 uv run --no-project --python 3.12 --with lerobot==0.5.1 scripts/export_dataset.py duck-runs.zip --output .data/sim-vision --render-sim --action targets
 ```
 
-The renderer uses the local practice room, saved joint angles, body pose and toy positions. It runs in an offline browser and accepts simulated runs only. LeRobot uses a regular 10 Hz clock. The `timing` feature preserves observed elapsed time and telemetry age. `quality` records limits, falls and simulation mode. `reasoning/episode_*.ecot.json` links annotations and control spans to the chosen actions and identifies the image source. Raw frame and event timelines stay alongside it.
+??? note "How the synthetic views are made"
+    The renderer uses the local practice room, saved joint angles, body pose and toy positions. It runs in an offline browser and accepts simulated runs only. LeRobot uses a regular 10 Hz clock. The `timing` feature preserves observed elapsed time and telemetry age. `quality` records limits, falls and simulation mode. `reasoning/episode_*.ecot.json` links annotations and control spans to the chosen actions and identifies the image source. Raw frame and event timelines stay alongside it.

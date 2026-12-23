@@ -60,12 +60,17 @@ final class SiriLink {
             flock.watch("siri", nil)
         }
     }
-    /// Another dashboard, or none: nothing of the old one may stay behind.
+    /// Unpaired without `wipe`, for example by an older version of the app.
     private func forget() {
         // A phone that was not unlocked since it started cannot read the key. That is not the same as having none.
         guard known != Catalog(), UIApplication.shared.isProtectedDataAvailable, Vault.load() == nil else { return }
+        wipe()
+    }
+    /// No dashboard any more: nothing of the old one may stay behind, no name and no picture. The privacy policy promises
+    /// it, so `AppModel.disconnect` calls this itself. Somebody may close the app in the next moment.
+    func wipe() {
         known = Catalog(); places = [:]; asked = []
-        Catalog.clear(); Album.clear(); Moment.last = nil
+        Catalog.clear(); Glance.clear(); Album.clear(); Still.forget(); Moment.last = nil
         QuackShortcuts.updateAppShortcutParameters()
         WidgetCenter.shared.reloadAllTimelines(); ControlCenter.shared.reloadAllControls()
     }

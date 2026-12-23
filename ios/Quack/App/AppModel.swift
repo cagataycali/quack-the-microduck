@@ -73,8 +73,9 @@ final class AppModel {
     func disconnect() {
         voice.stop(); session.stop()
         flock?.stop()
-        Vault.save(nil); Glance.clear(); Consent.phone.forget(); Vault.defaults.removeObject(forKey: "lastDuck")
+        Vault.save(nil); Consent.phone.forget(); Vault.defaults.removeObject(forKey: "lastDuck")
         dashboard = nil; flock = nil; drive = nil; settings = nil; tab = .duck; asked = nil
+        SiriLink.shared.wipe()
     }
     func loadSettings() async {
         guard let api = flock?.api else { return }

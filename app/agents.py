@@ -98,6 +98,13 @@ class TelegramSettings(Body):
     token: str | None = Field(default=None, max_length=200, repr=False)
 
 
+class TelegramPerson(Body):
+    # The number that Telegram gives a person. It has up to 52 bits.
+    id: int = Field(gt=0, lt=1 << 52)
+    name: str = Field(default="", max_length=32)
+    owner: bool = False
+
+
 class ThinkerSettings(Body):
     on: bool
     minutes: Literal[0, 5, 15, 60, 240]
@@ -216,7 +223,13 @@ class Agents:
                 "error": self.bot.error,
                 "has_token": bool(self.store.get("telegram.token")),
                 "username": self.telegram.username,
-                "people": self.telegram.people(),
+                "people": [
+                    {**p, "owner": str(p["id"]) == self.store.telegram_owner()}
+                    for p in self.telegram.people()
+                ],
+                "strangers": [
+                    {"id": key, "name": name} for key, name in reversed(self.telegram.strangers.items())
+                ],
             },
             "thinkers": thinkers,
             "thinker": {**thinkers[self.fleet.first.cfg.slug], "thoughts": self.store.thoughts(5)},
@@ -325,6 +338,12 @@ def router(agents):
     async def link():
         agents().unlocked()
         return agents().telegram.invite()
+
+    @api.post("/agents/telegram/people")
+    async def allow_person(body: TelegramPerson):
+        agents().unlocked()
+        agents().telegram.allow(body.id, body.name, body.owner)
+        return agents().describe()
 
     @api.delete("/agents/telegram/people/{key}")
     async def remove_person(key: int):

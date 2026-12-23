@@ -1,6 +1,8 @@
 # Pair a phone
 
-Take your flock along. The [iPhone app](ios-app.md), the [Android app](android-app.md) or an app of your own gets a key to your [deployed dashboard](deployment.md), and you can take it back at any time. Your owner token never leaves the host.
+Scan a code, and your phone gets a key of its own that you can take back at any time.
+
+It works with the [iPhone app](ios-app.md), the [Android app](android-app.md) or an app of your own, and with a [deployed dashboard](deployment.md). Your owner token never leaves the host.
 
 ## Pair
 

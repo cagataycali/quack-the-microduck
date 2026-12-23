@@ -1,16 +1,20 @@
 # Let your duck roam
 
-It maps your home, remembers what it saw, goes where you ask, and wanders when you don't. Open **Roam** for the map, the games and everything the duck does by itself.
+It maps your home, remembers what it saw, goes where you ask, and wanders when you don't.
+
+Open **Roam** for the map, the games and everything the duck does by itself.
 
 Most of this page is about a **real duck**. A simulated one has a practice room with a map of its own, plays the games and wanders there, but it recognises nothing and has no Thinker in [the demo](quickstart.md).
 
 ## Going somewhere
 
-![Roam with a simulated duck: the map of its practice room, half drawn, with the games beside it](screens/map.png)
+<picture><source media="(max-width: 45em)" srcset="screens/map-phone.png"><img src="screens/map.png" width="1440" alt="The map of a simulated duck's practice room, half drawn, with the duck on it"></picture>
 
-Click the **Map**, or say “go to the kitchen door”. The duck walks there around what is in its way. **Stop** ends a trip at once. Give a spot a name with “call this spot the kitchen door”, and it appears on the map. **Forget map** starts again.
+Click the **Map**, or say “go to the kitchen door”. The duck walks there around what is in its way. **Stop** ends a trip at once.
 
-The duck draws the map itself, where it stops and looks around. The robot ships with this switched off. Run `duck_set map enabled true && sudo systemctl restart mapd` once on the duck, as in [Robot settings](microduck-setup.md#robot-settings).
+- **Name a spot** with “call this spot the kitchen door”, and it appears on the map.
+- **Forget map** starts again.
+- **On a real duck, switch the map on once.** The duck draws it by itself, where it stops and looks around, but the robot ships with this off. Run `duck_set map enabled true && sudo systemctl restart mapd` on the duck, as in [Robot settings](microduck-setup.md#robot-settings).
 
 ??? note "How it plans and walks"
     The robot's own `mapd` builds the map from the distance sensor in its head and odometry at every stop where it looks around, closes loops, and says where the duck is in it. The dashboard plans on that map (`app/navigate.py`):
@@ -36,7 +40,7 @@ The Map shows the last half hour's sightings, and agents see the last ten minute
 
 ## Games
 
-::scene ball | **Play ball**: the duck finds the purple ball, walks up and kicks it.
+Start one under **Roam**, or say “play ball”.
 
 | Game | What the duck does | Needs |
 | --- | --- | --- |

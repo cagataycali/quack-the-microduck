@@ -33,10 +33,9 @@ extension Remote {
             await flock.nextState()
             let limit = ContinuousClock.now + .seconds(seconds)
             do {
-                while let c = flock.duck(duck.id)?.live.control, c.combo != nil || c.effect != nil {
-                    if let combo = c.combo { progress?(combo.at, combo.steps.count) }
+                while try busy(duck, on: flock) {
+                    if let combo = flock.duck(duck.id)?.live.control.combo { progress?(combo.at, combo.steps.count) }
                     if ContinuousClock.now > limit { return try await late(duck, on: flock) }
-                    guard flock.connection == .open else { throw QuackError.refused("The link to \(duck.name) broke. It stops by itself.") }
                     try await Task.sleep(for: .milliseconds(100))
                 }
             } catch is CancellationError {

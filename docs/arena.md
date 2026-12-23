@@ -1,8 +1,8 @@
 # Team arena
 
-::clip arena | **Crossing**, then **Orbit**: four ducks share one MuJoCo world, each adjusting its route as the others move.
+Can four simulated ducks trade places in one room without touching?
 
-Can four ducks trade places without touching? Open **Arena** and find out. It needs [two public files](#assets), and works in the demo too. Only the owner can start it, and it sends no robot commands: the scene is a separate experiment with its own starting poses.
+Open **Arena** and find out. The four share one MuJoCo world, and each adjusts its route as the others move. It needs [two public files](#assets), and works in the demo too. Only the owner can start it, and it sends no robot commands: the scene is a separate experiment with its own starting poses.
 
 - **Crossing** trades opposite corners, **Orbit** rotates a square by 90 degrees, and **Wedge** brings the middle pair of a line forward.
 - Each round is a new 8.4-second simulation to play back, pause, scrub or change in speed. Switch controllers to replay the same start. **New start** changes the seed.

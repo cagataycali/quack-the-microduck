@@ -17,6 +17,8 @@ MAX_PEOPLE = 8
 MAX_PHOTO = 5_000_000
 LINK_SECONDS = 600
 STALE_SECONDS = 120
+# How many people who wrote without being allowed the owner gets to see.
+STRANGERS = 5
 COMMANDS = {
     "status": "Battery, temperatures and connection",
     "photo": "Send a picture from every camera",
@@ -32,6 +34,10 @@ class BotError(Refused):
         self.wait = wait
 
 
+def called(sender):
+    return " ".join(str(sender.get("first_name") or sender.get("username") or "Someone").split())[:32]
+
+
 class Telegram:
     def __init__(self, fleet, brain):
         self.fleet, self.brain = fleet, brain
@@ -40,6 +46,8 @@ class Telegram:
         self.link = ("", 0.0)
         self.http = None
         self.jobs = set()
+        # Who wrote lately without being allowed, the newest last: Telegram ID -> name. They get no answer.
+        self.strangers = {}
 
     def people(self):
         return self.store.telegram_people()
@@ -52,9 +60,10 @@ class Telegram:
         if token and not TOKEN.fullmatch(token):
             raise Refused("Paste the whole token from BotFather. It looks like 123456:ABC…")
         if token != self.store.get("telegram.token"):
-            for key in ("telegram.offset", "telegram.people"):
+            for key in ("telegram.offset", "telegram.people", "telegram.owner"):
                 self.store.put(key, "")
             self.link = ("", 0.0)
+            self.strangers.clear()
         self.store.put("telegram.token", token)
 
     def invite(self):
@@ -75,13 +84,41 @@ class Telegram:
         self.link = ("", 0.0)
         return True
 
+    def owner(self):
+        """The owner, while they are connected."""
+        return next((p for p in self.people() if str(p["id"]) == self.store.telegram_owner()), None)
+
+    def allow(self, key, name="", owner=False):
+        """Let somebody write to the ducks, by their Telegram ID. `owner` says that the ID is the owner's own."""
+        if not self.store.get("telegram.token"):
+            raise Refused("Paste a bot token first")
+        people, before = self.people(), self.store.telegram_owner()
+        person = next((p for p in people if p["id"] == key), None)
+        if person is None:
+            if len(people) >= MAX_PEOPLE:
+                raise Refused("Too many people are connected. Remove someone first.")
+            # The number stands for the name until they write. See receive.
+            people.append(person := {"id": key, "name": str(key)})
+        person["name"] = " ".join(name.split()) or person["name"]
+        # Written down in any case: the first in the list is not the owner just because nobody else is.
+        self.store.put("telegram.owner", str(key) if owner else before)
+        self.keep(people)
+        self.strangers.pop(key, None)
+        said = f"Allowed {person['name']} to write on Telegram" + (" as the owner" if owner else "")
+        self.store.add("operator", "access", said, "telegram")
+
     def remove(self, key):
-        people = self.people()
+        people, owner = self.people(), self.store.telegram_owner()
         left = [p for p in people if p["id"] != key]
-        self.keep(left)
         if len(left) == len(people):
             return False
-        self.store.add("operator", "access", "Removed a person from Telegram", "telegram")
+        # Written down before the list is shorter, so that the next in it does not become the owner.
+        self.store.put("telegram.owner", owner)
+        self.keep(left)
+        said = "Removed a person from Telegram"
+        if str(key) == owner:
+            said = "Removed the owner from Telegram. No friend there takes their place."
+        self.store.add("operator", "access", said, "telegram")
         return True
 
     async def call(self, method, *, wait=15, files=None, **params):
@@ -117,15 +154,15 @@ class Telegram:
             )
 
     async def tell(self, text, frame=None):
-        people = self.people()
-        if not people or not self.http:
-            raise Refused("Nobody is connected on Telegram")
+        owner = self.owner()
+        if not owner or not self.http:
+            raise Refused("The owner is not connected on Telegram")
         if frame:
-            await self.send_frame(people[0]["id"], frame, text)
+            await self.send_frame(owner["id"], frame, text)
         else:
-            await self.say(people[0]["id"], text)
-        self.store.add("agent", "reply", text, "telegram", person=str(people[0]["id"]))
-        return people[0]["name"]
+            await self.say(owner["id"], text)
+        self.store.add("agent", "reply", text, "telegram", person=str(owner["id"]))
+        return owner["name"]
 
     async def send_frame(self, chat, frame, caption=""):
         await self.call(
@@ -174,8 +211,15 @@ class Telegram:
         text = (msg.get("text") or msg.get("caption") or "").strip()
         try:
             if person is None:
-                await self.join(sender, text)
+                if not await self.join(sender, text):
+                    self.strangers.pop(sender["id"], None)
+                    self.strangers[sender["id"]] = called(sender)
+                    for old in list(self.strangers)[:-STRANGERS]:
+                        del self.strangers[old]
                 return
+            if person["name"] == str(person["id"]):
+                person["name"] = called(sender)
+                self.keep([person if p["id"] == person["id"] else p for p in self.people()])
             command = text.split()[0][1:].split("@")[0].lower() if text.startswith("/") else ""
             if command == "stop":
                 text = "stop " + text.partition(" ")[2]
@@ -201,14 +245,20 @@ class Telegram:
     async def join(self, sender, text):
         parts = text.split()
         if len(parts) != 2 or parts[0] != "/start" or not self.redeem(parts[1]):
-            return
+            return False
         people = self.people()
         if len(people) >= MAX_PEOPLE:
             raise BotError("Too many people are connected. Remove someone first.")
-        name = " ".join(str(sender.get("first_name") or sender.get("username") or "Someone").split())[:32]
+        name = called(sender)
+        self.strangers.pop(sender["id"], None)
+        if not people:
+            self.store.put("telegram.owner", str(sender["id"]))
         self.keep([*people, {"id": sender["id"], "name": name}])
-        self.store.add("system", "access", f"{name} joined on Telegram", "telegram")
+        owner = str(sender["id"]) == self.store.telegram_owner()
+        said = f"{name} joined on Telegram" + (" as the owner" if owner else "")
+        self.store.add("system", "access", said, "telegram")
         await self.say(sender["id"], f"Hi {name}! {self.greeting()} Ask me something, or try /status.")
+        return True
 
     def greeting(self):
         ducks = self.fleet.names
@@ -243,7 +293,7 @@ class Telegram:
                 await self.send_frame(chat, frame, duck)
             return "Sent the latest camera photo on Telegram."
         elif name == "clear":
-            self.store.put("since.telegram", str(self.store.last_chat))
+            self.store.put(f"since.telegram:{chat}", str(self.store.last_chat))
             await self.say(chat, "Fresh start. I'll leave out what we said before.")
         else:
             lines = "\n".join(f"/{key}  {text}" for key, text in COMMANDS.items())
@@ -252,17 +302,7 @@ class Telegram:
             return reply
 
     async def wake(self, camera=False, *, control=None):
-        for _ in range(24):
-            waiting = [
-                c
-                for c in ([control] if control else self.fleet.controls)
-                if not c.sim and not (c.device.snapshot() if camera else c.device.online())
-            ]
-            for duck in waiting:
-                duck.request_link()
-            if not waiting:
-                return
-            await asyncio.sleep(0.25)
+        await self.fleet.wake([control] if control else self.fleet.controls, camera)
 
     async def photos(self):
         real = [c for c in self.fleet.controls if not c.sim]

@@ -29,6 +29,7 @@ extra_javascript:
 nav:
   - Home: index.md
   - Start:
+      - What is MicroDuck?: what-is-microduck.md
       - Quickstart: quickstart.md
       - Give your duck a home: deployment.md
       - Prepare a MicroDuck: microduck-setup.md
@@ -50,6 +51,7 @@ nav:
           - The Android app: android-app.md
           - Help: android-support.md
           - Privacy: android-privacy.md
+      - Connect an AI app: mcp.md
   - Real ducks:
       - Everything it can do: robot.md
       - Its voice: duck-audio.md
@@ -58,6 +60,7 @@ nav:
   - Reference:
       - How it works: architecture.md
       - Agent tools: reference/tools.md
+      - MCP specification: mcp-spec.md
       - HTTP API: reference/api.md
       - Settings: reference/settings.md
   - Project:
@@ -102,7 +105,6 @@ theme:
     - navigation.tabs
     - navigation.tabs.sticky
     - navigation.sections
-    - navigation.top
     - navigation.footer
     - toc.follow
     - content.code.copy
@@ -120,6 +122,7 @@ markdown_extensions:
   - md_in_html
   - tables
   - toc:
+      title: On this page
       permalink: "#"
       slugify: !!python/object/apply:pymdownx.slugs.slugify
         kwds:
@@ -143,7 +146,8 @@ plugins:
 
 hooks:
   - docs/hooks/gen.py     # reference pages from the code, project pages from the root files, links that leave docs/
-  - docs/hooks/opener.py  # page opener, GitHub alerts, the gallery of moves, the footer's build line
+  - docs/hooks/seo.py     # titles, link previews, structured data, sitemap dates, llms.txt
+  - docs/hooks/opener.py  # how a page opens, GitHub alerts, tables on a phone, the shelf of moves, the build line
   - docs/hooks/motion.py  # ::scene and ::clip lines: recordings from the simulator, played in the 3D twin
 
 validation:
@@ -161,10 +165,11 @@ extra:
     - icon: simple/huggingface
       link: https://huggingface.co/cagataydev
       name: MicroDuck moves on Hugging Face
-  # The moves on the landing page, in order, grouped by theme. This list is the only place they are named.
+  # The moves on the landing page and in docs/moves.md, in order, grouped by theme. This list is the only place they are named.
   # Each clip is an animated WebP in docs/media/policies/ with a still frame beside it named <clip>-still.webp,
   # shown to people who ask for reduced motion. Each repo is a Hugging Face model; its full replay is
   # replay.mp4 in that repo. The build (docs/hooks/opener.py) and tests/test_docs.py check both files exist.
+  # Three have sound: Slow Motion, Marching Band and Beatbox Battle.
   # Names follow the README's "Moves to try" table and the move's manifest name in the dashboard.
   moves:
     - name: Drunk Duck
@@ -181,7 +186,7 @@ extra:
       group: Silly walks
       clip: media/policies/slow-motion.webp
       repo: cagataydev/microduck-025-slow-motion
-      about: 🔊 Stretches every stride, shown in real time.
+      about: Stretches every stride, shown in real time.
     - name: Ballet Solo
       group: Showtime
       clip: media/policies/ballet-solo.webp
@@ -191,12 +196,12 @@ extra:
       group: Showtime
       clip: media/policies/marching-band.webp
       repo: cagataydev/microduck-031-marching-band
-      about: 🔊 Its head keeps time through a sweeping turn.
+      about: Its head keeps time through a sweeping turn.
     - name: Beatbox Battle
       group: Showtime
       clip: media/policies/beatbox-battle.webp
       repo: cagataydev/microduck-030-beatbox-battle
-      about: 🔊 A triple accent, a deliberate pause, then a faster reply.
+      about: A triple accent, a deliberate pause, then a faster reply.
     - name: Stadium Wave
       group: Game day
       clip: media/policies/stadium-wave.webp

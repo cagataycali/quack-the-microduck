@@ -1,0 +1,4 @@
+{#- The article. Its title is part of the content, or stands above it when the page opens like a chapter
+    (docs/hooks/opener.py). "Edit this page" waits at the end, where somebody has read it. -#}
+{{ page.content }}
+{% if page.edit_url %}<p class="edit"><a href="{{ page.edit_url }}" rel="edit">{{ lang.t("action.edit") }}</a></p>{% endif %}

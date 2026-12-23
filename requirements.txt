@@ -7,6 +7,7 @@ huggingface-hub>=2.8,<3
 Pillow>=11,<14
 openai>=3.71,<4
 strands-agents[anthropic,openai,gemini,ollama,bidi,bidi-openai,bidi-google]==1.69.0
+mcp==2.3.0
 mujoco==4.2.0
 onnxruntime==1.32.0
 numpy==2.5.5

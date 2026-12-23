@@ -270,6 +270,21 @@ def test_four_independent_databases_and_credentials(config, tmp_path):
             assert [r["kind"] for r in client.get("/api/log").json()["rows"]] == ["settings", "control"]
 
 
+def test_a_setting_that_is_left_out_stays_as_it_is(config):
+    with browser(config) as client:
+        sign_in(client, config)
+
+        def switches(**sent):
+            answer = client.put("/api/config", json={"personality": "", "agent_gestures": True, **sent})
+            return [answer.json()[key] for key in ("agent_moves", "agent_camera")]
+
+        assert switches() == [True, False]
+        # What every released app sends.
+        assert switches(agent_moves=False, agent_camera=True) == [False, True]
+        assert switches() == [False, True]
+        assert switches(agent_moves=True) == [True, True]
+
+
 def test_real_ws_command_ack_expiry_stop_resume_and_cleanup(config):
     with browser(config) as client:
         sign_in(client, config)
@@ -293,6 +308,38 @@ def test_real_ws_command_ack_expiry_stop_resume_and_cleanup(config):
             packet(sock, "ack")
         assert not client.app.state.fleet.first.driver
         assert not client.app.state.fleet.tabs
+
+
+def test_a_combo_that_is_too_long_is_refused_and_keeps_the_controls(hardware_config, robot):
+    # Its web page and its apps set no limit to a combo, so a person can build one of this size.
+    steps = ["walk forward 2"] * 300
+    with browser(hardware_config, robot) as client:
+        sign_in(client, hardware_config)
+        control = client.app.state.fleet.first
+        with websocket(client, hardware_config) as sock:
+            send(sock, "arm")
+            packet(sock, "ack")
+            send(sock, "combo", key="long", steps=steps)
+            refused = packet(sock, "error")
+            assert refused["id"] == "long" and "too long" in refused["message"]
+            assert packet(sock)["state"]["control"]["armed"] and not control.show
+            send(sock, "sound", name="chirp")
+            assert "accepted" in packet(sock, "ack")["message"], "The connection goes on"
+            # A Stop is never too long.
+            send(sock, "stop", steps=steps)
+            assert "stopped" in packet(sock, "ack")["message"] and not control.owner
+            # Nobody makes a combo again and again within seconds.
+            with pytest.raises(WebSocketDisconnect) as closed:
+                for _ in range(6):
+                    send(sock, "combo", steps=steps)
+                    packet(sock, "error")
+            assert closed.value.code == 1009
+        for text in (json.dumps({"action": "combo", "steps": steps * 20}), "[" * 5000):
+            with websocket(client, hardware_config) as sock, pytest.raises(WebSocketDisconnect) as closed:
+                for _ in range(6):
+                    sock.send_text(text)
+                    packet(sock, "error")
+            assert closed.value.code == 1009, "Too much of anything else ends it as before"
 
 
 def test_socket_session_expiration_removes_control(hardware_config, robot):

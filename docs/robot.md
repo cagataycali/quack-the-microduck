@@ -1,10 +1,8 @@
 # Everything your duck can do
 
-The whole duck on one page: what it can do, how far it moves, how you look after it, and what no dashboard can do. Everything works for every ticked duck, simulated ones too unless noted.
+What it can do, how far it moves, how you look after it, and what no dashboard can do.
 
-::scene walk | `Walk forward 1, then turn left 90 degrees`. The turn ends when the duck's own heading has turned that far.
-
-The dashboard supports MicroDuck APIs 78 and 79 with the factory setup code. [Firmware compatibility](research.md) lists the tested sources. Commission each real duck as in [Give your duck a home](deployment.md#connect-a-real-duck).
+Everything works for every ticked duck, simulated ones too unless noted. A real duck needs MicroDuck API 78 or 79 ([Firmware compatibility](research.md) lists the tested sources), its factory setup code, and the checks in [Give your duck a home](deployment.md#connect-a-real-duck).
 
 ## On the dashboard
 

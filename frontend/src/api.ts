@@ -262,7 +262,7 @@ export type Policy = {
   problem: string
 }
 export type Result = { id: string; name: string; ok: boolean; text: string }
-export type Channel = 'chat' | 'voice' | 'telegram' | 'thinker'
+export type Channel = 'chat' | 'voice' | 'telegram' | 'thinker' | 'mcp'
 export type Row = {
   id: number
   ts: number
@@ -316,7 +316,13 @@ export type AgentsInfo = {
     devices: DuckAudio[]
     options: VoiceOption[]
   }
-  telegram: Service & { has_token: boolean; username: string; people: { id: number; name: string }[] }
+  telegram: Service & {
+    has_token: boolean
+    username: string
+    people: { id: number; name: string; owner: boolean }[]
+    // Who wrote lately without being allowed.
+    strangers: { id: number; name: string }[]
+  }
   thinkers: Record<
     string,
     Service & {

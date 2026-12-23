@@ -1,6 +1,8 @@
 # Its voice
 
-Talk to your duck through its own microphone and speaker, and let it speak up by itself. You need a real duck with the audio bridge, and a [voice provider](agents.md#ways-to-talk) on a [deployed dashboard](deployment.md).
+Talk to your duck through its own microphone and speaker, and let it speak up by itself.
+
+You need a real duck with the audio bridge, and a [voice provider](agents.md#ways-to-talk) on a [deployed dashboard](deployment.md).
 
 In a browser you need none of this: the microphone beside the text field starts a call there.
 

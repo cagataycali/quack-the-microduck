@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "quack-the-microduck"
+version = "0.1.0"
+description = "Connect your AI app to your MicroDuck: the MCP link to a Quack dashboard."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Cagatay Cali" }]
+requires-python = ">=3.11"
+keywords = ["mcp", "model-context-protocol", "microduck", "robot", "robotics", "agents", "quack"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# httpx2 is part of the MCP SDK's own interface, so it comes with it.
+dependencies = ["mcp>=2.4,<3"]
+
+[project.urls]
+Homepage = "https://cagataycali.github.io/quack-the-microduck/"
+Guide = "https://cagataycali.github.io/quack-the-microduck/mcp/"
+Source = "https://github.com/cagataycali/quack-the-microduck/tree/main/client"
+Issues = "https://github.com/cagataycali/quack-the-microduck/issues"
+
+[project.scripts]
+quack-the-microduck = "quack_the_microduck.cli:main"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "tests", "README.md", "LICENSE", "pyproject.toml"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quack_the_microduck"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+extend = "../pyproject.toml"
+target-version = "py311"

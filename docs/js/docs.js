@@ -3,7 +3,11 @@
 // Motion: a <figure class="scene"> (docs/hooks/motion.py) imports the 3D player, assets/motion/motion.js, when it
 // comes near the screen. A <video data-autoplay> plays while it is in view and never under reduced motion, when it
 // shows its first frame with controls instead. The landing page's [data-story] imports the same player at once.
-// Figures and landing sections ease in once as they scroll into view.
+// Landing sections ease in once as they scroll into view, and so do figures where the browser cannot tie them to the
+// scroll itself (stylesheets/motion.css, section 4).
+//
+// The list of a page's sections on a phone (docs/overrides/partials/words.html) is a popover and opens by itself; here
+// it learns to close after a tap and to mark the section you are in.
 //
 // A table inside <div class="filterable" data-id="route" data-key="2"> gets a filter box above it and an anchor on
 // every row, named from the text of column data-key (1-based), so links like api/#get-api-status work.
@@ -151,10 +155,43 @@
     });
   }
 
+  // The sections of a page, and a soft way to the near ones. A jump across half a page stays a jump.
+  function sections() {
+    var sheet = document.getElementById("sections");
+    if (!sheet || sheet.dataset.ready) return;
+    sheet.dataset.ready = "1";
+    var links = Array.prototype.slice.call(sheet.querySelectorAll("a"));
+    sheet.addEventListener("click", function (event) {
+      if (event.target.closest("a") && sheet.hidePopover) sheet.hidePopover();
+    });
+    sheet.addEventListener("beforetoggle", function (event) {
+      if (event.newState !== "open") return;
+      var here = links.filter(function (link) {
+        var heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+        return heading && heading.getBoundingClientRect().top < window.innerHeight * 0.4;
+      }).pop();
+      links.forEach(function (link) {
+        if (link === here) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      });
+    });
+  }
+
+  function glide(event) {
+    var link = event.target.closest && event.target.closest('a[href*="#"]');
+    if (!link || still.matches || link.pathname !== location.pathname) return;
+    var place = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    if (!place || Math.abs(place.getBoundingClientRect().top) > window.innerHeight * 4) return;
+    var page = document.documentElement;
+    page.style.scrollBehavior = "smooth";
+    setTimeout(function () { page.style.scrollBehavior = ""; }, 900);
+  }
+
   function reveal() {
     if (still.matches || !("IntersectionObserver" in window)) return;
+    var follows = window.CSS && CSS.supports && CSS.supports("animation-timeline: view()");
     var items = document.querySelectorAll(
-      ".md-typeset figure.scene, .md-typeset figure.clip, [data-reveal]"
+      follows ? "[data-reveal]" : ".md-content__inner > figure, [data-reveal]"
     );
     var shown = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
@@ -180,6 +217,7 @@
     story();
     scenes();
     clips();
+    sections();
     reveal();
   }
 
@@ -189,4 +227,5 @@
     document.addEventListener("DOMContentLoaded", ready);
   }
   window.addEventListener("hashchange", target);
+  document.addEventListener("click", glide, true);
 })();

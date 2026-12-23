@@ -215,6 +215,21 @@ async def test_get_up_on_a_started_duck_is_start_twice(ctl, robot):
 
 
 @run_async
+async def test_stop_keeps_a_duck_down_that_was_about_to_get_up(ctl, robot):
+    robot.state["safety"]["fallen"] = True
+    robot.answers["robot.policies"] = {**robot.policies, "homed": True}
+
+    async def pressed():
+        robot.last_state = time.monotonic()
+        await ctl.stop("operator")
+
+    robot.ticked = pressed
+    with pytest.raises(Refused, match="Stop"):
+        await ctl.get_up(None)
+    assert enabled(robot) == [False], "It was between Off and On"
+
+
+@run_async
 async def test_get_up_leaves_a_standing_duck_alone_and_waits_for_the_robot(ctl, robot, monkeypatch):
     robot.answers["robot.policies"] = {**robot.policies, "homed": True}
     assert not ctl.down() and await ctl.get_up(None) == f"{ctl.cfg.name} is already up"

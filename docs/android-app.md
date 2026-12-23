@@ -1,6 +1,8 @@
 # The Android app
 
-**Quack for Android** puts your flock in your pocket: see what a duck sees, drive it with two sticks, talk to it, and keep Stop close. It works with your own dashboard, on phones, tablets and Wear OS watches. It is free, and it needs no account and no Google services.
+Your flock in your pocket: see what a duck sees, drive it with two sticks, talk to it, and keep Stop close.
+
+**Quack for Android** is an open-source remote for MicroDuck robots. It works with your own dashboard, on phones, tablets and Wear OS watches. It is free, and it needs no account and no Google services.
 
 ![Five screens of the app: a duck with its camera, driving with two sticks, the floor map, a chat about what the duck sees, and driving from a watch](media/android-screens.webp)
 
@@ -25,11 +27,12 @@ You have never installed an app from outside Google Play? These are all the step
 5. Google Play Protect may ask to **scan the app**, because it has not seen it before. The scan sends details of the app to Google, nothing of yours from inside it, and takes a moment. That is a good idea with any app from outside Google Play. Quack also installs without it.
 6. Open **Quack**. You can now take the permission of step 3 away from your browser again.
 
-| If the phone says no | What to do |
-| --- | --- |
-| There is no way to allow it, on a Samsung | **Auto Blocker** blocks apps from outside the stores. Open **Settings → Security and privacy → Auto Blocker**, switch it off, install Quack and switch it on again. |
-| There is no way to allow it, on another phone | **Advanced Protection** (Android 16 and later) does the same. A phone from work or school may not allow it at all. |
-| “App not installed” | Your phone has an older Android than 9 or no space left, or it has a Quack that was signed with another key, such as one you built. Remove that one first. |
+??? note "If the phone says no"
+    | If the phone says no | What to do |
+    | --- | --- |
+    | There is no way to allow it, on a Samsung | **Auto Blocker** blocks apps from outside the stores. Open **Settings → Security and privacy → Auto Blocker**, switch it off, install Quack and switch it on again. |
+    | There is no way to allow it, on another phone | **Advanced Protection** (Android 16 and later) does the same. A phone from work or school may not allow it at all. |
+    | “App not installed” | Your phone has an older Android than 9 or no space left, or it has a Quack that was signed with another key, such as one you built. Remove that one first. |
 
 > [!NOTE]
 > Only take Quack from this page or from the project's [release page](https://github.com/cagataycali/quack-the-microduck/releases). If somebody sends you the file, [check it](#check-the-file) first.
@@ -48,30 +51,31 @@ Google plans [more checks](https://developer.android.com/developer-verification)
 
 Nobody has to do this, but everybody can. You need a computer with the file on it.
 
-**Is the download complete and unchanged?** The release page has a file `SHA256SUMS.txt` with a long number for each app. Yours has to be the same.
+??? note "Is the download complete, and does it come from us?"
+    **Is the download complete and unchanged?** The release page has a file `SHA256SUMS.txt` with a long number for each app. Yours has to be the same.
 
-```sh
-sha256sum Quack.apk                  # Linux
-shasum -a 256 Quack.apk              # Mac
-certutil -hashfile Quack.apk SHA256  # Windows
-```
+    ```sh
+    sha256sum Quack.apk                  # Linux
+    shasum -a 256 Quack.apk              # Mac
+    certutil -hashfile Quack.apk SHA256  # Windows
+    ```
 
-**Does it come from us?** `apksigner`, a part of the [Android SDK build tools](https://developer.android.com/tools/apksigner), shows who signed it:
+    **Does it come from us?** `apksigner`, a part of the [Android SDK build tools](https://developer.android.com/tools/apksigner), shows who signed it:
 
-```sh
-apksigner verify --print-certs Quack.apk
-```
+    ```sh
+    apksigner verify --print-certs Quack.apk
+    ```
 
-The SHA-256 digest of the certificate has to be this one, for both apps and for every version:
+    The SHA-256 digest of the certificate has to be this one, for both apps and for every version:
 
-```text
-CA:AC:08:0D:0D:EA:83:B6
-51:C8:97:5B:36:4D:FF:55
-7A:52:21:E7:E6:12:F9:F0
-CE:00:E3:20:19:9D:AE:3F
-```
+    ```text
+    CA:AC:08:0D:0D:EA:83:B6
+    51:C8:97:5B:36:4D:FF:55
+    7A:52:21:E7:E6:12:F9:F0
+    CE:00:E3:20:19:9D:AE:3F
+    ```
 
-`apksigner` writes the same number in small letters and without the colons: `caac080d0dea83b651c8975b364dff557a5221e7e612f9f0ce00e320199dae3f`.
+    `apksigner` writes the same number in small letters and without the colons: `caac080d0dea83b651c8975b364dff557a5221e7e612f9f0ce00e320199dae3f`.
 
 ## Connect it to your dashboard
 
@@ -83,19 +87,21 @@ That is all. Your ducks appear, and widgets and tiles know them from now on. The
 
 You need a [deployed dashboard](deployment.md). The demo on your computer (`make demo`) only answers that computer, so it cannot pair phones. Its simulated ducks work on a deployed dashboard as well.
 
-### At home and away
+??? note "At home and away"
+    The code holds your dashboard's `https` address, and the app uses that one address everywhere. If you set up the [Cloudflare Tunnel](deployment.md), the whole app works on your Wi-Fi and on mobile data alike. If the address only opens in your own network, so does the app.
 
-The code holds your dashboard's `https` address, and the app uses that one address everywhere. If you set up the [Cloudflare Tunnel](deployment.md), the whole app works on your Wi-Fi and on mobile data alike. If the address only opens in your own network, so does the app.
-
-Pictures and commands take longer on a slow connection. **Settings**, then your dashboard, shows how long a message takes. Driving feels direct below 150 milliseconds.
+    Pictures and commands take longer on a slow connection. **Settings**, then your dashboard, shows how long a message takes. Driving feels direct below 150 milliseconds.
 
 ### How it works, for the curious
 
-- **A code, then a key.** The code is a link with the dashboard's address and a one-time secret. The app trades it for a key of its own. Your owner token and passkeys never reach the phone.
-- **Where the key lives.** On this one phone, encrypted with a second key that never leaves Android's Keystore. It is in no backup and does not move to another phone. Widgets and tiles use the same key, and a watch gets a copy from the phone. The dashboard keeps only a fingerprint of it.
-- **How they talk.** Over HTTPS and WebSockets, straight to the address in the code. There is no server of ours in between, only what you set up yourself, such as the tunnel. The app refuses an unencrypted address outside your own network, and never follows a redirect to another address with the key.
-- **What the key may do.** Everything you can do, except pair or remove phones and manage passkeys.
-- **How to end it.** **Remove** under **Settings → Phones** on the dashboard ends the key at once and closes the phone's connections. **Forget this dashboard** in the app deletes the key from the phone.
+The code gives this phone a key of its own. The app then talks straight to your dashboard, with no server of ours in between.
+
+??? note "The code, the key and what it may do"
+    - **A code, then a key.** The code is a link with the dashboard's address and a one-time secret. The app trades it for a key of its own. Your owner token and passkeys never reach the phone.
+    - **Where the key lives.** On this one phone, encrypted with a second key that never leaves Android's Keystore. It is in no backup and does not move to another phone. Widgets and tiles use the same key, and a watch gets a copy from the phone. The dashboard keeps only a fingerprint of it.
+    - **How they talk.** Over HTTPS and WebSockets, straight to the address in the code. There is no server of ours in between, only what you set up yourself, such as the tunnel. The app refuses an unencrypted address outside your own network, and never follows a redirect to another address with the key.
+    - **What the key may do.** Everything you can do, except pair or remove phones and manage passkeys.
+    - **How to end it.** **Remove** under **Settings → Phones** on the dashboard ends the key at once and closes the phone's connections. **Forget this dashboard** in the app deletes the key from the phone.
 
 [Pair a phone](phones.md#for-app-developers) has the protocol, if you want to write an app of your own.
 
@@ -223,49 +229,50 @@ You can silence each kind by itself in Android's settings. The app works without
 
 Automation apps such as Tasker or MacroDroid can give your ducks commands: look at the camera when the doorbell rings, or let the duck rest at ten. Other apps may do nothing until you switch on **Allow commands** under **Flock → Shortcuts and widgets → Commands from other apps**. There you also find the key they need, and a second switch, **May move a real duck**. Allow that one only where the floor is clear, with no stairs or edges: another app cannot look.
 
-In Tasker, add the action **Send Intent** with these values:
+??? note "Every field and every command for Tasker, MacroDroid and adb"
+    In Tasker, add the action **Send Intent** with these values:
 
-| Field | Value |
-| --- | --- |
-| Action | `technology.tiny.quack.action.` and the name of the command, such as `technology.tiny.quack.action.CHECK` |
-| Package | `technology.tiny.quack` |
-| Target | **Broadcast Receiver** |
-| Extra | `key:` and the key from the app |
-| Extra | what the command needs, such as `direction:left` |
+    | Field | Value |
+    | --- | --- |
+    | Action | `technology.tiny.quack.action.` and the name of the command, such as `technology.tiny.quack.action.CHECK` |
+    | Package | `technology.tiny.quack` |
+    | Target | **Broadcast Receiver** |
+    | Extra | `key:` and the key from the app |
+    | Extra | what the command needs, such as `direction:left` |
 
-| Command | Extras, and what it does |
-| --- | --- |
-| `STOP` | Ends walking, trips, games and combos. It needs no key, only the switch. |
-| `WALK` | `direction`: forward, backward, left or right. `metres` or `seconds` if you like. |
-| `TURN` | `direction`: left, right or around. `degrees` if you like. |
-| `LOOK` | `direction`: up, down, left, right or ahead. `degrees` if you like. |
-| `SIT`, `STAND` | Sits down, stands up. |
-| `GO` | `place`: a place you named on the map. |
-| `EXPRESSION`, `SOUND`, `MOVE` | `name`: one that your duck knows. |
-| `STEPS` | `steps`: several in a row, such as `walk forward 2, look left`. |
-| `LIGHT` | `colour`, `percent`, and `on`: true or false. |
-| `TELL` | `message`: what the agent should do or answer. |
-| `SEE` | The agent looks through the camera and answers. `question` if you like. |
-| `CHECK` | The battery and how the duck feels. |
-| `THINKER` | `on`: true or false. Without it, the Thinker changes over. |
-| `WAKE`, `REST` | Starts a real duck, or lets it sit down and go soft. |
-| `END_GAME` | Ends the game that runs. |
+    | Command | Extras, and what it does |
+    | --- | --- |
+    | `STOP` | Ends walking, trips, games and combos. It needs no key, only the switch. |
+    | `WALK` | `direction`: forward, backward, left or right. `metres` or `seconds` if you like. |
+    | `TURN` | `direction`: left, right or around. `degrees` if you like. |
+    | `LOOK` | `direction`: up, down, left, right or ahead. `degrees` if you like. |
+    | `SIT`, `STAND` | Sits down, stands up. |
+    | `GO` | `place`: a place you named on the map. |
+    | `EXPRESSION`, `SOUND`, `MOVE` | `name`: one that your duck knows. |
+    | `STEPS` | `steps`: several in a row, such as `walk forward 2, look left`. |
+    | `LIGHT` | `colour`, `percent`, and `on`: true or false. |
+    | `TELL` | `message`: what the agent should do or answer. |
+    | `SEE` | The agent looks through the camera and answers. `question` if you like. |
+    | `CHECK` | The battery and how the duck feels. |
+    | `THINKER` | `on`: true or false. Without it, the Thinker changes over. |
+    | `WAKE`, `REST` | Starts a real duck, or lets it sit down and go soft. |
+    | `END_GAME` | Ends the game that runs. |
 
-Every command takes the extra `duck` with a name. Without it, Quack means the duck you last looked at in the app.
+    Every command takes the extra `duck` with a name. Without it, Quack means the duck you last looked at in the app.
 
-**To get the answer**, add the extra `reply` with the package name of the app that asks, for Tasker `net.dinglisch.android.taskerm`. It then gets a broadcast `technology.tiny.quack.action.ANSWER` with `ok` (true or false), `text`, `action` (the name of the command) and `id` (what you sent as `id`).
+    **To get the answer**, add the extra `reply` with the package name of the app that asks, for Tasker `net.dinglisch.android.taskerm`. It then gets a broadcast `technology.tiny.quack.action.ANSWER` with `ok` (true or false), `text`, `action` (the name of the command) and `id` (what you sent as `id`).
 
-Trips, moves that may make a duck fall, and waking or resting a real duck still ask you first, in a notification. Until you answer, `ok` is false and `text` holds the question. A second answer follows.
+    Trips, moves that may make a duck fall, and waking or resting a real duck still ask you first, in a notification. Until you answer, `ok` is false and `text` holds the question. A second answer follows.
 
-From a computer with `adb` it looks like this:
+    From a computer with `adb` it looks like this:
 
-```sh
-adb shell am broadcast -p technology.tiny.quack \
-  -a technology.tiny.quack.action.LOOK \
-  --es key <key> --es direction left
-```
+    ```sh
+    adb shell am broadcast -p technology.tiny.quack \
+      -a technology.tiny.quack.action.LOOK \
+      --es key <key> --es direction left
+    ```
 
-Links open a screen of the app: `quack://open/drive`, or `map`, `talk`, `call`, `flock`, `moves`, `care`, `runs` and so on.
+    Links open a screen of the app: `quack://open/drive`, or `map`, `talk`, `call`, `flock`, `moves`, `care`, `runs` and so on.
 
 ## On your watch
 

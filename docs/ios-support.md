@@ -1,5 +1,7 @@
 # Help with the Quack app
 
+First aid for the app, our contact, and how to try it without a robot.
+
 **Quack: MicroDuck Control** is a remote for robot ducks, for iPhone, iPad and Apple Watch. You see what your duck sees, walk it with two sticks, talk to it and stop it with one button. The app talks to your own Quack dashboard, a free and open-source program that you run on a computer at home.
 
 ## Contact

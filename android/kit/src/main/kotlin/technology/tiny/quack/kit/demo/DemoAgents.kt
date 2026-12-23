@@ -73,7 +73,8 @@ private fun DemoWorld.agentsJSON(): JSON {
         "voice" to json("provider" to agents.provider, "active" to (agents.phone != null), "error" to "", "ready" to (agents.provider == "openai"), "options" to options, "devices" to devices),
         "telegram" to json(
             "on" to agents.telegram, "state" to if (agents.telegram) "on" else "off", "error" to "", "has_token" to agents.telegramToken,
-            "username" to if (agents.telegramToken) "demo_flock_bot" else "", "people" to agents.people.map { json("id" to it.id, "name" to it.name) },
+            "username" to if (agents.telegramToken) "demo_flock_bot" else "", "people" to agents.people.map { json("id" to it.id, "name" to it.name, "owner" to (it.id == agents.people[0].id)) },
+            "strangers" to emptyList<Any>(),
         ),
         "thinkers" to thinkers, "thinker" to ducks.firstOrNull()?.let { thinkers[it.id] },
         "notes" to store.notes.takeLast(300), "notes_total" to store.notes.size, "max_notes" to max(300, (store.notes.size / 100 + 1) * 100),

@@ -49,8 +49,10 @@ def summary(results):
 
 
 class Fleet:
-    def __init__(self, cfg: Config, store: Store, build):
+    def __init__(self, cfg: Config, store: Store, build, uninvite=None):
         self.cfg, self.store, self.build = cfg, store, build
+        # Takes a duck away from the friends who were invited to it.
+        self.uninvite = uninvite
         self.ducks: dict[str, Duck] = {}
         self.tabs: dict[str, Peer] = {}
         self.running = False
@@ -80,6 +82,12 @@ class Fleet:
                 }
             )
             rows = store.ducks()
+        if self.locked(cfg.slug):
+            # The environment can name another robot than the last time.
+            if store.get(f"robot:{cfg.slug}", cfg.robot_id) != cfg.robot_id:
+                self.clear(cfg)
+                self.forget(cfg.slug)
+            store.put(f"robot:{cfg.slug}", cfg.robot_id)
         for row in rows:
             self.place(self.configure(row))
 
@@ -134,8 +142,22 @@ class Fleet:
     def attended(self):
         return any(peer.guest is None and peer.identity not in REMOTE for peer in self.tabs.values())
 
+    async def wake(self, controls, camera=False):
+        """Wait a few seconds for the links of real ducks that sleep while nobody needs them."""
+        for _ in range(24):
+            waiting = [
+                c
+                for c in controls
+                if not c.sim and not (c.device.snapshot() if camera else c.device.online())
+            ]
+            for control in waiting:
+                control.request_link()
+            if not waiting:
+                return
+            await asyncio.sleep(0.25)
+
     def join(self, identity, guest=None):
-        peer = Peer(identity, guest=guest)
+        peer = identity if isinstance(identity, Peer) else Peer(identity, guest=guest)
         self.tabs[peer.id] = peer
         for control in self.visible(guest):
             control.join(peer)
@@ -172,7 +194,7 @@ class Fleet:
 
     def place(self, cfg, epoch=0):
         control = Controller(cfg, self.build(cfg), self.store)
-        control.epoch = epoch
+        control.epoch = control.decided = epoch
         control.attended = self.attended
         duck = self.ducks[cfg.slug] = Duck(control, Recorder(control))
         for peer in self.tabs.values():
@@ -209,6 +231,24 @@ class Fleet:
         for task in duck.workers:
             task.cancel()
         await asyncio.gather(*duck.workers, return_exceptions=True)
+        if show := duck.control.show:
+            # A trip notes at its end what it bumped into. That has to be on the old robot's map.
+            await asyncio.wait({show.task}, timeout=1)
+
+    @staticmethod
+    def clear(cfg):
+        """Delete the files that go with a robot. Its photos are copies, the robot has them too."""
+        for part in ("recordings", "photos"):
+            shutil.rmtree(cfg.folder / part, True)
+
+    def forget(self, key):
+        """Drop what belongs to a robot and not to the name it has here: the choice to keep its controls on, games
+        still to end, its agents' settings, its moves, the places and sightings on its map, and who was invited to
+        it. Its runs, the notes and the log stay, because they tell what happened."""
+        self.store.forget_robot(key)
+        self.sightings.forget(key)
+        if self.uninvite:
+            self.uninvite(key)
 
     def start(self):
         self.running = True
@@ -272,7 +312,11 @@ class Fleet:
                 if k not in self.ducks and k != self.cfg.slug
             )
             row |= {"id": key, "created": time.time()}
-            self.place(self.configure(row))
+            cfg = self.configure(row)
+            # Older versions left the photos of a removed duck behind.
+            await asyncio.to_thread(self.clear, cfg)
+            self.forget(key)
+            self.place(cfg)
             self.store.save_duck(row)
             self.first.store.add("operator", "flock", "Added this duck", duck=row["name"])
             return key
@@ -282,14 +326,20 @@ class Fleet:
             control = self.get(key)
             row = {**self.check(form, key), "id": key}
             old, new = control.cfg, self.configure(row)
-            self.store.save_duck(row)
-            link = ("mode", "host", "robot_id", "setup")
-            if any(getattr(old, part) != getattr(new, part) for part in link):
-                duck = self.ducks[key]
-                self.store.reset_agents(key)
-                await self.retire(duck, "Connection changed")
+
+            def differs(*parts):
+                return any(getattr(old, part) != getattr(new, part) for part in parts)
+
+            if differs("mode", "host", "robot_id", "setup"):
+                await self.retire(self.ducks[key], "Connection changed")
+                if differs("mode", "robot_id"):
+                    # Another robot. It starts as a duck that was just added, and nobody has enabled its controls.
+                    await asyncio.to_thread(self.clear, old)
+                    self.forget(key)
+                self.store.save_duck(row)
                 self.place(new, control.epoch + 1)
             else:
+                self.store.save_duck(row)
                 control.cfg = new
             self.ducks[key].control.note("operator", "flock", "Changed this duck's settings")
 
@@ -301,13 +351,12 @@ class Fleet:
             if len(self.ducks) == 1:
                 raise Refused("Add another duck before you remove this one")
             duck = self.ducks.pop(key)
-            self.store.remove_duck(key)
-            self.store.reset_agents(key)
-            self.sightings.forget(key)
             await self.retire(duck, "Removed from the dashboard")
+            await asyncio.to_thread(self.clear, duck.control.cfg)
+            self.forget(key)
+            self.store.remove_duck(key)
             for peer in self.tabs.values():
                 peer.selected = [k for k in peer.selected if k != key]
-            await asyncio.to_thread(shutil.rmtree, duck.recorder.folder, True)
             duck.control.note("operator", "flock", "Removed this duck")
 
     def details(self):

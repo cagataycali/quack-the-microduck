@@ -1,6 +1,8 @@
 # Give your duck a home
 
-A small Linux machine that stays on looks after every duck at home. It runs your dashboard all the time, with sign-in, real ducks, voice and phones, and you reach it from anywhere. Nothing opens on your router.
+One small Linux machine looks after every duck at home, and you reach it from anywhere.
+
+It runs your dashboard all the time, with sign-in, real ducks, voice and phones. Nothing opens on your router.
 
 ## What you need
 
@@ -26,26 +28,29 @@ Then open `https://duck.example.com`, enter the token, [save a passkey](#sign-in
 
 ## Prepare the host
 
-`python3 scripts/duck.py init` writes a profile to `instances/<id>/.env`. It never overwrites one that exists. All Make commands default to `ID=duck`, and `make list` checks every profile. A second dashboard, with another name, port and color, starts with
+`python3 scripts/duck.py init` writes a profile to `instances/<id>/.env`. It never overwrites one that exists. All Make commands default to `ID=duck`, and `make list` checks every profile.
+
+The profile is a private file with a random recovery token. Keep the entire `instances/` directory outside Git and container build contexts. Only trusted operators should have access to Docker or the deployment account: Docker administrators can inspect container environments.
+
+To change a value, edit its literal `KEY=value` line without surrounding quotes or shell expansion, and use `chmod 600` after editing. A second dashboard, with another name, port and color, starts with
 
 ```sh
 python3 scripts/duck.py init wren --name Wren --domain example.com --port 8102 --color sky
 ```
 
-The profile is a private file with a random recovery token. Edit its literal `KEY=value` lines without surrounding quotes or shell expansion, and use `chmod 600` after editing. Keep the entire `instances/` directory outside Git and container build contexts. Only trusted operators should have access to Docker or the deployment account: Docker administrators can inspect container environments.
-
-| Profile field | Meaning |
-| --- | --- |
-| `DUCK_ID` | Stable lowercase slug used for the folder, Compose project and SQLite storage. |
-| `DUCK_NAME` | Display name. Change this label and redeploy without changing the robot ID or URL. |
-| `DUCK_ORIGIN` | Exact public origin with HTTPS and no trailing slash. The hostname also scopes passkeys. |
-| `DUCK_PORT` | Unique loopback port on the Linux host. |
-| `DUCK_COLOR` | Initial shell color. Choose cream, sky, lavender or graphite. Settings can override it later. |
-| `DUCK_OWNER_TOKEN` | Recovery credential and optional service bearer token with full owner authority. |
-| `DUCK_MODE` | `sim` until you attach hardware. In `robot` mode a failed connection stays offline. |
-| `DUCK_HOST`, `DUCK_ROBOT_ID`, `DUCK_SETUP_CODE` | LAN target, original factory identity and secret. Use the attachment command below. |
-| `DUCK_ALLOW_MOTION` | Host permission for a human to enable control. Starts at `0` on every attachment. |
-| `TZ` | Your time zone, such as `Europe/Berlin`. The agents know what time it is, and the Thinker keeps quiet at night. Left empty, the duck lives in UTC. |
+??? note "What each field of the profile means"
+    | Profile field | Meaning |
+    | --- | --- |
+    | `DUCK_ID` | Stable lowercase slug used for the folder, Compose project and SQLite storage. |
+    | `DUCK_NAME` | Display name. Change this label and redeploy without changing the robot ID or URL. |
+    | `DUCK_ORIGIN` | Exact public origin with HTTPS and no trailing slash. The hostname also scopes passkeys. |
+    | `DUCK_PORT` | Unique loopback port on the Linux host. |
+    | `DUCK_COLOR` | Initial shell color. Choose cream, sky, lavender or graphite. Settings can override it later. |
+    | `DUCK_OWNER_TOKEN` | Recovery credential and optional service bearer token with full owner authority. |
+    | `DUCK_MODE` | `sim` until you attach hardware. In `robot` mode a failed connection stays offline. |
+    | `DUCK_HOST`, `DUCK_ROBOT_ID`, `DUCK_SETUP_CODE` | LAN target, original factory identity and secret. Use the attachment command below. |
+    | `DUCK_ALLOW_MOTION` | Host permission for a human to enable control. Starts at `0` on every attachment. |
+    | `TZ` | Your time zone, such as `Europe/Berlin`. The agents know what time it is, and the Thinker keeps quiet at night. Left empty, the duck lives in UTC. |
 
 ??? note "What runs, and what must stay closed"
     The dashboard runs in Docker with host networking and binds only to IPv4 loopback. Cloudflare Tunnel carries HTTPS and WebSockets to that listener. The app image supplies Python 3.12, the Linux media packages and a compiled frontend. Build from the same checkout for every instance.
@@ -60,14 +65,16 @@ Use one of these two ways for each profile. Enable WebSockets, use HTTPS, and av
 
 ### Use a preconfigured tunnel
 
-In the [Cloudflare dashboard](https://developers.cloudflare.com/tunnel/get-started/), create a remotely managed tunnel for this dashboard. Set its published hostname to `duck.example.com`, service type to HTTP, and origin to `127.0.0.1:8098`. Preserve the incoming Host header or explicitly set it to the public hostname. Do the same for each new name and port. Use the long connector token from the installation instructions, without the rest of the command.
+1. In the [Cloudflare dashboard](https://developers.cloudflare.com/tunnel/get-started/), create a remotely managed tunnel for this dashboard.
+2. Set its published hostname to `duck.example.com`, service type to HTTP, and origin to `127.0.0.1:8098`. Preserve the incoming Host header or explicitly set it to the public hostname. Do the same for each new name and port.
+3. Copy the long connector token from the installation instructions, without the rest of the command, and paste it when the first command asks:
 
 ```sh
 make tunnel ID=duck
 make deploy ID=duck
 ```
 
-The command prompts without echoing the token. It passes [TUNNEL_TOKEN](https://developers.cloudflare.com/tunnel/reference/run-parameters/) only to the tunnel container.
+The command does not echo the token. It passes [TUNNEL_TOKEN](https://developers.cloudflare.com/tunnel/reference/run-parameters/) only to the tunnel container.
 
 ### Automatically create a dedicated tunnel
 
@@ -94,7 +101,11 @@ Verify the public hostname before attaching a real duck: `make verify ID=duck` c
 2. Go to the public URL. Enter the owner token, open **Settings**, name a device and choose **Add passkey**. Lock the dashboard and test signing back in with that passkey.
 3. On a phone, [pair the app](phones.md). Or use the browser's Add to Home Screen or Install command, which takes this dashboard's name. Enroll a passkey on each hostname.
 
-Sessions expire after twelve hours or a process restart. Removing a passkey signs out all browsers for this duck. If a recovery token is exposed, replace it with a newly generated high-entropy token, redeploy and revoke unrecognized passkeys. Rotate a compromised tunnel token in Cloudflare, then replace it with `make tunnel` and redeploy. Never paste these credentials into chat, issues, logs or Git.
+Sessions expire after twelve hours or a process restart. Removing a passkey signs out all browsers for this duck. Never paste these credentials into chat, issues, logs or Git.
+
+??? note "If a token got out"
+    - **Recovery token:** replace it with a newly generated high-entropy token, redeploy and revoke unrecognized passkeys.
+    - **Tunnel token:** rotate it in Cloudflare, then replace it with `make tunnel` and redeploy.
 
 ## Connect a real duck
 

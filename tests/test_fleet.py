@@ -9,13 +9,13 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from app import names
-from app.control import Command, Controller
+from app import names, server
+from app.control import Command, Controller, Show
 from app.fleet import DuckForm, Fleet, summary
 from app.protocol import Refused
 from app.sim import Simulator
 from app.store import Store
-from tests.conftest import brain_of, run_async
+from tests.conftest import RecordingDuck, brain_of, run_async
 from tests.test_server import browser, packet, send, sign_in, websocket
 
 CODE = "md1:duck-{}:" + "ab" * 32
@@ -97,6 +97,146 @@ async def test_real_ducks_need_their_own_setup_code(fleet):
     )
     await fleet.change(key, DuckForm(name="Blue", mode="robot", host="10.0.0.9"))
     assert fleet.get(key) is not control and fleet.get(key).epoch > control.epoch
+
+
+SIGHTING = {"label": "cat", "x": 1.0, "y": 2.0, "from_x": 0.0, "from_y": 0.0, "bearing": 0.0, "score": 0.9}
+HOP = {
+    "name": "hop",
+    "source": "ada/hop@" + "a" * 40,
+    "about": "",
+    "seconds": 2.0,
+    "seated": 0,
+    "trusted": 1,
+    "travel": 0.0,
+    "height": 0.0,
+    "run": "",
+}
+
+
+def settle_in(control, store):
+    """What is kept for a duck after a while in use."""
+    key = control.cfg.slug
+    store.put(f"keep_controls:{key}", "on")
+    store.put(f"tuned:{key}", '["sway"]')
+    store.put(f"games:{key}", "ball")
+    store.put(f"starter:{key}", "done")
+    store.put(f"thinker:{key}.on", "on")
+    store.put(f"audio.{key}", "paired")
+    store.save_move({"duck": key, **HOP})
+    store.put_place(key, "kitchen", 1.0, 2.0)
+    store.add_sighting(key, SIGHTING, 1.0)
+    for folder in ("recordings", "photos"):
+        (control.cfg.folder / folder).mkdir(parents=True, exist_ok=True)
+        (control.cfg.folder / folder / "take").write_text("x")
+
+
+def kept(control, store):
+    key = control.cfg.slug
+    switches = ("keep_controls:", "tuned:", "games:", "starter:", "thinker:%s.on", "audio.")
+    found = {name for name in switches if store.get(name % key if "%" in name else name + key)}
+    found |= {"moves"} if store.moves(key) else set()
+    found |= {"places"} if store.places(key) else set()
+    found |= {"sightings"} if store.sightings(key) else set()
+    return found | {path.parent.name for path in control.cfg.folder.glob("*/take")}
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        (robot("Sky"), robot("Sky", 2)),
+        (DuckForm(name="Sky"), robot("Sky")),
+        (robot("Sky"), DuckForm(name="Sky")),
+    ],
+    ids=["another robot", "from simulated to real", "from real to simulated"],
+)
+@run_async
+async def test_another_robot_under_an_old_name_starts_with_nothing(config, store, before, after):
+    fleet = Fleet(config, store, lambda cfg: RecordingDuck())
+    key = await fleet.add(before)
+    settle_in(fleet.get(key), store)
+    # So that it holds them, as after a restart.
+    await fleet.change(key, before.model_copy(update={"host": before.host and "10.0.0.9"}))
+    peer = fleet.join("owner")
+    fleet.get(key).watch()
+    assert fleet.get(key).owner is (None if before.mode == "sim" else peer)
+
+    await fleet.change(key, after)
+    control = fleet.get(key)
+    control.watch()
+    assert not control.owner and not control.keep, "Nobody has enabled the controls of this robot yet"
+    assert not kept(control, store) and not control.ending and not control.device.unverified
+
+
+@run_async
+async def test_a_removed_duck_leaves_nothing_behind_for_the_next_of_its_name(config, store):
+    fleet = Fleet(config, store, lambda cfg: RecordingDuck())
+    control = fleet.get(await fleet.add(robot("Sky")))
+    settle_in(control, store)
+    await fleet.remove("sky")
+    assert not kept(control, store)
+    # A version before this one left the photos of a removed duck on the disk.
+    settle_in(control, store)
+    assert await fleet.add(robot("Sky", 2)) == "sky"
+    assert not kept(fleet.get("sky"), store)
+
+
+@run_async
+async def test_a_robot_with_another_address_stays_the_same_robot(config, store):
+    fleet = Fleet(config, store, lambda cfg: RecordingDuck())
+    key = await fleet.add(robot("Sky"))
+    settle_in(fleet.get(key), store)
+    everything = kept(fleet.get(key), store)
+    peer = fleet.join("owner")
+    await fleet.change(key, DuckForm(name="Cloud", mode="robot", host="10.0.0.9"))
+    control = fleet.get(key)
+    assert control.cfg.host == "10.0.0.9" and len(everything) == 11 and kept(control, store) == everything
+    control.watch()
+    assert control.owner is peer and control.ending == {"ball"} and control.device.unverified == {"sway"}
+
+
+@run_async
+async def test_a_trip_that_a_new_robot_ends_leaves_no_obstacle_on_its_map(config, store):
+    fleet = Fleet(config, store, lambda cfg: RecordingDuck())
+    key = await fleet.add(robot("Sky"))
+    control = fleet.get(key)
+
+    async def trip():
+        while control.epoch == began:
+            await asyncio.sleep(0.04)
+        store.meet(key, 1.0, 1.0)
+
+    began = control.epoch
+    control.show = Show(None, [], began, task=asyncio.create_task(trip()))
+    await fleet.change(key, robot("Sky", 2))
+    await control.show.task
+    assert not store.sightings(key)
+
+
+@run_async
+async def test_another_robot_from_the_environment_starts_with_nothing_too(hardware_config, store):
+    def start(cfg):
+        return Fleet(cfg, store, lambda own: RecordingDuck()).first
+
+    settle_in(start(hardware_config), store)
+    moved = start(replace(hardware_config, host="10.0.0.9"))
+    assert moved.keep and len(kept(moved, store)) == 11
+    code = CODE.format(2)
+    other = start(replace(hardware_config, robot_id="duck-2", setup=code))
+    assert not other.keep and not kept(other, store)
+
+
+def test_a_friend_of_the_simulated_duck_cannot_drive_the_real_one(config, monkeypatch):
+    monkeypatch.setattr(server, "Hardware", lambda own: RecordingDuck())
+    with browser(config) as client:
+        sign_in(client, config)
+        client.post("/api/ducks", json={"name": "Sky"})
+        friend, _ = join(client, config, invite(client).json()["url"])
+        form = {"name": "Sky", "mode": "robot", "host": "duck-1.local", "setup": CODE.format(1)}
+        with websocket(friend, config) as sock:
+            assert [d["mode"] for d in packet(sock, "flock")["ducks"]] == ["sim"]
+            assert client.put("/api/ducks/sky", json=form).is_success
+            assert packet(sock, "flock")["ducks"] == []
+        assert client.get("/api/guests").json()["friends"][0]["ducks"] == []
 
 
 @run_async

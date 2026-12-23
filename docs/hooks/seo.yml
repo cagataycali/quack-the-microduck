@@ -1,0 +1,161 @@
+# What search engines, link previews and AI apps get to know about each page (docs/hooks/seo.py).
+#
+#   title        what a tab and a search result say, in words that people type. " · Quack" follows where Quack is not named.
+#   description  the text under it, 110 to 160 characters, with what the page gives. The page's own first sentence stays
+#                as it is: that one speaks to somebody who is already here.
+#   card         what the page's preview card shows, for people who cannot see it. The card itself is
+#                docs/media/cards/<page>.jpg, drawn by frontend/tools/cards.mjs. Pages without one share
+#                docs/media/social-preview.png.
+#
+# The build fails when a page of the nav is missing here, or when two pages say the same.
+
+pages:
+  index.md:
+    title: "Quack the MicroDuck: robot dashboard, phone apps, AI agents"
+    description: Drive, talk to and teach your MicroDuck, the small walking robot from Pollen Robotics. Free and open source, with phone apps and a simulator.
+
+  mcp.md:
+    title: "Connect an AI app to your MicroDuck over MCP"
+    description: Let any AI app that speaks MCP use your MicroDuck, with the same tools as the agent in your dashboard. Make a key, paste the set-up, say something.
+
+  mcp-spec.md:
+    title: "MCP specification: how Quack serves its ducks"
+    description: How the Quack dashboard serves a MicroDuck over MCP, for people who write AI apps. Transport, keys, access levels, tools, limits, errors and threats.
+
+  what-is-microduck.md:
+    title: "What is MicroDuck? The robot, its price and Quack"
+    description: MicroDuck is a 25 cm robot duck that walks on two legs. Who makes it, what it costs, what Quack adds, and how to try both without a robot.
+    card: a cream MicroDuck beside a line that says 25 cm
+
+  quickstart.md:
+    title: "Quickstart: a simulated MicroDuck on your computer"
+    description: Start Quack with three commands on macOS or Linux and drive a simulated MicroDuck in your browser. No robot, account or AI model needed.
+    card: a sky blue MicroDuck beside the command make demo
+
+  deployment.md:
+    title: "Set up a MicroDuck dashboard at home with Docker"
+    description: Run your MicroDuck dashboard day and night on a small Linux computer. Docker, a Cloudflare Tunnel, sign-in with passkeys, and your first real duck.
+    card: a house with a small computer and a duck inside, and a dotted line to a phone
+
+  microduck-setup.md:
+    title: "Prepare a MicroDuck: SSH, moves, map and voice"
+    description: Log in to your MicroDuck over SSH once, then allow community moves, switch on its map and give it a voice. Each step is optional and can be undone.
+
+  phones.md:
+    title: Pair a phone with your MicroDuck dashboard
+    description: Scan a QR code to connect the Quack app for iPhone or Android to your MicroDuck dashboard. Each phone gets a key of its own that you can remove.
+
+  dashboard.md:
+    title: "Drive your MicroDuck: keyboard, gamepad and camera"
+    description: Walk your MicroDuck with the keyboard, a gamepad or two sticks on your phone. See its camera, map and distance sensor in the browser while it goes.
+    card: a cream MicroDuck walks beside the keys W, A, S and D
+
+  agents.md:
+    title: "Talk to your MicroDuck: chat, voice and Telegram"
+    description: Tell your MicroDuck what to do in plain words, by chat, voice or Telegram. An agent turns them into steps, with the AI model that you choose.
+    card: a cream MicroDuck looks to its side after the message “Look left, then chirp”
+
+  moves.md:
+    title: Teach your MicroDuck new moves from Hugging Face
+    description: Find moves that people trained for MicroDuck, watch each one rehearsed in a physics simulator, and teach it to your duck. Nine moves to begin with.
+    card: a graphite MicroDuck kicks
+
+  roam.md:
+    title: "Let your MicroDuck roam: map, games and Thinker"
+    description: Your MicroDuck maps your home, remembers where it saw things, walks to the place you name and plays ball. Its Thinker lets it decide for itself.
+    card: a cream MicroDuck at the start of a dotted way to the kitchen
+
+  flock.md:
+    title: Drive several MicroDucks and share them with friends
+    description: Add as many MicroDucks as you like, real or simulated, drive them one by one or all at once, and lend one to a friend with an invitation link.
+    card: four MicroDucks in a row, sky blue, cream, lavender and graphite
+
+  dataset.md:
+    title: "MicroDuck runs: replay them, share them for training"
+    description: The dashboard records what your MicroDuck did, with sensors, camera and sound. Replay a run in 3D, rate it, and export it as a robot learning dataset.
+    card: one MicroDuck in four moments of a kick, above a timeline
+
+  arena.md:
+    title: "Team arena: four simulated MicroDucks trade places"
+    description: Four simulated MicroDucks share one MuJoCo world and trade places without touching. Move their targets, switch the controller and play a round again.
+    card: four MicroDucks on the corners of a square, about to trade places
+
+  ios-app.md:
+    title: "Quack: MicroDuck Control for iPhone, iPad and Apple Watch"
+    description: The free, open-source iPhone app for MicroDuck. See through its camera, drive with two sticks, talk to it and stop it, or try the demo without a robot.
+    card: a MicroDuck between two iPhones that show the Quack app
+
+  ios-support.md:
+    title: Help with Quack for iPhone, iPad and Apple Watch
+    description: Answers for the MicroDuck app on iPhone, iPad and Apple Watch, such as pairing, camera, a duck that does not move, Siri and widgets. And how to reach us.
+
+  ios-privacy.md:
+    title: Privacy policy of the Quack app for iPhone and iPad
+    description: What the MicroDuck app for iPhone, iPad and Apple Watch keeps, which AI services your dashboard may use, and how to delete it all. No ads, no tracking.
+
+  android-app.md:
+    title: "Quack for Android and Wear OS: drive your MicroDuck"
+    description: Download the free, open-source Android app for MicroDuck. Camera, two sticks, map, chat, widgets and a watch app, without an account or Google services.
+    card: a MicroDuck between two Android phones that show the Quack app
+
+  android-support.md:
+    title: "Help with Quack for Android: install, pair, connect"
+    description: Answers for the MicroDuck app on Android and Wear OS, such as installing the APK, pairing, camera, widgets and the watch. And how to reach us.
+
+  android-privacy.md:
+    title: Privacy policy of Quack for Android and Wear OS
+    description: What the MicroDuck app for Android and Wear OS keeps, which AI services your dashboard may use, and how to delete it all. No ads and no tracking.
+
+  robot.md:
+    title: "Everything a MicroDuck can do: controls and limits"
+    description: "Every control of a MicroDuck on one page: how fast it walks, how far its head turns, its sounds and lights, how to look after it, and what stays out."
+    card: a sky blue MicroDuck in the middle of an expression
+
+  duck-audio.md:
+    title: "MicroDuck voice: talk through its own speaker"
+    description: Talk to a real MicroDuck through its own microphone and speaker. Install the audio bridge, make a call, and let the Thinker speak up by itself.
+    card: a lavender MicroDuck with sound waves in front of its beak
+
+  research.md:
+    title: MicroDuck firmware versions that Quack works with
+    description: Which versions of the MicroDuck firmware the dashboard is tested with, how it talks to the robot, and how to check a version of your own.
+
+  troubleshooting.md:
+    title: "MicroDuck troubleshooting: what you see, what to do"
+    description: "Your MicroDuck does not move, has fallen over, shows as offline or its map stays empty? Find what you see, and what to do about it."
+
+  architecture.md:
+    title: "How the MicroDuck dashboard works, for developers"
+    description: How Quack is built, for people who change it. The server, the link to the MicroDuck, the safety checks, the agents, their memory and the tests.
+
+  reference/tools.md:
+    title: "MicroDuck agent tools: every tool and its arguments"
+    description: Every tool that Quack's agents can use on a MicroDuck, with its arguments and the words that the model reads. Read from the code at every build.
+
+  reference/api.md:
+    title: HTTP API of the MicroDuck dashboard
+    description: Every HTTP and WebSocket route of the MicroDuck dashboard, what it takes and who may call it. Read from the code at every build.
+
+  reference/settings.md:
+    title: "Settings of Quack: every environment variable"
+    description: Every environment variable that the MicroDuck dashboard and its scripts read, with its default, and the fields of a profile for a home computer.
+
+  project/contributing.md:
+    title: Contribute to Quack, the open-source MicroDuck dashboard
+    description: Help build the open-source home for MicroDuck. Set up Quack, find your way around the code, run the tests without a robot, and send a change.
+
+  project/security.md:
+    title: "Security of Quack: report a problem, run it safely"
+    description: How to report a security problem in Quack privately, and what to know before you put a MicroDuck dashboard with a camera on the internet.
+
+  project/credits.md:
+    title: Credits and licenses of Quack the MicroDuck
+    description: Who made what Quack builds on, from Pollen Robotics' MicroDuck firmware, walking policies and 3D shape to the fonts, each with its license.
+
+# The films in docs/media/clips, each with a name of its own. What it shows comes from the film's own file.
+films:
+  arena: Four simulated MicroDucks trade places without touching
+  controls: Driving a MicroDuck in the browser
+  flock: Three simulated MicroDucks walk together
+  games: A simulated MicroDuck plays ball
+  ios-app: "Quack: MicroDuck Control on an iPhone"

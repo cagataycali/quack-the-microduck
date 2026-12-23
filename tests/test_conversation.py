@@ -36,7 +36,7 @@ async def test_strands_camera_blocks_survive_history_without_image_data(
     assert store.frames.get(result["images"][1]["key"])[2] == robot.frame
     history = store.conversation()
     assert history[-1]["parts"][0] == result
-    assert "parts" not in agent.talk(store)[-1]
+    assert "parts" not in agent.talk(store.shared())[-1]
     for data in (robot.frame[2:].decode(), base64.b64encode(robot.frame).decode()):
         assert data not in json.dumps(history) and data not in str(store.recent())
 
@@ -106,7 +106,7 @@ async def test_interrupted_call_is_never_left_running(monkeypatch, config, store
     row = store.conversation()[-1]
     assert row["kind"] == "interrupted"
     assert row["parts"][0]["type"] == "tool" and not row["parts"][0]["ok"]
-    assert len(agent.talk(store)) == 1
+    assert len(agent.talk(store.shared())) == 1
 
 
 def test_long_markdown_stream_round_trip(monkeypatch, config):

@@ -69,7 +69,12 @@ class Thinker:
         return "alone" if call is not None or self.devices.can_speak(self.control.cfg.slug) else ""
 
     def speak(self, text, urgent=False):
-        """Leave a line for the voice call that speaks for this duck, and open one if none is running."""
+        text = self.say(text, urgent)
+        self.store.add("thinker", "tool", f"voice_say · {text}", "thinker", self.control.cfg.name)
+
+    def say(self, text, urgent=False):
+        """Leave a line for the voice call that speaks for this duck, and open one if none is running. Returns
+        the line as it will be said."""
         name = self.control.cfg.name
         if not (text := " ".join(text.split())):
             raise Refused("Write what to say.")
@@ -78,9 +83,9 @@ class Thinker:
         if not self.outlet():
             raise Refused("There is no voice call and no audio bridge to speak through.")
         self.store.leave_line(name, text, urgent)
-        self.store.add("thinker", "tool", f"voice_say · {text}", "thinker", name)
         if self.brain.speaker(name) is None:
             self.devices.speak(self.control.cfg.slug, lambda: self.allowed("speak"))
+        return text
 
     def voice(self, reaction):
         """Speak what Astra chose to say about a clip, unless the duck lost its voice meanwhile."""
@@ -198,8 +203,8 @@ class Thinker:
         return voice_say
 
     def reach(self):
-        """Whether it can message someone on Telegram."""
-        return bool(self.allowed("telegram") and self.telegram.http and self.telegram.people())
+        """Whether it can message its owner on Telegram."""
+        return bool(self.allowed("telegram") and self.telegram.http and self.telegram.owner())
 
     def extras(self, reach, aloud):
         """The tools only a Thinker has."""

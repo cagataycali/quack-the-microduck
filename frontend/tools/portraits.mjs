@@ -1,6 +1,7 @@
 // portraits.mjs: draws the duck's pictures for the README and the landing page from the dashboard's own 3D model.
 //
 //   duck.webp           the duck of the landing page, shown while its model loads
+//   ask.webp            the duck beside somebody's AI app, further down on the landing page
 //   flock.webp          three ducks side by side
 //   <chapter>.webp      drive, talk, teach and roam as short loops, for the README
 //   social-preview.png  the card that a link to the project shows (docs/media/). GitHub's own card is uploaded by
@@ -33,6 +34,7 @@ const FPS = 12
 const LOOP = { grid: 0.45, zoom: 1.2 }
 const PICTURES = {
   duck: { size: [800, 900], ducks: [{ scene: 'hello', at: 0 }], view: { grid: 0 } },
+  ask: { size: [800, 900], ducks: [{ scene: 'hello', at: 5.2 }], view: { grid: 0, azimuth: 0.45 } },
   flock: {
     size: [1600, 700],
     ducks: [

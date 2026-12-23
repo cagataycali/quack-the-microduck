@@ -4,6 +4,7 @@
 // sets the stage, then films the steps through the browser's own screencast while a drawn pointer moves to each
 // click and held keys show in the corner. scripts/encode_clip.py turns the frames into docs/media/clips/<name>.mp4,
 // a poster and a small JSON file that docs/hooks/motion.py reads (`::clip <name>` in a page).
+// A clip named <name>-phone is the same thing on a phone, and the site shows it there in place of the wide one.
 //
 //   cd frontend && node tools/clips.mjs           # every clip
 //   cd frontend && node tools/clips.mjs arena     # some of them
@@ -18,6 +19,7 @@ import { chromium } from 'playwright'
 import { ROOT, preview, sleep } from './preview.mjs'
 
 const VIEW = { width: 1280, height: 800 }
+const PHONE = { width: 390, height: 780 }
 
 // setup runs before filming starts; run is what the clip shows. about is read to people who cannot see it.
 export const CLIPS = {
@@ -78,10 +80,51 @@ export const CLIPS = {
       await sleep(9200)
     },
   },
+  'controls-phone': {
+    view: PHONE,
+    about: 'The dashboard on a phone: the Drive panel opens, and the duck walks and turns while an arrow is held',
+    async run(d) {
+      await d.click(d.page.getByRole('button', { name: 'Drive', exact: true }))
+      await sleep(500)
+      await d.press(d.page.getByRole('button', { name: 'Forward' }), 2)
+      await d.press(d.page.getByRole('button', { name: 'Turn right' }), 1.4)
+      await d.press(d.page.getByRole('button', { name: 'Forward' }), 1.6)
+      await d.press(d.page.getByRole('button', { name: 'Turn left' }), 1.6)
+      await sleep(900)
+    },
+  },
+  'games-phone': {
+    view: PHONE,
+    about: 'The dashboard on a phone: Play ball starts under Roam, then the duck walks up to the ball and kicks it',
+    async run(d) {
+      await d.click(d.page.getByRole('button', { name: 'Roam', exact: true }))
+      await sleep(400)
+      await d.click(d.page.getByRole('button', { name: /^Play ball/ }))
+      await sleep(1500)
+      await d.click(d.page.getByRole('button', { name: 'Close panel' }))
+      await sleep(10000)
+    },
+  },
+  'flock-phone': {
+    view: PHONE,
+    about: 'The dashboard on a phone: two simulated ducks walk and turn together',
+    async setup(d) {
+      await d.addDuck('Mallow', 'Lavender')
+      await sleep(2500)
+    },
+    async run(d) {
+      await d.click(d.page.getByRole('button', { name: 'Drive', exact: true }))
+      await sleep(500)
+      await d.press(d.page.getByRole('button', { name: 'Forward' }), 2)
+      await d.press(d.page.getByRole('button', { name: 'Turn right' }), 1.6)
+      await d.press(d.page.getByRole('button', { name: 'Forward' }), 1.6)
+      await sleep(900)
+    },
+  },
 }
 
-// A pointer and the held keys, drawn into the page because a screencast shows neither.
-function overlay() {
+// A pointer and the held keys, drawn into the page because a screencast shows neither. On a phone it is a fingertip.
+function overlay(phone) {
   addEventListener('DOMContentLoaded', () => {
     const style = document.createElement('style')
     style.textContent = `
@@ -98,8 +141,9 @@ function overlay() {
     document.head.append(style)
     const pointer = document.createElement('div')
     pointer.id = 'rec-pointer'
-    pointer.innerHTML =
-      '<svg width="22" height="24" viewBox="0 0 22 24"><path d="M2 1.5l16 9.2-6.9 1.6 4 7.6-3 1.6-4-7.6L3.2 18.6z" ' +
+    pointer.innerHTML = phone
+      ? '<svg width="44" height="44" viewBox="0 0 44 44" style="margin:-21px 0 0 -20px"><circle cx="22" cy="22" r="17" fill="#111714" fill-opacity=".16" stroke="#fff" stroke-width="2.5"/></svg>'
+      : '<svg width="22" height="24" viewBox="0 0 22 24"><path d="M2 1.5l16 9.2-6.9 1.6 4 7.6-3 1.6-4-7.6L3.2 18.6z" ' +
       'fill="#111714" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>'
     const keys = document.createElement('div')
     keys.id = 'rec-keys'
@@ -147,8 +191,8 @@ function overlay() {
 }
 
 // What a clip's steps can do: move the pointer like a person would, click, type, hold keys and drag sliders.
-function director(page) {
-  let at = { x: VIEW.width / 2, y: VIEW.height / 2 }
+function director(page, view) {
+  let at = { x: view.width / 2, y: view.height / 2 }
   const d = {
     page,
     async to(x, y, ms = 520) {
@@ -221,15 +265,23 @@ function director(page) {
 async function film(name, clip, browser, port) {
   const server = await preview(port)
   const folder = mkdtempSync(join(tmpdir(), `duck-clip-${name}-`))
-  const page = await browser.newPage({ viewport: VIEW, deviceScaleFactor: 2, colorScheme: 'light' })
+  const view = clip.view ?? VIEW
+  const phone = view === PHONE
+  const page = await browser.newPage({
+    viewport: view,
+    deviceScaleFactor: 2,
+    colorScheme: 'light',
+    isMobile: phone,
+    hasTouch: phone,
+  })
   try {
-    await page.addInitScript(overlay)
+    await page.addInitScript(overlay, phone)
     await page.goto(server.url)
     await page.getByRole('button', { name: 'Show chat' }).waitFor()
     await sleep(2500)
-    const d = director(page)
+    const d = director(page, view)
     await clip.setup?.(d)
-    await page.mouse.move(VIEW.width / 2, VIEW.height / 2)
+    await page.mouse.move(view.width / 2, view.height / 2)
     await sleep(800)
 
     const cdp = await page.context().newCDPSession(page)
@@ -244,8 +296,8 @@ async function film(name, clip, browser, port) {
     await cdp.send('Page.startScreencast', {
       format: 'jpeg',
       quality: 90,
-      maxWidth: VIEW.width * 2,
-      maxHeight: VIEW.height * 2,
+      maxWidth: view.width * 2,
+      maxHeight: view.height * 2,
       everyNthFrame: 1,
     })
     await sleep(600)
@@ -255,7 +307,7 @@ async function film(name, clip, browser, port) {
     const start = frames[0].t
     writeFileSync(
       join(folder, 'frames.json'),
-      JSON.stringify({ viewport: VIEW, frames: frames.map(f => ({ ...f, t: f.t - start })) }),
+      JSON.stringify({ viewport: view, frames: frames.map(f => ({ ...f, t: f.t - start })) }),
     )
     const rate = frames.length / (frames.at(-1).t - start)
     console.log(`${name}: ${frames.length} frames, ${rate.toFixed(0)} a second`)

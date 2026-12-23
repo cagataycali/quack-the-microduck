@@ -236,13 +236,71 @@ async def test_telegram_pairing_conversation_and_stop(sim, store, monkeypatch):
         assert sim.paused and any(r["actor"] == "Person5" and r["kind"] == "stop" for r in store.recent())
         api.message(5, "/clear")
         await until(lambda: len(api.texts(5)) == 6)
-        assert agent_module.talk(store) == []
+        assert agent_module.talk(store.shared()) == []
         assert bot.remove(5) and not bot.remove(5)
         api.message(5, "battery?")
         await until(lambda: store.get("telegram.offset") == str(api.number + 1))
         await asyncio.sleep(0.02)
         assert len(api.texts(5)) == 6
         assert TOKEN not in repr(store.recent()) + json.dumps(agents.describe())
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+
+@run_async
+async def test_people_are_allowed_on_telegram_by_their_number(sim, store, monkeypatch):
+    api = FakeTelegram(monkeypatch.setattr)
+    agents = agents_of(sim)
+    bot = agents.telegram
+    with pytest.raises(Refused, match="token"):
+        bot.allow(7)
+    bot.change_token(TOKEN)
+    task = asyncio.create_task(bot.run(lambda: None))
+
+    def shown(what):
+        return agents.describe()["telegram"][what]
+
+    try:
+        await until(lambda: bot.username)
+        for user in (1, 2, 3, 4, 7, 8, 7):
+            api.message(user, "Let me in")
+        await until(lambda: store.get("telegram.offset") == "8")
+        strangers = [person["id"] for person in shown("strangers")]
+        assert strangers == [7, 8, 4, 3, 2] and not api.sent[2:], (
+            "The newest first, and nobody gets an answer"
+        )
+        assert not any("Let me in" in row["text"] for row in store.recent())
+
+        # A friend comes first, and is not the owner for that.
+        bot.allow(7)
+        assert shown("people") == [{"id": 7, "name": "7", "owner": False}]
+        assert 7 not in [person["id"] for person in shown("strangers")]
+        assert not store.telegram_owner() and not agents.thinker.reach()
+        api.message(7, "battery?")
+        await until(lambda: len(api.texts(7)) == 1)
+        assert "%" in api.texts(7)[0]
+        assert shown("people")[0]["name"] == "Person7", "Telegram says who it is with the first message"
+
+        bot.allow(5, "  Cem  ", owner=True)
+        api.message(5, "battery?")
+        await until(lambda: len(api.texts(5)) == 1)
+        assert shown("people")[1] == {"id": 5, "name": "Cem", "owner": True}, (
+            "The name that was given stays"
+        )
+        bot.allow(7, owner=True)
+        assert [person["owner"] for person in shown("people")] == [True, False], "There is one owner"
+        assert shown("people")[0]["name"] == "Person7" and len(bot.people()) == 2
+        bot.allow(5, "Jem")
+        assert store.telegram_owner() == "7" and shown("people")[1]["name"] == "Jem"
+        assert "Allowed Cem to write on Telegram as the owner" in str([r["text"] for r in store.recent()])
+
+        for key in range(100, 106):
+            bot.allow(key)
+        with pytest.raises(Refused, match="Too many"):
+            bot.allow(200)
+        bot.change_token(TOKEN[:-1] + "x")
+        assert not shown("people") and not shown("strangers"), "Another bot starts with nobody"
     finally:
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
@@ -578,6 +636,7 @@ def test_agent_routes(config):
             ("get", "agents"),
             ("put", "agents/telegram"),
             ("post", "agents/telegram/link"),
+            ("post", "agents/telegram/people"),
             ("put", "agents/thinker"),
             ("post", "agents/thinker/now"),
             ("put", "agents/voice"),
@@ -593,6 +652,13 @@ def test_agent_routes(config):
         about = client.get("/api/agents").json()
         assert not about["locked"] and about["thinker"]["state"] == "off" and not about["voice"]["ready"]
         assert client.put("/api/agents/telegram", json={"on": True}).status_code == 409
+        for person, code in (
+            ({"id": 7}, 409),
+            ({"id": "7"}, 422),
+            ({"id": 0}, 422),
+            ({"name": "Ada"}, 422),
+        ):
+            assert client.post("/api/agents/telegram/people", json=person).status_code == code, person
         assert client.put("/api/agents/thinker", json=thinker).status_code == 409
         assert client.put("/api/agents/thinker", json={**thinker, "minutes": 1}).status_code == 422
         saved = client.put(

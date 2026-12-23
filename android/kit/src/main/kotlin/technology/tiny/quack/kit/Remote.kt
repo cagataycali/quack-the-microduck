@@ -111,6 +111,8 @@ object Remote {
     internal suspend fun settle(id: String, on: Flock, within: Double) {
         val limit = Clock.now() + within
         while (Clock.now() <= limit) {
+            // First of all: without a link nothing is known of the duck, and that looks as if it were done.
+            if (on.connection != Flock.Connection.open) throw QuackError.Refused("The link to the duck broke. It stops by itself.")
             val c = on.duck(id)?.live?.control ?: return
             if (c.combo == null && c.effect == null) return
             delay(100)

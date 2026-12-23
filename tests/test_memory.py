@@ -1,4 +1,5 @@
 # ruff: noqa: F811 (pytest fixtures shared with other test files)
+import asyncio
 import json
 import sqlite3
 import time
@@ -11,10 +12,12 @@ import app.agent as agent_module
 from app import memory, providers, robot_thinker
 from app.agent import LocalCommands
 from app.fleet import DuckForm
+from app.protocol import Refused
 from app.recall import Index, Query, alike
 from app.store import Store
 from app.voice import Voice
 from tests.conftest import brain_of, run_async
+from tests.standins import TOKEN, FakeTelegram
 from tests.test_agents import agents_of, ask, scripted, sim, speech, until  # noqa: F401
 from tests.test_fleet import another_browser, invite, join
 from tests.test_live_thinker import CHOICE, READ, clip
@@ -371,6 +374,49 @@ async def test_private_talk_stays_with_its_person(sim, store, scripted):
     assert "private" not in json.dumps(tool.tool_spec)
 
 
+@run_async
+async def test_nobody_on_telegram_gets_what_others_wrote_there(sim, store, scripted):
+    brain = brain_of(sim)
+
+    async def look(tools):
+        await tools["duck_status"]()
+
+    async def talk(person, name, text):
+        await ask(brain, None, text, channel="telegram", speaker=name, person=person)
+        call = scripted.calls[-1]
+        return [m["content"][0]["text"] for m in call["messages"]], call["system_prompt"]
+
+    scripted.use, scripted.reply = look, "I keep it to myself."
+    store.add("Someone", "user", "Written before anybody noted who", "telegram")
+    store.add("agent", "reply", "An answer to nobody", "telegram")
+    store.add("operator", "user", "The kettle is on", "voice")
+    await talk("7", "Ada", "I plan a surprise for Cem")
+    scripted.reply = "Hello Cem."
+    assert (await talk("5", "Cem", "Hi"))[0] == [], "It was the first thing that Cem wrote"
+    # Ada writes enough to push everybody else out of the few rows that each channel has in the log.
+    for n in range(12):
+        store.add("Ada", "user", f"Balloon {n}", "telegram", person="7")
+    messages, prompt = await talk("5", "Cem", "What is new?")
+    assert messages == ["Hi", "Hello Cem."]
+    for secret in ("surprise", "to myself", "Balloon", "Ada", "Written before", "to nobody"):
+        assert secret not in prompt and secret not in str(messages), secret
+    assert prompt.count("status · ") == 1, "What the tools did for Cem, and not what they did for Ada"
+    assert "The kettle is on" in prompt, "What was said at home is shared as before"
+
+    await agent_module.camera_tool(brain.fleet, None, asyncio.Queue(), "telegram", person="5")()
+    assert "camera · " in str(store.shared(person="5")) and "camera · " not in str(store.shared(person="7"))
+
+    news = agent_module.News(brain.fleet, "telegram", "5")
+    store.add("Ada", "user", "Is he there?", "telegram", person="7")
+    store.add("operator", "user", "Dinner is ready", "voice")
+    told = news.take()
+    assert "Dinner is ready" in told and "Is he there" not in told
+
+    scripted.use = None
+    await ask(brain, brain.fleet.join("owner"), "What is new?")
+    assert "Balloon 11" in scripted.calls[-1]["system_prompt"], "At home the agents share one log"
+
+
 def test_a_private_note_never_changes_what_everybody_knows(store):
     everyone, _ = memory.learn(store, "Ada comes on Friday")
     own, how = memory.learn(
@@ -393,6 +439,87 @@ async def test_telegram_talk_before_clear_is_left_out(sim, store, scripted):
     store.put("since.telegram", str(store.last_chat))
     text, _ = await memory.look_up(fleet_of(store), "parcel", channel="telegram", person="5")
     assert "late" not in text
+
+
+@run_async
+async def test_clear_on_telegram_is_for_the_one_who_asks(sim, store, monkeypatch, scripted):
+    api = FakeTelegram(monkeypatch.setattr)
+    agents = agents_of(sim)
+    bot = agents.telegram
+    bot.change_token(TOKEN)
+    bot.keep([{"id": 5, "name": "Cem"}, {"id": 7, "name": "Ada"}])
+    for person, name in (("5", "Cem"), ("7", "Ada")):
+        store.add(name, "user", f"{name} bakes a cake", "telegram", person=person)
+        store.add("agent", "reply", f"Good luck, {name}", "telegram", person=person)
+    api.message(7, "/clear")
+    task = asyncio.create_task(bot.run(lambda: None))
+    await until(lambda: api.texts(7))
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+    assert "Fresh start" in api.texts(7)[0]
+
+    async def known(name, person):
+        await ask(agents.brain, None, "Hello", channel="telegram", speaker=name, person=person)
+        found, _ = await memory.look_up(agents.fleet, "cake", channel="telegram", person=person)
+        return str(scripted.calls[-1]["messages"]) + found
+
+    assert "cake" not in await known("Ada", "7")
+    assert (await known("Cem", "5")).count("Cem bakes a cake") == 2
+    at_home = agent_module.instructions(agents.fleet)
+    assert "Cem bakes a cake" in at_home and "Ada bakes a cake" not in at_home
+
+
+@run_async
+async def test_removing_the_owner_on_telegram_makes_no_friend_the_owner(sim, store, monkeypatch):
+    api = FakeTelegram(monkeypatch.setattr)
+    agents = agents_of(sim)
+    bot = agents.telegram
+    bot.change_token(TOKEN)
+    # As every version before wrote it down, with nothing about an owner.
+    store.db.execute("DELETE FROM settings WHERE key='telegram.owner'")
+    bot.keep([{"id": 5, "name": "Cem"}, {"id": 7, "name": "Ada"}])
+    store.add("operator", "user", "The spare key is under the pot")
+    store.put("thinker:duck.telegram", "on")
+
+    async def finds(person):
+        return (
+            "under the pot"
+            in (await memory.look_up(agents.fleet, "key", channel="telegram", person=person))[0]
+        )
+
+    async def connect(user):
+        api.message(user, "/start " + bot.invite()["url"].split("start=")[1])
+        await until(lambda: any(p["id"] == user for p in bot.people()))
+
+    task = asyncio.create_task(bot.run(lambda: None))
+    try:
+        await until(lambda: bot.username)
+        assert await finds("5") and not await finds("7")
+        assert agents.thinker.reach() and await bot.tell("Battery is low") == "Cem"
+
+        assert bot.remove(5)
+        assert not await finds("7"), "Ada may not search what was said at home"
+        assert not agents.thinker.reach()
+        with pytest.raises(Refused, match="owner"):
+            await bot.tell("Somebody is at the door")
+        assert api.texts(7) == [] and "Removed the owner from Telegram" in str(store.recent())
+
+        await connect(5)
+        assert await finds("5") and not await finds("7"), "The owner comes back as the owner"
+        assert await bot.tell("Hello again") == "Person5"
+
+        # Somebody else can be the owner: whoever connects first when nobody is there.
+        for key in (5, 7):
+            assert bot.remove(key)
+        await connect(9)
+        await connect(7)
+        assert await finds("9") and not await finds("7")
+        assert "Person9 joined on Telegram as the owner" in str(store.recent())
+        bot.change_token(TOKEN[:-1] + "x")
+        assert store.telegram_owner() == "", "Another bot starts without an owner"
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
 
 
 def test_old_databases_are_taken_over_and_old_versions_still_work(config):

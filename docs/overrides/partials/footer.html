@@ -1,0 +1,26 @@
+{#- The next page in large words with its own first sentence, the way back, and the fine print. -#}
+<footer class="md-footer">
+  {% set hidden = page.meta and page.meta.hide and "footer" in page.meta.hide %}
+  {% if not hidden and (page.previous_page or page.next_page) %}
+  <nav class="next" aria-label="{{ lang.t('footer') }}">
+    {% if page.next_page %}
+    <a class="next__on" href="{{ page.next_page.url | url }}" rel="next">
+      <span>{{ lang.t("footer.next") }}</span>
+      <b>{{ page.next_page.title }}</b>
+      {% if page.next_page.meta.dek %}<em>{{ page.next_page.meta.dek }}</em>{% endif %}
+    </a>
+    {% endif %}
+    {% if page.previous_page and not page.previous_page.is_homepage %}
+    <a class="next__back" href="{{ page.previous_page.url | url }}" rel="prev">{{ lang.t("footer.previous") }}: {{ page.previous_page.title }}</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+  {% set built = config.extra.ledger %}
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      {% include "partials/copyright.html" %}
+      {% if config.extra.social %}{% include "partials/social.html" %}{% endif %}
+      {% if built.commit %}<p class="built">Built on {{ built.built }} from <a href="{{ config.repo_url }}/commit/{{ built.commit }}">{{ built.commit[:7] }}</a></p>{% endif %}
+    </div>
+  </div>
+</footer>

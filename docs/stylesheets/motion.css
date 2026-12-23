@@ -1,97 +1,26 @@
-/* motion.css: scenes, clips and the site's small movements, on the tokens in duck.css.
-   A scene (docs/hooks/motion.py) is the dashboard's 3D twin beside the chat that moved it, drawn like the dashboard's
-   own chat: your request in mint on the right, a tool card that turns from Running to Done, the reply in grey.
-   Everything moves with transform and opacity, and nothing moves under reduced motion. */
+/* motion.css: scenes, clips and everything that moves, on the tokens in duck.css.
+   A scene (docs/hooks/motion.py) is the dashboard's 3D duck standing on the page itself, with the words that moved it:
+   your request in green while it is typed and sent, the tool that ran, the answer in grey. On a phone the words stand
+   under the duck, on a wide screen beside it. Everything moves with transform and opacity, and rests under reduced
+   motion. The landing page (landing.css) builds on sections 1 and 2. */
 
-/* ------------------------------------------------------------------ 1. scene */
-.md-typeset .scene, .scene {
-  --stage-h: 23rem;
-  position: relative; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(15rem, 1fr);
-  width: auto; max-width: none; margin: 1.8em 0; border: 1px solid var(--line); border-radius: var(--r-4); overflow: hidden;
-  background: var(--panel); box-shadow: var(--shadow-1); isolation: isolate;
-}
-.md-typeset .scene--solo, .scene--solo { grid-template-columns: minmax(0, 1fr); }
-.md-typeset .scene--hero, .scene--hero { --stage-h: 31rem; grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 1fr); box-shadow: var(--shadow-2); }
-.scene__stage {
-  position: relative; min-height: var(--stage-h);
-  background: radial-gradient(60% 55% at 50% 62%, color-mix(in srgb, var(--mint) 60%, transparent), transparent 72%), var(--paper);
-}
-.scene__stage canvas {
-  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
-  touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .6s var(--ease);
-}
-.scene__stage canvas.dragging { cursor: grabbing; }
-.scene.is-live .scene__stage canvas { opacity: 1; }
-.scene__stage::after { /* a soft shimmer while the model loads */
-  content: ""; position: absolute; left: 50%; top: 50%; width: 3.2rem; height: 3.2rem; margin: -1.6rem 0 0 -1.6rem;
-  border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent); border-top-color: var(--accent);
-  animation: scene-spin .9s linear infinite; transition: opacity .3s;
-}
-.scene.is-live .scene__stage::after, .scene:not(.is-armed) .scene__stage::after, .scene.is-failed .scene__stage::after { opacity: 0; animation: none; }
-@keyframes scene-spin { to { transform: rotate(1turn); } }
-
-.scene__hint {
-  position: absolute; left: .8rem; top: .8rem; z-index: 1; padding: .2rem .55rem; border-radius: 999px;
-  font: 500 var(--fs-meta)/1.5 var(--sans); color: var(--sub); background: color-mix(in srgb, var(--panel) 82%, transparent);
-  border: 1px solid var(--line); pointer-events: none; opacity: 0; transition: opacity .4s var(--ease) .8s;
-}
-.scene.is-live .scene__hint { opacity: 1; }
-.scene.is-touched .scene__hint { opacity: 0; transition-delay: 0s; }
-
-/* the play button and the hairline that shows how far the scene has gone */
-.scene__controls {
-  position: absolute; left: .8rem; bottom: .8rem; z-index: 2; display: flex; align-items: center; gap: .55rem;
-}
-.scene__btn {
-  display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; cursor: pointer;
-  color: var(--ink); background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--edge);
-  box-shadow: var(--shadow-1); transition: transform var(--fast) var(--ease), border-color var(--fast);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-}
+/* ------------------------------------------------------------------ 1. the parts of a scene, here and on the landing page */
+.scene__btn { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; border-radius: 50%; cursor: pointer; color: var(--ink); background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--edge);
+  box-shadow: var(--shadow-1); transition: transform var(--fast) var(--ease), border-color var(--fast); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .scene__btn:hover { border-color: var(--accent); transform: scale(1.06); }
 .scene__btn svg { width: .8rem; height: .8rem; fill: currentColor; }
-.scene__progress { position: relative; width: 4.5rem; height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
-.scene__progress i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(var(--done, 0)); }
-
 /* the movement pad, lit while a key is held */
-.scene__keys {
-  position: absolute; right: .9rem; bottom: .9rem; z-index: 1;
-  display: grid; grid-template-columns: repeat(3, 1.75rem); gap: .25rem;
-}
-.scene__keys kbd {
-  display: grid; place-items: center; height: 1.75rem; border-radius: 6px; font: 600 .62rem var(--mono);
-  color: var(--sub); background: var(--panel); border: 1px solid var(--edge); box-shadow: 0 2px 0 var(--edge);
-  transition: background var(--fast), color var(--fast), transform var(--fast), box-shadow var(--fast);
-}
+.scene__keys { position: absolute; right: .9rem; bottom: .9rem; z-index: 1; display: grid; grid-template-columns: repeat(3, 1.75rem); gap: .25rem; }
+.scene__keys kbd { display: grid; place-items: center; height: 1.75rem; border-radius: 6px; font: 600 .62rem var(--mono); color: var(--sub); background: var(--panel); border: 1px solid var(--edge); box-shadow: 0 2px 0 var(--edge);
+  transition: background var(--fast), color var(--fast), transform var(--fast), box-shadow var(--fast); }
 .scene__keys kbd.is-down { background: var(--accent); color: var(--on-green); border-color: var(--accent); transform: translateY(2px); box-shadow: 0 0 0 4px var(--glow); }
-
-/* ------------------------------------------------------------------ 2. the chat beside it */
-.scene__chat {
-  position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: .75rem; min-width: 0;
-  max-height: var(--stage-h); padding: 3rem 1rem .9rem; border-left: 1px solid var(--line); background: var(--control); overflow: hidden;
-}
-/* The chat's title bar, as in the dashboard: who you are talking to, and that it is the simulator. */
-.scene__head {
-  position: absolute; inset: 0 0 auto; z-index: 1; display: flex; align-items: center; gap: .5rem; height: 2.4rem; padding: 0 1rem;
-  border-bottom: 1px solid var(--line); background: var(--control); font-size: .68rem;
-}
-.scene__head b { color: var(--ink); font-weight: 650; }
-.scene__head span { display: inline-flex; align-items: center; gap: .35rem; margin-left: auto; font: 500 var(--fs-meta) var(--mono); color: var(--sub); }
-.scene__head span::before { content: ""; width: .42rem; height: .42rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--glow); }
-/* Earlier lines scroll away under a soft edge, as in the dashboard's chat. */
-.scene__log { flex: none; mask-image: linear-gradient(to bottom, transparent, #000 2.2rem); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 2.2rem); }
-/* ol and li in the selectors outweigh Material's list rules, inside articles and on the landing page alike. */
-.scene ol.scene__log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
-.scene ol.scene__log > li { margin: 0; padding: 0; font-size: .7rem; line-height: 1.45; }
+/* the words */
 .scene__you, .scene__duck { display: flex; }
 .scene__you { justify-content: flex-end; }
 .scene__you span, .scene__duck span { max-width: 92%; padding: .45rem .7rem; border-radius: 14px; text-align: left; }
 .scene__you span { background: var(--mint); color: var(--ink); border-bottom-right-radius: 5px; }
 .scene__duck span { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-bottom-left-radius: 5px; }
-.scene ol.scene__log > li.scene__tool {
-  display: flex; align-items: center; gap: .5rem; padding: .45rem .7rem; border-radius: 10px;
-  background: var(--panel); border: 1px solid var(--line);
-}
+.scene__tool { display: flex; align-items: center; gap: .5rem; }
 .scene__tool b { color: var(--ink); font-weight: 600; }
 .scene__tool em { margin-left: auto; font: 500 var(--fs-meta) var(--mono); font-style: normal; color: var(--sub); white-space: nowrap; }
 .scene__tool em::after { content: "Running"; }
@@ -99,70 +28,142 @@
 .scene__tool i { position: relative; flex: none; width: .9rem; height: .9rem; border-radius: 50%; background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .scene__tool i::after { content: ""; position: absolute; inset: .27rem; border-radius: 50%; background: var(--accent); animation: scene-pulse 1s ease-in-out infinite; }
 .scene__tool.is-done i { background: var(--accent); }
-.scene__tool.is-done i::after { inset: .22rem .2rem .3rem .3rem; border-radius: 0; background: none; animation: none;
-  border: solid var(--on-green); border-width: 0 2px 2px 0; transform: rotate(40deg) translate(-1px, -1px); width: .2rem; height: .38rem; }
+.scene__tool.is-done i::after { inset: .22rem .2rem .3rem .3rem; border-radius: 0; background: none; animation: none; border: solid var(--on-green); border-width: 0 2px 2px 0; transform: rotate(40deg) translate(-1px, -1px); width: .2rem; height: .38rem; }
 @keyframes scene-pulse { 50% { transform: scale(.55); opacity: .55; } }
-
-/* Before the player starts, every line shows, so the chat reads without JavaScript. */
-.scene.is-armed .scene__log > li:not(.is-shown) { display: none; }
-.scene.is-armed .scene__log > li.is-shown { animation: scene-pop .34s var(--ease) both; }
 @keyframes scene-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 
-.scene__composer {
-  display: flex; align-items: center; gap: .5rem; min-height: 2.1rem; padding: .3rem .35rem .3rem .8rem;
-  border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: .7rem;
-  transition: border-color var(--fast), box-shadow var(--fast);
-}
-.scene.is-typing .scene__composer { border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow); }
-.scene__ask { color: var(--sub); }
-.scene__typed { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ------------------------------------------------------------------ 2. a scene in a page */
+figure.scene, .md-typeset figure.scene { --stage-h: 21rem; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 15rem; align-items: center; width: auto; margin: 1.6rem 0 2.2rem; text-align: left; }
+.md-typeset figure.scene--solo { grid-template-columns: minmax(0, 1fr); }
+figure.scene .scene__stage { position: relative; height: var(--stage-h); margin-right: -4rem; }
+figure.scene--solo .scene__stage { margin-right: 0; }
+.scene__stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .7s var(--ease); }
+/* The floor runs out into the paper on every side. */
+figure.scene .scene__stage canvas { -webkit-mask-image: radial-gradient(72% 68% at 50% 46%, #000 62%, transparent 100%); mask-image: radial-gradient(72% 68% at 50% 46%, #000 62%, transparent 100%); }
+.scene__stage canvas.dragging { cursor: grabbing; }
+.scene__still { display: block; width: 100%; height: 100%; object-fit: contain; } /* instead of the player, without JavaScript */
+.scene.is-live .scene__stage canvas { opacity: 1; }
+figure.scene .scene__stage::after { content: ""; position: absolute; left: 50%; top: 50%; width: 2.2rem; height: 2.2rem; margin: -1.1rem 0 0 -1.1rem; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--ink) 12%, transparent); border-top-color: var(--sub);
+  animation: scene-spin .9s linear infinite; transition: opacity .3s; }
+.scene:is(.is-live, :not(.is-armed), .is-failed) .scene__stage::after { opacity: 0; animation: none; }
+@keyframes scene-spin { to { transform: rotate(1turn); } }
+.scene__hint { position: absolute; left: 0; bottom: 0; right: 0; z-index: 1; font-size: .7rem; text-align: center; color: var(--sub); pointer-events: none; opacity: 0; transition: opacity .4s var(--ease) .8s; }
+.scene.is-live .scene__hint { opacity: 1; }
+.scene.is-touched .scene__hint { opacity: 0; transition-delay: 0s; }
+figure.scene .scene__btn { position: absolute; left: calc(50% - 5rem); bottom: -.65rem; z-index: 2; width: 2.2rem; height: 2.2rem; border: 0; background: none; box-shadow: none; color: var(--sub); -webkit-backdrop-filter: none; backdrop-filter: none; }
+figure.scene .scene__btn:hover { color: var(--ink); }
+figure.scene .scene__keys { left: 50%; right: auto; bottom: 1.6rem; grid-template-columns: repeat(3, 2.5rem); gap: .35rem; transform: translateX(-50%); }
+figure.scene .scene__keys kbd { height: 2.5rem; border: 0; border-radius: .65rem; font: 650 .8rem var(--sans); color: var(--ink); background: color-mix(in srgb, var(--panel) 86%, transparent); box-shadow: 0 0 0 1px var(--line), 0 2px 0 var(--edge); }
+figure.scene .scene__keys kbd.is-down { color: var(--on-green); background: var(--green); box-shadow: 0 0 0 5px var(--glow); }
+
+.scene__chat { position: relative; z-index: 1; min-width: 0; font-size: .85rem; line-height: 1.4; }
+.scene ol.scene__log { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.scene ol.scene__log > li { margin: 0; padding: 0; }
+figure.scene :is(.scene__you, .scene__duck) span, .scene__typed { display: block; width: fit-content; max-width: 100%; padding: .6rem .95rem; border: 0; border-radius: 1.2rem; letter-spacing: -.01em; }
+figure.scene .scene__you span, .scene__typed { background: var(--green); color: var(--on-green); border-bottom-right-radius: .35rem; }
+figure.scene .scene__duck span { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); color: var(--ink); border-bottom-left-radius: .35rem; }
+figure.scene .scene__tool { gap: .4rem; padding: 0 .3rem !important; font-size: .74rem; }
+figure.scene .scene__tool b { color: var(--sub); }
+figure.scene .scene__tool em { margin: 0; font: inherit; }
+figure.scene .scene__tool i { width: .8rem; height: .8rem; } figure.scene .scene__tool i::after { inset: .22rem; }
+figure.scene .scene__tool.is-done i::after { inset: .16rem .2rem .3rem .28rem; }
+/* Once the player runs, a request, its tool and its answer have a place each, and the next request takes the same
+   places. So nothing below moves while they come and go. Without the player every line simply shows. */
+.scene.is-armed .scene__log > .scene__you { grid-row: 1; } .scene.is-armed .scene__log > .scene__tool { grid-row: 2; } .scene.is-armed .scene__log > .scene__duck { grid-row: 3; }
+.scene.is-armed .scene__log > li { grid-column: 1; align-self: end; }
+.scene.is-armed .scene__log > .scene__duck { align-self: start; }
+figure.scene.is-armed .scene__log > li:not(.is-shown), figure.scene.is-armed .scene__log > li:has(~ .scene__you.is-shown), figure.scene.is-typing .scene__log > li { visibility: hidden; animation: none; }
+figure.scene.is-armed .scene__log > li.is-shown { animation: scene-pop .34s var(--ease) both; }
+.scene.is-armed .scene__log > .scene__you.is-shown { animation: none; } /* it was already there while it was typed */
+.scene__typing { position: absolute; inset: 0 0 auto; z-index: 1; display: flex; justify-content: flex-end; }
 .scene__typed:empty { display: none; }
-.scene.is-typing .scene__ask { display: none; }
-.scene.is-typing .scene__typed::after { content: ""; display: inline-block; width: 1.5px; height: 1em; margin-left: 1px; vertical-align: -.15em; background: var(--accent); animation: scene-caret .9s steps(1) infinite; }
+.scene__typed::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -.12em; background: currentColor; animation: scene-caret .9s steps(1) infinite; }
 @keyframes scene-caret { 50% { opacity: 0; } }
-.scene__send { flex: none; width: 1.5rem; height: 1.5rem; margin-left: auto; border-radius: 50%; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 18V6m-5 5 5-5 5 5'/%3E%3C/svg%3E") center / 68% no-repeat; opacity: .35; transition: opacity var(--fast);
-  -webkit-mask: radial-gradient(circle, #000 64%, transparent 65%); }
-.scene.is-typing .scene__send { opacity: 1; }
-
-.scene.is-restarting .scene__stage canvas, .scene.is-restarting .scene__log { opacity: 0; transition: opacity .28s; }
+.scene.is-restarting :is(canvas, .scene__log) { opacity: 0; transition: opacity .28s; }
 .scene .scene__log { transition: opacity .4s var(--ease); }
-.md-typeset .scene > figcaption {
-  grid-column: 1 / -1; margin: 0; padding: .6rem 1rem; max-width: none; text-align: left;
-  font-size: .66rem; font-style: normal; color: var(--sub); border-top: 1px solid var(--line); background: var(--panel);
-}
+.md-typeset :is(.scene, .clip) > figcaption { grid-column: 1 / -1; max-width: var(--measure); margin: .9rem 0 0; font-size: .78rem; font-style: normal; line-height: 1.5; text-align: left; color: var(--sub); }
 
+/* the scene a chapter opens with */
+figure.scene.scene--open { --stage-h: min(36rem, 76svh); grid-template-columns: minmax(0, 1fr) 14.5rem; margin: 0; }
+figure.scene.scene--open.scene--solo { grid-template-columns: minmax(0, 1fr); }
+figure.scene.scene--open .scene__stage { margin-right: -5rem; } figure.scene--open.scene--solo .scene__stage { margin-right: 0; }
+figure.scene.scene--open .scene__chat { align-self: end; margin-bottom: 4.4rem; }
+@media (max-width: 59.9375em) {
+  figure.scene.scene--open { --stage-h: clamp(17rem, 58svh, 30rem); margin-top: .4rem; }
+}
 @media (max-width: 44.9375em) {
-  .md-typeset .scene, .scene, .md-typeset .scene--hero, .scene--hero { --stage-h: 17rem; grid-template-columns: minmax(0, 1fr); }
-  /* A fixed height, so the page below does not move as the chat fills. */
-  .scene__chat { height: 16rem; border-left: 0; border-top: 1px solid var(--line); }
+  /* The duck from edge to edge, and the words under its feet. */
+  figure.scene, .md-typeset figure.scene, figure.scene.scene--open { --stage-h: clamp(13rem, 45svh, 22rem); grid-template-columns: minmax(0, 1fr); margin-inline: calc(var(--gutter) * -1); }
+  figure.scene.scene--open { --stage-h: clamp(12rem, 100svh - 20.6rem, 22rem); margin-inline: 0; }
+  figure.scene .scene__stage, figure.scene.scene--open .scene__stage { margin: 0; }
+  figure.scene .scene__btn { left: auto; right: .5rem; bottom: auto; top: 0; }
+  figure.scene .scene__chat, figure.scene.scene--open .scene__chat { align-self: auto; margin: -1.2rem 0 0; padding: 0 var(--gutter); }
+  .scene__typing { inset-inline: var(--gutter); }
+  figure.scene :is(.scene__you, .scene__duck) span, .scene__typed { max-width: 19rem; font-size: .9rem; }
+  figure.scene .scene__stage canvas { -webkit-mask-image: linear-gradient(transparent, #000 12% 78%, transparent); mask-image: linear-gradient(transparent, #000 12% 78%, transparent); }
+  .scene__hint { display: none; }
+  figure.scene .scene__keys { bottom: .3rem; grid-template-columns: repeat(3, 3.4rem); gap: .4rem; }
+  figure.scene .scene__keys kbd { height: 2.4rem; font-size: .9rem; border-radius: .8rem; }
+  /* The keys stand under its feet too, and both fit above the bar at the bottom. */
+  figure.scene:has(.scene__keys) .scene__stage { height: calc(var(--stage-h) + 3.4rem); }
+  figure.scene:has(.scene__keys) :is(canvas, .scene__still) { height: calc(100% - 5.8rem); }
+  .md-typeset :is(.scene, .clip) > figcaption { padding: 0 var(--gutter); }
 }
 
 /* ------------------------------------------------------------------ 3. clips of the dashboard */
-.md-typeset .clip { margin: 1.8em 0; }
-.clip__frame {
-  border: 1px solid var(--line); border-radius: var(--r-3); overflow: hidden; background: var(--control); box-shadow: var(--shadow-1);
-}
+.md-typeset .clip { margin: 1.8rem 0 2.2rem; }
+.clip__frame { border-radius: 1rem; overflow: hidden; background: var(--panel); box-shadow: 0 0 0 1px var(--line), var(--shadow-2); }
 .clip__frame video { display: block; width: 100%; height: auto; }
-.md-typeset .clip > figcaption { max-width: none; margin: .6rem 0 0; text-align: left; font-size: .66rem; font-style: normal; color: var(--sub); }
-
-/* A phone's screen: as wide as a phone, in the middle. .phones puts pictures of one beside each other. */
-.clip--tall, .md-typeset .clip--tall { max-width: 15rem; margin-inline: auto; }
-.clip--tall .clip__frame, .md-typeset .phones img { border-radius: 1.5rem; }
-.md-typeset .phones { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.6rem, 1fr)); gap: 1.2rem 1rem; margin: 1.4em 0 1.8em; }
-.md-typeset .phones p { max-width: 15rem; margin: 0 auto; font-size: .7rem; line-height: 1.45; color: var(--sub); }
-.md-typeset .phones img { display: block; width: 100%; height: auto; margin: 0 0 .6rem; border: 1px solid var(--line); box-shadow: var(--shadow-1); }
-/* The emulator writes its clock close to the corner. */
-.md-typeset .phones img[src*="android-"] { border-radius: .6rem; }
-.md-typeset .phones img[src*="android-watch"] { border-radius: 50%; }
+.clip__frame--phone { display: none; }
+.clip--tall .clip__frame, .clip__frame--phone { max-width: 15rem; margin-inline: auto; border-radius: 1.8rem; }
+.md-typeset .clip--tall > figcaption { max-width: 24rem; margin-inline: auto; text-align: center; }
+@media (max-width: 44.9375em) {
+  /* Where there is a film of the same thing on a phone, a phone shows that one. */
+  .clip__frame--wide { display: none; } .clip__frame--phone { display: block; }
+  .clip--tall .clip__frame, .clip__frame--phone { max-width: 74vw; }
+  /* The arena has no phone film: show its floor, where the ducks are, and leave the panel beside it out. */
+  .open .clip .clip__frame:only-of-type video { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 12% 50%; }
+  .md-typeset .clip:has(> .clip__frame--phone) > figcaption, .md-typeset .clip--tall > figcaption { max-width: 74vw; margin-inline: auto; padding: 0; text-align: center; }
+  .md-typeset .clip:not(.clip--tall, :has(> .clip__frame--phone)) { margin-inline: calc(var(--gutter) * -1); }
+  .clip:not(.clip--tall) > .clip__frame:only-of-type { border-radius: 0; }
+}
 
 /* ------------------------------------------------------------------ 4. arrivals */
 .reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--ease) var(--beat, 0ms), transform .7s var(--ease) var(--beat, 0ms); }
 .reveal.is-in { opacity: 1; transform: none; }
 /* Each page eases in after an instant navigation. */
-.md-content__inner { animation: page-in .38s var(--ease) both; }
-@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+.md-content__inner, .open__text { animation: page-in .45s var(--ease) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Tied to the scroll itself, where the browser can: nothing is timed, so it follows the finger both ways. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* how far you have read */
+    body:not(:has(.landing)) .md-header::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--green); transform-origin: 0 50%; animation: read linear both; animation-timeline: scroll(root); }
+    @keyframes read { from { transform: scaleX(0); } }
+    /* pictures and films rise into the page and settle */
+    .md-content__inner > :is(figure, p:has(> :is(img, picture):only-child)) { animation: arrive linear both; animation-timeline: view(); animation-range: cover 0 cover min(30svh, 11rem); }
+    @keyframes arrive { from { opacity: .3; transform: translateY(2.4rem) scale(.95); } }
+    /* a new section comes up to meet you */
+    .md-content__inner > h2 { animation: section linear both; animation-timeline: view(); animation-range: cover 0 cover 6rem; }
+    @keyframes section { from { opacity: .1; transform: translateY(1.6rem); } }
+    /* the opening hands over to the text: its picture sinks back as it leaves */
+    .open > figure { animation: leave linear both; animation-timeline: view(); animation-range: exit-crossing 25% exit-crossing 100%; transform-origin: 50% 100%; }
+    @keyframes leave { to { opacity: .1; transform: scale(.88); } }
+    /* cards on a shelf grow to their size as they come in from the side */
+    @media (max-width: 44.9375em) {
+      ul.moves > li, .phones > p:not(:only-child) { animation: card linear both; animation-timeline: view(inline); animation-range: entry 0% entry 100%; }
+      @keyframes card { from { opacity: .4; transform: scale(.88); } }
+    }
+  }
+  .sheet:popover-open { animation: sheet .32s var(--ease); }
+  .sheet:popover-open::backdrop { animation: fade .32s; }
+  @keyframes sheet { from { transform: translateY(40%); opacity: 0; } }
+  @keyframes fade { from { opacity: 0; } }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; }
-  .scene__stage::after { animation: none; }
+  .scene__stage::after { animation: none !important; }
 }
+@media print { .md-content__inner *, .open * { animation: none !important; } }

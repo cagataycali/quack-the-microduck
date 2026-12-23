@@ -54,6 +54,28 @@ def test_every_docs_link_and_anchor_resolves():
     assert documents() and not problems, "\n".join(problems)
 
 
+def test_the_files_for_coding_agents_name_only_what_exists():
+    """Each AGENTS.md is read before a change, so a file that has moved would send the reader astray. Codex stops
+    reading at 32 KiB, counted over the main file and the one of the area."""
+    listed = subprocess.run(
+        ["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout
+    tracked = {"/" + name for name in listed.splitlines()}
+    pages = [ROOT / name[1:] for name in tracked if name.endswith("/AGENTS.md")]
+    named = re.compile(
+        r"`(?:\.\./)*([\w./-]+\.(?:py|tsx?|mjs|js|css|html|ya?ml|sh|md|toml|swift|kt|bin|json))`"
+    )
+    missing = [
+        f"{page.relative_to(ROOT)}: {name}"
+        for page in pages
+        for name in named.findall(FENCE.sub("", page.read_text()))
+        if not any(file.endswith("/" + name) for file in tracked)
+    ]
+    assert not missing, "\n".join(missing)
+    main = ROOT / "AGENTS.md"
+    assert main in pages and all(page.stat().st_size + main.stat().st_size < 32 << 10 for page in pages)
+
+
 # The documentation site (mkdocs.yml). These tests read its hooks and config without MkDocs, so they run in
 # the plain test job; the Docs site workflow builds the site itself with --strict.
 
@@ -120,8 +142,36 @@ def test_every_page_is_in_the_nav_once_with_an_opener():
     assert len(nav) == len(set(nav)), "A page is in the nav twice"
     assert written - set(nav) == set(), "Add these docs pages to the nav in mkdocs.yml"
     assert set(nav) - written - virtual == set(), "The nav names pages that do not exist"
-    assert set(nav) - {"index.md"} - set(openers) == set(), "Give these pages a dek in docs/hooks/pages.yml"
+    assert set(nav) - {"index.md"} - set(openers) == set(), "Add these pages to docs/hooks/pages.yml"
     assert set(openers) - set(nav) == set(), "docs/hooks/pages.yml describes pages that are not in the nav"
+
+
+def test_every_page_opens_with_a_sentence_and_its_picture_exists():
+    # The sentence is the page's own first paragraph, in plain words, or `dek` where the text is fixed or generated.
+    lead = hook("opener").lead
+    openers = yaml.safe_load((HOOKS / "pages.yml").read_text())
+    folders = {"scene": "media/scenes/{}.json", "clip": "media/clips/{}.json", "drawing": "hooks/{}.html"}
+    problems = []
+    for page, info in openers.items():
+        info = info or {}
+        text = (DOCS / page).read_text() if (DOCS / page).is_file() else ""
+        if not (info.get("dek") or lead(text)[0]):
+            problems.append(f"{page}: start with one plain sentence, or give it a dek")
+        if "open" in info:
+            kind, _, name = info["open"].split("|")[0].strip().partition(" ")
+            if not (DOCS / folders.get(kind, "{}").format(name)).is_file():
+                problems.append(f"{page}: opens with {info['open']}, which does not exist")
+    assert not problems, "\n".join(problems)
+
+
+def test_every_clip_has_its_film_and_its_first_picture():
+    # A <name>-phone clip is what phones show instead of <name> (docs/hooks/motion.py).
+    clips = DOCS / "media" / "clips"
+    names = {path.stem for path in clips.glob("*.json")}
+    assert names
+    for name in names:
+        assert (clips / f"{name}.mp4").is_file() and (clips / f"{name}.jpg").is_file(), name
+        assert name.removesuffix("-phone") in names, f"{name} has no wide clip beside it"
 
 
 def test_reference_pages_read_the_code():
@@ -183,6 +233,39 @@ def test_landing_moves_have_clips_and_reduced_motion_stills():
         assert re.fullmatch(r"[\w.-]+/[\w.-]+", move["repo"]), move["repo"]
 
 
+def test_the_landing_page_names_only_what_exists_and_stands_without_its_script():
+    page = (DOCS / "overrides/home.html").read_text()
+    for name in re.findall(r"'(media/[^' ]+\.\w+)' \| url", page):
+        assert (DOCS / name).is_file(), name
+    for scene in re.findall(r'\("\w+", "([\w-]+)", "\w+"\)', page):
+        assert (DOCS / f"media/scenes/{scene}.json").is_file(), scene
+    # The flight through the chapters needs a stop for each of them, on wide and narrow screens alike.
+    chapters = re.findall(r'call chapter\("(\w+)"', page)
+    assert chapters == ["drive", "talk", "teach", "roam"], "The order of the story, CONTRIBUTING.md"
+    story = (ROOT / "frontend/src/docs/story.ts").read_text()
+    for name in chapters:
+        assert len(re.findall(rf"^  {name}: \[$", story, re.M)) == 2, f"story.ts: {name}, wide and narrow"
+    for screen in re.findall(r'\("(duck|drive|talk|map)", "', page):
+        for platform in ("ios", "android"):
+            assert (DOCS / f"media/story/app/{platform}-{screen}.webp").is_file()
+    css = (DOCS / "stylesheets/landing.css").read_text()
+    assert ":is(.no-js, :has(.story.is-failed)) .landing" in css and "prefers-reduced-motion: reduce" in css
+    # Material keeps the phone's menu inside .md-main, so only a wide screen, which has no menu button, may hide it.
+    for rule in re.findall(r"^.*\.md-main \{ display: none.*$", css, re.M):
+        assert rule.startswith("@media (min-width: 76.25em)"), "The menu button would open nothing"
+
+
+def test_the_search_on_a_phone_is_taller_than_the_header():
+    # A blurred header is the frame of everything fixed inside it, and the search that covers a phone's screen is:
+    # with the blur on, it is as tall as the header and shows no result.
+    css = (DOCS / "stylesheets/duck.css").read_text()
+    assert re.search(r"^\.md-header \{[^}]*backdrop-filter: blur", css, re.M), (
+        "No blur, no need for this rule"
+    )
+    opened = re.search(r'\[data-md-toggle="search"\]:checked ~ \.md-header \{([^}]*)\}', css)
+    assert opened and opened[1].split() == "-webkit-backdrop-filter: none; backdrop-filter: none;".split()
+
+
 def test_the_logo_and_icons_are_what_their_script_draws():
     # The pixel maps in scripts/logo.py are the source; an edit to an SVG alone would be lost on the next run.
     spec = importlib.util.spec_from_file_location("quack_logo", ROOT / "scripts/logo.py")
@@ -236,7 +319,7 @@ def test_the_apps_links_to_the_site_open(app):
 
 
 def test_published_docs_hold_no_addresses_emails_or_secrets():
-    templates = sorted((DOCS / "overrides").glob("*.html"))
+    templates = sorted([*(DOCS / "overrides").rglob("*.html"), *HOOKS.glob("*.html")])
     problems = []
     for doc in [*published(), *templates, ROOT / "mkdocs.yml"]:
         text = doc.read_text()
@@ -253,3 +336,123 @@ def test_published_docs_hold_no_addresses_emails_or_secrets():
             f"{doc.relative_to(ROOT)}: a token like {match[:8]}…" for match in SECRET.findall(text)
         ]
     assert not problems, "\n".join(problems)
+
+
+# What search engines, link previews and AI apps read (docs/hooks/seo.py)
+
+BASE = "https://example.com/quack/"
+REPO = "https://github.com/someone/quack"
+
+
+def test_every_page_has_a_title_and_a_description_of_its_own():
+    seo = hook("seo")
+    said = seo.load()
+    assert seo.problems(said, list(nav_files(site()["nav"]))) == []
+    for page, info in said["pages"].items():
+        # Search results cut titles at about 60 characters and descriptions at about 160.
+        assert 20 <= len(seo.title(info)) <= 62, (page, len(seo.title(info)))
+        assert 110 <= len(info["description"]) <= 160, (page, len(info["description"]))
+        assert "MicroDuck" in info["description"] and "Quack" in seo.title(info), page
+
+
+def test_a_page_without_or_with_a_borrowed_description_stops_the_build():
+    seo = hook("seo")
+    said = {
+        "pages": {
+            "a.md": {"title": "A", "description": "Same."},
+            "b.md": {"title": "B", "description": "Same."},
+        }
+    }
+    said["pages"]["c.md"] = {"title": "C", "description": "Own.", "card": "a card nobody drew"}
+    found = seo.problems(said, ["a.md", "b.md", "c.md", "new.md"])
+    assert found == [
+        "new.md has no title and description",
+        "b.md has the same description as a.md",
+        "c.md has no card at docs/media/cards/c.jpg",
+    ]
+
+
+def test_link_cards_are_the_size_that_previews_ask_for_and_small():
+    from PIL import Image
+
+    seo = hook("seo")
+    cards = {DOCS / seo.card(page) for page, info in seo.load()["pages"].items() if "card" in info}
+    assert cards == set((DOCS / "media/cards").iterdir())
+    for path in cards | {DOCS / seo.SHARED_CARD}:
+        with Image.open(path) as image:
+            assert image.size == (1280, 640), path.name
+        assert path.stat().st_size < 150_000 or path.name == "social-preview.png", path.name
+    drawn = (ROOT / "frontend/tools/cards.mjs").read_text(encoding="utf-8")
+    assert all(re.search(rf"^  '?{path.stem}'?: {{$", drawn, re.MULTILINE) for path in cards)
+
+
+def test_structured_data_has_what_search_engines_ask_for_and_claims_no_ratings():
+    # Required by Google for each type, in developers.google.com/search/docs/appearance/structured-data.
+    # SoftwareApplication also wants a rating for its stars; there is none, so there must be none here.
+    required = {
+        "SoftwareApplication": {"name", "offers"},
+        "MobileApplication": {"name", "offers"},
+        "SoftwareSourceCode": {"name", "codeRepository"},
+        "BreadcrumbList": {"itemListElement"},
+        "TechArticle": {"headline", "image", "author"},
+        "VideoObject": {"name", "thumbnailUrl", "uploadDate"},
+    }
+    seo = hook("seo")
+    said = seo.load()
+    seo.changed = lambda *paths, first=False: "2026-12-23T10:00:00+01:00"
+    shown = {
+        page: (DOCS / page).read_text(encoding="utf-8") if (DOCS / page).is_file() else ""
+        for page in said["pages"]
+    }
+    clips = "".join(f'<source src="media/clips/{name}.mp4">' for name in ("games", "games-phone", "flock"))
+    for page in said["pages"]:
+        data = seo.graph(page, f"{BASE}{page}", "Short", said, clips, BASE, REPO)
+        assert data["@context"] == "https://schema.org"
+        for thing in data["@graph"]:
+            assert required[thing["@type"]] <= thing.keys(), (page, thing["@type"])
+            assert not {"aggregateRating", "review"} & thing.keys(), page
+        kinds = [thing["@type"] for thing in data["@graph"]]
+        assert kinds.count("VideoObject") == (0 if page == "index.md" else 2), page
+        for link in ("installUrl", "downloadUrl"):
+            for thing in data["@graph"]:
+                where = thing.get(link, "").removeprefix(REPO)
+                assert where in shown[page], f"{page} does not show {where}"
+
+
+def test_every_film_on_a_page_has_a_name_for_search():
+    seo = hook("seo")
+    text = "\n".join(path.read_text(encoding="utf-8") for path in [*published(), HOOKS / "pages.yml"])
+    used = set(re.findall(r"^(?:::clip|  open: clip) ([\w-]+)", text, re.MULTILINE))
+    assert used and used <= seo.load()["films"].keys()
+
+
+def test_the_markdown_copy_of_a_page_stands_alone():
+    seo = hook("seo")
+    page = (
+        '# T\n\n<img src="a.webp" alt="A duck">\n\n![Map](m.png){ width=300 }\n\n[Roam](roam.md#games) { .button }\n\n'
+        '??? note "More"\n    One.\n\n    ??? note "Inner"\n        Two.\n\n<!-- a remark -->\n```sh\n<id> [x](y)\n```\n'
+    )
+    assert seo.plain(page, lambda target: f"{BASE}{target}") == (
+        f"# T\n\n(Picture: A duck)\n\n(Picture: Map)\n\n[Roam]({BASE}roam.md#games)\n\n"
+        "**More**\n\nOne.\n\n**Inner**\n\nTwo.\n\n```sh\n<id> [x](y)\n```\n"
+    )
+    for name in nav_files(site()["nav"]):
+        if (path := DOCS / name).is_file():
+            made = re.sub(
+                FENCE, "", seo.plain(path.read_text(encoding="utf-8"), lambda target: f"{BASE}{target}")
+            )
+            assert not re.search(
+                r"^ *(\?\?\?|::(scene|clip))|<(img|picture|div|p)\b", made, re.MULTILINE
+            ), name
+
+
+def test_the_list_for_ai_apps_follows_the_llms_txt_format():
+    seo = hook("seo")
+    text = seo.listing(
+        [("Start", [("quickstart.md", "Quickstart", f"{BASE}quickstart/index.md")])], seo.load(), BASE
+    )
+    lines = text.splitlines()
+    assert lines[0].startswith("# ") and lines[2].startswith("> ")
+    assert re.search(
+        rf"^## Start\n\n- \[Quickstart\]\({BASE}quickstart/index\.md\): \S", text, re.MULTILINE
+    )

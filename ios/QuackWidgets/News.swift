@@ -9,6 +9,8 @@ enum News {
         // Several widgets are redrawn together; one question is enough for all of them.
         if let old, Date.now.timeIntervalSince(old.date) < 20 { return old }
         guard let new = try? await Glance.load(api), !new.birds.isEmpty || old == nil else { return old }
+        // Forgotten while the question was under way: nothing of that dashboard may be kept.
+        guard Vault.load()?.url == api.dashboard.url else { return nil }
         new.save()
         return new
     }

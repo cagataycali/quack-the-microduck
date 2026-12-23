@@ -1,32 +1,41 @@
 {% extends "base.html" %}
 
-{#- Link previews and theme colours. The preview card is drawn by frontend/tools/portraits.mjs; the colours are the
-    dashboard's own page backgrounds (frontend/src/style.css --base and dark --stage). -#}
+{#- Titles, link previews and structured data come from docs/hooks/seo.yml (seo.py), the cards from frontend/tools/cards.mjs
+    and portraits.mjs. The colours are the dashboard's own page backgrounds (frontend/src/style.css --base and dark --stage). -#}
+{% set seo = page.meta.seo if page and page.meta and page.meta.seo else {} %}
+
+{% block htmltitle %}<title>{{ seo.title or config.site_name }}</title>{% endblock %}
+
 {% block extrahead %}
-  {% set title = page.title if page and page.title else config.site_name %}
-  {% set full_title = config.site_name if title == config.site_name or page.is_homepage else title ~ " · " ~ config.site_name %}
+  {% set image = seo.image or config.site_url ~ "media/social-preview.png" %}
   {% set desc = page.meta.description if page and page.meta and page.meta.description else config.site_description %}
-  {% set image = config.site_url ~ "media/social-preview.png" %}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{ config.site_name }}">
-  <meta property="og:title" content="{{ full_title }}">
-  <meta property="og:description" content="{{ desc }}">
+  <meta property="og:title" content="{{ seo.title or config.site_name }}">
+  <meta property="og:description" content="{{ desc | e }}">
   {% if page and page.canonical_url %}<meta property="og:url" content="{{ page.canonical_url }}">{% endif %}
   <meta property="og:image" content="{{ image }}">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="Bring your MicroDuck to life: three MicroDucks, sky blue, cream and lavender">
+  <meta property="og:image:alt" content="{{ (seo.alt or config.site_name) | e }}">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{{ full_title }}">
-  <meta name="twitter:description" content="{{ desc }}">
-  <meta name="twitter:image" content="{{ image }}">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7f5">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111714">
+  {% if seo.data %}
+  {#- The space is on purpose: the theme takes link[rel=alternate] for a translation of the site and would look for its sitemap. -#}
+  <link rel="alternate " type="text/markdown" title="This page as Markdown" href="index.md">
+  <link rel="describedby" type="text/markdown" href="{{ 'llms.txt' | url }}">
+  <script type="application/ld+json">{{ seo.data }}</script>
+  {% else %}
+  <meta name="robots" content="noindex">
+  {% endif %}
 {% endblock %}
 
-{#- One quiet line above the footer: which source this site was built from (docs/hooks/opener.py). -#}
+{#- A chapter's title and its large scene, film or picture, across the whole page (docs/hooks/opener.py). -#}
+{% block hero %}{% if page and page.meta and page.meta.opening %}{{ page.meta.opening }}{% endif %}{% endblock %}
+
+{#- The way on, the fine print with the source this site was built from, and on a phone the bar with the four words. -#}
 {% block footer %}
-  {% set L = config.extra.ledger %}
   {{ super() }}
-  {% if L.commit %}<p class="built">Built on {{ L.built }} from <a href="{{ config.repo_url }}/commit/{{ L.commit }}">{{ L.commit[:7] }}</a></p>{% endif %}
+  {% include "partials/words.html" %}
 {% endblock %}

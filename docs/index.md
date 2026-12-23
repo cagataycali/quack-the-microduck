@@ -9,7 +9,7 @@ hide:
 
 # Bring your MicroDuck to life
 
-MicroDuck is a small walking robot from Pollen Robotics. Quack gives it a home: a dashboard, an app for your phone, and agents that understand plain words. It is free, open source and runs on your own computer. No robot yet? Start with a simulated one.
+MicroDuck is a small walking robot from Pollen Robotics. Quack gives it a home: a dashboard, an app for your phone, and agents that understand plain words. It is free, open source and runs on your own computer. No robot yet? Start with a simulated one. New here? Read [What is MicroDuck?](what-is-microduck.md) first.
 
 - **[Drive](dashboard.md).** Take it for a walk.
 - **[Talk](agents.md).** Just say it.

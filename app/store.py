@@ -14,6 +14,9 @@ TOOLS = "kind='tool' AND actor IN ('agent','thinker')"
 # What people did with a duck's controls. A combo and a trip log each of their walks as the operator's too.
 DEEDS = """actor NOT IN ('agent','thinker','system') AND text NOT IN ('Released drive','Walking in a combo')
     AND kind NOT IN ('user','reply','tool','thought','settings','access','warning')"""
+# Whether a row on Telegram is from before its person asked for a fresh start. See Store.cleared.
+CLEARED = """id<=COALESCE((SELECT CAST(value AS INTEGER) FROM settings JOIN telegram_talk
+    ON key='since.telegram:' || person WHERE telegram_talk.id=activity.id), 0)"""
 # What can be looked up later: all of that. What the memory tools said about notes would only repeat old ones.
 FOUND = f"""({WORDS} OR {TOOLS} AND text NOT GLOB 'remember ·*' AND text NOT GLOB 'recall ·*'
     AND text NOT GLOB 'forget ·*' OR {DEEDS})"""
@@ -52,6 +55,10 @@ class Store:
             CREATE TABLE IF NOT EXISTS phones (
                 id TEXT PRIMARY KEY, name TEXT NOT NULL, digest TEXT NOT NULL UNIQUE,
                 created REAL NOT NULL, seen REAL NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS api_keys (
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, digest TEXT NOT NULL UNIQUE,
+                access TEXT NOT NULL, created REAL NOT NULL, seen REAL NOT NULL
             );
             CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS notes (
@@ -145,6 +152,17 @@ class Store:
         """Who may write to the duck on Telegram, in the order in which they joined."""
         return json.loads(self.get("telegram.people") or "[]")
 
+    def telegram_owner(self):
+        """The Telegram ID of the owner: whoever connected first. It stays theirs when they are removed, so that no
+        friend moves up in their place. See Telegram.join."""
+        people = self.telegram_people()
+        # "" is nobody. Only older versions, which wrote nothing down, mean the first in the list.
+        return self.get("telegram.owner", str(people[0]["id"]) if people else "")
+
+    def cleared(self, person):
+        """The last row that a person on Telegram left behind with /clear. Older versions did that for everybody."""
+        return max(int(self.get(key, "0")) for key in ("since.telegram", f"since.telegram:{person}"))
+
     def last_row(self):
         return self.db.execute("SELECT MAX(id) FROM activity").fetchone()[0] or 0
 
@@ -208,31 +226,35 @@ class Store:
             )
             self.index.drop([row[0] for row in gone.fetchall()])
 
-    def shared(self, limit=12):
+    def shared(self, limit=12, *, person=None):
         """The activity log every agent gets: the last words on each channel, what the agents did with their
         tools, and what people did to a duck by hand. Each has room of its own, so a busy Thinker's tools
-        push nobody's words out, and one duck's talk not another's."""
+        push nobody's words out, and one duck's talk not another's. An agent that answers on Telegram gets of that
+        channel only the talk with its `person`. For all others it is None, which leaves nobody out."""
         rows = {}
         ducks = [None, "", *(row[0] for row in self.db.execute("SELECT name FROM ducks"))]
-        for channel in ("chat", "telegram", "voice", "thinker"):
+        for channel in ("chat", "telegram", "voice", "thinker", "mcp"):
             since = int(self.get("since." + channel, "0"))
+            whose, who = f"AND NOT {CLEARED}" if channel == "telegram" else "", ()
+            if channel == "telegram" and person is not None:
+                whose, who = f"{whose} AND id IN (SELECT id FROM telegram_talk WHERE person=?)", (person,)
             for duck in ducks if channel in ("voice", "thinker") else [None]:
                 for kinds, room in ((WORDS, limit), (TOOLS, limit // 2)):
                     for row in self.db.execute(
                         f"""
                         SELECT * FROM activity
-                        WHERE channel=? AND id>? {"" if duck is None else "AND duck=?"} AND {kinds}
+                        WHERE channel=? AND id>? {whose} {"" if duck is None else "AND duck=?"} AND {kinds}
                         ORDER BY id DESC LIMIT ?
                         """,
-                        (channel, since, *([] if duck is None else [duck]), room),
+                        (channel, since, *who, *([] if duck is None else [duck]), room),
                     ):
                         rows[row["id"]] = dict(row)
             for row in self.db.execute(
                 f"""
-                SELECT *, MAX(id) FROM activity WHERE channel=? AND id>? AND {DEEDS}
+                SELECT *, MAX(id) FROM activity WHERE channel=? AND id>? {whose} AND {DEEDS}
                 GROUP BY duck, kind, text ORDER BY MAX(id) DESC LIMIT ?
                 """,
-                (channel, since, limit // 2),
+                (channel, since, *who, limit // 2),
             ):
                 rows[row["id"]] = {key: row[key] for key in row.keys() if key != "MAX(id)"}
         return [rows[key] for key in sorted(rows)]
@@ -524,6 +546,29 @@ class Store:
     def remove_phone(self, key):
         return self.db.execute("DELETE FROM phones WHERE id=?", (key,)).rowcount > 0
 
+    def api_keys(self):
+        return self.db.execute(
+            "SELECT id, name, access, created, seen FROM api_keys ORDER BY created"
+        ).fetchall()
+
+    def add_api_key(self, key, name, digest, access):
+        self.db.execute(
+            "INSERT INTO api_keys VALUES (?, ?, ?, ?, ?, 0)", (key, name, digest, access, time.time())
+        )
+
+    def api_key_for(self, digest):
+        return self.db.execute(
+            "SELECT id, name, access, seen FROM api_keys WHERE digest=?", (digest,)
+        ).fetchone()
+
+    def api_key_seen(self, key, when):
+        self.db.execute("UPDATE api_keys SET seen=? WHERE id=?", (when, key))
+
+    def remove_api_key(self, key):
+        """Remove the key of an AI app. Returns its name, or None when there is no such key."""
+        row = self.db.execute("DELETE FROM api_keys WHERE id=? RETURNING name", (key,)).fetchall()
+        return row[0]["name"] if row else None
+
     def migrate_thinker(self, slug):
         if not self.db.execute("SELECT 1 FROM settings WHERE key GLOB 'thinker.*' LIMIT 1").fetchone():
             return
@@ -555,6 +600,10 @@ class Store:
 
     def remove_duck(self, key):
         self.db.execute("DELETE FROM ducks WHERE id=?", (key,))
+
+    def forget_robot(self, key):
+        """Drop what is kept for the robot behind a duck. See Fleet.forget."""
+        self.reset_agents(key)
         self.db.execute("DELETE FROM moves WHERE duck=?", (key,))
         self.forget_places(key)
         self.db.execute(

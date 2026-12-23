@@ -1,27 +1,28 @@
 # Ducks and friends
 
-One dashboard holds as many ducks as you add. Drive them one by one or all together, and lend one to a friend.
-
-::clip flock | Add a duck, then drive the whole flock with one set of controls.
+Add as many ducks as you like, drive them one by one or all together, and lend one to a friend.
 
 ## Add your ducks
 
-Choose **Add a duck**.
+::clip flock | Two ducks, one set of controls.
 
-1. Give it a name. People and agents use this name, so it must be unique.
+1. Choose **Add a duck** and give it a name. People and agents use this name, so it must be unique.
 2. Choose **Simulated duck** to practise, or **Real MicroDuck** and enter its address and setup code. [Bluetooth setup](deployment.md#bluetooth) also works without an address. Real ducks need a [deployed dashboard](deployment.md).
 3. Wait for “connected”. If the duck stays offline, the window says why.
 4. **Allow movement from this dashboard** starts on. Untick it for a duck you only watch; change it later in the duck's settings.
 
 The setup code stays on the server and never goes back to a browser. A duck configured in the host's environment keeps its connection there; you can still rename and recolor it.
 
+A duck keeps everything when only its address changes. Give its name to another robot, with a new setup code or by switching between simulated and real, and it starts like a new duck: the recordings, copies of photos, learned moves, places, agent settings and invitations of the old one go, and you enable the controls yourself.
+
 ## Control one or many
 
 **All ducks** shows the whole flock. What you do under **Drive**, **Teach** and **Roam** goes to every ticked duck that is ready, at once. If one duck refuses, the others carry on and the message names it.
 
 - **Stop all** and the space bar stop every duck. Each card has its own **Stop**.
-- Select the count above the cards to compare the flock's telemetry. Open one duck for the large view, its map and manual recordings. On a phone, the duck selector switches views.
-- In conversation, use names: “Sky and Sun, sit, then chirp”, “everyone, look left”, “Sky, stop”. See [Talk to your duck](agents.md).
+- **In conversation, use names:** “Sky and Sun, sit, then chirp”, “everyone, look left”, “Sky, stop”. See [Talk to your duck](agents.md).
+- Open one duck for the large view, its map and manual recordings. On a phone, the duck selector switches views.
+- Select the count above the cards to compare the flock's telemetry.
 
 ### On a real duck
 
@@ -31,7 +32,9 @@ To learn moves from anyone but Pollen, a real duck needs one setting. See [Moves
 
 ## Invite a friend
 
-On a deployed dashboard, choose **Invite a friend**, pick the ducks, whether they may drive or only watch, and for how long, then send the link. Your friend needs a browser and no account.
+1. On a deployed dashboard, choose **Invite a friend**.
+2. Pick the ducks, whether your friend may drive or only watch, and for how long.
+3. Send the link. Your friend needs a browser and no account.
 
 | | Owner | Friend who drives | Friend who watches |
 | --- | --- | --- | --- |

@@ -45,7 +45,7 @@ public enum Remote {
             guard duck.live.online else { throw QuackError.refused(duck.live.error.isEmpty ? "\(duck.name) is offline." : duck.live.error) }
             if let blocked = c.blocked, !blocked.isEmpty { throw QuackError.refused("\(duck.name): \(blocked)") }
             if duck.ready { return }
-            if c.effect != nil || c.combo != nil, c.armed { try await settle(id, on: flock, within: 6); continue }
+            if c.effect != nil || c.combo != nil, c.armed { try await settle(duck, on: flock, within: 6); continue }
             if duck.canEnable { try await flock.enable(ids: [id]); continue }
             _ = try await flock.api.stop([id])
             await flock.nextState()
@@ -63,7 +63,7 @@ public enum Remote {
             try await flock.send("combo", ["steps": .array(steps.map(JSON.string))], ids: [duck.id])
             // The link must stay open until the end: the duck stops when whoever moves it leaves.
             await flock.nextState()
-            try await settle(duck.id, on: flock, within: wait)
+            try await settle(duck, on: flock, within: wait)
             return steps.joined(separator: ", ").titled
         }
     }
@@ -92,9 +92,16 @@ public enum Remote {
             return parts.compactMap { if case .text(let t) = $0 { return t }; return nil }.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         }
     }
-    static func settle(_ id: String, on flock: Flock, within seconds: Double) async throws {
+    /// Whether the duck still does what it was asked. Without a link nothing is known of it, and that would look as if it were
+    /// done, so a broken link throws.
+    static func busy(_ duck: Duck, on flock: Flock) throws -> Bool {
+        guard flock.connection == .open else { throw QuackError.refused("The link to \(duck.name) broke. It stops by itself.") }
+        guard let c = flock.duck(duck.id)?.live.control else { return false }
+        return c.combo != nil || c.effect != nil
+    }
+    static func settle(_ duck: Duck, on flock: Flock, within seconds: Double) async throws {
         let limit = ContinuousClock.now + .seconds(seconds)
-        while let c = flock.duck(id)?.live.control, c.combo != nil || c.effect != nil {
+        while try busy(duck, on: flock) {
             if ContinuousClock.now > limit { return }
             try await Task.sleep(for: .milliseconds(100))
         }
