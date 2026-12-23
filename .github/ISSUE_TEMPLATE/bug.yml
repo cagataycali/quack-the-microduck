@@ -1,11 +1,11 @@
 name: Something went wrong
-description: A problem with the dashboard, an agent, the simulator or a real duck
+description: A problem with the dashboard, an agent, the simulator, a real duck or the app for iPhone or Android
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for taking the time to report this. The [troubleshooting guide](https://github.com/cagataycali/quack-the-microduck/blob/main/docs/troubleshooting.md) may already have the answer.
+        Thank you for taking the time to report this. The [troubleshooting guide](https://github.com/cagataycali/quack-the-microduck/blob/main/docs/troubleshooting.md), or for the app its help page for [iPhone](https://github.com/cagataycali/quack-the-microduck/blob/main/docs/ios-support.md) or [Android](https://github.com/cagataycali/quack-the-microduck/blob/main/docs/android-support.md), may already have the answer.
 
         Please leave out setup codes, pairing keys, tokens, API keys and addresses. Report security problems privately instead, as [SECURITY.md](https://github.com/cagataycali/quack-the-microduck/blob/main/SECURITY.md) describes.
   - type: dropdown
@@ -16,6 +16,8 @@ body:
         - In the simulator
         - On a real MicroDuck
         - Both
+        - In the app for iPhone, iPad or Apple Watch
+        - In the app for Android or Wear OS
     validations:
       required: true
   - type: textarea

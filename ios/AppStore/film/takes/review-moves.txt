@@ -1,0 +1,28 @@
+# Flock, all its pages, and a move that the duck has learned.
+open flock
+find talk tab Talk
+find flock tab Flock
+point low 0.5 0.7
+point moves 0.74 0.58
+press talk
+wait 3
+take review-moves
+mark start
+wait 0.5
+press flock
+wait 2
+mark scroll
+hand low 0 | low*0,-1.15 0.45 | low*0,-1.15 0.8
+wait 1.2
+photo r-flock
+hand low 0 | low*0,-0.6 0.45 | low*0,-0.6 0.8
+wait 1.2
+mark moves
+photo r-tiles
+press moves
+wait 3
+mark run
+photo r-moves
+mark end
+cut
+tree moves

@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.control import STALL_GRACE, Command, Controller, Peer
-from app.protocol import TRACKS, ZERO, Refused
+from app.protocol import TRACKS, ZERO, Move, Refused
 from tests.conftest import run_async
 
 
@@ -313,6 +313,24 @@ async def test_faults_disarm_and_clear_velocity(ctl, robot, field):
         ctl.stalled_since -= STALL_GRACE
         ctl.watch()
     assert not ctl.owner and ctl.paused
+
+
+@run_async
+async def test_a_move_that_winds_down_keeps_control_to_its_end(ctl, robot):
+    peer = await arm(ctl)
+    robot.policies["skills"] = ["sway"]
+    robot.skills["sway"] = {"name": "sway", "duration": 4.0, "unwind_s": 0.6}
+    ctl.device.known["sway"] = Move("Sway", 4.6, trusted=True)
+    await ctl.perform(peer, command(ctl, "move", name="sway"))
+    assert ctl.effect_until - time.monotonic() == pytest.approx(4.6, abs=0.1)
+    # The robot names the last part of a move after the move itself.
+    for policy in ("sway", "sway:unwind", "walk"):
+        robot.state["policy"] = policy
+        ctl.watch()
+        assert ctl.owner is peer and not ctl.blocked(), policy
+    robot.state["policy"] = "other:unwind"
+    ctl.watch()
+    assert not ctl.owner, "Something else moving the duck still takes the controls away"
 
 
 def test_live_diagnostics_drop_missing_or_stale_readings(ctl, robot):

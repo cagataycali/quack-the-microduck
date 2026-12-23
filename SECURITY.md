@@ -19,6 +19,6 @@ The robot's own firmware belongs to [Pollen Robotics](https://github.com/pollen-
 
 ## Running your own dashboard safely
 
-- Never expose the local preview (`make demo`) through a tunnel. It has no login.
+- Never expose the demo (`make demo`) through a tunnel. It has no login.
 - Keep `make token` output and `instances/` private. Enrol a passkey and use it instead of the token.
 - Add only people and model providers you trust. Every agent channel shares the same memory and recent activity.

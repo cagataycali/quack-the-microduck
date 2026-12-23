@@ -2,13 +2,18 @@
 
 ::clip arena | **Crossing**, then **Orbit**: four ducks share one MuJoCo world, each adjusting its route as the others move.
 
-Open **Arena** from the flock bar or use the dashboard URL with `#arena`. The owner can run a new 8.4-second simulation, play it back, pause, scrub or change speed. The four slots take the names and shell colors of the first four ducks. Missing ducks use labeled virtual stand-ins. **Rotate roster** changes the four names when more than four ducks are configured. The scene is a separate experiment with its own starting poses. It sends no robot commands. The existing Stop button still applies to the dashboard fleet.
+Can four ducks trade places without touching? Open **Arena** and find out. It needs [two public files](#assets), and works in the demo too. Only the owner can start it, and it sends no robot commands: the scene is a separate experiment with its own starting poses.
 
-**Crossing** trades opposite corners, **Orbit** rotates a square by 90 degrees, and **Wedge** brings the middle pair of a line forward. Switch controllers to replay the same start. **New start** changes the seed. **Move targets** opens a top view. Pick a duck and click the ground, then choose **Run targets**. Marks must be 21 cm apart. Custom layouts are outside the validated presets. Contact, loss of balance and missed goals count as failures.
+- **Crossing** trades opposite corners, **Orbit** rotates a square by 90 degrees, and **Wedge** brings the middle pair of a line forward.
+- Each round is a new 8.4-second simulation to play back, pause, scrub or change in speed. Switch controllers to replay the same start. **New start** changes the seed.
+- **Move targets** opens a top view. Pick a duck and click the ground, then choose **Run targets**. Marks must be 21 cm apart. Custom layouts are outside the validated presets.
+- Contact, loss of balance and missed goals count as failures.
+
+The four slots take the names and shell colors of your first four ducks. Missing ducks use labeled virtual stand-ins, and **Rotate roster** changes the names when you have more than four. **Stop** still applies to your flock. The dashboard URL with `#arena` opens it directly.
 
 ## Assets
 
-Keep both files under `arena/` inside the instance data directory. For the local preview this is `.data/preview/arena/`. For the packaged service it is `/data/<DUCK_ID>/arena/` inside the persistent volume. The server account needs read access. Weights stay outside the frontend and Git.
+Keep both files under `arena/` inside the instance data directory. For the demo this is `.data/preview/arena/`. For a deployed dashboard it is `/data/<DUCK_ID>/arena/` inside the persistent volume. The server account needs read access. Weights stay outside the frontend and Git.
 
 | File | Origin | SHA-256 for the tested version |
 | --- | --- | --- |
@@ -17,7 +22,7 @@ Keep both files under `arena/` inside the instance data directory. For the local
 
 The independent baseline requires only the gait. The MAPPO actor uses relative positions and velocities from MuJoCo. The central critic runs only during training. The gait drives all four bodies through the dashboard servo model at a shared 5 ms physics step. Arena poses and scores come from the server. The client displays 25 frames per second.
 
-Both files are public. To install them for the local preview, run this from the repository root:
+Both files are public. To install them for the demo, run this from the repository root:
 
 ```sh
 mkdir -p .data/preview/arena && (cd .data/preview/arena &&

@@ -1,0 +1,7 @@
+{"type": "tool_start", "id": "38c7d6989c11fa8e", "name": "perform", "input": "{\n  \"steps\": [\n    \"look left\",\n    \"chirp\"\n  ],\n  \"name\": \"\"\n}", "images": []}
+{"type": "tool", "id": "38c7d6989c11fa8e", "name": "perform", "input": "{\n  \"steps\": [\n    \"look left\",\n    \"chirp\"\n  ],\n  \"name\": \"\"\n}", "images": [], "ok": true, "text": "Finished look left, chirp", "ms": 1304}
+{"type": "text", "text": "Finished "}
+{"type": "text", "text": "look "}
+{"type": "text", "text": "left, "}
+{"type": "text", "text": "chirp"}
+{"type": "done"}

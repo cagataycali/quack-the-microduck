@@ -1,0 +1,7 @@
+open duck duck=all
+until Plum
+wait 4
+photo together
+open flock duck=-
+wait 4
+photo flock

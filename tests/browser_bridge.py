@@ -165,7 +165,7 @@ def serve(cfg, telegram=None, lab=False):
     if "--live" in sys.argv:
         from app import astra
 
-        async def react(choice, clip, expressions, previous, duck):
+        async def react(choice, clip, expressions, previous, duck, **_):
             assert astra.supported(choice) and choice.tier == "fast"
             assert clip.metadata()["width"] > 100 and len(clip.frames) == astra.SAMPLES
             assert len(clip.audio) == astra.RATE * astra.SECONDS * 2 and any(clip.audio)
@@ -287,6 +287,9 @@ def serve(cfg, telegram=None, lab=False):
                     emit(id=req["id"])
                 elif action == "fall":
                     device.lying = True
+                    emit(id=req["id"])
+                elif action == "suggest":
+                    client.portal.call(app.state.fleet.store.put_chips, req["duck"], req["chips"])
                     emit(id=req["id"])
                 elif action == "bluetooth":
                     LabLink.on = req["on"]

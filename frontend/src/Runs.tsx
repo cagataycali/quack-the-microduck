@@ -193,7 +193,7 @@ function Review({
             <b>{at.effect || at.policy || 'Idle'}</b>
             {(run.images > 0 || run.mode === 'sim') && (
               <button class="text-btn" onClick={() => toggle(!camera)}>
-                {camera ? 'Show twin' : run.mode === 'sim' ? 'Simulated camera' : 'Show camera'}
+                {camera ? 'Show 3D' : run.mode === 'sim' ? 'Simulated camera' : 'Show camera'}
               </button>
             )}
           </div>
@@ -450,7 +450,7 @@ export function Runs({ notify, ...controls }: ReviewControls & { notify: (text: 
       />
     )
   }
-  if (!data) return <p role="status">{error || 'Opening dataset…'}</p>
+  if (!data) return <p role="status">{error || 'Opening runs…'}</p>
   const choices = [
     ['camera', 'Camera frames and video'],
     ['audio', 'Microphone sound'],
@@ -619,7 +619,7 @@ export function Runs({ notify, ...controls }: ReviewControls & { notify: (text: 
             ? 'No matching runs.'
             : data.enabled
               ? 'Completed runs appear here. Drive a duck or play a move, then open the run to replay and label it.'
-              : 'Turn on automatic recording in Capture settings to start a dataset.'}
+              : 'Turn on automatic recording in Capture settings to fill this list.'}
         </p>
       )}
     </section>

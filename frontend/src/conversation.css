@@ -4,7 +4,9 @@
 }
 .chat-extra small {
   color: var(--sub);
-  font: 500 11px var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .messages {
   overflow-anchor: none;
@@ -206,7 +208,9 @@
 }
 .tool summary span:not(.pulse) {
   margin-left: auto;
-  font: 500 11px var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--sub);
   white-space: nowrap;
 }
@@ -240,9 +244,9 @@
   display: block;
   margin-bottom: 5px;
   color: var(--sub);
-  font: 500 11px var(--mono);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .tool-body > pre {
   white-space: pre-wrap;
@@ -344,7 +348,10 @@ dialog.lightbox {
   align-items: center;
   gap: 7px;
   color: var(--sub);
-  font: 500 11px/1.4 var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .entry-label time {

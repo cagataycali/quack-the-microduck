@@ -1,5 +1,6 @@
 import asyncio
 import json
+import sys
 import time
 from types import SimpleNamespace
 
@@ -115,7 +116,10 @@ def test_device_and_browser_can_talk_together(hardware_config, robot, monkeypatc
                     for e in sessions[0].received
                     if e["type"] == "session.update"
                 ]
-                if "Duck: Sure, here it comes." in updates[-1] and "Can you chirp for me?" in updates[-1]:
+                if (
+                    "Duck, out loud: Sure, here it comes." in updates[-1]
+                    and "Can you chirp for me?" in updates[-1]
+                ):
                     break
                 time.sleep(0.02)
             else:
@@ -156,6 +160,9 @@ class Pipe:
 
     async def wait(self):
         return self.returncode
+
+    async def communicate(self):
+        return None, None
 
 
 def speech(seconds, rate, seed, level=8000):
@@ -220,11 +227,11 @@ async def test_bridge_passes_the_microphone_on_and_stops_when_the_dashboard_says
     audio = duck_audio.Audio(socket, "input", "output")
     async with asyncio.timeout(5):
         task = asyncio.create_task(audio.call({"input": 24000, "output": 24000}))
+        reply = speech(1, 24000, seed=4).astype("<i2").tobytes()
+        await incoming.put(reply)
         while len(processes) < 2:
             await asyncio.sleep(0)
         mic, speaker = processes[0], processes[1]
-        reply = speech(1, 24000, seed=4).astype("<i2").tobytes()
-        await incoming.put(reply)
         assert await speaker.data.get() == reply
         loud = np.random.default_rng(5).normal(0, 3000, 320).astype("<i2").tobytes()
         for _ in range(3):
@@ -237,10 +244,12 @@ async def test_bridge_passes_the_microphone_on_and_stops_when_the_dashboard_says
         assert any(packet), "Nothing is muted while the duck talks"
         assert speaker.returncode is None, "Only the dashboard stops the duck"
         await incoming.put('{"type":"flush"}')
+        while speaker.returncode is None:
+            await asyncio.sleep(0)
+        assert len(processes) == 2, "A flush stops the speaker at once and leaves it to the robot"
+        await incoming.put(reply[:960])
         while len(processes) < 3:
             await asyncio.sleep(0)
-        assert speaker.returncode is not None, "A flush stops the speaker at once"
-        await incoming.put(reply[:960])
         assert await processes[2].data.get() == reply[:960], "The next reply plays"
         await incoming.put('{"type":"end"}')
         await task
@@ -249,29 +258,6 @@ async def test_bridge_passes_the_microphone_on_and_stops_when_the_dashboard_says
 @run_async
 async def test_bridge_mutes_echo_and_releases_both_audio_devices(monkeypatch):
     monkeypatch.setattr(duck_audio, "EchoCanceller", None)
-
-    class Pipe:
-        def __init__(self):
-            self.data = asyncio.Queue()
-            self.stdin = self.stdout = self
-            self.returncode = None
-
-        def write(self, sound):
-            self.data.put_nowait(sound)
-
-        async def drain(self):
-            await asyncio.sleep(0)
-
-        async def readexactly(self, n):
-            buf = await self.data.get()
-            assert len(buf) == n
-            return buf
-
-        def kill(self):
-            self.returncode = -9
-
-        async def wait(self):
-            return self.returncode
 
     processes = []
 
@@ -288,22 +274,100 @@ async def test_bridge_mutes_echo_and_releases_both_audio_devices(monkeypatch):
     audio = duck_audio.Audio(socket, "input", "output")
     async with asyncio.timeout(3):
         task = asyncio.create_task(audio.call({"input": 16000, "output": 24000}))
-        while len(processes) < 2:
+        while not processes:
             await asyncio.sleep(0)
         sound = b"\x01\x02" * 320
         processes[0].write(sound)
         assert await outgoing.get() == sound
         await incoming.put(sound)
+        while len(processes) < 2:
+            await asyncio.sleep(0)
         assert await processes[1].data.get() == sound
         processes[0].write(sound)
         assert await outgoing.get() == bytes(len(sound))
         await incoming.put('{"type":"flush"}')
-        while len(processes) < 3:
+        while processes[1].returncode is None:
             await asyncio.sleep(0)
-        assert processes[1].returncode is not None
         await incoming.put('{"type":"end"}')
         await task
         assert all(p.returncode is not None for p in processes)
+
+
+async def program(code, **pipes):
+    return await asyncio.create_subprocess_exec(sys.executable, "-c", code, **pipes)
+
+
+@run_async
+async def test_the_bridge_ends_a_recorder_nobody_read_during_a_network_stall():
+    flood = "import sys\nwhile True: sys.stdout.buffer.write(bytes(4096))"
+    mic = await program(flood, stdout=asyncio.subprocess.PIPE)
+    await mic.stdout.readexactly(100)
+    await asyncio.sleep(0.4)
+    await asyncio.wait_for(duck_audio.terminate(mic), 3)
+    assert mic.returncode is not None
+
+
+@run_async
+async def test_the_bridge_takes_turns_at_the_speaker_with_the_robot(monkeypatch, tmp_path, capsys):
+    """aplay ends at once while the robot plays a sound of its own. The words wait, and the call goes on."""
+    monkeypatch.setattr(duck_audio, "SURE", 0.4)
+    monkeypatch.setattr(duck_audio, "LET_GO", 0.1)
+    robot, played = tmp_path / "robot-is-playing", tmp_path / "played"
+    robot.touch()
+    opened = []
+
+    async def pcm(name, device, rate):
+        pipe = asyncio.subprocess.PIPE
+        if name == "arecord":
+            return await program(
+                "import sys, time\nwhile True:\n sys.stdout.buffer.write(bytes(640))\n"
+                " sys.stdout.flush()\n time.sleep(0.02)",
+                stdout=pipe,
+            )
+        opened.append(time.monotonic())
+        return await program(
+            f"import os, sys\nif os.path.exists({str(robot)!r}): sys.exit(1)\n"
+            f"with open({str(played)!r}, 'ab', 0) as f:\n while s := sys.stdin.buffer.read1(): f.write(s)",
+            stdin=pipe,
+        )
+
+    monkeypatch.setattr(duck_audio, "pcm", pcm)
+    incoming, outgoing = asyncio.Queue(), asyncio.Queue()
+    audio = duck_audio.Audio(SimpleNamespace(send=outgoing.put, recv=incoming.get), "in", "out")
+    words = [bytes([n]) * 960 for n in (1, 2, 3)]
+
+    async def until(check):
+        while not check():
+            await asyncio.sleep(0.01)
+
+    async with asyncio.timeout(12):
+        task = asyncio.create_task(audio.call({"input": 16000, "output": 24000}))
+        await outgoing.get()
+        assert not opened, "The speaker is the robot's until there is something to say"
+        await incoming.put(words[0])
+        await incoming.put(words[1])
+        await until(lambda: len(opened) >= 2)
+        assert not task.done() and not played.exists()
+        heard = outgoing.qsize()
+        await until(lambda: outgoing.qsize() > heard + 3)
+        robot.unlink()
+        await until(lambda: played.exists() and played.stat().st_size == 1920)
+        assert played.read_bytes() == words[0] + words[1], "Nothing is lost or said twice"
+        await until(lambda: audio.speaker is None)
+        tries = len(opened)
+        await incoming.put(words[2])
+        await until(lambda: played.stat().st_size == 2880)
+        assert len(opened) == tries + 1, "It takes the speaker again for the next words"
+
+        # A speaker that never comes free costs the words, not the call.
+        await until(lambda: audio.speaker is None)
+        monkeypatch.setattr(duck_audio, "GIVE_UP", 0.3)
+        robot.touch()
+        await incoming.put(words[0])
+        await until(lambda: "stayed busy" in capsys.readouterr().err)
+        assert not task.done()
+        await incoming.put('{"type":"end"}')
+        await task
 
 
 def test_device_voice_interrupts_sustained_playback():
@@ -393,3 +457,98 @@ async def test_a_recording_run_keeps_the_microphone_open_and_hears_everything():
     assert packets[-1]["capture_only"], "After a call the microphone goes back to the run"
     await link.unhear(tap)
     assert packets[-1] == {"type": "end"} and not link.rate
+
+
+class Socket:
+    """The dashboard's end of a bridge connection that can drop."""
+
+    def __init__(self):
+        self.sent, self.inbox, self.closed = [], asyncio.Queue(), False
+
+    async def accept(self):
+        pass
+
+    async def receive(self):
+        if (message := await self.inbox.get()) is None:
+            raise WebSocketDisconnect(1006)
+        return {"bytes": message}
+
+    async def send_json(self, event):
+        await self.send_bytes(event)
+
+    async def send_bytes(self, event):
+        if self.closed:
+            raise RuntimeError("closed")
+        self.sent.append(event)
+
+    async def close(self):
+        self.closed = True
+
+
+@run_async
+async def test_call_and_thinker_hear_the_same_stream_and_survive_a_dropped_bridge(ctl, store, monkeypatch):
+    from app import device_voice
+    from app.agents import Agents
+
+    brain = brain_of(ctl)
+    devices = Agents(brain.fleet, brain).devices
+    monkeypatch.setattr(devices, "control", lambda slug: ctl)
+    store.put("audio.duck", device_voice.fingerprint(ctl, "key"))
+    voice = {"type": "ready", "input": 24000, "output": 24000}
+    sockets, tasks, heard, ended = [], [], [], []
+
+    def connect(key="key"):
+        sockets.append(Socket())
+        tasks.append(asyncio.create_task(devices.connect(sockets[-1], "duck", key)))
+        return sockets[-1]
+
+    async def until(check):
+        async with asyncio.timeout(4):
+            while not check():
+                await asyncio.sleep(0.005)
+
+    class Call:
+        async def converse(self, peer, hear, say, alive):
+            await say(voice)
+            try:
+                while True:
+                    heard.append(await hear())
+                    await say(b"answer")
+            finally:
+                ended.append(True)
+
+    first = connect()
+    await until(lambda: "duck" in devices.links and devices.links["duck"].up.is_set())
+    link = devices.links["duck"]
+    async with link.listen_for_thinker() as thinker, link.listen_for_thinker() as video:
+        link.task = asyncio.create_task(link.call(Call(), None, lambda: True))
+        await until(lambda: voice in first.sent)
+        first.inbox.put_nowait(b"\x01\x01")
+        assert await thinker.get() == await video.get() == (24000, b"\x01\x01")
+        await until(lambda: heard == [b"\x01\x01"] and first.sent[-1] == b"answer")
+        await connect("wrong key").close()
+        second = connect()
+        await until(lambda: second.closed)
+        assert link.ws is first, "A second bridge does not push out one that works"
+
+        first.inbox.put_nowait(None)
+        await until(lambda: first.closed)
+        assert devices.links["duck"] is link and link.active and not devices.describe()[0]["connected"]
+        assert not devices.can_speak("duck")
+        words = asyncio.create_task(link.say(b"words said meanwhile"))
+        await asyncio.sleep(0.02)
+        assert not words.done()
+        third = connect()
+        await words
+        assert third.sent == [voice, b"words said meanwhile"], "It carries on where it was"
+        third.inbox.put_nowait(b"\x02\x02")
+        assert await thinker.get() == (24000, b"\x02\x02")
+        await until(lambda: heard[-1] == b"\x02\x02")
+        assert devices.describe()[0]["connected"] and not ended
+
+        monkeypatch.setattr(device_voice, "GRACE", 0.05)
+        third.inbox.put_nowait(None)
+        await until(lambda: "duck" not in devices.links and not link.active)
+        assert ended, "A bridge that stays away ends the call"
+    await asyncio.gather(*tasks)
+    await devices.close()

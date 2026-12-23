@@ -81,14 +81,13 @@ export function DuckView(props: ViewProps & { name: string; toolbar?: boolean })
 
 export type Scene = 'twin' | 'camera' | 'map' | 'depth'
 const scenes: [Scene, string, IconName][] = [
-  ['twin', 'Digital twin', 'cube'],
+  ['twin', '3D', 'cube'],
   ['camera', 'Camera', 'camera'],
   ['map', 'Map', 'map'],
   ['depth', 'Depth', 'depth'],
 ]
 
 export function StageMenu({
-  games,
   view,
   setView,
   senses = false,
@@ -96,7 +95,6 @@ export function StageMenu({
   view: Scene
   setView: (view: Scene) => void
   senses?: boolean
-  games?: () => void
 }) {
   return (
     <div class="stage-menu">
@@ -106,12 +104,6 @@ export function StageMenu({
           {label}
         </button>
       ))}
-      {games && (
-        <button class="games-open" aria-haspopup="dialog" onClick={games}>
-          <Icon name="ball" size={16} />
-          Games
-        </button>
-      )}
     </div>
   )
 }
@@ -128,7 +120,6 @@ export function gameTargets(duck?: Duck | null): Pick<ViewProps, 'ball' | 'dot'>
 }
 
 export function Viewer({
-  games,
   robot,
   cfg,
   view,
@@ -141,7 +132,6 @@ export function Viewer({
   endReplay,
 }: {
   robot: Flock
-  games: () => void
   replay: Replay | null
   frame: Frame | null
   setFrame: (frame: Frame) => void
@@ -169,7 +159,6 @@ export function Viewer({
   return (
     <div class={'viewer ' + (camera ? 'camera-mode ' : '') + (sense ? 'sense-mode' : '')}>
       <StageMenu
-        games={replay ? undefined : games}
         view={view}
         senses={!cfg.guest}
         setView={next => {
@@ -213,7 +202,7 @@ export function Viewer({
           {...(frame ? {} : gameTargets(s))}
         />
         {mini && (
-          <button class="swap-view" onClick={() => setView('twin')} aria-label="Enlarge digital twin">
+          <button class="swap-view" onClick={() => setView('twin')} aria-label="Enlarge 3D">
             <Icon name="cube" size={16} />
           </button>
         )}

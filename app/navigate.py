@@ -405,6 +405,8 @@ class Trip:
     def __post_init__(self):
         self.where = Where(self.device)
         self.seen = []
+        # Where something blocked the way that the map does not show, a spot for each.
+        self.met = []
         self.began = time.monotonic()
         # The planned waypoints, and the one being walked to.
         self.points, self.at = [], 0
@@ -570,9 +572,14 @@ class Trip:
             hits(self.device.depth or {}, self.device.beams, self.device.state, self.device.model) or []
         )
         c, s = math.cos(here[2]), math.sin(here[2])
-        for p in confirmed(points):
-            if 0 < p[0] - BEAK < REACT and abs(p[1]) <= CLEARANCE * 2:
-                self.seen.append((here[0] + c * p[0] - s * p[1], here[1] + s * p[0] + c * p[1]))
+        found = [
+            (here[0] + c * p[0] - s * p[1], here[1] + s * p[0] + c * p[1])
+            for p in confirmed(points)
+            if 0 < p[0] - BEAK < REACT and abs(p[1]) <= CLEARANCE * 2
+        ]
+        self.seen += found
+        if found:
+            self.met.append(tuple(sum(axis) / len(found) for axis in zip(*found)))
 
     async def survey(self):
         """Look all the way around: four stops a quarter turn apart, each one collected into the map."""

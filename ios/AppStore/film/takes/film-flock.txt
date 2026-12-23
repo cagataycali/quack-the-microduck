@@ -1,0 +1,15 @@
+# All ducks walk together, and one button stops them.
+open drive duck=all
+find walk other Walk
+find stop starts Stop all
+wait 3
+take flock
+mark start
+wait 0.5
+hand walk 0 | walk*0,-0.32 0.5 | walk*0,-0.32 4
+wait 0.4
+mark stop
+press stop
+wait 2.5
+mark end
+cut

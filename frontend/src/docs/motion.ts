@@ -3,93 +3,27 @@
 // in the dashboard's own twin view (scene.ts), with the chat beside it, so the docs show what the dashboard does
 // rather than describe it. docs/hooks/motion.py writes the figure and its transcript; docs/js/docs.js imports this
 // module when the figure comes near the screen.
-import { createView, type ViewOptions, type ViewProps } from '../scene'
-import type { Shell } from '../model'
+import { createView, type ViewProps } from '../scene'
+import { HOLD, playButton, prompter, sample, still, type Scene } from './play'
 
-type Pose = [number, number, number]
-type Spot = [number, number]
-// One sample: 15 joint angles, then x, y and heading on the floor, then the body's height (null on its feet) and
-// attitude quaternion, then the ball and the laser dot when a game shows them (0 when not).
-type Frame = [number[], Pose, (number | null)[], Spot | 0, Spot | 0]
-type Line = { t: number; who: 'you' | 'tool' | 'duck'; text: string; end?: number }
-type Key = { t: number; end: number; key: string }
-export type Scene = {
-  fps: number
-  seconds: number
-  shell: Shell
-  frames: Frame[]
-  chat: Line[]
-  keys?: Key[]
-  view?: Pick<ViewOptions, 'azimuth' | 'tilt' | 'zoom'>
-  still?: number
-}
-
-const TYPING = 34 // characters a second in the composer
-const HOLD = 2.4 // seconds the end stays on screen before the scene starts over
-const still = matchMedia('(prefers-reduced-motion: reduce)')
-
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k
-function angle(a: number, b: number, k: number) {
-  const turn = Math.atan2(Math.sin(b - a), Math.cos(b - a))
-  return a + turn * k
-}
-function spot(a: Spot | 0, b: Spot | 0, k: number): Spot | null {
-  if (!a || !b) return a || null
-  return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]
-}
-
-// The pose at a moment, between the two samples around it.
-function sample(scene: Scene, at: number): ViewProps {
-  const { frames, fps } = scene
-  const i = Math.max(0, Math.min(frames.length - 1, at * fps))
-  const a = frames[Math.floor(i)]
-  const b = frames[Math.min(frames.length - 1, Math.floor(i) + 1)]
-  const k = i - Math.floor(i)
-  const body = a[2].map((v, j) => (v == null ? null : lerp(v, b[2][j] ?? v, k)))
-  return {
-    color: scene.shell,
-    joints: a[0].map((v, j) => lerp(v, b[0][j], k)),
-    pose: [lerp(a[1][0], b[1][0], k), lerp(a[1][1], b[1][1], k), angle(a[1][2], b[1][2], k)],
-    body: body as ViewProps['body'],
-    ball: spot(a[3], b[3], k),
-    dot: spot(a[4], b[4], k),
-  }
-}
-
-function button(label: string, glyph: string) {
-  const b = document.createElement('button')
-  b.type = 'button'
-  b.className = 'scene__btn'
-  b.setAttribute('aria-label', label)
-  b.innerHTML = glyph
-  return b
-}
-const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.6 8z"/></svg>'
-const PAUSE =
-  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3h2.6v10H4.5zm4.4 0h2.6v10H8.9z"/></svg>'
+export { stand } from './stand'
+export { tell } from './story'
 
 export async function mount(figure: HTMLElement) {
   if (figure.dataset.mounted) return
   figure.dataset.mounted = 'yes'
   const scene: Scene = await fetch(figure.dataset.scene!).then(r => r.json())
-  const first = scene.chat.find(line => line.who === 'you')
-  // The scene opens with the first request being typed, so the clock starts that long before the recording.
-  const lead = first ? Math.min(1.6, 0.35 + first.text.length / TYPING) : 0
-  const length = lead + scene.seconds
+  const chat = prompter(figure, scene)
+  const { length } = chat
   const stage = figure.querySelector<HTMLElement>('.scene__stage')!
-  const lines = [...figure.querySelectorAll<HTMLElement>('.scene__log > li')]
-  const typed = figure.querySelector<HTMLElement>('.scene__typed')
-  const keys = new Map(
-    [...figure.querySelectorAll<HTMLElement>('.scene__keys kbd')].map(k => [k.textContent, k]),
-  )
 
   const controls = document.createElement('div')
   controls.className = 'scene__controls'
-  const toggle = button('Pause', PAUSE)
+  const toggle = playButton(() => set(!chosen))
   const bar = document.createElement('span')
   bar.className = 'scene__progress'
   bar.innerHTML = '<i></i>'
-  controls.append(bar, toggle)
+  controls.append(bar, toggle.button)
   const hint = document.createElement('span')
   hint.className = 'scene__hint'
   hint.textContent = 'Drag to turn'
@@ -135,23 +69,8 @@ export async function mount(figure: HTMLElement) {
     figure.classList.remove('is-live')
   }
 
-  // Shows the chat as it stood at a moment: what was sent, what is running, what was said.
   function show(at: number) {
-    const now = at - lead
-    for (const [i, li] of lines.entries()) {
-      const line = scene.chat[i]
-      li.classList.toggle('is-shown', now >= line.t)
-      if (line.who === 'tool') li.classList.toggle('is-done', now >= (line.end ?? line.t))
-    }
-    if (typed) {
-      const next = scene.chat.find(line => line.who === 'you' && line.t > now - 0.01)
-      const since = next ? now - (next.t - Math.min(1.6, 0.35 + next.text.length / TYPING)) : -1
-      typed.textContent = next && since > 0 ? next.text.slice(0, Math.floor(since * TYPING)) : ''
-      figure.classList.toggle('is-typing', !!typed.textContent)
-    }
-    for (const [name, kbd] of keys) {
-      kbd.classList.toggle('is-down', !!scene.keys?.some(k => k.key === name && now >= k.t && now < k.end))
-    }
+    const now = chat.show(at)
     bar.style.setProperty('--done', String(Math.min(1, at / length)))
     const rest = still.matches && !chosen && at == null
     props = sample(scene, rest ? (scene.still ?? scene.seconds) : Math.max(0, now))
@@ -180,11 +99,9 @@ export async function mount(figure: HTMLElement) {
   function set(play: boolean) {
     chosen = play
     if (play && clock >= length) clock = 0
-    toggle.innerHTML = play ? PAUSE : PLAY
-    toggle.setAttribute('aria-label', play ? 'Pause' : 'Play')
+    toggle.set(play)
     figure.classList.toggle('is-paused', !play)
   }
-  toggle.addEventListener('click', () => set(!chosen))
   set(chosen)
   show(clock)
 

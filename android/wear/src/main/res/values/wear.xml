@@ -1,0 +1,4 @@
+<resources>
+    <!-- How the phone finds this watch. The same name as `WristWire.WATCH`. -->
+    <string-array name="android_wear_capabilities" translatable="false"><item>quack_watch</item></string-array>
+</resources>

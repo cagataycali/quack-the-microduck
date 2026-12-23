@@ -8,8 +8,8 @@ A line on its own in a page
 becomes a figure. A scene is a recording from the dashboard's simulator (frontend/tools/scenes.mjs) that plays in
 the dashboard's own 3D twin, with the chat that moved the duck beside it; js/docs.js loads the player when it comes
 into view, and the transcript is written here so it reads without JavaScript too. A clip is a short video of the
-dashboard itself (frontend/tools/clips.mjs). The landing page calls the same two as Jinja functions. A name without
-its recording fails the build.
+dashboard itself (frontend/tools/clips.mjs). The landing page calls clip() and cue() as Jinja functions. A name
+without its recording fails the build.
 """
 
 import json
@@ -45,9 +45,8 @@ def _load(kind: str, name: str) -> dict:
     return json.loads(path.read_text())
 
 
-def scene(name: str, base: str = "", caption: str = "", size: str = "") -> Markup:
-    data = _load("scene", name)
-    base = base.rstrip("/") + "/" if base else ""
+def _log(data: dict) -> str:
+    """The chat of a scene as list items: what was asked, the tool that ran, what the duck answered."""
     lines = []
     for line in data["chat"]:
         text = escape(line["text"])
@@ -59,6 +58,22 @@ def scene(name: str, base: str = "", caption: str = "", size: str = "") -> Marku
             )
         else:
             lines.append(f'<li class="scene__{line["who"]} is-shown"><span>{text}</span></li>')
+    return "".join(lines)
+
+
+def _keys(data: dict) -> str:
+    if not data.get("keys"):
+        return ""
+    return (
+        '<div class="scene__keys" aria-hidden="true">' + "".join(f"<kbd>{k}</kbd>" for k in KEYS) + "</div>"
+    )
+
+
+def scene(name: str, base: str = "", caption: str = "", size: str = "") -> Markup:
+    data = _load("scene", name)
+    base = base.rstrip("/") + "/" if base else ""
+    lines = _log(data)
+    keys = _keys(data)
     asks = any(line["who"] == "you" for line in data["chat"])
     composer = (
         '<div class="scene__composer" aria-hidden="true"><span class="scene__typed"></span>'
@@ -66,16 +81,11 @@ def scene(name: str, base: str = "", caption: str = "", size: str = "") -> Marku
         if asks
         else ""
     )
-    keys = (
-        '<div class="scene__keys" aria-hidden="true">' + "".join(f"<kbd>{k}</kbd>" for k in KEYS) + "</div>"
-        if data.get("keys")
-        else ""
-    )
     said = next((line["text"] for line in data["chat"] if line["who"] == "you"), "")
     label = _plain(caption) or said or "The duck in the dashboard's 3D view"
     chat = (
         '<div class="scene__chat"><div class="scene__head" aria-hidden="true"><b>Chat</b><span>Simulated duck</span></div>'
-        f'<ol class="scene__log" aria-label="Chat">{"".join(lines)}</ol>{composer}</div>'
+        f'<ol class="scene__log" aria-label="Chat">{lines}</ol>{composer}</div>'
         if lines
         else ""
     )
@@ -89,11 +99,19 @@ def scene(name: str, base: str = "", caption: str = "", size: str = "") -> Marku
     )
 
 
+def cue(name: str) -> Markup:
+    """What stands in a chapter of the landing page while its duck acts the scene out: the keys, or the chat."""
+    data = _load("scene", name)
+    log = _log(data)
+    return Markup(_keys(data) + (f'<ol class="scene__log" aria-label="Chat">{log}</ol>' if log else ""))
+
+
 def clip(name: str, base: str = "", caption: str = "", size: str = "", html: bool = False) -> Markup:
     """html: the caption is the landing page's own markup, links and all, rather than a page's Markdown."""
     data = _load("clip", name)
     base = base.rstrip("/") + "/" if base else ""
     src = f"{base}media/clips/{name}"
+    size = size or ("tall" if data["height"] > data["width"] else "")  # a phone's screen, not a dashboard's
     return Markup(
         f'<figure class="clip{" clip--" + size if size else ""}">'
         f'<div class="clip__frame"><video muted loop playsinline preload="none" data-autoplay '
@@ -108,6 +126,7 @@ def clip(name: str, base: str = "", caption: str = "", size: str = "", html: boo
 def on_env(env, config, files):
     env.globals["scene"] = scene
     env.globals["clip"] = clip
+    env.globals["cue"] = cue
     return env
 
 

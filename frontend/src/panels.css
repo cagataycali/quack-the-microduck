@@ -10,22 +10,53 @@
 }
 .prompts {
   display: flex;
-  gap: 8px;
+  align-items: center;
   justify-content: center;
+  gap: 2px;
+  max-width: 100%;
 }
-.prompts button {
+.prompt-row {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  /* Room for the focus ring, which a scrolling row would cut off. */
+  padding: 4px;
+  margin: -4px;
+}
+.prompt-row button {
   font-size: 12px;
   font-weight: 500;
   background: var(--surface);
   border: 1px solid var(--edge);
   border-radius: 18px;
   padding: 7px 13px;
-  white-space: nowrap;
+  flex: none;
+  max-width: min(280px, 78vw);
   color: var(--text);
+  animation: prompt-in 0.25s;
 }
-.prompts button:hover:not(:disabled) {
+.prompt-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes prompt-in {
+  from {
+    opacity: 0;
+  }
+}
+.prompt-row button:hover:not(:disabled) {
   color: var(--green);
   border-color: var(--green);
+}
+.prompts > .icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--sub);
 }
 .composer {
   display: flex;
@@ -69,10 +100,10 @@ textarea::placeholder {
 .chat-toggle {
   width: 29px;
   height: 32px;
-  color: var(--green);
+  color: var(--sub);
 }
 .chat-toggle:hover {
-  background: var(--mint);
+  background: var(--press);
 }
 .send {
   width: 36px;
@@ -83,8 +114,8 @@ textarea::placeholder {
 }
 .send:disabled {
   opacity: 1;
-  background: var(--accent);
-  color: var(--on-green);
+  background: var(--press);
+  color: var(--sub);
 }
 .send svg {
   stroke-width: 2.25;
@@ -379,7 +410,9 @@ dialog::backdrop {
 .policy-head span {
   margin-left: auto;
   color: var(--sub);
-  font: 500 11px var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .dialog-body .policy-row p {
   margin: 0 0 10px;
@@ -509,7 +542,9 @@ legend {
   accent-color: var(--green);
 }
 .replay output {
-  font: 500 11px var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .take-actions {
@@ -613,8 +648,49 @@ legend {
   opacity: 0.5;
   cursor: default;
 }
+.notes {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.notes + .secondary {
+  margin-top: 10px;
+}
+.note {
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
 .note span {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+.note > span {
+  color: var(--ink);
+}
+.note small {
+  display: block;
+  margin-top: 3px;
+  color: var(--sub);
+}
+.note small b {
+  font: inherit;
+  font-weight: 600;
+  color: var(--green);
+}
+.note-form {
+  padding: 4px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.agent-body .search {
+  margin-top: 12px;
+}
+.past {
+  margin: 4px 0 14px;
+}
+.past p {
+  margin: 6px 0 0;
 }
 .activity > select {
   background: var(--control);
@@ -720,7 +796,7 @@ legend {
   color: var(--sub);
 }
 .wear td {
-  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
 }
 .entry.plain {
   display: block;

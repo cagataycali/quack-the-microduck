@@ -1,0 +1,11 @@
+open talk
+find ask button What do you see?
+wait 3
+take talk
+mark start
+wait 0.7
+mark ask
+press ask
+wait 7
+mark end
+cut

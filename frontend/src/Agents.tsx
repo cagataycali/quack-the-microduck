@@ -5,11 +5,12 @@ import { MediaInputs } from './MediaInputs'
 import type { Flock } from './useFlock'
 import type { Settings } from './api'
 import { Markdown } from './Markdown'
+import { MemoryCard } from './Memory'
 import { Icon } from './icons'
 import { Panel, Switch } from './parts'
 
 type Act = (path: string, body?: unknown, method?: string) => Promise<boolean>
-type Card = { info: AgentsInfo; act: Act; busy: boolean }
+export type Card = { info: AgentsInfo; act: Act; busy: boolean }
 
 type VoiceProps = Card & { robot: Flock }
 
@@ -45,19 +46,21 @@ function DuckCall({ duck, robot, act, busy, info }: VoiceProps & { duck: DuckAud
       <div class="switch">
         <b>{duck.name}</b>
         <span>
-          {duck.active
-            ? duck.listening
-              ? 'Voice + Thinker'
-              : 'Microphone on'
-            : duck.listening
-              ? 'Thinker listening'
-              : duck.recording
-                ? 'Recording a run'
-                : duck.connected
-                  ? 'Connected'
-                  : paired
-                    ? 'Waiting for bridge'
-                    : 'Unpaired'}
+          {duck.active && !duck.connected
+            ? 'Reconnecting'
+            : duck.active
+              ? duck.listening
+                ? 'Voice + Thinker'
+                : 'Microphone on'
+              : duck.listening
+                ? 'Thinker listening'
+                : duck.recording
+                  ? 'Recording a run'
+                  : duck.connected
+                    ? 'Connected'
+                    : paired
+                      ? 'Waiting for bridge'
+                      : 'Unpaired'}
         </span>
       </div>
       {paired && !duck.connected && (
@@ -80,7 +83,7 @@ function DuckCall({ duck, robot, act, busy, info }: VoiceProps & { duck: DuckAud
         </p>
       )}
       <div class="model-actions">
-        {duck.connected && (
+        {(duck.connected || duck.active) && (
           <button
             class="secondary"
             disabled={busy || (!duck.active && (!info.voice.ready || !robot.peer.current))}
@@ -401,10 +404,14 @@ function ThinkerCard({ info, act, busy, robot, cfg }: Card & Dashboard) {
   if (!duck || !thinker) return null
   const sim = duck.mode === 'sim'
   const device = info.voice.devices.find(d => d.slug === duck.id)
-  const { on, minutes, gestures, photos, senses } = thinker
+  const { on, minutes, gestures, photos, senses, speak } = thinker
   const path = 'agents/thinker/' + duck.id
   const set = (change: object) =>
-    void act(path, { on, minutes, gestures, telegram: thinker.telegram, photos, senses, ...change }, 'PUT')
+    void act(
+      path,
+      { on, minutes, gestures, telegram: thinker.telegram, photos, senses, speak, ...change },
+      'PUT',
+    )
   const label = (t: typeof thinker) =>
     !t
       ? 'Loading'
@@ -446,7 +453,7 @@ function ThinkerCard({ info, act, busy, robot, cfg }: Card & Dashboard) {
         ))}
       </div>
       {open && thinker.video && !senses && (
-        <LiveInteraction key={duck.id} duck={duck} info={info} cfg={cfg} robot={robot} />
+        <LiveInteraction duck={duck} info={info} cfg={cfg} robot={robot} />
       )}
       {info.model && !thinker.video && (
         <p>Choose GPT-6.3 Astra in Settings for live video and audio interaction.</p>
@@ -457,6 +464,23 @@ function ThinkerCard({ info, act, busy, robot, cfg }: Card & Dashboard) {
         disabled={busy}
         change={value => set({ gestures: value })}
       />
+      <Switch
+        label="May speak out loud"
+        on={speak}
+        disabled={busy}
+        change={value => set({ speak: value })}
+      />
+      {speak && !info.voice.active && !device?.active && (
+        <p>
+          {device?.connected
+            ? duck.name + ' speaks through its own speaker, without a call. Each spoken line is billed.'
+            : 'To hear ' +
+              duck.name +
+              ', start a call' +
+              (sim ? '' : ' or connect the audio bridge') +
+              ' under Voice.'}
+        </p>
+      )}
       <h3>{duck.name} · Background check-ins</h3>
       <p>
         {duck.name} checks its own status and camera, reads shared chat and posts observations there. Other
@@ -500,33 +524,28 @@ function ThinkerCard({ info, act, busy, robot, cfg }: Card & Dashboard) {
           />
           <p>
             This switch starts or stops continuous checks. {duck.name} sends four-second clips to Astra,
-            even after you close the dashboard. Movement requires enabled controls and gesture permission.
-            Voice can share this microphone. Each duck incurs its own usage charges.
+            even after you close the dashboard. It does what people near it ask, with every tool of the
+            chat, and can walk on its own. Movement requires enabled controls and gesture permission. Voice
+            can share this microphone. Each duck incurs its own usage charges.
           </p>
           {!device?.connected && <p>Connect the audio bridge under Voice.</p>}
           {!cfg.agent_camera && <p>Allow agent camera access under Settings.</p>}
         </div>
       )}
-      {!senses && (
-        <>
-          <Switch
-            label="May message me on Telegram"
-            on={thinker.telegram}
-            disabled={busy}
-            change={value => set({ telegram: value })}
-          />
-          {thinker.telegram && !telegram.people.length && (
-            <p>Connect Telegram above to receive messages.</p>
-          )}
-          {thinker.telegram && !sim && (
-            <Switch
-              label="Attach a camera photo"
-              on={photos}
-              disabled={busy}
-              change={value => set({ photos: value })}
-            />
-          )}
-        </>
+      <Switch
+        label="May message me on Telegram"
+        on={thinker.telegram}
+        disabled={busy}
+        change={value => set({ telegram: value })}
+      />
+      {thinker.telegram && !telegram.people.length && <p>Connect Telegram above to receive messages.</p>}
+      {thinker.telegram && !sim && (
+        <Switch
+          label="Attach a camera photo"
+          on={photos}
+          disabled={busy}
+          change={value => set({ photos: value })}
+        />
       )}
       {on && !senses && (
         <div class="model-actions">
@@ -559,47 +578,6 @@ function ThinkerCard({ info, act, busy, robot, cfg }: Card & Dashboard) {
             ))}
         </>
       )}
-    </Panel>
-  )
-}
-
-function MemoryCard({ info, act, busy }: Card) {
-  const [text, setText] = useState('')
-  const count = info.notes.length
-  return (
-    <Panel icon="note" title="Memory" status={count === 1 ? '1 note' : count + ' notes'}>
-      <p>Notes are shared by chat, voice, Telegram and the thinker. Say “remember that…” to add one.</p>
-      {[...info.notes].reverse().map(n => (
-        <div class="line note" key={n.id}>
-          <span>{n.text}</span>
-          <button
-            class="icon"
-            aria-label={'Forget: ' + n.text}
-            title="Forget"
-            disabled={busy}
-            onClick={() => void act('notes/' + n.id, undefined, 'DELETE')}
-          >
-            <Icon name="close" size={15} />
-          </button>
-        </div>
-      ))}
-      <form
-        class="access-row"
-        onSubmit={e => {
-          e.preventDefault()
-          void act('notes', { text }).then(done => done && setText(''))
-        }}
-      >
-        <input
-          value={text}
-          aria-label="New note"
-          placeholder="Something to remember"
-          onInput={e => setText(e.currentTarget.value)}
-        />
-        <button class="secondary" disabled={busy || !text.trim()}>
-          Add note
-        </button>
-      </form>
     </Panel>
   )
 }
@@ -654,7 +632,7 @@ export function Agents({ robot, cfg }: Dashboard) {
         </p>
       )}
       {info.locked ? (
-        <p>Voice, Telegram and the thinker run on a deployed duck. This preview has chat and memory.</p>
+        <p>The demo has chat and memory. Voice, Telegram and the Thinker run on a deployed dashboard.</p>
       ) : (
         <>
           <VoiceCard {...card} robot={robot} />

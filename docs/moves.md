@@ -1,0 +1,88 @@
+# Teach your duck a trick
+
+People train MicroDuck moves and share them on Hugging Face. Pick one, watch it rehearsed, and your duck knows it by name. It works on simulated ducks too.
+
+::scene kick | Learned moves answer to their names: `Kick right, then kick left`.
+
+## Find a move
+
+Open **Teach** and choose **Find moves**.
+
+| Tab | What it lists |
+| --- | --- |
+| **Hub search** | Every MicroDuck repository on Hugging Face, by keyword, author such as `pollen-robotics`, or exact `owner/repository`. **Show more** loads the next page. |
+| **Gallery** | The [Pollen Robotics catalogue](https://pollen-robotics.com/microduck/policies/), with videos, filters for rollers and hardware changes, and **Inspect** to check a repository. |
+| **Official** | The individual networks in [Pollen's policy set](https://huggingface.co/pollen-robotics/microduck-policies). Some belong in a slot under **Care → Policies**. |
+
+You can also ask: “find moves hop”.
+
+## Watch it, then teach it
+
+1. **Simulate** rehearses the move on the dashboard. Nothing is installed, and the robot gets nothing. Drag the timeline to check the motion and the return to standing.
+2. **Run now** teaches it to the ticked ducks under its published name, and runs it.
+
+From then on the move is under **Teach**, in combos and in conversation: “Sky, crab walk”. Learned moves stay after a restart, newest first. Remove them at the bottom of **Find moves**. Moves without a fixed length run until told otherwise, so they also ask for seconds and a command.
+
+??? note "What happens when you press Run now"
+    1. The dashboard downloads the network at one exact commit.
+    2. It rehearses it in MuJoCo with Pollen's training model and measured servo behavior (one to three seconds the first time).
+    3. It teaches it to the ticked ducks. A simulated duck replays the rehearsal, so what you see is the physics. A real duck downloads the same commit and runs the network on board, the way Pollen's own tools install it.
+    4. It runs it.
+
+??? note "Search, videos and what can rehearse"
+    - A repository that cannot load is still listed, last, with the reason. One with several networks has to name the move's own in its manifest's `policy_file`, because neither the dashboard nor the robot guesses which network to run.
+    - Videos play muted and looped while on screen, and only load when you scroll near them. With reduced motion on, they wait for you to press play. **Pollen preview** marks a rendered simulation and **Author video** footage from the publisher. The browser fetches posters and playback from Hugging Face. **Simulator** opens the hosted simulator.
+    - Missing manifests, unsupported controllers, modified hardware and roller-only networks can keep a standard duck from rehearsing a move. The gallery still lists them, and a card without footage can still offer a local 3D rehearsal if the move is compatible.
+
+## On a real duck
+
+- **Allow moves from everyone once.** A move from outside Pollen's account needs `policy.allow_community` on the robot. Without it, learning fails with “… is a community policy, and this robot only fetches policies from pollen-robotics”. Run `duck_set policy allow_community true` from [Robot settings](microduck-setup.md#robot-settings) on the duck; no restart needed.
+- **Stay close the first time.** The real robot can behave differently from the simulation. Try each new move on a clear, level floor with your hand near the duck.
+- **A move that fell in its rehearsal is refused.** You can install it anyway after a warning; an agent cannot.
+- The robot homes again for about a second while it loads a new move.
+
+## Combos
+
+A combo is any list of steps, with no limit on their number or length. Build one under **Teach → Combo**, or just say it: “Sky, curious, hop twice, turn around and sit”. **Stop** ends it at any time.
+
+::scene lean | One sentence, four steps: `Lean left, then lean right, then crouch, then stand tall`.
+
+| Step | Examples |
+| --- | --- |
+| Walk and turn | `walk forward 2`, `walk left 1`, `turn right 90 degrees` |
+| Look | `look left`, `look up` |
+| Body and light | `lean right`, `crouch`, `stretch`, `open beak`, `red light` |
+| Posture and pauses | `sit`, `stand`, `wait 1` |
+| Expressions and sounds | `curious`, `chirp` |
+| Go somewhere | `go to kitchen`, `explore` |
+| Moves | the name of anything the duck has learned |
+
+??? note "How a combo runs"
+    The whole list is checked before the first step, and sitting down or standing up is added where a step needs it. Stop, a fall, a lost link or another person taking control ends it.
+
+    On a real duck, `turn left 90 degrees` turns on the spot, stops when the duck's own heading has turned that far, and reports the angle it reached. A walk or turn whose legs never stepped fails with “Its legs never stepped” instead of reporting success. When walking starts, the head returns to the centre if a look or a camera tap had turned it.
+
+## Moves to try
+
+This project's author, [cagataydev](https://huggingface.co/cagataydev) on Hugging Face, trained more than a hundred moves in simulation and shared them. These nine move on their own when you press **Simulate**. 🔊 marks the three with sound.
+
+<!-- moves:gallery: the site draws these nine as a grid from mkdocs.yml (docs/hooks/opener.py) -->
+
+| Silly walks | Showtime | Game day |
+| :-: | :-: | :-: |
+| [<picture><source media="(prefers-reduced-motion: reduce)" srcset="media/policies/drunk-duck-still.webp"><img src="media/policies/drunk-duck.webp" width="240" alt="Watch Drunk Duck's full replay (MP4)"></picture>](https://huggingface.co/cagataydev/microduck-002-drunk-duck/resolve/main/replay.mp4)<br>**[Drunk Duck](https://huggingface.co/cagataydev/microduck-002-drunk-duck)**<br>A dramatically wobbly duck that always tries to catch itself. | [<picture><source media="(prefers-reduced-motion: reduce)" srcset="media/policies/ballet-solo-still.webp"><img src="media/policies/ballet-solo.webp" width="240" alt="Watch Ballet Solo's full replay (MP4)"></picture>](https://huggingface.co/cagataydev/microduck-033-ballet-solo/resolve/main/replay.mp4)<br>**[Ballet Solo](https://huggingface.co/cagataydev/microduck-033-ballet-solo)**<br>A stepping pirouette around a small patch of floor. | [<picture><source media="(prefers-reduced-motion: reduce)" srcset="media/policies/stadium-wave-still.webp"><img src="media/policies/stadium-wave.webp" width="240" alt="Watch Stadium Wave's full replay (MP4)"></picture>](https://huggingface.co/cagataydev/microduck-096-stadium-wave/resolve/main/replay.mp4)<br>**[Stadium Wave](https://huggingface.co/cagataydev/microduck-096-stadium-wave)**<br>A crouch travels along a row of four ducks and back. |
+| [<picture><source media="(prefers-reduced-motion: reduce)" srcset="media/policies/crab-walk-still.webp"><img src="media/policies/crab-walk.webp" width="240" alt="Watch Crab Walk's full replay (MP4)"></picture>](https://huggingface.co/cagataydev/microduck-026-crab-walk/resolve/main/replay.mp4)<br>**[Crab Walk](https://huggingface.co/cagataydev/microduck-026-crab-walk)**<br>Slides sideways along a shelf of toys and keeps them in view. | [<picture><source media="(prefers-reduced-motion: reduce)" srcset="media/policies/marching-band-still.webp"><img src="media/policies/marching-band.webp" width="240" alt="Watch Marching Band's full replay with sound (MP4)"></picture>](https://huggingface.co/cagataydev/microduck-031-marching-band/resolve/main/replay.mp4)<br>**[Marching Band](https://huggingface.co/cagataydev/microduck-031-marching-band)** 🔊<br>Its head keeps time through a sweeping turn. | [<picture><source media="(prefers-reduced-motion: reduce)" srcset="media/policies/floor-is-lava-still.webp"><img src="media/policies/floor-is-lava.webp" width="240" alt="Watch Floor Is Lava's full replay (MP4)"></picture>](https://huggingface.co/cagataydev/microduck-047-floor-is-lava/resolve/main/replay.mp4)<br>**[Floor Is Lava](https://huggingface.co/cagataydev/microduck-047-floor-is-lava)**<br>Forward, sideways, a pause, then across. |
+| [<picture><source media="(prefers-reduced-motion: reduce)" srcset="media/policies/slow-motion-still.webp"><img src="media/policies/slow-motion.webp" width="240" alt="Watch Slow Motion's full replay with sound (MP4)"></picture>](https://huggingface.co/cagataydev/microduck-025-slow-motion/resolve/main/replay.mp4)<br>**[Slow Motion](https://huggingface.co/cagataydev/microduck-025-slow-motion)** 🔊<br>Stretches every stride, shown in real time. | [<picture><source media="(prefers-reduced-motion: reduce)" srcset="media/policies/beatbox-battle-still.webp"><img src="media/policies/beatbox-battle.webp" width="240" alt="Watch Beatbox Battle's full replay with sound (MP4)"></picture>](https://huggingface.co/cagataydev/microduck-030-beatbox-battle/resolve/main/replay.mp4)<br>**[Beatbox Battle](https://huggingface.co/cagataydev/microduck-030-beatbox-battle)** 🔊<br>A triple accent, a deliberate pause, then a faster reply. | [<picture><source media="(prefers-reduced-motion: reduce)" srcset="media/policies/duck-tag-still.webp"><img src="media/policies/duck-tag.webp" width="240" alt="Watch Duck Tag's full replay (MP4)"></picture>](https://huggingface.co/cagataydev/microduck-020-duck-tag/resolve/main/replay.mp4)<br>**[Duck Tag](https://huggingface.co/cagataydev/microduck-020-duck-tag)**<br>Closes in, tips its head to tag, and escapes backward. |
+
+<!-- /moves:gallery -->
+
+To find them, open **Find moves → Hub search** and type `cagataydev`, or paste a repository id such as `cagataydev/microduck-026-crab-walk`. [The collection](https://huggingface.co/collections/cagataydev/microduck) has the rest, along with [Team Crossing](https://huggingface.co/cagataydev/microduck-team-crossing), which steers four ducks in the [team arena](arena.md).
+
+> [!WARNING]
+> All nine have only been tested in simulation. Ballet Solo crossed a modeled joint limit in all 48 of its fresh simulations, so never run it on a real duck. Slow Motion's page also says to keep it in simulation. **Simulate** any other move before you run it on a real duck.
+
+## Share a move
+
+Trained one of your own? Publish a public Hugging Face model with `microduck` in its name, a `manifest.json` and an ONNX file at its root. It then appears in **Hub search** for everyone. Crab Walk's [`manifest.json`](https://huggingface.co/cagataydev/microduck-026-crab-walk/blob/main/manifest.json) is a working example, with `obs_len`, `action_len` and the `command` the move runs with. Add a `replay.mp4` so people can watch it first.
+
+Want to train one from what your ducks do? [Runs](dataset.md) become a training dataset.

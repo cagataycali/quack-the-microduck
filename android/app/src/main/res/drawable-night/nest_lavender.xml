@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Behind a duck in a widget: its own colour fading into paper. The same as NestBackground on iPhone. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="@dimen/widget_corner" />
+    <gradient android:type="linear" android:angle="315" android:startColor="#181C1A" android:endColor="#4E4B5E" />
+</shape>

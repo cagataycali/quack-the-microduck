@@ -1,47 +1,64 @@
-# Run dataset
+# Runs: watch again, rate and share
 
-Open **Run dataset** in the header to review a run. Pick a duck and an outcome to filter the list. Choose a run to replay it, check commands and safety limits, give it a task, and record an outcome and a note. Use **Export ZIP** for one run or **Export filtered** for the entire selection across pages.
+Whenever a duck does something, the dashboard records it. Watch a run again in 3D, video and sound, say how it went, and share it for training if you like.
 
-## Capture
+Open **Runs**. Filter by duck and outcome, and choose a run to replay it, check commands and safety limits, give it a task, and record an outcome and a note. **Export ZIP** saves one run, **Export filtered** the entire selection across pages.
 
-Automatic recording starts with an accepted dashboard command. Each duck gets its own timeline. A shared group ID links ducks that start together and consecutive two-minute segments of long sessions. The recorder follows combos, active effects, games and driving. It closes after one idle second or when control ends. Moving agent turns record their source tool and the resolved controls. A command acknowledgement alone leaves the outcome unrated.
+## What is recorded
 
-Live Thinker expressions use the source `thinker` and tool `duck_expression`, with the Thinker's reason as the thought. The browser's own camera and microphone and the sound of voice replies stay out of the dataset. The duck's camera and microphone are recorded with every run.
-
-Idle chat, rejected commands, watching videos, rehearsals, maintenance and motion started outside this dashboard do not open runs. A take with **Record** under **Telemetry** also keeps a run open for as long as it records, with the source `recording`, so the take's camera frames and sensors land in the dataset too. Commands during a take open their own runs in the same way as without one.
-
-Every run records everything by default:
+A run starts with an accepted command and ends after one idle second or when control ends. It follows combos, active effects, games and driving. Every run keeps:
 
 - **Sensors** at 10 Hz: joints, servo targets, currents and velocities, odometry, body IMU, the pose on the SLAM map, the planned route, the depth grid, sensor poses, safety, detections, impact guard, loop rate and battery.
-- **Camera frames**: one JPEG per sample, from the existing feed. A frame older than 250 ms or larger than 1 MiB is missing, and so are the first frames while the video link opens. Repeated observations reference one image.
-- **Video**: every frame the duck's camera sends, at its own frame rate, as H.264 in an MP4. Each frame keeps the time it arrived, measured from the run's start.
-- **Sound**: the duck's microphone through its [audio bridge](duck-audio.md), as a 16 kHz WAV whose first sample is the run's start. A run opens the bridge's microphone while it records and shares it with voice calls and the Thinker. With no bridge connected, the run has no sound.
-- **Text**: what you asked in chat, on Telegram or by voice, what the agent said and reasoned before each command, public tool responses and its answer, with Markdown and line breaks. A voice request is what the voice model heard you say, and its answer is what the duck said back. The filter drops an entire field if it detects a possible secret or URL. Basic secret filtering cannot detect all personal information. Private instructions, memory history and uploaded chat images are excluded.
+- **Camera frames**: one JPEG per sample, from the existing feed.
+- **Video**: every frame a real duck's camera sends, at its own frame rate, as H.264 in an MP4.
+- **Sound**: a real duck's microphone through its [audio bridge](duck-audio.md), as a 16 kHz WAV. With no bridge connected, the run has no sound.
+- **Text**: what you asked in chat, on Telegram or by voice, what the agent said and reasoned before each command, public tool responses and its answer.
 
-While a run records, the dashboard keeps the duck's map and depth streams on, and keeps the camera coming even when no browser is watching. The simulation records scene state instead of a camera and can reconstruct its head view offline.
+The browser's own camera and microphone and the sound of voice replies stay out. So do idle chat, rejected commands, watching videos, rehearsals, maintenance and motion started outside this dashboard.
 
-Automatic recording defaults to on, including guest controls. Tell guests before sharing control. Guest runs use the source `guest` without invitation details. The owner can pause recording under **Capture settings**.
+Recording is on by default, also while guests drive, so tell them before sharing control. The owner can pause it under **Capture settings**. Old runs are never deleted automatically; delete them yourself, including after removing a duck.
 
-**Share for training** under **Capture settings** decides what leaves the dashboard. Exports and Hugging Face syncs always include sensors and commands, and these three are on by default. Turn one off to leave it out:
+??? note "The finer points of recording"
+    - Each duck gets its own timeline. A shared group ID links ducks that start together and consecutive two-minute segments of long sessions. Moving agent turns record their source tool and the resolved controls. A command acknowledgement alone leaves the outcome unrated.
+    - Live Thinker expressions use the source `thinker` and tool `duck_expression`, with the Thinker's reason as the thought. Guest runs use the source `guest` without invitation details.
+    - A take with **Record** under **Telemetry** also keeps a run open for as long as it records, with the source `recording`, so the take's camera frames and sensors land in the run too. Commands during a take open their own runs in the same way as without one.
+    - A camera frame older than 250 ms or larger than 1 MiB is missing, and so are the first frames while the video link opens. Repeated observations reference one image. Each video frame keeps the time it arrived, measured from the run's start.
+    - The first sound sample is the run's start. A run opens the bridge's microphone while it records and shares it with voice calls and the Thinker.
+    - A voice request is what the voice model heard you say, and its answer is what the duck said back. Text keeps its Markdown and line breaks. Private instructions, memory history and uploaded chat images are excluded.
+    - While a run records, the dashboard keeps the duck's map and depth streams on, and keeps the camera coming even when no browser is watching. The simulation records scene state instead of a camera and can reconstruct its head view offline.
+
+## What leaves the dashboard
+
+A run stays on the dashboard until you export or sync it. **Share for training** under **Capture settings** then decides what goes along. Sensors and commands always do. These three are on by default; turn one off to leave it out:
 
 - **Camera frames and video**: the JPEGs and the MP4.
 - **Microphone sound**: the WAV.
 - **Agent text and thoughts**: the request, the agent's thoughts and reasoning, tool responses and answer. Without it, a run's task falls back to the command's title unless a reviewer wrote one.
 
-`run.json` lists what was shared under `shared`. Review before sharing. Delete saved runs separately, including after removing a duck; deleting a run deletes its video and sound. Recordings stay on the dashboard until you export or sync them. Protect the data volume and its backups.
+`run.json` lists what was shared under `shared`.
+
+> [!WARNING]
+> Runs show your home. Look at the pictures and the text before you share them. A filter drops an entire text field if it detects a possible secret or URL, but it cannot detect all personal information. Protect the data volume and its backups. Deleting a run deletes its video and sound.
 
 ## Sync to Hugging Face
 
-1. Choose **Run dataset** and filter by duck or outcome, or open a single run. Save any review changes first.
+On a deployed dashboard, runs can go straight to a dataset of yours.
+
+1. Open **Runs** and filter by duck or outcome, or open a single run. Save any review changes first.
 2. Expand **Sync to Hugging Face**. Enter the dataset ID `owner/name` or its Hugging Face dataset URL. Use a [write token](https://huggingface.co/settings/tokens) authorized for the destination. The dashboard remembers the repository in this browser and uses the token for the current transfer only.
 3. For a new dataset, select **Create a private dataset if missing**. Existing public destinations require separate confirmation. Verify the run count and choose **Sync**. Matching runs include all pages and exclude active recordings.
 4. Reopen the panel to check progress. The server compares file hashes and verifies each commit. Retry after a failure or restart to pick up missing files. One transfer can run at a time. Training is a separate step.
 
-Syncs follow **Share for training**. Each run has a complete `microduck/runs/ab/<run_id>.zip` archive and a matching `microduck/ecot/ab/<run_id>.jsonl` example, where `ab` is the first two characters of the run ID. Each archive contains one episode, so use `run_id` across files. The landing repository may already contain other data. Reserve these paths for Duck. Review edits replace that run’s files in a new commit. Removing a run locally leaves the uploaded files and their Git history intact. Use a private destination for sensitive data and review images and labels before sharing.
+Review edits replace that run’s files in a new commit. Removing a run locally leaves the uploaded files and their Git history intact, so use a private destination for sensitive data.
+
+??? note "Where the files go"
+    Each run has a complete `microduck/runs/ab/<run_id>.zip` archive and a matching `microduck/ecot/ab/<run_id>.jsonl` example, where `ab` is the first two characters of the run ID. Each archive contains one episode, so use `run_id` across files. The landing repository may already contain other data. Reserve these paths for Duck.
 
 ## Files and timing
 
-The capture process samples at a nominal 10 Hz. Actual times are preserved. A bounded queue feeds a background SQLite writer in `runs.db` alongside the dashboard database. The writer commits in batches roughly every 200 ms. Abrupt shutdown can lose a pending batch. On restart, partially committed runs are marked interrupted. A storage failure, an overfull queue or less than 1 GiB free pauses capture. Check disk space and restart the dashboard to resume. Old runs are never automatically pruned. SQLite can reuse freed pages after deletion.
+The rest of this page is for people who work with the data.
+
+The capture process samples at a nominal 10 Hz. Actual times are preserved. A bounded queue feeds a background SQLite writer in `runs.db` alongside the dashboard database. The writer commits in batches roughly every 200 ms. Abrupt shutdown can lose a pending batch. On restart, partially committed runs are marked interrupted. A storage failure, an overfull queue or less than 1 GiB free pauses capture. Check disk space and restart the dashboard to resume. SQLite can reuse freed pages after deletion.
 
 The [ECoT paper](https://arxiv.org/abs/2407.08693) connects language, visual grounding and actions. Each run's `ecot.json` follows that chain: the request, then for each command what the agent said and reasoned before it, the command itself and what the duck observed after it. Each command's `_meta.time_span` gives its start and end in seconds from the run's start, the clock `camera.mp4` and `microphone.wav` use, so you can play the moment each thought led to. `media` names both files in the archive. A synced run's files are in its `microduck/runs/` archive.
 

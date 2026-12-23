@@ -1,0 +1,47 @@
+# The dashboard, as the app sees it
+
+The source of truth is `../app` (server) and `../frontend/src` (how the web client behaves). Read them; never change them. `QuackKit` already speaks everything below, so use its types and add what is missing there.
+
+## Reach and identity
+- Pairing: the QR code under the dashboard's Settings → Phones holds `quack://pair?url=<origin>&code=<code>`: five minutes, one use. `API.pair` trades it for this phone's key.
+- Every request and socket then carries `Authorization: Bearer <key>`. HTTP 401 or socket close code 4401: the owner removed this phone. 403 on `/api/phones` and passkeys: a phone key may not do that.
+- A local preview (`scripts/sim.sh <port>`) has no keys: `Dashboard(url:, token: "")` sends an Origin header instead. Agents, voice and the Thinker are locked there.
+
+## `/ws`: the live link (`Flock`)
+- In: `flock` (who the ducks are), `state` about 15 times a second (how they are), `grid` (the map), `ack` / `error` for a command id.
+- Out: `select` (detailed telemetry only comes when exactly one duck is selected), `watch` (`map depth pad updates diagnostics imu`; use `flock.watch("my screen", .map)` and nil when it closes) and commands.
+- Commands name an epoch and a stamp per duck, taken from the newest state. A command older than 1.5 s, or a drive packet older than 0.45 s, is refused. `Flock.send` and `Drive` do this for you.
+
+| action | parameters | which ducks | notes |
+|---|---|---|---|
+| `arm` | `keep` bool | `canEnable` | use `flock.enable(keep:)`. A real duck needs a person's yes the first time |
+| `drive` / `release` | `x y turn` −1…1, `speed` 0.03…0.4, `camera` | `canWalk` | use `Drive`. +x forward, +y left, +turn left |
+| `head` | `yaw pitch roll neck` degrees | `free` | ranges in `settings.reach.head`. +yaw left, +pitch down |
+| `aim` | `x y` −1…1 in the camera picture, `aspect` width/height | `free` | looks at a point of the picture; at most one per 0.15 s |
+| `pose` | `height` mm, `roll pitch` degrees | `free` | `settings.reach.body` |
+| `mouth` | `level` 0…1 | `free` | |
+| `express` | `name` from `duck.expressions` | `free` | `settings.withPosture` ones also sit it down: ask first |
+| `sound` | `name` from `settings.sounds`, `on` for a held `wheee` | `ready` | |
+| `light` | `on`, `name` colour from `settings.lights`, `level` 0…1 | `ready` | |
+| `volume` | `level` 0…1 | `ready` | |
+| `photo` | | `free`, real | takes a picture on the duck |
+| `play` | `name` (`ball laser solo theremin follow`), `on`, `alone` | `ready` | `{on: false}` ends games, also when not ready. The walking ones need a clear floor: ask first |
+| `seat` | `name`: `sit` or `stand` | `ready` | `duck.seat` says which it is now; nil = cannot |
+| `move` | `name` from `duck.moves` | knows it | `trusted == false`: it fell in its rehearsal, ask first |
+| `combo` | `steps`: words such as `walk forward 1`, `turn left 90 degrees`, `look down`, `sit`, `wait 1`, any expression, move or sound | `ready` | runs one after another; progress in `control.combo` |
+| `stop` | | all | use `flock.halt()` / `model.stopAll()` |
+
+`Duck.ready / canWalk / free / canEnable / mood / performing` hold the dashboard's own rules. `control.blocked` is the reason in words; `control.pauseReason` says who stopped it.
+
+**Who has the controls.** One connection holds a real duck. `busy` with `guest == false` means another of the owner's screens; `Remote.takeControls` takes over politely. `keep` leaves the controls on when nobody is connected, which agents need. A simulated duck needs no owner.
+
+## Other sockets
+- `/ws/video?duck=<id>`: send the text `next`, receive one JPEG, repeat. Closes with 1013 when there is no fresh frame.
+- `/ws/voice`: send `flock.peer` as text. Receive JSON `ready {input, output, barge}` (sample rates), `reply`, `flush` (drop unplayed sound), `transcript {role: user|reply, id, text, final}`, `tool {name, ok, text}`, `end {text}`, and binary PCM16 mono at `output` Hz. Send binary PCM16 mono at `input` Hz in frames of at most 4096 bytes, and `{"type":"barge","dropped_ms":n}` when the person talks over the reply. See `voice.ts` and `media.ts` (`EchoGuard`).
+- `/ws/thinker`: the live Thinker session. First text `{"peer","duck","epoch","seconds":4|6|15|30|60}`, then `ready {fps, rate, seconds, chunk_bytes, jpeg_bytes, microphone: duck|browser}`. Then `fps` packets a second: 4 bytes big-endian length, PCM16 at `rate` for 1/fps s, and for a **simulated** duck also a JPEG of the phone's camera. Split into messages of `chunk_bytes`. Answer `confirm {id}` with that id as text. Also `thinking {turn}`, `reaction {expression, message, …}`, `retry {seconds}`, `stale`, `end {text}`. See `interaction.ts` and `app/live_thinker.py`.
+
+## HTTP
+See `API.swift`; every endpoint is there: control, chat (`ask` streams), agents, notes, settings, ducks, friends, moves, runs, recordings and care (`firmware` calls the robot's own software by name; the list is `CALLS` in `app/firmware.py`, and `frontend/src/care/*.tsx` shows how each is used).
+
+## Costs
+On a real dashboard, chat, voice and the Thinker use the owner's paid model keys. Never point a test at anything but `scripts/sim.sh` or the demo flock.

@@ -1,15 +1,33 @@
 import json
+import math
 import sqlite3
 import time
 from pathlib import Path
 
 from .conversation import Frames
+from .recall import Index
+
+# What the agents share of the activity table. See Store.shared.
+WORDS = """(kind IN ('user','reply') OR kind='thought' AND EXISTS (
+    SELECT 1 FROM chat_parts WHERE chat_parts.id=activity.id))"""
+TOOLS = "kind='tool' AND actor IN ('agent','thinker')"
+# What people did with a duck's controls. A combo and a trip log each of their walks as the operator's too.
+DEEDS = """actor NOT IN ('agent','thinker','system') AND text NOT IN ('Released drive','Walking in a combo')
+    AND kind NOT IN ('user','reply','tool','thought','settings','access','warning')"""
+# What can be looked up later: all of that. What the memory tools said about notes would only repeat old ones.
+FOUND = f"""({WORDS} OR {TOOLS} AND text NOT GLOB 'remember ·*' AND text NOT GLOB 'recall ·*'
+    AND text NOT GLOB 'forget ·*' OR {DEEDS})"""
 
 
 class Store:
-    max_notes = 300
+    # How many notes the dashboard's status carries. The rest are found by page. See `notes_for`.
+    listed = 300
     log_window = 5000
     prune_every = 128
+    # A line about what a duck sees means nothing a minute later, so it is dropped unsaid.
+    line_seconds = 60
+    # A suggestion belongs to its moment. After half an hour without a change the screens show their own again.
+    chip_seconds = 1800
 
     def __init__(self, folder: Path):
         folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -39,6 +57,9 @@ class Store:
             CREATE TABLE IF NOT EXISTS notes (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, text TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS telegram_talk (
+                id INTEGER PRIMARY KEY REFERENCES activity(id) ON DELETE CASCADE, person TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS ducks (
                 id TEXT PRIMARY KEY, name TEXT NOT NULL, color TEXT NOT NULL, mode TEXT NOT NULL,
                 host TEXT NOT NULL, robot_id TEXT NOT NULL, setup TEXT NOT NULL,
@@ -59,6 +80,13 @@ class Store:
                 first REAL NOT NULL, last REAL NOT NULL, seen INTEGER NOT NULL, score REAL NOT NULL
             );
             CREATE INDEX IF NOT EXISTS sightings_by_duck ON sightings(duck, last);
+            CREATE TABLE IF NOT EXISTS voice_bridge (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, duck TEXT NOT NULL,
+                text TEXT NOT NULL, urgent INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE IF NOT EXISTS chips (
+                duck TEXT PRIMARY KEY, ts REAL NOT NULL, items TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS guests (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, ducks TEXT NOT NULL,
                 control INTEGER NOT NULL, supervised INTEGER NOT NULL, hours INTEGER NOT NULL,
@@ -66,22 +94,97 @@ class Store:
                 expires REAL NOT NULL, seen REAL NOT NULL
             );
         """)
-        columns = {row["name"] for row in self.db.execute("PRAGMA table_info(activity)")}
-        for name, start in (("channel", "chat"), ("duck", "")):
-            if name not in columns:
-                self.db.execute(f"ALTER TABLE activity ADD COLUMN {name} TEXT NOT NULL DEFAULT '{start}'")
+        old = not self.columns("notes", confirmed="REAL NOT NULL DEFAULT 0")
+        self.columns("activity", channel="TEXT NOT NULL DEFAULT 'chat'", duck="TEXT NOT NULL DEFAULT ''")
+        # What a note is about, where and by which duck it was learned, whether it is always in mind, and the
+        # Telegram person who alone gets it back.
+        self.columns(
+            "notes",
+            about="TEXT NOT NULL DEFAULT ''",
+            channel="TEXT NOT NULL DEFAULT ''",
+            duck="TEXT NOT NULL DEFAULT ''",
+            important="INTEGER NOT NULL DEFAULT 0",
+            person="TEXT NOT NULL DEFAULT ''",
+        )
+        if old:
+            self.name_telegram_talk()
         self.db.execute("CREATE INDEX IF NOT EXISTS by_channel ON activity(channel,id)")
         self.db.execute("CREATE INDEX IF NOT EXISTS by_duck_channel ON activity(channel,duck,id)")
         row = self.db.execute("""
             SELECT MAX(id) FROM activity WHERE kind IN ('user','reply') OR id IN (SELECT id FROM chat_parts)
         """).fetchone()
         self.last_chat = row[0] or 0
+        # Changes whenever the log that agents share does.
+        self.last_shared = self.last_chat
+        self.index = Index(folder, self.db, FOUND)
 
-    def add(self, actor: str, kind: str, text: str, channel: str = "chat", duck: str = "", *, parts=None):
+    def columns(self, table, **wanted):
+        """Add the columns that a table of an older version lacks. Returns whether it had them all."""
+        there = {row["name"] for row in self.db.execute(f"PRAGMA table_info({table})")}
+        for name in (missing := [name for name in wanted if name not in there]):
+            self.db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {wanted[name]}")
+        return not missing
+
+    def name_telegram_talk(self):
+        """Older versions did not write down with whom the duck spoke on Telegram. It is certain only when a single
+        person ever did. All other talk stays with nobody."""
+        people = self.telegram_people()
+        spoke = [
+            row[0]
+            for row in self.db.execute(
+                "SELECT DISTINCT actor FROM activity WHERE channel='telegram' AND kind='user'"
+            )
+        ]
+        if len(people) == 1 and spoke == [people[0]["name"]]:
+            self.db.execute(
+                "INSERT OR IGNORE INTO telegram_talk SELECT id, ? FROM activity WHERE channel='telegram'",
+                (str(people[0]["id"]),),
+            )
+
+    def telegram_people(self):
+        """Who may write to the duck on Telegram, in the order in which they joined."""
+        return json.loads(self.get("telegram.people") or "[]")
+
+    def last_row(self):
+        return self.db.execute("SELECT MAX(id) FROM activity").fetchone()[0] or 0
+
+    def last_word(self, person, since):
+        """The newest thing said after a row, at home or with a person on Telegram, when a person said something."""
+        where = (
+            "channel='telegram' AND id IN (SELECT id FROM telegram_talk WHERE person=?)"
+            if person
+            else "channel IN ('chat','voice') AND ?=''"
+        )
+        rows = f"FROM activity WHERE id>? AND {where} AND kind"
+        if not self.db.execute(f"SELECT 1 {rows}='user' LIMIT 1", (since, person)).fetchone():
+            return None
+        return self.db.execute(
+            f"SELECT id, ts {rows} IN ('user','reply') ORDER BY id DESC LIMIT 1", (since, person)
+        ).fetchone()
+
+    def talks_with(self, key, person):
+        """Whether a row is from the private talk with this person."""
+        row = self.db.execute("SELECT person FROM telegram_talk WHERE id=?", (key,)).fetchone()
+        return bool(row and row[0] == person)
+
+    def add(
+        self,
+        actor: str,
+        kind: str,
+        text: str,
+        channel: str = "chat",
+        duck: str = "",
+        *,
+        parts=None,
+        person: str = "",
+    ):
+        """Write a row of the log. `person` is the Telegram ID of whoever a private talk is with."""
         cursor = self.db.execute(
             "INSERT INTO activity(ts, actor, kind, text, channel, duck) VALUES (?, ?, ?, ?, ?, ?)",
             (time.time(), actor, kind, text, channel, duck),
         )
+        if kind in ("user", "reply", "thought", "tool") or actor not in ("agent", "thinker", "system"):
+            self.last_shared = cursor.lastrowid
         if kind in ("user", "reply") or parts:
             self.last_chat = cursor.lastrowid
             if parts and (kind != "reply" or any(p["type"] != "text" for p in parts)):
@@ -89,39 +192,88 @@ class Store:
                     "INSERT INTO chat_parts VALUES (?,?)",
                     (cursor.lastrowid, json.dumps(parts, ensure_ascii=False)),
                 )
+        if person:
+            self.db.execute("INSERT INTO telegram_talk VALUES (?, ?)", (cursor.lastrowid, person))
+        self.index.add(cursor.lastrowid)
         if cursor.lastrowid % self.prune_every == 0:
             end = cursor.lastrowid - self.log_window
-            self.db.execute(
+            gone = self.db.execute(
                 """
                 DELETE FROM activity WHERE id BETWEEN ? AND ?
                 AND kind NOT IN ('user','reply')
                 AND NOT EXISTS (SELECT 1 FROM chat_parts WHERE chat_parts.id=activity.id)
+                RETURNING id
             """,
                 (end - self.prune_every + 1, end),
             )
+            self.index.drop([row[0] for row in gone.fetchall()])
 
     def shared(self, limit=12):
+        """The activity log every agent gets: the last words on each channel, what the agents did with their
+        tools, and what people did to a duck by hand. Each has room of its own, so a busy Thinker's tools
+        push nobody's words out, and one duck's talk not another's."""
         rows = {}
-        sources = ["", *(row[0] for row in self.db.execute("SELECT name FROM ducks"))]
+        ducks = [None, "", *(row[0] for row in self.db.execute("SELECT name FROM ducks"))]
         for channel in ("chat", "telegram", "voice", "thinker"):
             since = int(self.get("since." + channel, "0"))
-            targets = [None, *sources] if channel in ("voice", "thinker") else [None]
-            for duck in targets:
-                scope = "" if duck is None else " AND duck=?"
-                params = (channel, since) if duck is None else (channel, since, duck)
-                for row in self.db.execute(
-                    f"""
-                    SELECT * FROM activity
-                    WHERE channel=? AND id>? {scope} AND (
-                        kind IN ('user','reply') OR (kind='tool' AND actor IN ('agent','thinker'))
-                        OR (kind='thought' AND EXISTS (SELECT 1 FROM chat_parts WHERE chat_parts.id=activity.id))
-                    )
-                    ORDER BY id DESC LIMIT ?
-                    """,
-                    (*params, limit),
-                ):
-                    rows[row["id"]] = dict(row)
+            for duck in ducks if channel in ("voice", "thinker") else [None]:
+                for kinds, room in ((WORDS, limit), (TOOLS, limit // 2)):
+                    for row in self.db.execute(
+                        f"""
+                        SELECT * FROM activity
+                        WHERE channel=? AND id>? {"" if duck is None else "AND duck=?"} AND {kinds}
+                        ORDER BY id DESC LIMIT ?
+                        """,
+                        (channel, since, *([] if duck is None else [duck]), room),
+                    ):
+                        rows[row["id"]] = dict(row)
+            for row in self.db.execute(
+                f"""
+                SELECT *, MAX(id) FROM activity WHERE channel=? AND id>? AND {DEEDS}
+                GROUP BY duck, kind, text ORDER BY MAX(id) DESC LIMIT ?
+                """,
+                (channel, since, limit // 2),
+            ):
+                rows[row["id"]] = {key: row[key] for key in row.keys() if key != "MAX(id)"}
         return [rows[key] for key in sorted(rows)]
+
+    def leave_line(self, duck, text, urgent=False):
+        """Leave words for the voice call that speaks for a duck. See voice_bridge.py."""
+        now = time.time()
+        self.db.execute("DELETE FROM voice_bridge WHERE ts<?", (now - self.line_seconds,))
+        self.db.execute(
+            "INSERT INTO voice_bridge(ts, duck, text, urgent) VALUES (?, ?, ?, ?)",
+            (now, duck, text, urgent),
+        )
+
+    def take_lines(self, ducks, *, urgent=False):
+        """The lines waiting for these ducks, urgent ones first. Each is handed out once."""
+        rows = self.db.execute(
+            f"DELETE FROM voice_bridge WHERE duck IN ({','.join('?' * len(ducks))}) AND urgent>=? RETURNING *",
+            (*ducks, urgent),
+        ).fetchall()
+        oldest = time.time() - self.line_seconds
+        return [dict(r) for r in sorted(rows, key=lambda r: (-r["urgent"], r["id"])) if r["ts"] >= oldest]
+
+    def chips(self):
+        """The suggestions that still count, by duck. "" has those for the whole flock. See suggest.py."""
+        rows = self.db.execute("SELECT * FROM chips WHERE ts>?", (time.time() - self.chip_seconds,))
+        return {row["duck"]: {"ts": row["ts"], "items": json.loads(row["items"])} for row in rows}
+
+    def put_chips(self, duck, items, ts=None):
+        self.db.execute("DELETE FROM chips WHERE duck=?", (duck,))
+        if items:
+            self.db.execute(
+                "INSERT INTO chips VALUES (?, ?, ?)",
+                (duck, ts or time.time(), json.dumps(items, ensure_ascii=False)),
+            )
+
+    def use_chip(self, words):
+        """A suggestion that somebody took has had its moment, on every screen."""
+        for duck, row in self.chips().items():
+            left = [chip for chip in row["items"] if chip["say"] != words]
+            if len(left) < len(row["items"]):
+                self.put_chips(duck, left, row["ts"])
 
     def conversation(self, before=0, after=0):
         rows = self.db.execute(
@@ -162,17 +314,88 @@ class Store:
         )
         return [dict(row) for row in reversed(rows.fetchall())]
 
-    def notes(self, limit=max_notes):
+    def acts(self, duck, names, limit=10):
+        """What a duck's Thinker did lately with these tools, and how it went, newest first."""
+        rows = self.db.execute(
+            f"""SELECT ts, text FROM activity WHERE channel='thinker' AND kind='tool' AND duck=?
+            AND substr(text, 1, instr(text, ' · ') - 1) IN ({",".join("?" * len(names))})
+            ORDER BY id DESC LIMIT ?""",
+            (duck, *names, limit),
+        )
+        return [dict(row) for row in rows]
+
+    def stopped(self, duck):
+        """When someone last stopped a duck or ended its game, or None."""
+        row = self.db.execute(
+            """SELECT ts FROM activity WHERE duck=? AND actor NOT IN ('thinker','system')
+            AND (kind='stop' OR kind='play' AND text='Ended the game') ORDER BY id DESC LIMIT 1""",
+            (duck,),
+        ).fetchone()
+        return row and row[0]
+
+    def notes(self, limit=listed):
+        """The newest notes, oldest first."""
         rows = self.db.execute("SELECT * FROM notes ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
         return [dict(row) for row in reversed(rows)]
 
-    def add_note(self, text):
-        if self.db.execute("SELECT COUNT(*) FROM notes").fetchone()[0] >= self.max_notes:
-            return None
-        return self.db.execute("INSERT INTO notes(ts, text) VALUES (?, ?)", (time.time(), text)).lastrowid
+    def count_notes(self, person=None):
+        """How many notes there are and how long they are together. See `notes_for`."""
+        whose, args = self.readable(person)
+        return tuple(
+            self.db.execute(
+                f"SELECT COUNT(*), COALESCE(SUM(LENGTH(text)), 0) FROM notes WHERE {whose}", args
+            ).fetchone()
+        )
+
+    @staticmethod
+    def readable(person):
+        """Which notes someone may read: with None all of them, which is for the owner's page alone. An agent reads
+        what everyone may know and, on Telegram, what the person it talks to told it in private."""
+        return ("1", ()) if person is None else ("person IN ('', ?)", (person,))
+
+    def notes_for(self, person=None, *, keys=None, order="id DESC", limit=-1, offset=0):
+        """Notes that someone may read, all or those with these IDs."""
+        whose, args = self.readable(person)
+        if keys is not None:
+            keys = [key for key in keys if isinstance(key, int) and 0 < key < 1 << 63]
+            whose, args = f"{whose} AND id IN ({','.join('?' * len(keys))})", (*args, *keys)
+        rows = self.db.execute(
+            f"SELECT * FROM notes WHERE {whose} ORDER BY {order} LIMIT ? OFFSET ?", (*args, limit, offset)
+        )
+        return [dict(row) for row in rows]
+
+    def add_note(self, text, *, about="", channel="", duck="", important=False, person=""):
+        now = time.time()
+        key = self.db.execute(
+            """INSERT INTO notes(ts, text, confirmed, about, channel, duck, important, person)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (now, text, now, about, channel, duck, int(important), person),
+        ).lastrowid
+        self.index.note(key, f"{about} {text}")
+        return key
+
+    def change_note(self, key, **new):
+        """Change what a note says or how it is kept."""
+        names = [
+            n
+            for n in new
+            if n in ("ts", "text", "confirmed", "about", "channel", "duck", "important", "person")
+        ]
+        if names:
+            self.db.execute(
+                f"UPDATE notes SET {', '.join(n + '=?' for n in names)} WHERE id=?",
+                (*(new[n] for n in names), key),
+            )
+        row = self.db.execute("SELECT * FROM notes WHERE id=?", (key,)).fetchone()
+        if row and {"text", "about"} & set(names):
+            self.index.note(key, f"{row['about']} {row['text']}")
+        return dict(row) if row else None
 
     def remove_note(self, key):
-        return self.db.execute("DELETE FROM notes WHERE id=?", (key,)).rowcount > 0
+        gone = self.db.execute("DELETE FROM notes WHERE id=?", (key,)).rowcount > 0
+        if gone:
+            self.index.note(key, None)
+        return gone
 
     def places(self, duck):
         """Named spots on a duck's map, in its coordinates."""
@@ -201,6 +424,12 @@ class Store:
         rows = self.db.execute(query + " ORDER BY last DESC LIMIT ?", (*args, limit))
         return [dict(row) for row in rows]
 
+    def labels(self, duck):
+        """Every kind of thing a duck has seen."""
+        return [
+            row[0] for row in self.db.execute("SELECT DISTINCT label FROM sightings WHERE duck=?", (duck,))
+        ]
+
     def add_sighting(self, duck, row, now):
         return self.db.execute(
             """INSERT INTO sightings(duck, label, x, y, from_x, from_y, bearing, first, last, seen, score)
@@ -226,6 +455,23 @@ class Store:
             (row["x"], row["y"], row["from_x"], row["from_y"], row["bearing"], now, row["score"], key),
         )
         return key
+
+    def meet(self, duck, x, y, near=0.5):
+        """Something blocked a duck's way where its map shows nothing. It is kept beside what the camera saw, so that
+        the duck learns by itself where it cannot pass."""
+        row = {
+            "label": "obstacle",
+            "x": x,
+            "y": y,
+            "from_x": None,
+            "from_y": None,
+            "bearing": None,
+            "score": 1,
+        }
+        for old in self.sightings(duck, label="obstacle", limit=1000):
+            if math.dist((old["x"], old["y"]), (x, y)) <= near:
+                return self.see_again(old["id"], row, time.time())
+        return self.add_sighting(duck, row, time.time())
 
     def sightings_beyond(self, keep):
         """Sightings older than the newest `keep`, whose pictures can go."""
@@ -292,6 +538,7 @@ class Store:
 
     def reset_agents(self, slug):
         self.put("audio." + slug, "")
+        self.put_chips(slug, [])
         self.db.execute("DELETE FROM settings WHERE key GLOB ?", ("thinker:" + slug + ".*",))
 
     def ducks(self):
@@ -347,4 +594,5 @@ class Store:
         return self.db.execute("DELETE FROM guests WHERE id=?", (key,)).rowcount > 0
 
     def close(self):
+        self.index.close()
         self.db.close()

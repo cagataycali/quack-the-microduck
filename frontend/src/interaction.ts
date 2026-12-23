@@ -10,10 +10,11 @@ type Ready = {
   microphone?: 'duck' | 'browser'
 }
 
-async function encodeFrame(canvas: HTMLCanvasElement, limit: number) {
+// At once, not with toBlob: that waits for an idle moment, and on a busy machine the picture then comes seconds late.
+function encodeFrame(canvas: HTMLCanvasElement, limit: number) {
   for (const quality of [0.8, 0.6, 0.4, 0.25]) {
-    const image = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
-    if (image && image.size <= limit) return new Uint8Array(await image.arrayBuffer())
+    const text = atob(canvas.toDataURL('image/jpeg', quality).split(',')[1] ?? '')
+    if (text && text.length <= limit) return Uint8Array.from(text, c => c.charCodeAt(0))
   }
 }
 
@@ -51,7 +52,6 @@ export class Interaction {
   private heard = false
   private socket?: WebSocket
   private ended = false
-  private encoding = false
   private ticker = 0
   private canvas = document.createElement('canvas')
   private video: HTMLVideoElement | null
@@ -158,7 +158,7 @@ export class Interaction {
         if (event.microphone === 'duck') {
           this.update('Watching and listening through the duck')
           const silence = new Uint8Array((event.rate / event.fps) * 2)
-          this.ticker = window.setInterval(() => void this.send(silence, event), 1000 / event.fps)
+          this.ticker = window.setInterval(() => this.send(silence, event), 1000 / event.fps)
           return
         }
         this.consume = this.collect(event)
@@ -194,15 +194,14 @@ export class Interaction {
           let power = 0
           for (const v of packet) power += v * v
           this.meter(Math.min(1, Math.sqrt(power / packet.length) / 4000))
-          void this.send(new Uint8Array(packet.buffer.slice(0)), settings)
+          this.send(new Uint8Array(packet.buffer.slice(0)), settings)
         }
       }
     }
   }
 
-  private async send(audio: Uint8Array, { chunk_bytes, jpeg_bytes }: Ready) {
-    if (this.encoding || this.ended) return
-    this.encoding = true
+  private send(audio: Uint8Array, { chunk_bytes, jpeg_bytes }: Ready) {
+    if (this.ended) return
     try {
       let jpeg = new Uint8Array()
       const video = this.video
@@ -211,8 +210,10 @@ export class Interaction {
         const ratio = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight))
         this.canvas.width = Math.round(video.videoWidth * ratio)
         this.canvas.height = Math.round(video.videoHeight * ratio)
-        this.canvas.getContext('2d')!.drawImage(video, 0, 0, this.canvas.width, this.canvas.height)
-        const image = await encodeFrame(this.canvas, jpeg_bytes)
+        // Read back at once, so it must not wait behind the 3D duck in the graphics queue.
+        const picture = this.canvas.getContext('2d', { willReadFrequently: true })!
+        picture.drawImage(video, 0, 0, this.canvas.width, this.canvas.height)
+        const image = encodeFrame(this.canvas, jpeg_bytes)
         if (!image) return this.close('Could not compress the camera image. Try a different camera.')
         jpeg = image
       }
@@ -226,8 +227,6 @@ export class Interaction {
       for (let i = 0; i < packet.length; i += chunk_bytes) ws.send(packet.subarray(i, i + chunk_bytes))
     } catch {
       this.close('Could not send the live feed.')
-    } finally {
-      this.encoding = false
     }
   }
 

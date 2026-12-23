@@ -451,7 +451,7 @@ export function LifetimeTopic({ care }: { care: Care }) {
                 <div class="entry plain" key={i}>
                   <div>
                     <div class="event-meta">
-                      {event.kind}
+                      {titleCase(event.kind)}
                       <time>{day(event.at)}</time>
                     </div>
                     {event.text}

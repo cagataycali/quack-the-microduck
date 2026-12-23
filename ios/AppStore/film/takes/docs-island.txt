@@ -1,0 +1,31 @@
+# A game goes on while the person looks at the Lock Screen: the Live Activity. iOS asks twice whether it may be there.
+open drive scenes=armed,playing
+wait 6
+home
+wait 1.5
+point top 0.2 0.002
+hand top 0 | top*0,1.4 0.5 | top*0,1.4 0.7
+wait 1.5
+find allow home:button Allow
+press allow
+wait 1
+home
+wait 1
+open drive duck=- scenes=armed,playing
+wait 6
+home
+wait 1
+hand top 0 | top*0,1.4 0.5 | top*0,1.4 0.7
+wait 1.5
+find always home:button Always Allow
+press always
+wait 1
+home
+wait 1
+open drive duck=- scenes=armed,playing
+wait 6
+home
+wait 1
+hand top 0 | top*0,1.4 0.5 | top*0,1.4 0.7
+wait 1.5
+photo live-activity

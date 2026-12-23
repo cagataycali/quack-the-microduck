@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { sections, type Panel, type Section, type Show } from './Controls'
 import { Icon, type IconName } from './icons'
+import type { Place } from './Navigation'
 import type { Flock } from './useFlock'
 import { mood } from './mood'
 
@@ -25,7 +26,7 @@ export function QuickSearch({
   guest: boolean
   preview: boolean
   show: Show
-  navigate: (panel: Panel, section?: Section) => void
+  navigate: (next: Panel | Place, section?: Section) => void
   dark: boolean
   toggleTheme: () => void
 }) {
@@ -42,9 +43,10 @@ export function QuickSearch({
     robot.show(id)
     window.scrollTo(0, 0)
   }
-  if (!guest)
+  if (!guest) {
+    add('Shortcuts', 'Talk', 'chat', () => navigate('Talk'), 'chat ask agent message conversation')
     add('Shortcuts', 'Find moves', 'search', () => show('moves'), 'library policies videos hugging face')
-  add('Shortcuts', 'Games', 'ball', () => show('games'), 'laser ball play theremin')
+  }
   add(
     'Shortcuts',
     'Telemetry',
@@ -64,10 +66,10 @@ export function QuickSearch({
     add('Dashboard', 'Agents', 'agents', () => show('agents'), 'voice thinker telegram memory microphone')
     add(
       'Dashboard',
-      'Run dataset',
+      'Runs',
       'dataset',
       () => show('runs'),
-      'export sync hugging face replay history',
+      'dataset recordings export sync hugging face replay history',
     )
     add('Dashboard', 'Activity log', 'clock', () => show('activity'), 'events history')
     add('Dashboard', 'Settings', 'settings', () => show('settings'), 'model provider reasoning passkeys')
@@ -93,9 +95,8 @@ export function QuickSearch({
     add('Ducks', 'Add a duck', 'plus', () => show('duck'), 'pair connect')
     if (!preview) add('Ducks', 'Invite a friend', 'friends', () => show('friends'), 'guests share')
   }
-  for (const [section, title, icon, keywords] of sections) {
-    add('Controls', title, icon, () => navigate('Controls', section), keywords)
-  }
+  for (const [section, panel, title, icon, keywords] of sections)
+    add(panel, title, icon, () => navigate(panel, section), keywords)
   const words = query.toLowerCase().trim().split(/\s+/)
   const matches = destinations.filter(row => {
     const text = [row.title, row.group, row.keywords].join(' ').toLowerCase()

@@ -1,15 +1,3 @@
-.stage-menu:has(.games-open) button {
-  padding-inline: 10px;
-}
-.stage-menu .games-open {
-  color: var(--green);
-}
-.stage-menu .games-open:hover {
-  background: var(--mint);
-}
-.dialog-body > .play {
-  padding: 0;
-}
 .play .section-head h2 {
   overflow-wrap: anywhere;
 }
@@ -47,46 +35,13 @@
 .game-bar b {
   font-weight: 650;
 }
-.dialog-body > .play .move-list button {
-  align-items: flex-start;
+.play .move-list button {
   justify-content: flex-start;
-  border-radius: 13px;
-  gap: 4px;
-  padding: 15px;
+  padding: 12px;
 }
-.dialog-body > .play .move-list b {
-  font-size: 14px;
-}
-.dialog-body > .play .move-list small {
-  font-size: 12px;
-}
-.game-symbol {
-  padding: 8px;
-  margin-bottom: 6px;
-  border-radius: 11px;
-  color: var(--green);
-  background: var(--mint);
-}
-.game-symbol.ball {
-  background: #eee6ff;
-  color: #6843b0;
-}
-.game-symbol.laser {
-  background: #ffe9e3;
-  color: #b2391b;
-}
-.game-symbol.theremin {
-  background: #e4edff;
-  color: #245bbd;
-}
-.game-symbol.follow {
-  background: #fff1d6;
-  color: #8a5a00;
-}
-@media (max-width: 370px) {
-  .dialog-body > .play .move-list button {
-    padding: 10px;
-  }
+.play .move-list svg {
+  margin-bottom: 4px;
+  color: var(--sub);
 }
 .game-bar button {
   flex: none;
@@ -131,13 +86,6 @@
   display: none;
 }
 @media (max-width: 740px), (min-width: 741px) and (max-width: 935px) and (orientation: landscape) {
-  .stage-menu:has(.games-open) button {
-    padding-inline: 7px;
-    font-size: 12px;
-  }
-  .stage-menu:has(.games-open) svg {
-    display: none;
-  }
   .game-bar {
     font-size: 12px;
     gap: 6px;
@@ -150,10 +98,6 @@
   }
 }
 @media (max-width: 345px) {
-  .stage-menu:has(.games-open) button {
-    padding-inline: 6px;
-    font-size: 11px;
-  }
   .game-bar > svg {
     display: none;
   }

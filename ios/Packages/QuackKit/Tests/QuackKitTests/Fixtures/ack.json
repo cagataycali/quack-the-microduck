@@ -1,0 +1,1 @@
+{"type": "ack", "id": "head1", "message": "Gaze yaw 20\u00b0, pitch 0\u00b0, roll 0\u00b0 accepted", "results": [{"id": "duck", "name": "Duck", "ok": true, "text": "Gaze yaw 20\u00b0, pitch 0\u00b0, roll 0\u00b0 accepted"}]}

@@ -1,0 +1,14 @@
+// The one place for names, team and version. Every bundle id, App Group and keychain group follows QUACK_BUNDLE.
+QUACK_BUNDLE = technology.tiny.quack
+DEVELOPMENT_TEAM =
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+IPHONEOS_DEPLOYMENT_TARGET = 26.0
+WATCHOS_DEPLOYMENT_TARGET = 26.0
+SWIFT_VERSION = 5.0
+SWIFT_STRICT_CONCURRENCY = minimal
+// Write SIRI_TOOLS here once the phone runs iOS 27.3 with Siri AI: Siri then takes free speech, but no longer the App Shortcut phrases.
+QUACK_SIRI =
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(QUACK_SIRI)
+// Your own team and bundle id, for example QUACK_BUNDLE = com.example.quack. Git ignores this file.
+#include? "Local.xcconfig"

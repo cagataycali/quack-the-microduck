@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from . import phones, providers, steps
+from . import phones, providers, steps, suggest
 from .agent import Brain
 from .agents import Agents
 from .agents import router as agent_routes
@@ -126,6 +126,7 @@ def create_app(config: Config | None = None, device=None, hub=None):
             for task in workers:
                 task.cancel()
             await asyncio.gather(*workers, return_exceptions=True)
+            await agents.devices.close()
             await firmware.close()
             await fleet.close()
             await library.close()
@@ -382,6 +383,13 @@ def create_app(config: Config | None = None, device=None, hub=None):
     @app.get("/api/chat/history")
     async def history(before: int = 0, after: int = 0):
         return {"rows": store.conversation(before, after)}
+
+    @app.delete("/api/chips")
+    async def clear_chips(duck: str = ""):
+        """Take away what a screen with this duck shows, or without one the screen with the whole flock."""
+        for key in {"", fleet.get(duck).cfg.slug} if duck else {""}:
+            store.put_chips(key, [])
+        return suggest.packet(store)
 
     @app.get("/api/chat/images/{key}")
     async def chat_image(key: str):
@@ -649,7 +657,7 @@ def create_app(config: Config | None = None, device=None, hub=None):
                 await asyncio.wait_for(ws.send_json(packet), timeout=1)
 
         async def pump():
-            shown = drawn = None
+            shown = drawn = offered = None
             while True:
                 if peer.id not in fleet.tabs or not (
                     gate.visitor(ws) is guest if guest else gate.identity(ws)
@@ -661,6 +669,9 @@ def create_app(config: Config | None = None, device=None, hub=None):
                 if flock != shown:
                     shown = flock
                     await send({"type": "flock", "ducks": flock})
+                if not guest and (chips := suggest.packet(store)) != offered:
+                    offered = chips
+                    await send(chips)
                 detailed = len(peer.selected) == 1
                 if (
                     detailed
@@ -681,9 +692,7 @@ def create_app(config: Config | None = None, device=None, hub=None):
                         "calls": ""
                         if guest
                         else ", ".join(
-                            link.control.cfg.name
-                            for link in agents.devices.links.values()
-                            if link.active or link.monitor is not None or link.taps
+                            link.control.cfg.name for link in agents.devices.links.values() if link.wanted
                         ),
                         "working": ""
                         if guest

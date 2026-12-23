@@ -161,6 +161,7 @@ async def test_delayed_model_actions_cannot_cross_stop_and_rearm(monkeypatch, ct
         "duck_find_moves",
         "duck_learn_move",
         "duck_forget_move",
+        "set_chips",
         "duck_report",
         "duck_light",
         "duck_play",

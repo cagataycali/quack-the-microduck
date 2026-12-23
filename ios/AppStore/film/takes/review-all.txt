@@ -1,0 +1,22 @@
+# All ducks walk together, and one button stops them.
+open drive
+find walk other Walk
+find stop starts Stop
+point pick 0.2 0.087
+point all 0.3 0.098
+wait 2
+take review-all
+mark start
+wait 0.6
+press pick
+wait 1.2
+press all
+wait 1.8
+mark walk
+hand walk 0 | walk*0,-0.32 0.5 | walk*0,-0.32 4.4 & stop 3.8 | stop 3.93
+mark end
+wait 2.2
+cut
+find ducks any 3 ducks
+never cannot walk
+never Try again

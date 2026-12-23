@@ -293,6 +293,18 @@ export type DuckAudio = {
   active: boolean
   error: string
 }
+export type Note = {
+  id: number
+  ts: number
+  text: string
+  about: string
+  confirmed: number
+  channel: string
+  duck: string
+  important: boolean
+  private: string
+}
+export type NotesPage = { notes: Note[]; found: number; total: number; page: number; more: boolean }
 export type AgentsInfo = {
   locked: boolean
   model: boolean
@@ -316,6 +328,7 @@ export type AgentsInfo = {
       gestures: boolean
       telegram: boolean
       photos: boolean
+      speak: boolean
       thinking: boolean
       next: number
       last: string
@@ -323,8 +336,19 @@ export type AgentsInfo = {
       thoughts: Row[]
     }
   >
-  notes: { id: number; ts: number; text: string }[]
+  // The newest ones. GET /api/notes has them all.
+  notes: Note[]
+  notes_total: number
   max_notes: number
+  memory: {
+    reflect: boolean
+    reading: boolean
+    last_at: number
+    past: boolean
+    piece: number
+    pieces: number
+    error: string
+  }
 }
 export type KeyInfo = { id: string; label: string; created: number }
 export type PhoneInfo = { id: string; name: string; created: number; seen: number }

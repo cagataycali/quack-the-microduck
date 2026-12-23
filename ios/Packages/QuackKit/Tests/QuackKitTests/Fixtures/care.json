@@ -1,0 +1,845 @@
+{
+ "robot.vetbook": {
+  "schema": 1,
+  "opened": 1794044000,
+  "last_version": "1.4.0",
+  "last_boot_id": "",
+  "last_volts": 7.9,
+  "life": {
+   "powered_s": 190000.0,
+   "torqued_s": 90000.0,
+   "walking_s": 21000.0,
+   "standing_s": 50000.0,
+   "sitting_s": 30000.0,
+   "theremin_s": 600.0,
+   "distance_m": 1830.5,
+   "turned_rad": 900.0,
+   "boots": 61,
+   "falls": 14,
+   "pickups": 120,
+   "pets": 45,
+   "songs": 3,
+   "sit_downs": 80,
+   "stand_ups": 82,
+   "in_hands_s": 4000.0,
+   "fallen_s": 90.0,
+   "singing_s": 0.0,
+   "starts": 70,
+   "updates": 5,
+   "soft_landings": 9,
+   "ground_picks": 6,
+   "wake_ups": 50,
+   "motor_reboots": 2,
+   "power_offs": 40,
+   "charges": 28,
+   "bus_drops": 1,
+   "missed_ticks": 320,
+   "skills": {
+    "kick": 33
+   },
+   "hottest_motor_c": 58.0,
+   "hottest_cpu_c": 71.0,
+   "lowest_volts": 6.9,
+   "highest_volts": 8.4,
+   "tallies": {
+    "photos": 12.0,
+    "sounds": 840.0
+   },
+   "highs": {
+    "top_speed_mps": 0.31
+   },
+   "lows": {}
+  },
+  "motors": [
+   {
+    "id": 20,
+    "joint": "left_hip_yaw",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4020.0,
+     "hottest_c": 42.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 21,
+    "joint": "left_hip_roll",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4021.0,
+     "hottest_c": 43.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 22,
+    "joint": "left_hip_pitch",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4022.0,
+     "hottest_c": 44.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 23,
+    "joint": "left_knee",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4023.0,
+     "hottest_c": 45.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 1,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 24,
+    "joint": "left_ankle",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4024.0,
+     "hottest_c": 46.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 30,
+    "joint": "neck_pitch",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4030.0,
+     "hottest_c": 43.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 31,
+    "joint": "head_pitch",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4031.0,
+     "hottest_c": 44.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 32,
+    "joint": "head_yaw",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4032.0,
+     "hottest_c": 45.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 33,
+    "joint": "head_roll",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4033.0,
+     "hottest_c": 46.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 34,
+    "joint": "mouth_motor",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4034.0,
+     "hottest_c": 47.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 10,
+    "joint": "right_hip_yaw",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4010.0,
+     "hottest_c": 41.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 11,
+    "joint": "right_hip_roll",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4011.0,
+     "hottest_c": 42.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 12,
+    "joint": "right_hip_pitch",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4012.0,
+     "hottest_c": 43.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 13,
+    "joint": "right_knee",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4013.0,
+     "hottest_c": 44.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   },
+   {
+    "id": 14,
+    "joint": "right_ankle",
+    "installed": 1794044000,
+    "identity": null,
+    "retired": [],
+    "wear": {
+     "torqued_s": 90000.0,
+     "travel_rad": 4014.0,
+     "hottest_c": 45.0,
+     "charge_as": 900.0,
+     "hot_s": 0.0,
+     "trips": {
+      "overheat": 0,
+      "encoder": 0,
+      "shock": 0,
+      "overload": 0
+     }
+    }
+   }
+  ],
+  "events": [
+   {
+    "at": 1794044000,
+    "kind": "opened",
+    "text": "Book opened"
+   },
+   {
+    "at": 1797496400,
+    "kind": "note",
+    "text": "New left foot"
+   }
+  ]
+ },
+ "robot.health": {
+  "healthy": true,
+  "battery": {
+   "volts": 7.9,
+   "percent": 78
+  },
+  "motors": {
+   "hottest": "left_knee",
+   "max_c": 41.0,
+   "mean_c": 33.0
+  },
+  "cpu_temp_c": 52.0,
+  "control_loop": {
+   "target_hz": 50.0,
+   "achieved_hz": 49.9,
+   "ticks": 9000,
+   "missed": 2,
+   "last_tick_age_ms": 6
+  },
+  "bus": {
+   "consecutive_errors": 0,
+   "startup_failures": 0
+  }
+ },
+ "system.info": {
+  "name": "duck-ab12",
+  "serial": "0123456789abcdef",
+  "uptime_seconds": 5400,
+  "looks": {
+   "colour": "graphite",
+   "pattern": "wave"
+  }
+ },
+ "system.setName": {
+  "name": "Sky"
+ },
+ "system.setLooks": {
+  "colour": "sky",
+  "pattern": "none"
+ },
+ "system.services": [
+  {
+   "unit": "robotd.service",
+   "state": "active"
+  },
+  {
+   "unit": "mapd.service",
+   "state": "failed"
+  }
+ ],
+ "system.logs": {
+  "unit": "robotd.service",
+  "lines": [
+   "robotd started",
+   "<b>policy loaded</b>"
+  ],
+  "truncated": true
+ },
+ "net.status": {
+  "state": "connected",
+  "ssid": "Pond",
+  "signal": 71,
+  "ip4": "192.168.10.148",
+  "ip6": null,
+  "mac": "2c:cf:67:00:11:22",
+  "iface": "wlan0"
+ },
+ "net.scan": {
+  "networks": [
+   {
+    "ssid": "Pond",
+    "signal": 71,
+    "security": "wpa_psk",
+    "saved": true
+   },
+   {
+    "ssid": "Garden",
+    "signal": 40,
+    "security": "open",
+    "saved": false
+   }
+  ]
+ },
+ "telemetry.status": {
+  "enabled": true,
+  "active": true
+ },
+ "telemetry.set": {
+  "enabled": false,
+  "active": false
+ },
+ "account.status": {
+  "account": {
+   "username": "duckowner",
+   "token_expires_in": 86000,
+   "refreshable": true
+  },
+  "login": null,
+  "last_error": null
+ },
+ "account.login": {
+  "user_code": "ABCD-1234",
+  "verification_uri": "https://huggingface.co/device",
+  "verification_uri_complete": "https://huggingface.co/device?user_code=ABCD-1234",
+  "expires_in": 900,
+  "interval": 5
+ },
+ "account.logout": {
+  "was": "duckowner"
+ },
+ "pad.status": {
+  "pads": [
+   {
+    "mac": "78:86:2E:BB:13:28",
+    "name": "Xbox Wireless Controller",
+    "paired": true,
+    "trusted": true,
+    "connected": true,
+    "battery": {
+     "level": "medium",
+     "charging": false
+    }
+   }
+  ],
+  "driver": "active"
+ },
+ "pad.bindings": {
+  "bindings": [
+   {
+    "button": "a",
+    "skill": "roulade",
+    "overridden": false
+   },
+   {
+    "button": "b",
+    "skill": "",
+    "overridden": true
+   },
+   {
+    "button": "x",
+    "skill": "gone",
+    "overridden": true,
+    "error": "no such skill"
+   }
+  ]
+ },
+ "pad.bind": {
+  "accepted": true
+ },
+ "robot.skills": {
+  "skills": [
+   {
+    "name": "hop",
+    "duration": 1.2,
+    "overridden": true
+   },
+   {
+    "name": "missing",
+    "error": "Missing policy file",
+    "overridden": true
+   }
+  ],
+  "built_in": [
+   "sit_toggle"
+  ]
+ },
+ "policy.search": {
+  "models": []
+ },
+ "update.apply": {
+  "outcome": "applied",
+  "from": "1.4.0",
+  "to": "1.5.0"
+ },
+ "update.select": {
+  "outcome": "already_current",
+  "version": "1.4.0",
+  "stale": [
+   "robotd"
+  ]
+ },
+ "update.rollback": {
+  "outcome": "rolled_back",
+  "attempted": "1.3.2",
+  "reverted_to": "1.4.0",
+  "reason": "restart failed"
+ },
+ "pad.forget": {
+  "removed": true
+ },
+ "policy.check": {
+  "repo": "pollen-robotics/microduck-policies",
+  "installed": "v3",
+  "available": "v4",
+  "versions": [
+   "v4",
+   "v3"
+  ],
+  "unreachable": null
+ },
+ "policy.install": {
+  "installed": "v4",
+  "previous": "v3",
+  "reloaded": true
+ },
+ "detector.check": {
+  "repo": "pollen-robotics/microduck-duck-detector",
+  "installed": "v1",
+  "available": "v2",
+  "versions": [
+   "v2",
+   "v1"
+  ],
+  "unreachable": null
+ },
+ "detector.install": {
+  "installed": "v2",
+  "previous": "v1",
+  "reloaded": true
+ },
+ "update.status": [
+  {
+   "component": "daemon",
+   "installed": "1.4.0",
+   "phase": "idle",
+   "healthy": true,
+   "pinned": null,
+   "last_attempt": null,
+   "last_checked": 1797499400
+  }
+ ],
+ "update.check": {
+  "state": "available",
+  "installed": "1.4.0",
+  "candidate": "1.5.0",
+  "mandatory": false,
+  "changelog": "Better walking"
+ },
+ "update.listInstalled": [
+  {
+   "version": "1.4.0",
+   "active": true,
+   "golden": false,
+   "source_revision": null
+  },
+  {
+   "version": "1.3.2",
+   "active": false,
+   "golden": true,
+   "source_revision": null
+  }
+ ],
+ "update.log": [
+  {
+   "at": 1797492800,
+   "component": "daemon",
+   "from": "1.3.2",
+   "to": "1.4.0",
+   "outcome": {
+    "kind": "success"
+   },
+   "run": 7
+  },
+  {
+   "at": 1797490800,
+   "component": "daemon",
+   "from": "1.3.1",
+   "to": "1.3.2",
+   "outcome": {
+    "kind": "rolled_back",
+    "reason": "robotd did not start"
+   }
+  }
+ ],
+ "os.status": {
+  "machine": "microduck-cm4",
+  "channel": "stable",
+  "slot": "A",
+  "installed_build": "20261101090000",
+  "available": {
+   "version": "1.2",
+   "build": "20261201120000",
+   "size": 400000000
+  },
+  "other": {
+   "slot": "B",
+   "build": "20261001080000",
+   "good": true,
+   "installed": null
+  },
+  "builds": [
+   {
+    "channel": "stable",
+    "build": "20261001080000",
+    "version": "1.1"
+   },
+   {
+    "channel": "stable",
+    "build": "20261201120000",
+    "version": "1.2"
+   }
+  ],
+  "phase": "idle",
+  "progress": 0,
+  "message": null,
+  "last_result": null,
+  "auto_updates": true,
+  "ring": "none"
+ },
+ "os.check": {
+  "machine": "microduck-cm4",
+  "channel": "stable",
+  "slot": "A",
+  "installed_build": "20261101090000",
+  "available": {
+   "version": "1.2",
+   "build": "20261201120000",
+   "size": 400000000
+  },
+  "other": {
+   "slot": "B",
+   "build": "20261001080000",
+   "good": true,
+   "installed": null
+  },
+  "builds": [
+   {
+    "channel": "stable",
+    "build": "20261001080000",
+    "version": "1.1"
+   },
+   {
+    "channel": "stable",
+    "build": "20261201120000",
+    "version": "1.2"
+   }
+  ],
+  "phase": "idle",
+  "progress": 0,
+  "message": null,
+  "last_result": null,
+  "auto_updates": true,
+  "ring": "none"
+ },
+ "robot.policies": {
+  "mode": "walk",
+  "enabled": true,
+  "homed": true,
+  "sitting": false,
+  "skills": [
+   "roulade",
+   "kick",
+   "hop"
+  ],
+  "slots": [
+   {
+    "slot": "walk",
+    "path": "/data/policies/walk.onnx",
+    "origin": "official",
+    "overridden": false,
+    "error": null
+   },
+   {
+    "slot": "stand",
+    "path": "/data/policies/library/calm.onnx",
+    "origin": "community",
+    "overridden": true,
+    "error": null
+   },
+   {
+    "slot": "sitstand",
+    "path": "/data/policies/sitstand.onnx",
+    "origin": "official",
+    "overridden": false,
+    "error": null
+   },
+   {
+    "slot": "ground_pick",
+    "path": null,
+    "origin": null,
+    "overridden": false,
+    "error": null
+   }
+  ]
+ },
+ "update.show": {
+  "run": 7,
+  "component": "daemon",
+  "available": [
+   7,
+   6
+  ],
+  "events": [
+   {
+    "at": 1797492700,
+    "event": "began",
+    "component": "daemon",
+    "target": "latest",
+    "installed": "1.3.2",
+    "source": "channel",
+    "requested_by": null
+   },
+   {
+    "at": 1797492800,
+    "event": "ended",
+    "outcome": {
+     "kind": "success"
+    },
+    "summary": "Now runs 1.4.0"
+   }
+  ]
+ },
+ "map.status": {
+  "state": {
+   "t_ns": 5400000000000,
+   "collecting": false,
+   "keyframes": 12
+  },
+  "loops": 2,
+  "relocalizations": 0,
+  "island_keyframes": 0,
+  "path": "/data/map"
+ },
+ "map.wipe": {
+  "keyframes": 12
+ },
+ "net.forget": {
+  "removed": true
+ },
+ "pad.pair": {
+  "outcome": "paired",
+  "pad": {
+   "mac": "78:86:2E:BB:13:28",
+   "name": "Xbox Wireless Controller",
+   "paired": true,
+   "trusted": true,
+   "connected": true,
+   "battery": {
+    "level": "medium",
+    "charging": false
+   }
+  }
+ },
+ "nfc.write": {
+  "written": true,
+  "uid": "04:a1:22"
+ },
+ "nfc.read": {
+  "read": true,
+  "uid": "04:a1:22",
+  "records": [
+   {
+    "type": "text",
+    "value": "walk_mode"
+   }
+  ]
+ },
+ "photo.list": {
+  "photos": [
+   {
+    "name": "duck-20261216-101500",
+    "bytes": 120000,
+    "taken_s": 1797413600
+   }
+  ]
+ },
+ "photo.delete": {
+  "deleted": true
+ },
+ "vetbook.share": {
+  "url": "https://huggingface.co/spaces/x/y?duck=sky",
+  "image": "https://huggingface.co/i.png",
+  "dataset": "duckowner/sky-vetbook",
+  "card": "walker",
+  "listed": false,
+  "pending": false
+ }
+}

@@ -181,7 +181,7 @@ export function MapView({
               .join(' · ')}
           </span>
         )}
-        {duck.map?.age != null && <span>{duck.map.age}s ago</span>}
+        {(duck.map?.age ?? 0) >= 5 && <span>{Math.round(duck.map!.age!)}s ago</span>}
         {wander &&
           (duck.games.includes('solo') ? (
             <button class="text-btn" onClick={() => wander(false)}>

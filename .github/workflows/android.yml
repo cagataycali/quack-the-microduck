@@ -1,0 +1,36 @@
+name: Android app checks
+
+# The app is tested against the dashboard of the same commit, so a change on either side that breaks the other shows here.
+on:
+  push:
+    paths: ['android/**', 'app/**', 'ios/Quack/duck.bin', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['android/**', 'app/**', 'ios/Quack/duck.bin', '.github/workflows/android.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+      - run: make install
+      - run: android/scripts/kit.sh
+      - run: android/scripts/build.sh release

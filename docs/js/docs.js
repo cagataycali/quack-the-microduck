@@ -2,7 +2,8 @@
 //
 // Motion: a <figure class="scene"> (docs/hooks/motion.py) imports the 3D player, assets/motion/motion.js, when it
 // comes near the screen. A <video data-autoplay> plays while it is in view and never under reduced motion, when it
-// shows its first frame with controls instead. Figures and landing sections ease in once as they scroll into view.
+// shows its first frame with controls instead. The landing page's [data-story] imports the same player at once.
+// Figures and landing sections ease in once as they scroll into view.
 //
 // A table inside <div class="filterable" data-id="route" data-key="2"> gets a filter box above it and an anchor on
 // every row, named from the text of column data-key (1-based), so links like api/#get-api-status work.
@@ -109,6 +110,18 @@
     });
   }
 
+  // The landing page's one duck, which acts out the chapter in front of the reader.
+  function story() {
+    var root = document.querySelector("[data-story]:not([data-loading])");
+    if (!root) return;
+    root.dataset.loading = "yes";
+    import(new URL(root.dataset.motion, document.baseURI).href).then(function (motion) {
+      return motion.tell(root);
+    }).catch(function () {
+      root.classList.add("is-failed");
+    });
+  }
+
   function clips() {
     var videos = document.querySelectorAll("video[data-autoplay]:not([data-watched])");
     if (!videos.length) return;
@@ -141,7 +154,7 @@
   function reveal() {
     if (still.matches || !("IntersectionObserver" in window)) return;
     var items = document.querySelectorAll(
-      ".md-typeset figure.scene, .md-typeset figure.clip, .l-head, .l-trio > div, .l-gallery > figure, .l-move"
+      ".md-typeset figure.scene, .md-typeset figure.clip, [data-reveal]"
     );
     var shown = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
@@ -151,8 +164,8 @@
       });
     }, { rootMargin: "0px 0px -8% 0px" });
     items.forEach(function (item, i) {
-      if (item.dataset.reveal) return;
-      item.dataset.reveal = "yes";
+      if (item.dataset.revealed) return;
+      item.dataset.revealed = "yes";
       // Neighbours arrive a beat apart.
       var index = Array.prototype.indexOf.call(item.parentNode.children, item);
       item.style.setProperty("--beat", Math.min(index, 5) * 70 + "ms");
@@ -164,6 +177,7 @@
   function ready() {
     document.querySelectorAll(".filterable").forEach(filterable);
     target();
+    story();
     scenes();
     clips();
     reveal();

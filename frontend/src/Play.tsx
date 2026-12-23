@@ -14,9 +14,9 @@ type Kind = {
   icon?: 'gamepad'
 }
 const kinds: Kind[] = [
+  { label: 'Wander', about: 'Roams, maps the room and naps by itself', name: 'solo', walks: true },
   { label: 'Play ball', about: 'Finds the ball and kicks it', name: 'ball', alone: true, walks: true },
   { label: 'Laser chase', about: 'Runs after a dot on the floor', name: 'laser', walks: true },
-  { label: 'Wander', about: 'Roams, maps the room and naps by itself', name: 'solo', walks: true },
   { label: 'Theremin', about: 'Plays notes from your hand', name: 'theremin' },
   { label: 'Follow me', about: 'Walks after the person it sees', name: 'follow', walks: true, real: true },
   {
@@ -116,9 +116,8 @@ export function GameBar({ robot, notify }: GameProps) {
   )
 }
 
-export function Play({ robot, guest, notify, close }: GameProps & { guest: boolean; close?: () => void }) {
+export function Play({ robot, guest, notify }: GameProps & { guest: boolean }) {
   const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState('')
   async function act(
     action: string,
     params: Record<string, string | boolean>,
@@ -126,13 +125,10 @@ export function Play({ robot, guest, notify, close }: GameProps & { guest: boole
   ) {
     if (pending) return
     setPending(true)
-    setFailure('')
     try {
       notify(await robot.send(action, params, which))
-      close?.()
     } catch (error) {
-      if (close) setFailure(err(error))
-      else notify(err(error))
+      notify(err(error))
     } finally {
       setPending(false)
     }
@@ -166,22 +162,12 @@ export function Play({ robot, guest, notify, close }: GameProps & { guest: boole
   return (
     <section class="section play">
       <div class="section-head">
-        <h2>{close ? targets.map(d => d.name).join(', ') || 'No ducks selected' : 'Play'}</h2>
+        <h2>Games</h2>
         {busy.length > 0 && <EndGame robot={robot} notify={notify} />}
       </div>
-      {failure && (
-        <p role="alert" class="error">
-          {failure}
-        </p>
+      {targets.some(d => d.seat) && (
+        <p class="hint">A sitting duck cannot play. Stand up is under Drive.</p>
       )}
-      {close && !targets.some(ready) && !busy.length && (
-        <p>
-          {targets.length
-            ? 'Open Controls to check which ducks are ready to play.'
-            : 'Select at least one duck in the flock.'}
-        </p>
-      )}
-      {close && targets.some(d => d.seat) && <p>Use Stand up in Controls before starting a game.</p>}
       {news.length > 0 && (
         <div class="news">
           {news.map(({ duck, line }) => (
@@ -202,21 +188,18 @@ export function Play({ robot, guest, notify, close }: GameProps & { guest: boole
               disabled={pending || !targets.some(able(kind))}
               onClick={() => start(kind)}
             >
-              {close && (
-                <span class={'game-symbol ' + kind.name}>
-                  <Icon name={kind.icon ?? symbols[kind.name]} size={21} />
-                </span>
-              )}
+              <Icon name={kind.icon ?? symbols[kind.name]} size={20} />
               <b>{kind.label}</b>
               <small>{kind.about}</small>
             </button>
           ))}
-        {!close && !guest && targets.some(d => d.mode === 'robot') && (
+        {!guest && targets.some(d => d.mode === 'robot') && (
           <button
             class={targets.some(d => d.control.effect === 'photo') ? 'playing' : ''}
             disabled={pending || !targets.some(photographers)}
             onClick={() => void act('photo', {}, photographers)}
           >
+            <Icon name="capture" size={20} />
             <b>Take a photo</b>
             <small>Poses, counts down and keeps it</small>
           </button>

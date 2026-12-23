@@ -1,0 +1,4 @@
+open talk -ask What_do_you_see?
+wait 6
+photo talk
+tree talk

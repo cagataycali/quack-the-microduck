@@ -1,0 +1,16 @@
+.DS_Store
+build/
+.build/
+xcuserdata/
+*.xcuserstate
+DerivedData/
+/shots/
+*.p8
+*.mobileprovision
+.claude/
+__pycache__/
+Config/Local.xcconfig
+AppStore/shots/**/*.png
+AppStore/film/**/*.mp4
+AppStore/film/**/*.jpg
+AppStore/film/docs/

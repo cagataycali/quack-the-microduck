@@ -11,8 +11,10 @@ const args = [
   '--use-fake-device-for-media-stream',
   '--use-fake-ui-for-media-stream',
 ]
-if (process.platform === 'darwin' && !process.env.DUCK_SOFTWARE)
-  args.push('--use-gl=angle', '--use-angle=metal', '--enable-gpu')
+// Without a graphics card everything arrives later, so every wait may take longer. What is waited for stays the same.
+const software = process.platform !== 'darwin' || !!process.env.DUCK_SOFTWARE
+const patience = software ? 3 : 1
+if (!software) args.push('--use-gl=angle', '--use-angle=metal', '--enable-gpu')
 const output = process.env.DUCK_SCREENSHOTS || 'test-results'
 await mkdir(output, { recursive: true })
 
@@ -23,7 +25,7 @@ async function run(name, test) {
     deviceScaleFactor: 1,
     bypassCSP: ['voice', 'live', 'independent'].includes(name),
   })
-  page.setDefaultTimeout(20000)
+  page.setDefaultTimeout(20000 * patience)
   const errors = []
   const violations = []
   page.on('pageerror', e => {
@@ -33,6 +35,11 @@ async function run(name, test) {
   const service = await bridge(page, name)
   const button = label => page.getByRole('button', { name: label, exact: true })
   const click = label => button(label).click()
+  const find = async text => {
+    await click('Jump to')
+    await page.getByRole('combobox', { name: 'Search dashboard' }).fill(text)
+    await page.keyboard.press('Enter')
+  }
   const save = async (key, fullPage = false) => {
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(340)
@@ -63,7 +70,7 @@ async function run(name, test) {
     await page.setViewportSize({ width: 1440, height: 900 })
   }
   async function until(predicate, note, duck) {
-    const end = Date.now() + 7000
+    const end = Date.now() + 7000 * patience
     while (Date.now() < end) {
       if (predicate(await service.state(duck))) return
       await wait(35)
@@ -82,7 +89,7 @@ async function run(name, test) {
         }
       })
     }
-    await test({ page, service, button, click, save, checkA11y, until, narrow, browser, errors })
+    await test({ page, service, button, click, find, save, checkA11y, until, narrow, browser, errors })
     assert.deepEqual(errors, [])
     assert.deepEqual(violations, [])
     console.log('PASS', name)
@@ -211,9 +218,10 @@ async function agents({ page, service, button, click, save, checkA11y }) {
   const card = name => page.locator('.agent-card', { has: page.locator('summary b', { hasText: name }) })
   const open = name => card(name).locator('summary').click()
   const toggle = name => page.getByRole('switch', { name, exact: true })
-  await click('Talk')
+  await click('Voice call')
   await page.getByText('Add an API key for OpenAI under Agents.').waitFor()
-  await click('Agents')
+  await click('Roam')
+  await click('Open Agents')
   await card('Memory').getByText('0 notes').waitFor()
   await save('agents')
   await checkA11y('agents')
@@ -240,6 +248,14 @@ async function agents({ page, service, button, click, save, checkA11y }) {
   await card('Telegram').getByText('1 person').waitFor()
   await service.telegram({ user: 5, text: 'Remember that Ada visits on Friday' })
   await card('Memory').getByText('2 notes').waitFor()
+  await open('Memory')
+  await card('Memory').getByText('Only for Person5').waitFor()
+  await button('Edit: Ada visits on Friday').click()
+  await toggle('Only for Person5 on Telegram').click()
+  await save('agents-memory-private')
+  await checkA11y('private note')
+  await click('Save note')
+  await card('Memory').getByText('Only for Person5').waitFor({ state: 'detached' })
 
   await open('Thinker')
   await page.getByText('Local commands cannot think.').waitFor()
@@ -264,7 +280,7 @@ async function agents({ page, service, button, click, save, checkA11y }) {
   assert(!agents.includes('test-fixture-key') && !agents.includes('AbCdEfGh'), 'Secrets stay on the server')
 }
 
-async function voice({ page, service, button, click, save, checkA11y }) {
+async function voice({ page, service, button, click, find, save, checkA11y }) {
   await page.getByLabel('Owner token').fill(service.owner)
   await click('Sign in')
   await button('Zoom in').waitFor()
@@ -276,21 +292,131 @@ async function voice({ page, service, button, click, save, checkA11y }) {
     }),
   )
   const chirp = page.waitForRequest(r => r.url().includes('/api/sounds/chirp/')).catch(() => null)
-  await click('Talk')
+  await click('Voice call')
   await page.getByPlaceholder('Listening…').waitFor()
   assert.ok(await chirp, 'A spoken request plays the chirp')
   await page.locator('.bubble.user:has-text("Can you chirp for me?")').waitFor()
   await page.locator('.bubble.reply:has-text("Sure, here it comes.")').waitFor()
   await save('voice')
   await checkA11y('voice')
-  await click('End voice')
-  await button('Talk').waitFor()
+  await click('End voice call')
+  await button('Voice call').waitFor()
   assert.equal(await page.locator('.bubble:has-text("Can you chirp for me?")').count(), 1)
   await click('Close conversation')
-  await click('Activity log')
+  await find('activity log')
   await page.getByLabel('Show', { exact: true }).selectOption('voice')
   await page.locator('.entry:has-text("Voice started with OpenAI")').waitFor()
   await click('Close')
+}
+
+async function places({ page, service, button, click, save, checkA11y, until, narrow }) {
+  const names = ['Drive', 'Talk', 'Teach', 'Roam']
+  const main = page.getByRole('navigation', { name: 'Main' })
+  const panel = page.getByRole('complementary', { name: 'Control panel' })
+  const entry = page.locator('#ask')
+  const map = page.locator('.map-view')
+  const at = async (...wanted) =>
+    assert.deepEqual(await main.locator('[aria-pressed=true]').allInnerTexts(), wanted)
+  const seen = label => button(label).getAttribute('aria-pressed')
+  const drives = async (where, duck) => {
+    await page.keyboard.down('w')
+    await until(s => s.control.driving, 'The keys drive while ' + where + ' is open', duck)
+    await page.keyboard.up('w')
+    await until(s => !s.control.driving, 'Letting go stops in ' + where, duck)
+  }
+  await button('Zoom in').waitFor()
+  assert.deepEqual(await main.getByRole('button').allInnerTexts(), names)
+  await at()
+
+  await click('Camera')
+  for (const [place, section] of [
+    ['Drive', 'Drive pad'],
+    ['Teach', 'Moves'],
+    ['Roam', 'Games'],
+  ]) {
+    await click(place)
+    await at(place)
+    await panel.getByRole('heading', { name: section, exact: true }).waitFor()
+    assert.equal(await map.count(), place === 'Roam' ? 1 : 0)
+    await drives(place)
+    await save('place-' + place.toLowerCase())
+    await checkA11y(place)
+  }
+  await click('Roam')
+  await at()
+  assert(await panel.isHidden())
+  assert.equal(await seen('Camera'), 'true', 'The view from before Roam comes back')
+  await click('Roam')
+  await map.waitFor()
+  await click('Depth')
+  await page.keyboard.press('Escape')
+  assert(await panel.isHidden())
+  assert.equal(await seen('Depth'), 'true', 'A view chosen while roaming stays')
+  assert(await button('Roam').evaluate(el => el === document.activeElement))
+  await click('3D')
+
+  await click('Teach')
+  await page.getByLabel('Add a step').selectOption('chirp')
+  await click('Talk')
+  await at('Talk')
+  assert(await panel.isHidden())
+  assert(await entry.evaluate(el => el === document.activeElement))
+  const before = service.drives()
+  await page.keyboard.type('wasd')
+  assert.equal(await entry.inputValue(), 'wasd')
+  assert.equal(service.drives(), before, 'Talking never drives')
+  await entry.fill('')
+  await save('place-talk')
+  await checkA11y('Talk')
+  await click('Talk')
+  await at()
+  await page.getByRole('log', { name: 'Conversation' }).waitFor({ state: 'detached' })
+  await click('Drive')
+  await entry.focus()
+  await at('Talk')
+  await page.keyboard.press('Escape')
+  await at('Drive')
+  await click('Teach')
+  await button('Remove Chirp, step 1').waitFor()
+  await click('Close panel')
+
+  await click('Add a duck')
+  await page.getByLabel('Name', { exact: true }).fill('Sky')
+  await click('Add duck')
+  await page.locator('.duck-card').nth(1).waitFor()
+  await click('Roam')
+  await panel.getByText('2 ducks').waitFor()
+  assert.equal(await map.count(), 0)
+  await click('Open Sky')
+  await map.waitFor()
+  await click('All ducks')
+  await map.waitFor({ state: 'detached' })
+  await click('Open Sky')
+  await map.waitFor()
+
+  await narrow()
+  await page.setViewportSize({ width: 390, height: 844 })
+  const bar = await main.boundingBox()
+  assert(bar.y > 760 && bar.y + bar.height === 844, 'The navigation is a bar at the bottom of a phone')
+  const above = async locator => {
+    const box = await locator.boundingBox()
+    assert(box.y + box.height <= bar.y, 'Nothing hides behind the bar')
+  }
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await above(page.getByText('the Thinker lets a duck decide'))
+  await save('place-phone-roam')
+  await checkA11y('Roam on a phone')
+  await click('Talk')
+  await at('Talk')
+  await above(page.locator('.composer'))
+  await above(page.locator('.agent.open'))
+  await save('place-phone-talk')
+  await checkA11y('Talk on a phone')
+  await click('Drive')
+  await above(page.locator('.pad'))
+  await drives('Drive', 'sky')
+  await click('Drive')
+  assert(await panel.isHidden())
 }
 
 async function navigation({ page, service, button, click, save, checkA11y, until }) {
@@ -303,7 +429,7 @@ async function navigation({ page, service, button, click, save, checkA11y, until
       return node.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
     })
   await button('Zoom in').waitFor()
-  await click('Show controls')
+  await click('Drive')
   await page.keyboard.down('w')
   await until(s => s.control.driving, 'Hold to move')
   await page.keyboard.press('Control+k')
@@ -329,11 +455,11 @@ async function navigation({ page, service, button, click, save, checkA11y, until
   await page.keyboard.press('Meta+k')
   await search.fill('games')
   await page.keyboard.press('Enter')
-  await page.getByRole('dialog', { name: 'Games' }).waitFor()
-  await click('Close')
+  assert(await visible(page.getByRole('heading', { name: 'Games', exact: true })))
+  await page.locator('.map-view').waitFor()
   assert.deepEqual((await service.state()).games, [])
   assert.equal(service.drives(), before)
-  await click('Hide controls')
+  await click('Close panel')
   for (const name of ['Sky', 'Lavender', 'Graphite']) {
     await click('Add a duck')
     await page.getByLabel('Name', { exact: true }).fill(name)
@@ -362,7 +488,7 @@ async function navigation({ page, service, button, click, save, checkA11y, until
   assert(!(await sky.isChecked()), 'Checking readings does not change selection')
   await checkA11y('Flock telemetry')
   await skyDetails.click()
-  await click('Hide controls')
+  await click('Close panel')
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: width === 320 ? 670 : 844 })
     await save('fleet-phone-' + width)
@@ -371,7 +497,7 @@ async function navigation({ page, service, button, click, save, checkA11y, until
     assert(await visible(page.locator('.duck-readings > summary').first()))
     assert(await visible(button('Stop all')))
     await save('fleet-measurements-' + width)
-    await click('Hide controls')
+    await click('Close panel')
   }
   await page.getByLabel('Switch duck').selectOption('lavender')
   await page.getByLabel('Ask Lavender').waitFor()
@@ -391,12 +517,14 @@ async function navigation({ page, service, button, click, save, checkA11y, until
 }
 
 async function games({ page, service, click, button, save, until, checkA11y, narrow }) {
-  const popup = page.getByRole('dialog')
+  const panel = page.getByRole('complementary', { name: 'Control panel' })
   const bar = page.getByRole('region', { name: 'Current game' })
   const start = async label => {
-    await click('Games')
-    await popup.getByRole('button', { name: new RegExp('^' + label) }).click()
-    await popup.waitFor({ state: 'hidden' })
+    if ((await button('Roam').getAttribute('aria-pressed')) === 'false') await click('Roam')
+    await panel.getByRole('button', { name: new RegExp('^' + label) }).click()
+    await panel.getByRole('button', { name: /^End game/ }).waitFor()
+    assert.equal(await bar.count(), 0, 'Roam already shows the game')
+    await click('Close panel')
     await bar.waitFor()
   }
   const end = () => bar.getByRole('button', { name: 'End game', exact: true }).click()
@@ -411,15 +539,14 @@ async function games({ page, service, click, button, save, until, checkA11y, nar
   }
   await button('Zoom in').waitFor()
   await checkMenu(1024)
-  await click('Show controls')
+  await click('Drive')
   await checkMenu(1366)
-  await click('Hide controls')
+  await click('Close panel')
   await page.setViewportSize({ width: 1440, height: 900 })
-  await click('Games')
-  await popup.getByText('Laser chase').waitFor()
+  await click('Roam')
+  await panel.getByText('Laser chase').waitFor()
   await save('games-picker')
   await checkA11y('Game picker')
-  await click('Close')
   assert.deepEqual((await service.state()).games, [])
   await start('Play ball')
   await until(s => s.play.ball?.alone && s.play.ball.target, 'Ball tracking started')
@@ -429,7 +556,7 @@ async function games({ page, service, click, button, save, until, checkA11y, nar
   await save('games-ball')
   await click('Camera')
   await bar.getByText('Ball game').waitFor()
-  await click('Digital twin')
+  await click('3D')
   await until(s => s.play.ball.kicks > 0, 'Kick reported by the simulator')
   await page.waitForFunction(() => document.querySelector('.game-bar').textContent.includes('1 kick'))
   await save('games-kick')
@@ -443,9 +570,9 @@ async function games({ page, service, click, button, save, until, checkA11y, nar
   await page.setViewportSize({ width: 390, height: 844 })
   await page.locator('.toast').waitFor({ state: 'hidden' })
   await save('games-laser')
-  await click('Show controls')
+  await click('Drive')
   await narrow()
-  await click('Hide controls')
+  await click('Close panel')
   await end()
   await until(s => !s.games.length, 'Laser chase ends')
   await click('Add a duck')
@@ -488,7 +615,7 @@ async function monitor({ page, service, click, button, save, checkA11y, until })
     const before = service.drives()
     await run()
     await wait(200)
-    assert.equal(service.drives(), before, 'Typing or hidden controls must never send drive commands')
+    assert.equal(service.drives(), before, 'Typing or a closed panel must never send drive commands')
     await stopped()
   }
   const reachable = locator =>
@@ -502,9 +629,9 @@ async function monitor({ page, service, click, button, save, checkA11y, until })
   assert(await panel.isHidden())
   assert(await reachable(button('Stop')))
   await noDrive(() => page.keyboard.type('wasdqe'))
-  await click('Show controls')
+  await click('Drive')
   await page.keyboard.down('w')
-  await until(s => s.control.driving, 'Keyboard works immediately with the controls visible')
+  await until(s => s.control.driving, 'Keyboard works as soon as Drive is open')
   assert(service.drives() > 0)
   await entry.focus()
   await stopped()
@@ -548,7 +675,7 @@ async function monitor({ page, service, click, button, save, checkA11y, until })
   })
   await page.keyboard.down('ArrowUp')
   await until(s => s.control.driving, 'The pad responds after editing')
-  await click('Hide controls')
+  await click('Close panel')
   await stopped()
   await page.keyboard.up('ArrowUp')
   await noDrive(() => page.keyboard.press('ArrowUp'))
@@ -557,7 +684,7 @@ async function monitor({ page, service, click, button, save, checkA11y, until })
   await noDrive(() => page.keyboard.type('ws'))
   await page.keyboard.press('Escape')
   assert(await panel.isHidden())
-  await click('Show controls')
+  await click('Drive')
   await page.keyboard.down('a')
   await until(s => s.control.driving, 'Drive before opening a dialog')
   await click('Settings')
@@ -567,7 +694,7 @@ async function monitor({ page, service, click, button, save, checkA11y, until })
   const dialog = page.getByRole('dialog')
   assert(await reachable(dialog.getByRole('button', { name: 'Stop', exact: true })))
   await click('Close')
-  await click('Hide controls')
+  await click('Close panel')
   await pip.click()
   await page.waitForFunction(
     () =>
@@ -590,20 +717,20 @@ async function monitor({ page, service, click, button, save, checkA11y, until })
     await win.getByText('Paused', { exact: true }).waitFor()
     await win.close()
     await page.locator('.pip-toggle[aria-pressed=false]').waitFor()
-    await click('Show controls')
+    await click('Drive')
     await click('Resume')
-    await click('Hide controls')
+    await click('Close panel')
   } else await pip.click()
   await page.evaluate(() => Object.defineProperty(window, 'documentPictureInPicture', { value: undefined }))
   await page.setViewportSize({ width: 390, height: 844 })
   await page.locator('.toast').waitFor({ state: 'hidden' })
   await save('monitor-phone')
-  await click('Show controls')
+  await click('Drive')
   assert(await reachable(button('Forward')))
   await save('monitor-pad')
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   assert(await reachable(button('Stop')))
-  assert(await reachable(button('Hide controls')))
+  assert(await reachable(button('Close panel')))
   assert(await reachable(pip))
   await pip.click()
   await page.locator('.pip .battery').waitFor()
@@ -611,27 +738,27 @@ async function monitor({ page, service, click, button, save, checkA11y, until })
   await save('monitor-fallback')
   await checkA11y('Pinned readings')
   await click('Close telemetry window')
-  await click('Hide controls')
+  await click('Close panel')
   assert(await panel.isHidden())
   await checkA11y('Phone with controls hidden')
 }
 
-async function preview({ page, button, click, save, checkA11y, until, service }) {
+async function preview({ page, button, click, find, save, checkA11y, until, service }) {
   await button('Zoom in').waitFor()
   await page.locator('.policy:has-text("Stand")').waitFor()
   await save('dashboard')
   await checkA11y('dashboard')
-  await click('Dark theme')
+  await find('dark theme')
   await save('dark')
   await checkA11y('dashboard dark')
-  await click('Light theme')
+  await find('light theme')
   await click('Zoom in')
   await click('Reset view')
   await click('Camera')
   await page.getByText('Simulated camera').waitFor()
   await save('practice')
   assert.equal(await button('Forward').count(), 0)
-  await click('Show controls')
+  await click('Drive')
   await button('Forward').waitFor()
   await page.keyboard.down('w')
   await until(s => s.control.driving && s.move.applied[0] > 0, 'W moves forward')
@@ -704,15 +831,16 @@ async function preview({ page, button, click, save, checkA11y, until, service })
   assert.ok((await chirp).ok())
   await page.locator('.bubble.reply:has-text("Finished chirp")').last().waitFor()
   await page.keyboard.press('Escape')
-  await click('Activity log')
+  await click('Settings')
+  await click('Show log')
   await page.locator('.entry:has-text("Released drive")').first().waitFor()
   await save('activity')
   await click('Close')
-  assert.equal(await button('Talk').count(), 0)
+  assert.equal(await button('Voice call').count(), 0)
   await click('Agents')
-  await page.getByText('This preview has chat and memory.').waitFor()
+  await page.getByText('The demo has chat and memory.').waitFor()
   await click('Close')
-  await click('Telemetry')
+  await page.locator('.monitor > .readings').click()
   await page.getByText('15 axes').waitFor()
   await page.locator('.toast').waitFor({ state: 'hidden' })
   await save('telemetry')
@@ -724,18 +852,18 @@ async function preview({ page, button, click, save, checkA11y, until, service })
   await button('End replay').waitFor()
   await save('replay')
   await checkA11y('replay')
-  await click('Controls')
-  await page.getByText('The twin shows a recording').waitFor()
+  await click('Drive')
+  await page.getByText('The 3D view shows a recording').waitFor()
   assert(await button('Forward').isDisabled())
   await button('Play replay').waitFor()
   await click('End replay')
-  await click('Telemetry')
+  await page.locator('.monitor > .readings').click()
   page.once('dialog', d => d.accept())
   await page.getByRole('button', { name: /^Delete / }).click()
   await page.getByText('Record movement for up to ten minutes').waitFor()
-  await click('Controls')
+  await click('Drive')
   await click('Center')
-  await click('Digital twin')
+  await click('3D')
   await gamepad({ page, click, until })
   await button('Zoom in').waitFor()
   for (const [key, width, height] of [
@@ -815,14 +943,14 @@ async function gamepad({ page, click, until }) {
 async function lab({ page, button, click, service, save, until, checkA11y, narrow }) {
   await page.getByLabel('Owner token').fill(service.owner)
   await click('Sign in')
-  await click('Show controls')
+  await click('Drive')
   await button('Enable controls').waitFor()
   assert(await button('Forward').isDisabled())
   await button('Enlarge camera').waitFor()
   await page.locator('.video[width="480"]').waitFor()
   await save('fixture-monitor')
   await narrow()
-  await click('Telemetry')
+  await page.locator('.monitor > .readings').click()
   await page.getByText('Homed', { exact: true }).waitFor()
   await page.getByText('Measured', { exact: true }).waitFor()
   const nearby = page.locator('.section', { hasText: 'Ducks nearby' })
@@ -831,14 +959,14 @@ async function lab({ page, button, click, service, save, until, checkA11y, narro
   await click('Velocity & load')
   await page.locator('details[open]').getByText('35 mA', { exact: true }).first().waitFor()
   await click('Show angles')
-  await click('Controls')
+  await click('Drive')
   await click('Include current camera frame')
   await page.getByText(/The current camera picture/).waitFor()
   await click('Close conversation')
   assert.equal(await button('Include current camera frame').getAttribute('aria-pressed'), 'false')
   await click('Enlarge camera')
   await page.getByRole('link', { name: 'Save snapshot' }).waitFor()
-  await button('Enlarge digital twin').waitFor()
+  await button('Enlarge 3D').waitFor()
   await click('Enable controls')
   await page.getByRole('dialog').getByText('Test fixture', { exact: true }).waitFor()
   await page.getByRole('dialog').getByRole('button', { name: 'Enable controls' }).click()
@@ -878,6 +1006,7 @@ async function lab({ page, button, click, service, save, until, checkA11y, narro
       void d.accept()
     }),
   )
+  await click('Roam')
   await page.getByRole('button', { name: /^Follow me/ }).click()
   assert((await warned).includes('walk without you'), 'Following walks, so it asks first')
   await until(s => s.games.includes('follow') && s.play.follow.what === 'person', 'It follows a person')
@@ -891,6 +1020,7 @@ async function lab({ page, button, click, service, save, until, checkA11y, narro
   await page.locator('.news:has-text("Follows person · 1.20 m away")').waitFor()
   await page.locator('.play .text-btn:has-text("End game")').click()
   await until(s => !s.games.length, 'Following ends')
+  await click('Drive')
   await click('Release')
   await button('Enable controls').waitFor()
   assert(await button('Forward').isDisabled())
@@ -928,7 +1058,7 @@ async function flock({ page, service, button, click, save, checkA11y, until, nar
   await page.locator('.mode:has-text("3 of 3 online")').waitFor()
   await save('flock')
   await checkA11y('flock')
-  await click('Show controls')
+  await click('Drive')
 
   await page.keyboard.down('w')
   for (const duck of ['duck', 'sky'])
@@ -941,7 +1071,7 @@ async function flock({ page, service, button, click, save, checkA11y, until, nar
   await dialog.getByRole('button', { name: 'Enable controls' }).click()
   await page.getByText(/Sun in control/).waitFor()
   await tick('Duck').uncheck()
-  await page.getByText('Drive 2 ducks').waitFor()
+  await page.locator('.panel-head:has-text("2 ducks")').waitFor()
   await page.keyboard.down('w')
   await until(s => s.control.driving, 'The real duck walks too', 'sun')
   await until(s => s.control.driving, 'Sky walks', 'sky')
@@ -953,6 +1083,7 @@ async function flock({ page, service, button, click, save, checkA11y, until, nar
   await tick('Duck').check()
   await tick('Sun').uncheck()
 
+  await click('Teach')
   await click('Find moves')
   await click('Hub search')
   await page.getByLabel('Search moves').fill('hop')
@@ -991,6 +1122,7 @@ async function flock({ page, service, button, click, save, checkA11y, until, nar
   await click('Open Sky')
   await button('Zoom in').waitFor()
   await page.locator('.flock-list button[aria-pressed="true"]:has-text("Sky")').waitFor()
+  await click('Drive')
   await click('Stand up')
   await until(s => s.seat === false && !s.control.effect, 'Sky stands again', 'sky')
   await friend({ page, service, click, save, checkA11y, until, browser, errors })
@@ -1027,10 +1159,10 @@ async function friend({ page, service, click, save, checkA11y, until, browser, e
   await other.locator('.flock-note:has-text("Ada")').waitFor()
   assert.deepEqual(await other.locator('.flock-list button').allTextContents(), ['Sky'])
   for (const hidden of [
+    'Talk',
     'Settings',
+    'Runs',
     'Agents',
-    'Activity log',
-    'Find moves',
     'Add a duck',
     'Show chat',
     'Map',
@@ -1039,7 +1171,14 @@ async function friend({ page, service, click, save, checkA11y, until, browser, e
   ])
     assert.equal(await other.getByRole('button', { name: hidden, exact: true }).count(), 0, hidden)
   await other.bringToFront()
-  await other.getByRole('button', { name: 'Show controls' }).click()
+  await other.getByRole('button', { name: 'Teach', exact: true }).click()
+  await other.locator('.move-list button').first().waitFor()
+  assert.equal(await other.getByRole('button', { name: 'Find moves' }).count(), 0)
+  await other.getByRole('button', { name: 'Roam', exact: true }).click()
+  await other.getByText('Laser chase').waitFor()
+  assert.equal(await other.locator('.map-view').count(), 0, 'The map of a home stays private')
+  assert.equal(await other.getByText('Thinker').count(), 0)
+  await other.getByRole('button', { name: 'Drive', exact: true }).click()
   await other.locator('button[aria-label="Forward"]:enabled').focus()
   await other.keyboard.down('Enter')
   await until(s => s.control.driving, 'The friend drives Sky', 'sky')
@@ -1053,13 +1192,13 @@ async function friend({ page, service, click, save, checkA11y, until, browser, e
   await context.close()
 }
 
-async function features({ page, button, click, save, checkA11y, until }) {
+async function features({ page, button, click, find, save, checkA11y, until }) {
   const slide = async (name, key) => {
     await page.locator(`input[aria-label="${name}"]:enabled`).focus()
     await page.keyboard.press(key)
   }
   const near = (a, b) => Math.abs(a - b) < 0.02
-  await click('Show controls')
+  await click('Drive')
   await slide('Body height', 'Home')
   await until(s => near(s.stance.height, -25), 'The body goes down')
   await slide('Lean to the side', 'End')
@@ -1094,6 +1233,8 @@ async function features({ page, button, click, save, checkA11y, until }) {
   await page.locator('.play-btn.held').waitFor({ state: 'hidden' })
   await page.getByLabel('Voice-bank sound').selectOption('coo')
 
+  await click('Roam')
+  await page.locator('.map-view').waitFor()
   await page.getByRole('button', { name: /^Play ball/ }).click()
   await until(s => s.games.includes('ball') && s.play.ball.alone, 'It plays ball by itself')
   await page.locator('.news').waitFor()
@@ -1109,14 +1250,14 @@ async function features({ page, button, click, save, checkA11y, until }) {
   await page.getByRole('img', { name: /Nearest thing|Nothing in reach/ }).waitFor()
   await save('depth')
   await checkA11y('depth')
-  await click('Dark theme')
+  await find('dark theme')
   await save('depth-dark')
   await click('Map')
   await page.locator('.map-view canvas').waitFor()
   await save('map-dark')
   await checkA11y('map dark')
-  await click('Light theme')
-  await click('Digital twin')
+  await find('light theme')
+  await click('3D')
   await page.locator('.news').scrollIntoViewIfNeeded()
   await page.locator('.play .text-btn:has-text("End game")').click()
   await until(s => !s.games.length, 'The game ends')
@@ -1143,7 +1284,7 @@ async function features({ page, button, click, save, checkA11y, until }) {
   await save('map-trip')
   await page.locator('.map-route').waitFor({ state: 'detached', timeout: 30000 })
   await until(s => !s.control.combo, 'The trip ends')
-  await click('Digital twin')
+  await click('3D')
   await page.getByRole('button', { name: /^Care for/ }).click()
   await page.getByText(/is simulated/).waitFor()
   await page.locator('summary:has-text("Lifetime")').click()
@@ -1162,10 +1303,72 @@ async function features({ page, button, click, save, checkA11y, until }) {
       assert.equal(extra, 0, 'Overflow on ' + key)
       await save(key + '-' + view.toLowerCase())
     }
-    await click('Digital twin')
+    await click('3D')
     await save(key, true)
   }
   await checkA11y('features phone')
+}
+
+async function memory({ page, service, button, click, save, checkA11y }) {
+  const card = page.locator('.agent-card', { has: page.locator('summary b', { hasText: 'Memory' }) })
+  const learning = page.getByRole('switch', { name: 'Learn after each conversation' })
+  await page.getByLabel('Owner token').fill(service.owner)
+  await click('Sign in')
+  await button('Enlarge camera').waitFor()
+  await page.evaluate(async () => {
+    const post = (path, body) =>
+      fetch('/api/' + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }).then(r => r.text())
+    for (let i = 1; i <= 44; i++) await post('notes', { text: `Box ${i} stands in the cellar` })
+    await post('notes', { text: 'Ada feeds the cat at seven', about: 'Ada', important: true })
+    await post('chat', { message: 'Remember that the ladder is behind the kitchen door' })
+  })
+  await click('Agents')
+  await card.getByText('46 notes').waitFor()
+  await card.locator('summary').click()
+  await button('Forget: Box 44 stands in the cellar').waitFor()
+  await page.waitForFunction(() => document.querySelectorAll('.notes li').length === 20)
+  await save('memory')
+  await checkA11y('memory')
+  await click('Show more')
+  await click('Show more')
+  await button('Forget: Box 1 stands in the cellar').waitFor()
+  await button('Show more').waitFor({ state: 'detached' })
+
+  const search = page.getByLabel('Search notes')
+  await search.fill('when are the cats fed')
+  await page.getByText('of 46 notes').waitFor()
+  await button('Edit: Ada feeds the cat at seven').click()
+  await page.getByLabel('Note', { exact: true }).fill('Ada feeds the cat at eight')
+  await save('memory-edit')
+  await checkA11y('memory edit')
+  await click('Save note')
+  await button('Edit: Ada feeds the cat at eight').waitFor()
+  await click('Forget: Ada feeds the cat at eight')
+  await card.getByText('45 notes', { exact: true }).waitFor()
+  await search.fill('spaceship')
+  await page.getByText('No note fits.').waitFor()
+  await search.fill('')
+
+  await learning.click()
+  await page.getByRole('switch', { name: 'Learn after each conversation', checked: true }).waitFor()
+  await page.getByText('That costs about 1 request to the model.').waitFor()
+  await click('Learn from what happened so far')
+  await button('Learn from what happened so far').waitFor({ state: 'detached' })
+  await button('Stop reading').waitFor({ state: 'detached' })
+  assert.equal(await card.locator('.error').count(), 0)
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
+  await save('memory-dark')
+  await checkA11y('memory dark')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await save('memory-phone-dark')
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
+  await save('memory-phone')
+  await checkA11y('memory phone')
+  assert(await card.evaluate(e => e.scrollWidth <= e.clientWidth))
 }
 
 async function care({ page, button, click, service, save, until, checkA11y, narrow }) {
@@ -1208,7 +1411,7 @@ async function care({ page, button, click, service, save, until, checkA11y, narr
   await page.locator('.video[width="480"]').waitFor()
   await click('Enlarge camera')
   await page.locator('.sights text:has-text("duck")').first().waitFor()
-  await click('Show controls')
+  await click('Drive')
   await click('Enable controls')
   await page.getByRole('dialog').getByRole('button', { name: 'Enable controls' }).click()
   await page.locator('button[aria-label="Forward"]:enabled').waitFor()
@@ -1500,7 +1703,7 @@ async function chat({ page, service, click, button, save, checkA11y, narrow }) {
 }
 
 async function gallery({ page, click, save, checkA11y, narrow, service }) {
-  await click('Show controls')
+  await click('Teach')
   await page.getByLabel('Search moves').waitFor({ state: 'hidden' })
   await click('Find moves')
   await page.getByText(/1–12 of/).waitFor()
@@ -1594,14 +1797,14 @@ async function gallery({ page, click, save, checkA11y, narrow, service }) {
 async function dataset({ page, click, save, until, checkA11y, narrow, service }) {
   await page.getByLabel('Owner token').fill(service.owner)
   await click('Sign in')
-  await click('Show controls')
+  await click('Drive')
   await page.locator('button[aria-label="Forward"]:enabled').waitFor()
   await page.locator('button[aria-label="Forward"]').hover()
   await page.mouse.down()
   await until(s => s.collecting && s.move.applied[0] > 0, 'Drive starts a run')
   await wait(350)
   await page.mouse.up()
-  await click('Run dataset')
+  await click('Runs')
   await page.getByText('Capture settings').click()
   await page.getByText('Record runs automatically').waitFor()
   await page.locator('.run-item').first().waitFor()
@@ -1612,7 +1815,7 @@ async function dataset({ page, click, save, until, checkA11y, narrow, service })
   await click('Sync 1 run')
   await page.getByText(/1 \/ 1 verified · 1 updated/).waitFor()
   assert.equal(await page.getByPlaceholder('hf_…').inputValue(), '')
-  await save('dataset')
+  await save('runs')
   await checkA11y('Dataset list')
   await page.locator('.run-item').first().click()
   await page.locator('.rehearsal canvas.model').waitFor()
@@ -1666,7 +1869,7 @@ async function dataset({ page, click, save, until, checkA11y, narrow, service })
   await until(s => s.collecting && s.move.applied[0] > 0, 'Start a second run')
   await wait(350)
   await page.mouse.up()
-  await click('Run dataset')
+  await click('Runs')
   await page.locator('.run-item').nth(1).waitFor()
   await page.locator('.run-item').first().click()
   await page.getByText('Run 1 of 2 on this page').waitFor()
@@ -1694,6 +1897,127 @@ async function dataset({ page, click, save, until, checkA11y, narrow, service })
   await page.getByText('Short stride', { exact: true }).click()
   assert.equal(await page.getByLabel('Review notes').inputValue(), 'Try a longer step')
   await click('Close')
+}
+
+async function suggestions({ page, service, button, click, find, save, checkA11y, narrow, browser }) {
+  const chip = (label, say = label) => ({ label, say })
+  const row = page.locator('.prompt-row')
+  const labels = async (where = row) => (await where.getByRole('button').allTextContents()).join(' | ')
+  const becomes = async (text, where = row) => {
+    const end = Date.now() + 7000
+    while ((await labels(where)) !== text && Date.now() < end) await wait(35)
+    assert.equal(await labels(where), text)
+  }
+  const own = 'Battery? | Look left, then chirp | Find moves hop'
+  await becomes(own)
+  assert.equal(await button('Clear suggestions').count(), 0, 'Nothing to clear yet')
+
+  // Every open screen gets what an agent suggests, as plain text.
+  const other = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await service.attach(other)
+  await other.goto(service.origin)
+  const home = chip('Go home', 'Walk back to your charger and rest there')
+  await service.suggest('duck', [home, chip('Battery?'), chip('<b>Wave</b>')])
+  await becomes('Go home | Battery? | <b>Wave</b>')
+  await becomes('Go home | Battery? | <b>Wave</b>', other.locator('.prompt-row'))
+  assert.match(await button('Go home').getAttribute('title'), /Walk back to your charger/)
+  await find('dark theme')
+  await save('suggestions-dark')
+  await checkA11y('suggestions in the dark')
+  await find('light theme')
+  await save('suggestions')
+  await checkA11y('suggestions')
+  await page.reload()
+  await becomes('Go home | Battery? | <b>Wave</b>')
+
+  // They stay while somebody is about to take one.
+  await button('Battery?').hover()
+  await service.suggest('duck', [home, chip('Look around')])
+  await wait(700)
+  assert.equal(await labels(), 'Go home | Battery? | <b>Wave</b>', 'Never under a pointer')
+  await page.mouse.move(5, 5)
+  await becomes('Go home | Look around')
+
+  // The person sees the full words as they are sent, and the chip is used up.
+  await wait(450)
+  await click('Go home')
+  await page.locator('.bubble.user', { hasText: home.say }).waitFor()
+  await becomes('Look around')
+  await becomes('Look around', other.locator('.prompt-row'))
+  await page.locator('.bubble.reply').first().waitFor()
+
+  // By keyboard, which goes on in the text field.
+  await service.suggest('duck', [chip('Battery?'), chip('Look around')])
+  await page.mouse.move(5, 5)
+  await becomes('Battery? | Look around')
+  await wait(450)
+  await button('Battery?').focus()
+  await page.keyboard.press('Tab')
+  assert(await button('Look around').evaluate(e => e === document.activeElement))
+  await page.keyboard.press('Shift+Tab')
+  await service.suggest('duck', [chip('Something else')])
+  await wait(700)
+  await page.keyboard.press('Enter')
+  await page.locator('.bubble.user', { hasText: 'Battery?' }).waitFor()
+  await page.locator('.bubble.reply:has-text("86%")').waitFor()
+  assert(await page.getByLabel('Ask Duck').evaluate(e => e === document.activeElement))
+  await becomes('Something else')
+
+  // On a phone the row scrolls, a long one is visibly cut, and nothing is covered.
+  const long = 'Tell me about everything that you have seen in the kitchen'
+  await service.suggest('duck', [chip(long), chip('Take a photo'), chip('Come back here'), chip('Rest')])
+  await becomes([long, 'Take a photo', 'Come back here', 'Rest'].join(' | '))
+  for (const [name, open] of [
+    ['suggestions-phone', false],
+    ['suggestions-phone-chat', true],
+  ]) {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.keyboard.press('Escape')
+    if (open) await click('Show chat')
+    await save(name)
+    const box = async selector => page.locator(selector).last().boundingBox()
+    const [prompts, composer] = [await box('.prompts'), await box('.composer')]
+    assert(prompts.y + prompts.height <= composer.y, 'Above the text field')
+    assert(prompts.x >= 0 && prompts.x + prompts.width <= 390)
+    if (open) {
+      const messages = await box('.messages')
+      assert(messages.y + messages.height <= prompts.y, 'Below the conversation')
+    }
+    const words = button(long).locator('span')
+    assert(await words.evaluate(e => e.scrollWidth > e.clientWidth), 'Cut with an ellipsis')
+    assert(await row.evaluate(e => e.scrollWidth > e.clientWidth))
+    await button('Rest').scrollIntoViewIfNeeded()
+    assert((await button('Rest').boundingBox()).x < 390)
+    await checkA11y(name)
+  }
+  await narrow()
+
+  await wait(700)
+  await click('Clear suggestions')
+  await becomes(own)
+  await becomes(own, other.locator('.prompt-row'))
+  await other.close()
+
+  // With several ducks the flock has its own, unless only one of them is meant.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.evaluate(() =>
+    fetch('/api/ducks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Sky', color: 'sky' }),
+    }),
+  )
+  await service.suggest('', [chip('Say hello, all of you')])
+  await service.suggest('sky', [chip('Sky, look up')])
+  await becomes('Say hello, all of you')
+  await click('Hide chat')
+  const duck = page.locator('.card-row').getByRole('checkbox', { name: 'Duck' })
+  await duck.click()
+  await becomes('Sky, look up')
+  await duck.click()
+  await becomes('Say hello, all of you')
+  await click('Sky')
+  await becomes('Sky, look up')
 }
 
 async function setupLive(page, service, click) {
@@ -1764,14 +2088,11 @@ async function live({ page, service, click, save, checkA11y, until }) {
   assert.equal(await page.getByLabel('Turn interval').inputValue(), '4')
   assert.equal(await page.getByLabel('Think every').inputValue(), '0')
   await page.evaluate(() => {
-    const encode = HTMLCanvasElement.prototype.toBlob
-    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
-      if (type === 'image/jpeg') {
-        HTMLCanvasElement.prototype.toBlob = encode
-        callback(new Blob([new Uint8Array(300 * 1024)], { type }))
-        return
-      }
-      encode.call(this, callback, type, quality)
+    const encode = HTMLCanvasElement.prototype.toDataURL
+    HTMLCanvasElement.prototype.toDataURL = function (type, quality) {
+      if (type !== 'image/jpeg') return encode.call(this, type, quality)
+      HTMLCanvasElement.prototype.toDataURL = encode
+      return 'data:image/jpeg;base64,' + btoa('\0'.repeat(300 * 1024))
     }
   })
   await click('Start live interaction')
@@ -1793,7 +2114,7 @@ async function live({ page, service, click, save, checkA11y, until }) {
   await conversation.locator('.message-row.telegram').getByText('Can Duck say hello?').waitFor()
   await conversation.locator('.message-row.voice').getByText('I see a wave.').waitFor()
   await until(s => !s.control.effect, 'Wait for the last motion before requesting a sound')
-  await click('Talk')
+  await click('Voice call')
   await page.getByPlaceholder('Listening…').waitFor()
   await conversation.locator('.message-row.voice').getByText('Can you chirp for me?').waitFor()
   await save('shared-phone')
@@ -1807,8 +2128,8 @@ async function live({ page, service, click, save, checkA11y, until }) {
     'Keep the latest reaction visible after a resize',
   )
   await checkA11y('live shared chat')
-  await click('End voice')
-  await page.getByRole('button', { name: 'Talk', exact: true }).waitFor()
+  await click('End voice call')
+  await page.getByRole('button', { name: 'Voice call', exact: true }).waitFor()
   assert(
     await page
       .locator('.live-bar video')
@@ -1834,8 +2155,11 @@ if (!suite || suite === 'owner') await run('owner', owner)
 if (!suite || suite === 'voice') await run('voice', voice)
 if (!suite || suite === 'flock') await run('flock', flock)
 if (!suite || suite === 'care') await run('care', care)
+if (!suite || suite === 'memory') await run('memory', memory)
 if (!suite || suite === 'features') await run('features', features)
+if (!suite || suite === 'places') await run('places', places)
 if (!suite || suite === 'navigation') await run('navigation', navigation)
+if (!suite || suite === 'suggestions') await run('suggestions', suggestions)
 if (!suite || suite === 'games') await run('games', games)
 if (!suite || suite === 'monitor') await run('monitor', monitor)
 if (!suite || suite === 'preview') await run('preview', preview)

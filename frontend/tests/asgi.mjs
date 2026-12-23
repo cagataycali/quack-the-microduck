@@ -14,8 +14,17 @@ export async function bridge(page, mode = 'preview') {
       'tests/browser_bridge.py',
       ...(mode === 'chat' ? ['--chat'] : []),
       ...(['live', 'independent'].includes(mode) ? ['--live'] : []),
-      ...(!['preview', 'monitor', 'features', 'gallery', 'games', 'navigation'].includes(mode)
-        ? ['--' + (['lab', 'care', 'chat'].includes(mode) ? 'lab' : 'owner')]
+      ...(![
+        'preview',
+        'monitor',
+        'features',
+        'gallery',
+        'games',
+        'navigation',
+        'places',
+        'suggestions',
+      ].includes(mode)
+        ? ['--' + (['lab', 'care', 'chat', 'memory'].includes(mode) ? 'lab' : 'owner')]
         : []),
     ],
     {
@@ -117,7 +126,7 @@ export async function bridge(page, mode = 'preview') {
     camera: active => rpc({ action: 'camera', active }),
     bluetooth: on => rpc({ action: 'bluetooth', on }),
     fall: () => rpc({ action: 'fall' }),
-
+    suggest: (duck, chips) => rpc({ action: 'suggest', duck, chips }),
     asked: async () => (await rpc({ action: 'asked' })).calls,
     telegram: message => rpc({ action: 'telegram', message }),
     state: async (duck = '') => (await rpc({ action: 'state', duck })).state,

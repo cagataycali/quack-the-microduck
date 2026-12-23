@@ -121,6 +121,16 @@ def test_invalid_names_cannot_escape_instance_root(slug):
         profiles.init(slug)
 
 
+def test_time_zone_is_optional_and_checked():
+    env = profiles.init("duck")
+    path = profiles.folder("duck") / ".env"
+    path.write_text("".join(f"{k}={v}\n" for k, v in env.items() if k != "TZ"))
+    assert profiles.read("duck")["TZ"] == ""
+    profiles.validate("duck", {**env, "TZ": "Europe/Berlin"})
+    with pytest.raises(ValueError, match="time zone"):
+        profiles.validate("duck", {**env, "TZ": "Berlin"})
+
+
 def test_container_boundaries_and_cli(monkeypatch):
     cfg = yaml.safe_load((ROOT / "compose.yaml").read_text())
     dashboard = cfg["services"]["dashboard"]

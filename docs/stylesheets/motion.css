@@ -120,7 +120,7 @@
 .scene.is-typing .scene__ask { display: none; }
 .scene.is-typing .scene__typed::after { content: ""; display: inline-block; width: 1.5px; height: 1em; margin-left: 1px; vertical-align: -.15em; background: var(--accent); animation: scene-caret .9s steps(1) infinite; }
 @keyframes scene-caret { 50% { opacity: 0; } }
-.scene__send { flex: none; width: 1.5rem; height: 1.5rem; margin-left: auto; border-radius: 50%; background: var(--accent); opacity: .35; transition: opacity var(--fast);
+.scene__send { flex: none; width: 1.5rem; height: 1.5rem; margin-left: auto; border-radius: 50%; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 18V6m-5 5 5-5 5 5'/%3E%3C/svg%3E") center / 68% no-repeat; opacity: .35; transition: opacity var(--fast);
   -webkit-mask: radial-gradient(circle, #000 64%, transparent 65%); }
 .scene.is-typing .scene__send { opacity: 1; }
 
@@ -144,6 +144,16 @@
 }
 .clip__frame video { display: block; width: 100%; height: auto; }
 .md-typeset .clip > figcaption { max-width: none; margin: .6rem 0 0; text-align: left; font-size: .66rem; font-style: normal; color: var(--sub); }
+
+/* A phone's screen: as wide as a phone, in the middle. .phones puts pictures of one beside each other. */
+.clip--tall, .md-typeset .clip--tall { max-width: 15rem; margin-inline: auto; }
+.clip--tall .clip__frame, .md-typeset .phones img { border-radius: 1.5rem; }
+.md-typeset .phones { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.6rem, 1fr)); gap: 1.2rem 1rem; margin: 1.4em 0 1.8em; }
+.md-typeset .phones p { max-width: 15rem; margin: 0 auto; font-size: .7rem; line-height: 1.45; color: var(--sub); }
+.md-typeset .phones img { display: block; width: 100%; height: auto; margin: 0 0 .6rem; border: 1px solid var(--line); box-shadow: var(--shadow-1); }
+/* The emulator writes its clock close to the corner. */
+.md-typeset .phones img[src*="android-"] { border-radius: .6rem; }
+.md-typeset .phones img[src*="android-watch"] { border-radius: 50%; }
 
 /* ------------------------------------------------------------------ 4. arrivals */
 .reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--ease) var(--beat, 0ms), transform .7s var(--ease) var(--beat, 0ms); }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A dashboard at home often has no certificate. Android cannot name whole networks here, so API and PairingLink refuse
+     every address without encryption that is not on a private network. A certificate the owner put on the phone counts too. -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools" tools:ignore="AcceptsUserCertificates,InsecureBaseConfiguration">
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

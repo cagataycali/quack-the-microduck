@@ -10,8 +10,8 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 import app.agent as agent_module
-from app import providers
-from app.agent import DuckScope, LocalCommands, build_agent, find_notes
+from app import memory, providers
+from app.agent import DuckScope, LocalCommands, build_agent
 from app.agents import Agents, Service
 from app.control import Command, Controller
 from app.protocol import Refused
@@ -120,14 +120,12 @@ async def test_local_commands_share_notes(sim, store):
     assert LocalCommands(brain.fleet).intent("stop") == ("duck_stop", {"name": ""})
 
 
-def test_notes_are_searched_and_never_dropped_silently(store, monkeypatch):
-    monkeypatch.setattr(store, "max_notes", 3)
+def test_notes_are_searched(store):
     keys = [
         store.add_note(text) for text in ("Ada likes tea", "The charger is in the hall", "Tea is at four")
     ]
-    assert store.add_note("One more") is None
-    assert [n["id"] for n in find_notes(store, "ada tea")] == [keys[2], keys[0]]
-    assert find_notes(store, "bicycle") == []
+    assert [n["id"] for n in memory.search(store, "ada tea")] == [keys[0], keys[2]]
+    assert memory.search(store, "bicycle") == []
     assert store.remove_note(keys[0]) and not store.remove_note(keys[0])
 
 
@@ -679,7 +677,12 @@ async def test_independent_thinkers_keep_voice_context_and_target_only_their_duc
         prompt = agent_module.instructions(fleet, channel=channel)
         assert all(
             s in prompt
-            for s in ("Open the blue box", "Sky: I see three buttons", "Playing 34", "Browser request")
+            for s in (
+                "Open the blue box",
+                "Sky, out loud: I see three buttons",
+                "Playing 34",
+                "Browser request",
+            )
         )
     rows = store.shared(limit=6)
     assert [r["id"] for r in rows] == sorted(set(r["id"] for r in rows))
@@ -802,3 +805,70 @@ async def test_video_tool_records_with_the_duck_microphone_for_astra(
     assert "Recording video 3 on Duck" in started["content"][0]["text"]
     assert (await kit["duck_video_result"](video=3))["status"] == "success"
     assert "No video 1" in (await kit["duck_video_result"](video=1))["content"][0]["text"]
+
+
+def test_every_agent_knows_what_the_others_and_people_did(sim, store):
+    brain = brain_of(sim)
+
+    def noted(actor, kind, text, channel, duck="", **more):
+        store.add(actor, kind, text, channel, duck, **more)
+
+    noted("Ada", "user", "I am at the door", "telegram")
+    noted("operator", "user", "What a nice day", "voice", "Duck")
+    noted("thinker", "thought", "Someone sits on the sofa.", "thinker", "Duck", parts=[{"type": "text"}])
+    noted("operator", "user", "Wave at us", "chat")
+    noted("operator", "drive", "Driving by hand", "chat", "Duck")
+    noted("operator", "drive", "Released drive", "chat", "Duck")
+    noted("operator", "drive", "Driving by hand", "chat", "Duck")
+    noted("operator", "stop", "Zero velocity acknowledged", "chat", "Duck")
+    noted("system", "control", "Robot link changed", "chat", "Duck")
+    for n in range(40):
+        noted("agent", "tool", f"look · {n}", "thinker", "Duck")
+    for channel, speaker in (
+        ("chat", ""),
+        ("telegram", ""),
+        ("voice", ""),
+        ("voice", "Duck"),
+        ("thinker", ""),
+    ):
+        prompt = agent_module.instructions(brain.fleet, channel=channel, speaker=speaker)
+        me = "you" if speaker or channel == "thinker" else "Duck"
+        wanted = [
+            f"a person talking to {me}: What a nice day"
+            if me == "you"
+            else "a person talking to Duck: What",
+            f"{me}: Someone sits on the sofa.",
+            f"a person, with the controls of {me}: Driving by hand",
+            "Zero velocity acknowledged",
+            "look · 39",
+            *(["Ada: I am at the door"] if channel != "telegram" else []),
+            *(["a person: Wave at us"] if channel != "chat" else []),
+        ]
+        assert [line for line in wanted if line not in prompt] == [], channel
+        assert prompt.count("Driving by hand") == 1 and "Released drive" not in prompt
+        assert "Robot link changed" not in prompt
+
+
+@run_async
+async def test_an_agent_busy_with_tools_learns_what_happens_meanwhile(sim, store):
+    from types import SimpleNamespace
+
+    brain = brain_of(sim)
+    news = agent_module.News(brain.fleet, "thinker")
+    watcher = [{"type": "text", "text": "x"}]
+    store.add("agent", "tool", "go to · sofa", "thinker", "Duck")
+    assert news.take() == "", "Its own tools are no news"
+    store.add("operator", "user", "Do you see me?", "voice", "Duck")
+    store.add("thinker", "thought", "Someone asked me to wave.", "thinker", "Duck", parts=watcher)
+    result = {
+        "role": "user",
+        "content": [{"toolResult": {"toolUseId": "1", "content": [{"text": "Walked"}]}}],
+    }
+    news.tell(SimpleNamespace(agent=SimpleNamespace(messages=[result])))
+    told = result["content"][0]["toolResult"]["content"]
+    assert told[0] == {"text": "Walked"} and "a person talking to you: Do you see me?" in told[1]["text"]
+    assert "Someone asked me to wave." in told[1]["text"] and news.take() == "", "Once only"
+    chat = agent_module.News(brain.fleet, "chat")
+    store.add("operator", "user", "Its own question", "chat")
+    store.add("operator", "stop", "Zero velocity acknowledged", "chat", "Duck")
+    assert "Zero velocity" in (text := chat.take()) and "Its own question" not in text

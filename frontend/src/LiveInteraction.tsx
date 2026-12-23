@@ -207,6 +207,10 @@ export function LiveInteraction({
   const { status, error, response, level } = live.readings[id] ?? empty
   const [seconds, setSeconds] = useState(4)
   const active = !!status
+  // Opening a 3D view can stop a weak machine for seconds, and that would end another duck's session. So one view
+  // opens with the first session and stays for every duck.
+  const opened = useRef(false)
+  opened.current ||= active
   const panel = duck.mode === 'sim'
   const reason = unavailable(info, duck, cfg)
   return (
@@ -259,7 +263,7 @@ export function LiveInteraction({
           <span>{panel ? 'Panel camera' : 'Duck camera'}</span>
         </div>
         <div>
-          {active && (
+          {opened.current && (
             <DuckView
               name={duck.name}
               color={duck.color}

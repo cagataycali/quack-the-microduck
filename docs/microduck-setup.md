@@ -1,6 +1,8 @@
 # Prepare a MicroDuck
 
-Do this once on each physical duck. It lets the duck learn moves from any Hugging Face account, draws the floor map, and installs the bridge that lets agents hear and speak through the duck. A duck works with the dashboard without any of it.
+Do this once on each real duck, and it can do three more things: learn [moves](moves.md) from anyone on Hugging Face, draw the [map](roam.md) it roams by, and speak with [its own voice](duck-audio.md). Each part is optional. A duck walks, talks in chat and learns Pollen's moves without any of it.
+
+## Log in to the duck
 
 Hold the face button for five seconds. The network light blinks blue while SSH is open over Wi-Fi, for 30 minutes. Log in from a computer on the same network.
 
@@ -8,7 +10,8 @@ Hold the face button for five seconds. The network light blinks blue while SSH i
 ssh microduck@<duck-ip>
 ```
 
-The robot's system is read-only and most of `/var/lib` is cleared at every boot. Everything below keeps its files in `/var/lib/robot`, which survives reboots and OS updates.
+??? note "Where the files stay"
+    The robot's system is read-only and most of `/var/lib` is cleared at every boot. Everything below keeps its files in `/var/lib/robot`, which survives reboots and OS updates.
 
 ## Robot settings
 
@@ -32,17 +35,17 @@ duck_set() {  # duck_set <table> <key> <value>
 ```sh
 # Learn moves published outside Pollen's Hugging Face account. Takes effect at the next download.
 duck_set policy allow_community true
-# Draw the floor map shown under Map
+# Draw the floor map shown under Roam
 duck_set map enabled true && sudo systemctl restart mapd
 # Show what this robot changes from the defaults
 robotctl configure --list
 ```
 
-Without `allow_community`, learning a move from another account fails with “… is a community policy, and this robot only fetches policies from pollen-robotics”. Turning it off again stops new downloads but leaves learned moves installed. Other robot settings are read when the robot service starts. Sit the duck down, change them, then run `sudo systemctl restart robotd`.
+**Undo and other settings.** Without `allow_community`, learning a move from another account fails with “… is a community policy, and this robot only fetches policies from pollen-robotics”. Turning it off again stops new downloads but leaves learned moves installed. Other robot settings are read when the robot service starts. Sit the duck down, change them, then run `sudo systemctl restart robotd`.
 
 ## Speech to speech on the duck
 
-A small [bridge](../app/duck_audio.py) on the duck carries its face microphone and speaker to the dashboard. The duck opens the connection, so it needs no inbound port. It powers voice calls through the duck and lets the Thinker hear through the duck. See [Talk through a MicroDuck](duck-audio.md) for calls and audio settings.
+A small [bridge](../app/duck_audio.py) on the duck carries its face microphone and speaker to the dashboard. The duck opens the connection, so it needs no inbound port. [Its voice](duck-audio.md) has the calls themselves, and how the duck speaks by itself.
 
 1. In the dashboard, choose a provider under **Agents → Voice**, then press **Pair** beside the duck. Copy the pairing key, which is shown once. The command shown there ends in `/ws/duck-audio/<slug>`. You need that `<slug>`.
 2. From this repository on your computer, copy the bridge to the duck and log in.
@@ -104,6 +107,39 @@ A small [bridge](../app/duck_audio.py) on the duck carries its face microphone a
    sudo systemctl restart duck-audio && journalctl -u duck-audio -n 20 --no-pager
    ```
 
+6. Let the voice and the robot's own sounds overlap. On the duck only one program at a time can use the speaker. This file mixes them instead. Without it the bridge waits until the robot's sound has ended.
+
+   ```sh
+   sudo mount -o remount,rw / &&
+   sudo tee /etc/asound.conf >/dev/null <<'EOF'
+   # Written for the audio bridge (duck-the-mini). Mixes everything that plays on this duck, so its own sounds
+   # and its voice can overlap. Without this file only one program at a time can use the speaker.
+   # The names are those of /etc/alsa/conf.d/60-microduck-beta.conf. Delete this file to undo it.
+   pcm.duck_mix {
+     type dmix
+     ipc_key 726821
+     ipc_perm 0666
+     slave {
+       pcm "hw:rockchiprk809"
+       format S16_LE
+       rate 48000
+       channels 2
+       period_size 960
+       buffer_size 3840
+     }
+   }
+
+   pcm.!default {
+     type asym
+     playback.pcm "plug:duck_mix"
+     capture.pcm "plughw:facemic"
+   }
+   EOF
+   sudo mount -o remount,ro /
+   ```
+
+   The card names are those of the beta board, in `/etc/alsa/conf.d/60-microduck-beta.conf`. `aplay -l` lists yours. Delete the file to undo it.
+
 **Agents → Voice** then shows the duck as **Connected**. Choose **Talk through** to speak with the agent through the duck. Live interaction and **Use duck camera and microphone** in **Agents → Thinker** now listen through the duck as well.
 
-The bridge keeps the microphone closed until a call or the Thinker asks for sound. An OS update replaces the system partition and removes the service, but the files in `/var/lib/robot/duck-audio` stay. Repeat step 5 after an update. To pair again, press **Unpair** and **Pair**, repeat step 4, then run `sudo systemctl restart duck-audio`. To remove the bridge, run `sudo systemctl disable --now duck-audio`, delete the service file the same way it was written, and remove `/var/lib/robot/duck-audio`.
+The bridge keeps the microphone closed until a call or the Thinker asks for sound. An OS update replaces the system partition and removes the service, but the files in `/var/lib/robot/duck-audio` stay. Repeat steps 5 and 6 after an update. To pair again, press **Unpair** and **Pair**, repeat step 4, then run `sudo systemctl restart duck-audio`. To remove the bridge, run `sudo systemctl disable --now duck-audio`, delete the service file the same way it was written, and remove `/var/lib/robot/duck-audio`.

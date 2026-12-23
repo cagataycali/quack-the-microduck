@@ -42,7 +42,7 @@ class Telegram:
         self.jobs = set()
 
     def people(self):
-        return json.loads(self.store.get("telegram.people") or "[]")
+        return self.store.telegram_people()
 
     def keep(self, people):
         self.store.put("telegram.people", json.dumps(people))
@@ -124,7 +124,7 @@ class Telegram:
             await self.send_frame(people[0]["id"], frame, text)
         else:
             await self.say(people[0]["id"], text)
-        self.store.add("agent", "reply", text, "telegram")
+        self.store.add("agent", "reply", text, "telegram", person=str(people[0]["id"]))
         return people[0]["name"]
 
     async def send_frame(self, chat, frame, caption=""):
@@ -179,7 +179,7 @@ class Telegram:
             command = text.split()[0][1:].split("@")[0].lower() if text.startswith("/") else ""
             if command == "stop":
                 text = "stop " + text.partition(" ")[2]
-            if reply := await self.brain.halt(text, "telegram", person["name"]):
+            if reply := await self.brain.halt(text, "telegram", person["name"], str(person["id"])):
                 await self.say(chat["id"], reply)
             elif time.time() - msg.get("date", 0) > STALE_SECONDS:
                 await self.say(chat["id"], "I was offline when you sent that. Please send it again.")
@@ -216,7 +216,7 @@ class Telegram:
 
     async def command(self, chat, name, speaker):
         if name in COMMANDS and name != "clear":
-            self.store.add(speaker, "user", "/" + name, "telegram")
+            self.store.add(speaker, "user", "/" + name, "telegram", person=str(chat))
         try:
             reply = await self.handle_command(chat, name)
         except BotError:
@@ -225,7 +225,7 @@ class Telegram:
             reply = str(exc)
             await self.say(chat, reply)
         if name in COMMANDS and name != "clear":
-            self.store.add("agent", "reply", reply, "telegram")
+            self.store.add("agent", "reply", reply, "telegram", person=str(chat))
 
     async def handle_command(self, chat, name):
         if name == "status":
@@ -311,6 +311,8 @@ class Telegram:
                 channel="telegram",
                 speaker=name,
                 images=images,
+                # A private chat has the number of the person.
+                person=str(chat),
             )
             reply = "".join([e["text"] async for e in turn if e["type"] == "text"])
         except Refused as exc:

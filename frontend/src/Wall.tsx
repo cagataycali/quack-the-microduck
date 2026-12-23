@@ -8,13 +8,11 @@ import type { Flock } from './useFlock'
 import { gameTargets, StageMenu, type Scene } from './Viewer'
 
 export function Wall({
-  games,
   robot,
   view,
   setView,
   setFresh,
 }: {
-  games: () => void
   robot: Flock
   view: Scene
   setView: (view: Scene) => void
@@ -60,7 +58,7 @@ export function Wall({
   }, [])
   return (
     <div class="viewer wall">
-      <StageMenu games={games} view={camera ? 'camera' : 'twin'} setView={setView} />
+      <StageMenu view={camera ? 'camera' : 'twin'} setView={setView} />
       <div class="wall-grid">
         {ducks.map(duck => {
           const { id, name } = duck
@@ -92,7 +90,7 @@ export function Wall({
                     {!duck.online
                       ? 'Offline'
                       : camera && !duck.camera
-                        ? 'Twin'
+                        ? '3D'
                         : duck.mode === 'sim'
                           ? 'Simulation'
                           : 'Live'}

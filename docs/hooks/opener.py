@@ -1,17 +1,18 @@
-"""mkdocs hook: the page opener, GitHub alerts, and the build ledger the templates show.
+"""mkdocs hook: the page opener, GitHub alerts, the gallery of moves, and the build facts the templates show.
 
-Opener, made from the nav and docs/hooks/pages.yml rather than typed into each page:
+Opener, made from docs/hooks/pages.yml rather than typed into each page:
 
-    <p class="eyebrow">Real ducks</p>                  the nav section the page lives in
     # Prepare a MicroDuck                              the page's own H1, untouched
-    <p class="dek">One-time steps on each ...</p>      `dek` in pages.yml, also the page's meta description
-    <ul class="page-meta"> for · needs · 4 min </ul>   `for`, `needs`, and the reading time
+    <p class="dek">Do this once on each ...</p>        `dek` in pages.yml, also the page's meta description
+    <p class="page-meta">For owners. You need ...</p>  `for`, `needs`, and the reading time in one quiet line
 
 GitHub alerts (`> [!WARNING]` and friends) become admonitions, so a page can call something out in a way
 that reads well on GitHub and on the site alike.
 
-The ledger (config.extra.ledger) holds the numbers the landing page and the footer show: tools, routes, the
-MicroDuck API version, the source commit. They are read from the code, so nobody types them twice.
+The gallery: docs/moves.md holds a table of moves for GitHub between two comments. The site draws the same moves,
+from extra.moves in mkdocs.yml, as a grid that fits a phone.
+
+The ledger (config.extra.ledger) holds what the footer shows: the source commit and the day of the build.
 """
 
 from __future__ import annotations
@@ -67,24 +68,31 @@ def alerts(markdown: str) -> str:
     return _ALERT.sub(admonition, markdown)
 
 
-def _section(page) -> str:
-    parent = getattr(page, "parent", None)
-    return parent.title if parent is not None and getattr(parent, "title", None) else ""
-
-
-def opener(page, words: int) -> tuple[str, str]:
-    info = PAGES.get(page.file.src_uri, {})
-    section = _section(page)
-    before = f'<p class="eyebrow">{section}</p>\n\n' if section else ""
-    chips = []
+def opener(info: dict, words: int) -> str:
+    """The summary and the quiet line under a page's title."""
+    facts = []
     if info.get("for"):
-        chips.append(f'<li class="chip chip--for"><span>for</span> {info["for"]}</li>')
+        facts.append(f"For {info['for'].replace(' · ', ' and ')}.")
     if info.get("needs"):
-        chips.append(f'<li class="chip chip--needs"><span>needs</span> {info["needs"]}</li>')
-    chips.append(f'<li class="chip">{reading_time(words)}</li>')
+        facts.append(f"You need {info['needs'].replace(' · ', ' and ')}.")
+    facts.append(reading_time(words) + ".")
     dek = f'<p class="dek">{info["dek"]}</p>\n' if info.get("dek") else ""
-    meta = '<ul class="page-meta" aria-label="Who this page is for, what you need and how long it takes">'
-    return before, dek + meta + "".join(chips) + "</ul>"
+    return f'{dek}<p class="page-meta">{" ".join(facts)}</p>'
+
+
+_GALLERY = re.compile(r"<!-- moves:gallery.*?-->.*?<!-- /moves:gallery -->", re.S)
+
+
+def gallery(moves: list, root: str) -> str:
+    """The moves of mkdocs.yml as a grid of clips. `root` leads from the page to the site's root."""
+    cards = "".join(
+        f'<li><a href="https://huggingface.co/{m["repo"]}"><picture>'
+        f'<source srcset="{root}{m["still"]}" media="(prefers-reduced-motion: reduce)">'
+        f'<img src="{root}{m["clip"]}" width="360" height="202" loading="lazy" decoding="async" alt=""></picture>'
+        f"<b>{m['name']}</b><span>{m['about']}</span></a></li>"
+        for m in moves
+    )
+    return f'<ul class="moves">{cards}</ul>'
 
 
 def still(clip: str) -> str:
@@ -97,15 +105,7 @@ def on_config(config, **kwargs):
     PAGES.clear()
     PAGES.update(yaml.safe_load((HERE / "pages.yml").read_text(encoding="utf-8")) or {})
     codedoc = _codedoc()
-    ledger = {
-        "tools": list(dict.fromkeys(t.name for t in codedoc.tools())),
-        "routes": len(codedoc.routes()),
-        "api": codedoc.api_version(),
-        "providers": codedoc.providers(),
-        "commit": codedoc.commit(),
-        "built": datetime.date.today().isoformat(),
-    }
-    config.extra["ledger"] = ledger
+    config.extra["ledger"] = {"commit": codedoc.commit(), "built": datetime.date.today().isoformat()}
     docs = Path(config.docs_dir)
     for move in config.extra.get("moves", []):
         move.setdefault("clip", "")
@@ -128,8 +128,9 @@ def on_page_markdown(markdown: str, page, config, files):
         return markdown
     if page.file.src_uri not in PAGES:
         log.warning("%s has no opener: add it to docs/hooks/pages.yml", page.file.src_uri)
-    before, after = opener(page, words)
+    markdown = _GALLERY.sub(lambda _: gallery(config.extra.get("moves", []), "../"), markdown)
+    after = opener(info, words)
     m = _H1.search(markdown)
     if m:
-        return markdown[: m.start()] + before + m.group(0) + "\n\n" + after + "\n" + markdown[m.end() :]
-    return before + after + "\n\n" + markdown
+        return markdown[: m.start()] + m.group(0) + "\n\n" + after + "\n" + markdown[m.end() :]
+    return after + "\n\n" + markdown

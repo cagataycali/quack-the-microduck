@@ -1,0 +1,10 @@
+<resources>
+    <style name="Watch" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+    <!-- Red from the first moment, so that a press on Stop is seen at once. -->
+    <color name="stop">#D33B3B</color>
+    <style name="Watch.Stop">
+        <item name="android:windowBackground">@color/stop</item>
+    </style>
+</resources>

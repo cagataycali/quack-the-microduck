@@ -3,6 +3,7 @@ import re
 import secrets
 import tempfile
 from pathlib import Path
+from zoneinfo import available_timezones
 
 from app.config import ROOT, SLUG, Config
 
@@ -27,8 +28,9 @@ FIELDS = (
     "AWS_SESSION_TOKEN",
     "DUCK_BLUETOOTH",
     "DUCK_FRAME_RECEIVER",
+    "TZ",
 )
-LATER = {"DUCK_BLUETOOTH": "0", "DUCK_FRAME_RECEIVER": ""}
+LATER = {"DUCK_BLUETOOTH": "0", "DUCK_FRAME_RECEIVER": "", "TZ": ""}
 DOMAIN = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
 
 
@@ -97,6 +99,8 @@ def validate(slug, env):
         raise ValueError("Use DUCK_ALLOW_MOTION=0 or 1")
     if env["DUCK_BLUETOOTH"] not in ("0", "1"):
         raise ValueError("Use DUCK_BLUETOOTH=0 or 1")
+    if env["TZ"] and env["TZ"] not in available_timezones():
+        raise ValueError("TZ must be a time zone such as Europe/Berlin, or empty for UTC")
     if cfg.mode == "sim" and (cfg.allow_motion or cfg.setup or cfg.host or cfg.robot_id):
         raise ValueError("Keep device credentials and motion off in a simulation deployment")
     return cfg

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { api, ask, err, titleCase, nowLabel, type Settings, type Row, type Part } from './api'
 import { Markdown } from './Markdown'
 import { Parts } from './Conversation'
+import { Suggestions } from './Suggestions'
 import { LiveBar } from './LiveInteraction'
 import { Call } from './voice'
 import { Icon, Face } from './icons'
@@ -379,13 +380,16 @@ export function Chat({
           </button>
         </div>
       ) : (
-        <div class="prompts">
-          {['Battery?', 'Look left, then chirp', 'Find moves hop'].map(text => (
-            <button key={text} type="button" disabled={busy || off} onClick={() => void submit(text)}>
-              {text}
-            </button>
-          ))}
-        </div>
+        <Suggestions
+          robot={robot}
+          disabled={busy || off}
+          notify={notify}
+          send={(text, byKeyboard) => {
+            void submit(text)
+            // The chips rest while the answer comes, which would leave the keyboard nowhere.
+            if (byKeyboard) entry.current?.focus()
+          }}
+        />
       )}
       <form
         class="composer"
@@ -401,9 +405,10 @@ export function Chat({
           title="Conversation"
           onClick={() => setOpen(!open)}
         >
-          <Icon name={open ? 'chevron' : 'spark'} size={22} />
+          <Icon name={open ? 'chevron' : 'chat'} size={22} />
         </button>
         <textarea
+          id="ask"
           ref={entry}
           rows={1}
           onKeyDown={e => {
@@ -443,8 +448,8 @@ export function Chat({
             type="button"
             class={'icon mic ' + voice}
             aria-pressed={voice !== 'off'}
-            aria-label={voice === 'off' ? 'Talk' : 'End voice'}
-            title={voice === 'off' ? 'Talk to ' + who : 'End voice'}
+            aria-label={voice === 'off' ? 'Voice call' : 'End voice call'}
+            title={voice === 'off' ? 'Talk to ' + who + ' out loud' : 'End voice call'}
             disabled={off && voice === 'off'}
             onClick={talk}
           >

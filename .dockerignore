@@ -22,3 +22,5 @@ docs/handover.md
 *.pem
 *.key
 duck-*.zip
+ios
+android

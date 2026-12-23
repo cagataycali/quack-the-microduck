@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name=".twin.TwinDebugActivity" android:exported="true" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <!-- Shows widgets in all sizes, and cards of the ongoing notification, from the command line. -->
+        <activity android:name=".system.Gallery" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <receiver android:name=".system.Lab" android:exported="true">
+            <intent-filter><action android:name="technology.tiny.quack.action.ANSWER" /></intent-filter>
+        </receiver>
+    </application>
+</manifest>

@@ -1,0 +1,1 @@
+{"type": "error", "id": "move1", "message": "This duck does not have that move", "results": [{"id": "duck", "name": "Duck", "ok": false, "text": "This duck does not have that move"}]}

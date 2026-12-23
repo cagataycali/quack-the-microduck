@@ -1,0 +1,392 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AA0000000000000000000150 /* QuackWidgets.appex in Embed */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000020 /* QuackWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AA0000000000000000000151 /* QuackWatch.app in Embed */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000021 /* QuackWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AA0000000000000000000152 /* QuackWatchWidgets.appex in Embed */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000022 /* QuackWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AA0000000000000000000311 /* QuackKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000301 /* QuackKit */; };
+		AA0000000000000000000312 /* QuackKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000302 /* QuackKit */; };
+		AA0000000000000000000313 /* QuackKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000303 /* QuackKit */; };
+		AA0000000000000000000314 /* QuackKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000304 /* QuackKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AA0000000000000000000161 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = AA0000000000000000000001 /* Project object */; proxyType = 1; remoteGlobalIDString = AA0000000000000000000040; remoteInfo = QuackWidgets; };
+		AA0000000000000000000163 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = AA0000000000000000000001 /* Project object */; proxyType = 1; remoteGlobalIDString = AA0000000000000000000041; remoteInfo = QuackWatch; };
+		AA0000000000000000000165 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = AA0000000000000000000001 /* Project object */; proxyType = 1; remoteGlobalIDString = AA0000000000000000000042; remoteInfo = QuackWatchWidgets; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AA0000000000000000000140 /* Embed Foundation Extensions */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (AA0000000000000000000150 /* QuackWidgets.appex in Embed */, ); name = "Embed Foundation Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000141 /* Embed Watch Content */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = "$(CONTENTS_FOLDER_PATH)/Watch"; dstSubfolderSpec = 16; files = (AA0000000000000000000151 /* QuackWatch.app in Embed */, ); name = "Embed Watch Content"; runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000142 /* Embed Foundation Extensions */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (AA0000000000000000000152 /* QuackWatchWidgets.appex in Embed */, ); name = "Embed Foundation Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		AA0000000000000000000002 /* Quack.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Quack.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000020 /* QuackWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = QuackWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000021 /* QuackWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = QuackWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000022 /* QuackWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = QuackWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000200 /* Quack.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Quack.xcconfig; path = Config/Quack.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		AA0000000000000000000003 /* Quack */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Quack; sourceTree = "<group>"; };
+		AA0000000000000000000030 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
+		AA0000000000000000000031 /* QuackWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; path = QuackWidgets; sourceTree = "<group>"; };
+		AA0000000000000000000032 /* QuackWatch */ = {isa = PBXFileSystemSynchronizedRootGroup; path = QuackWatch; sourceTree = "<group>"; };
+		AA0000000000000000000033 /* QuackWatchWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; path = QuackWatchWidgets; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AA0000000000000000000101 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (AA0000000000000000000311 /* QuackKit in Frameworks */, ); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000111 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (AA0000000000000000000312 /* QuackKit in Frameworks */, ); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000121 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (AA0000000000000000000313 /* QuackKit in Frameworks */, ); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000131 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (AA0000000000000000000314 /* QuackKit in Frameworks */, ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AA0000000000000000000005 = {isa = PBXGroup; children = (AA0000000000000000000003 /* Quack */, AA0000000000000000000030 /* Shared */, AA0000000000000000000031 /* QuackWidgets */, AA0000000000000000000032 /* QuackWatch */, AA0000000000000000000033 /* QuackWatchWidgets */, AA0000000000000000000200 /* Quack.xcconfig */, AA0000000000000000000006 /* Products */, ); sourceTree = "<group>"; };
+		AA0000000000000000000006 /* Products */ = {isa = PBXGroup; children = (AA0000000000000000000002 /* Quack.app */, AA0000000000000000000020 /* QuackWidgets.appex */, AA0000000000000000000021 /* QuackWatch.app */, AA0000000000000000000022 /* QuackWatchWidgets.appex */, ); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AA0000000000000000000007 /* Quack */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000010 /* Build configuration list for PBXNativeTarget "Quack" */;
+			buildPhases = (AA0000000000000000000100, AA0000000000000000000101, AA0000000000000000000102, AA0000000000000000000140, AA0000000000000000000141, );
+			buildRules = ();
+			dependencies = (AA0000000000000000000160, AA0000000000000000000162, );
+			fileSystemSynchronizedGroups = (AA0000000000000000000003 /* Quack */, AA0000000000000000000030 /* Shared */, );
+			name = Quack;
+			packageProductDependencies = (AA0000000000000000000301 /* QuackKit */, );
+			productName = Quack;
+			productReference = AA0000000000000000000002 /* Quack.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AA0000000000000000000040 /* QuackWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000170 /* Build configuration list for PBXNativeTarget "QuackWidgets" */;
+			buildPhases = (AA0000000000000000000110, AA0000000000000000000111, AA0000000000000000000112, );
+			buildRules = ();
+			dependencies = ( );
+			fileSystemSynchronizedGroups = (AA0000000000000000000031 /* QuackWidgets */, AA0000000000000000000030 /* Shared */, );
+			name = QuackWidgets;
+			packageProductDependencies = (AA0000000000000000000302 /* QuackKit */, );
+			productName = QuackWidgets;
+			productReference = AA0000000000000000000020 /* QuackWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		AA0000000000000000000041 /* QuackWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000171 /* Build configuration list for PBXNativeTarget "QuackWatch" */;
+			buildPhases = (AA0000000000000000000120, AA0000000000000000000121, AA0000000000000000000122, AA0000000000000000000142, );
+			buildRules = ();
+			dependencies = (AA0000000000000000000164, );
+			fileSystemSynchronizedGroups = (AA0000000000000000000032 /* QuackWatch */, AA0000000000000000000030 /* Shared */, );
+			name = QuackWatch;
+			packageProductDependencies = (AA0000000000000000000303 /* QuackKit */, );
+			productName = QuackWatch;
+			productReference = AA0000000000000000000021 /* QuackWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AA0000000000000000000042 /* QuackWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000172 /* Build configuration list for PBXNativeTarget "QuackWatchWidgets" */;
+			buildPhases = (AA0000000000000000000130, AA0000000000000000000131, AA0000000000000000000132, );
+			buildRules = ();
+			dependencies = ( );
+			fileSystemSynchronizedGroups = (AA0000000000000000000033 /* QuackWatchWidgets */, AA0000000000000000000030 /* Shared */, );
+			name = QuackWatchWidgets;
+			packageProductDependencies = (AA0000000000000000000304 /* QuackKit */, );
+			productName = QuackWatchWidgets;
+			productReference = AA0000000000000000000022 /* QuackWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AA0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 2730; LastUpgradeCheck = 2730; };
+			buildConfigurationList = AA0000000000000000000011 /* Build configuration list for PBXProject "Quack" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = AA0000000000000000000005;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (AA0000000000000000000300 /* QuackKit */, );
+			preferredProjectObjectVersion = 77;
+			productRefGroup = AA0000000000000000000006 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (AA0000000000000000000007 /* Quack */, AA0000000000000000000040 /* QuackWidgets */, AA0000000000000000000041 /* QuackWatch */, AA0000000000000000000042 /* QuackWatchWidgets */, );
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AA0000000000000000000102 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000112 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000122 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000132 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AA0000000000000000000100 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000110 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000120 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000130 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AA0000000000000000000160 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = AA0000000000000000000040 /* QuackWidgets */; targetProxy = AA0000000000000000000161 /* PBXContainerItemProxy */; };
+		AA0000000000000000000162 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = AA0000000000000000000041 /* QuackWatch */; targetProxy = AA0000000000000000000163 /* PBXContainerItemProxy */; };
+		AA0000000000000000000164 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = AA0000000000000000000042 /* QuackWatchWidgets */; targetProxy = AA0000000000000000000165 /* PBXContainerItemProxy */; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		AA0000000000000000000012 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA0000000000000000000200 /* Quack.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = ("DEBUG=1", "$(inherited)", );
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000013 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA0000000000000000000200 /* Quack.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AA0000000000000000000014 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Quack.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Quack-Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Quack uses the camera to scan the pairing code on your dashboard, and to show your duck what you see when you start a live session.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Quack sends your voice to your own dashboard while you talk to your duck.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Quack turns what you say into a message for your duck.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Quack connects to a dashboard on your own network.";
+				INFOPLIST_KEY_CFBundleDisplayName = Quack;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = "$(QUACK_BUNDLE)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000015 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Quack.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Quack-Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Quack uses the camera to scan the pairing code on your dashboard, and to show your duck what you see when you start a live session.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Quack sends your voice to your own dashboard while you talk to your duck.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Quack turns what you say into a message for your duck.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Quack connects to a dashboard on your own network.";
+				INFOPLIST_KEY_CFBundleDisplayName = Quack;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = "$(QUACK_BUNDLE)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AA0000000000000000000180 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/QuackWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/QuackWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Quack;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = "$(QUACK_BUNDLE).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) QUACK_EXTENSION";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000181 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/QuackWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/QuackWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Quack;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = "$(QUACK_BUNDLE).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) QUACK_EXTENSION";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AA0000000000000000000182 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/QuackWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/QuackWatch-Info.plist";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Quack sends your voice to your own dashboard while you talk to your duck.";
+				INFOPLIST_KEY_CFBundleDisplayName = Quack;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(QUACK_BUNDLE)";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = "$(QUACK_BUNDLE).watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) QUACK_WATCH";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		AA0000000000000000000183 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/QuackWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/QuackWatch-Info.plist";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Quack sends your voice to your own dashboard while you talk to your duck.";
+				INFOPLIST_KEY_CFBundleDisplayName = Quack;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(QUACK_BUNDLE)";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = "$(QUACK_BUNDLE).watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) QUACK_WATCH";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		AA0000000000000000000184 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/QuackWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/QuackWatchWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Quack;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = "$(QUACK_BUNDLE).watchkitapp.widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) QUACK_WATCH QUACK_EXTENSION";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		AA0000000000000000000185 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/QuackWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/QuackWatchWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Quack;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = "$(QUACK_BUNDLE).watchkitapp.widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) QUACK_WATCH QUACK_EXTENSION";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AA0000000000000000000010 /* Build configuration list for PBXNativeTarget "Quack" */ = {isa = XCConfigurationList; buildConfigurations = (AA0000000000000000000014 /* Debug */, AA0000000000000000000015 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		AA0000000000000000000170 /* Build configuration list for PBXNativeTarget "QuackWidgets" */ = {isa = XCConfigurationList; buildConfigurations = (AA0000000000000000000180 /* Debug */, AA0000000000000000000181 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		AA0000000000000000000171 /* Build configuration list for PBXNativeTarget "QuackWatch" */ = {isa = XCConfigurationList; buildConfigurations = (AA0000000000000000000182 /* Debug */, AA0000000000000000000183 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		AA0000000000000000000172 /* Build configuration list for PBXNativeTarget "QuackWatchWidgets" */ = {isa = XCConfigurationList; buildConfigurations = (AA0000000000000000000184 /* Debug */, AA0000000000000000000185 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		AA0000000000000000000011 /* Build configuration list for PBXProject "Quack" */ = {isa = XCConfigurationList; buildConfigurations = (AA0000000000000000000012 /* Debug */, AA0000000000000000000013 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		AA0000000000000000000300 /* QuackKit */ = {isa = XCLocalSwiftPackageReference; relativePath = Packages/QuackKit; };
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AA0000000000000000000301 /* QuackKit */ = {isa = XCSwiftPackageProductDependency; package = AA0000000000000000000300 /* QuackKit */; productName = QuackKit; };
+		AA0000000000000000000302 /* QuackKit */ = {isa = XCSwiftPackageProductDependency; package = AA0000000000000000000300 /* QuackKit */; productName = QuackKit; };
+		AA0000000000000000000303 /* QuackKit */ = {isa = XCSwiftPackageProductDependency; package = AA0000000000000000000300 /* QuackKit */; productName = QuackKit; };
+		AA0000000000000000000304 /* QuackKit */ = {isa = XCSwiftPackageProductDependency; package = AA0000000000000000000300 /* QuackKit */; productName = QuackKit; };
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = AA0000000000000000000001 /* Project object */;
+}

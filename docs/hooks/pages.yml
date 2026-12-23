@@ -1,96 +1,133 @@
-# The opener above each page's title on the site: a one-line summary (dek), who the page is for, and what
-# you need to follow it. Kept here, not in the pages' front matter, so the Markdown files read cleanly on
+# The opener under each page's title on the site: a one-line summary (dek), who the page is for, and what
+# you need to follow it. The site writes them as “For everyone. You need the demo or a real duck. 4 min read.” Kept here, not in the pages' front matter, so the Markdown files read cleanly on
 # GitHub. docs/hooks/opener.py reads this file; tests/test_docs.py checks that every page in the nav has an
 # entry. The dek is also the page's description for search engines and link previews.
+# The words follow "How we talk about Quack" in CONTRIBUTING.md.
 
 quickstart.md:
-  dek: Run the dashboard with simulated ducks on your laptop in a few minutes, then bring your real ones.
-  for: anyone with a terminal
+  dek: Three commands, and a simulated duck walks across your screen.
+  for: everyone
   needs: no robot
 
-dashboard.md:
-  dek: Every key, view and button of the dashboard, from walking with W A S D to Stop.
-  for: everyone with a duck
-  needs: simulator or real duck
+deployment.md:
+  dek: One small Linux machine looks after every duck at home, and you reach it from anywhere.
+  for: owners who like a terminal
+  needs: a Linux machine · a domain on Cloudflare
 
-robot.md:
-  dek: What a duck can do from the dashboard and through its agents, how far it moves, and where each limit comes from.
-  for: everyone with a duck
-  needs: simulator or real duck
-
-flock.md:
-  dek: Add more ducks, drive them together, invite friends to drive or watch, and teach the flock moves from Hugging Face.
-  for: owners
-  needs: simulator or real duck
+microduck-setup.md:
+  dek: Do this once on each real duck. Then it learns moves from everyone, draws its map and gets a voice.
+  for: owners of a real duck
+  needs: a real MicroDuck
 
 phones.md:
-  dek: Let a phone app use your dashboard with a key of its own, which you can remove at any time.
+  dek: Scan a code, and your phone has a key of its own that you can take back.
   for: owners · app developers
   needs: a deployed dashboard
 
+dashboard.md:
+  dek: Hold the controls, see what your duck sees, and find your way around the dashboard.
+  for: everyone
+  needs: the demo or a real duck
+
 agents.md:
-  dek: Chat, voice, Telegram and the Thinker. One shared memory, the same tools, and permissions you control.
+  dek: Say what you want in plain words, by text or by voice, and the duck does it.
+  for: everyone
+  needs: a model for open conversation
+
+moves.md:
+  dek: Pick a move that somebody trained, watch it rehearsed, and your duck knows it by name.
+  for: everyone
+  needs: the demo or a real duck
+
+roam.md:
+  dek: Your duck maps its home, remembers what it saw, and finds its own way.
   for: owners
-  needs: a model provider for open conversation
+  needs: a real duck for most of it
+
+flock.md:
+  dek: Add more ducks, drive them together, and lend one to a friend.
+  for: owners
+  needs: the demo or a real duck
 
 dataset.md:
-  dek: Every run is recorded with its sensors, video, sound and text, ready to review, export and share on Hugging Face.
-  for: owners · people training models
-  needs: simulator or real duck
+  dek: Everything your ducks do is recorded, to watch again, rate and share.
+  for: owners · people who train moves
+  needs: the demo or a real duck
 
 arena.md:
-  dek: Four simulated ducks trade corners in one physics scene, driven by a trained team policy or by each on its own.
+  dek: Four simulated ducks trade places in one room without touching.
   for: the curious
   needs: two public model files
 
-deployment.md:
-  dek: Give your ducks a home on a small Linux machine, reach it through a Cloudflare Tunnel, sign in with a passkey and connect a real duck safely.
-  for: operators
-  needs: a Linux host · a domain on Cloudflare
-
-microduck-setup.md:
-  dek: One-time steps on each physical duck, for community moves, the floor map and the voice bridge.
-  for: owners of a physical duck
-  needs: a physical MicroDuck
+robot.md:
+  dek: What the duck can do, how far it moves, how you look after it, and where each limit comes from.
+  for: everyone with a duck
+  needs: the demo or a real duck
 
 duck-audio.md:
-  dek: Talk to the agents through a duck's own microphone and speaker, and let the Thinker hear what the duck hears.
-  for: owners of a physical duck
-  needs: a physical MicroDuck · a voice provider
+  dek: Talk through a duck's own microphone and speaker, and let it speak up by itself.
+  for: owners of a real duck
+  needs: a real MicroDuck · a voice provider
 
 research.md:
-  dek: Which MicroDuck firmware the dashboard is tested against, and how it talks to the robot.
-  for: contributors · operators
+  dek: Which MicroDuck firmware the dashboard is tested with, and how the two talk.
+  for: owners · contributors
 
 troubleshooting.md:
-  dek: Common problems with real ducks, maps, moves and voice, and what to do about each.
+  dek: What you see, and what to do about it.
   for: everyone with a duck
 
+ios-app.md:
+  dek: Your flock on iPhone, iPad and Apple Watch. Drive it, talk to it, and keep Stop close.
+  for: everyone with an iPhone
+  needs: a deployed dashboard · or only the demo flock
+
+ios-support.md:
+  dek: Our contact, first aid, and how to try the app without a robot.
+  for: everyone who uses the iPhone app
+
+ios-privacy.md:
+  dek: What the app keeps, where it sends things, and how to delete them.
+  for: everyone who uses the iPhone app
+
+android-app.md:
+  dek: Your flock on Android phones, tablets and Wear OS watches. Drive it, talk to it, and keep Stop close.
+  for: everyone with an Android phone
+  needs: a deployed dashboard · or only the demo flock
+
+android-support.md:
+  dek: Our contact, first aid, and how to try the app without a robot.
+  for: everyone who uses the Android app
+
+android-privacy.md:
+  dek: What the Android app keeps, where it sends things, and how to delete them.
+  for: everyone who uses the Android app
+
 architecture.md:
-  dek: How the server, the fleet, the safety checks, the agents and the tests fit together.
+  dek: How the server, the flock, the safety checks, the agents and the tests fit together.
   for: contributors
 
 reference/tools.md:
-  dek: Every tool the agents can call, with the docstring the model reads, generated from the code at every build.
+  dek: Every tool the agents can use, with the words the model reads. Made from the code at every build.
   for: contributors · prompt writers
 
 reference/api.md:
-  dek: Every route of the dashboard server and who may call it, generated from the code at every build.
-  for: contributors · integrators
+  dek: Every route of the dashboard and who may call it. Made from the code at every build.
+  for: contributors · app developers
 
 reference/settings.md:
-  dek: Every environment variable the dashboard and its scripts read, generated from the code at every build.
+  dek: Every environment variable the dashboard and its scripts read. Made from the code at every build.
   for: operators
 
 project/contributing.md:
-  dek: Set up, find your way around the code, check a change and send it.
+  dek: Set up, find your way around, check a change and send it.
   for: contributors
   needs: no robot
 
 project/security.md:
-  dek: How to report a vulnerability privately, and how to run your own dashboard safely.
+  dek: How to report a problem privately, and how to run your own dashboard safely.
   for: everyone
 
 project/credits.md:
-  dek: Who made what this project builds on, and the licenses that come with it.
+  dek: Who made what Quack builds on, and the licenses that come with it.
   for: everyone

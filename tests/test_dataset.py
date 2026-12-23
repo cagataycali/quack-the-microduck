@@ -199,6 +199,7 @@ async def test_a_take_with_the_record_button_is_also_a_dataset_run(hardware_conf
     fleet.start()
     recorder = Recorder(ctl)
     try:
+        await robot.ticked()
         robot.frame, robot.frame_time = b"jpeg", time.monotonic()
         recorder.start()
         await asyncio.sleep(1.6)
@@ -224,6 +225,7 @@ async def test_a_held_duck_does_not_keep_its_own_run_and_camera_going(hardware_c
     robot.idle = lambda: False
     recorder = Recorder(ctl)
     try:
+        await robot.ticked()
         recorder.start()
         await asyncio.sleep(0.4)
         await recorder.stop()

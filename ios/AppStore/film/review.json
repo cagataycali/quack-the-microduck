@@ -1,0 +1,112 @@
+{
+ "size": [
+  886,
+  1920
+ ],
+ "bits": 8000000,
+ "sound": false,
+ "scenes": [
+  {
+   "title": "Quack",
+   "text": "Recorded in the iOS Simulator.\nEvery duck is simulated, also the one labelled Real.",
+   "long": 3.2
+  },
+  {
+   "take": "iphone/review-start",
+   "from": "start",
+   "to": "demo+0.4",
+   "title": "The first start",
+   "text": "The demo needs no robot and no network"
+  },
+  {
+   "take": "iphone/review-start",
+   "from": "demo+0.4",
+   "to": "enable-0.2",
+   "title": "The demo flock",
+   "text": "Three simulated ducks. Choose one.",
+   "cut": true
+  },
+  {
+   "take": "iphone/review-start",
+   "from": "enable-0.2",
+   "to": "face-0.4",
+   "title": "Controls",
+   "text": "A duck moves only when they are on",
+   "cut": true
+  },
+  {
+   "take": "iphone/review-start",
+   "from": "face-0.4",
+   "to": "end",
+   "title": "Duck",
+   "text": "Its camera, its state, its expressions",
+   "cut": true
+  },
+  {
+   "take": "iphone/review-drive",
+   "from": "start",
+   "to": "end+1.4",
+   "title": "Drive",
+   "text": "Two sticks. Stop ends the walk."
+  },
+  {
+   "take": "iphone/review-map",
+   "from": "start",
+   "to": "yes+0.3",
+   "title": "Map",
+   "text": "Tap a place. The app asks first."
+  },
+  {
+   "take": "iphone/review-map",
+   "from": "yes+0.3",
+   "to": "end",
+   "title": "It walks there",
+   "text": "Stop also ends a trip",
+   "cut": true
+  },
+  {
+   "take": "iphone/review-talk",
+   "from": "start",
+   "to": "end",
+   "title": "Talk",
+   "text": "The demo answers inside the app"
+  },
+  {
+   "take": "iphone/review-moves",
+   "from": "start",
+   "to": "end",
+   "title": "Flock and Moves",
+   "text": "All ducks, all pages, learned moves"
+  },
+  {
+   "take": "iphone/review-settings",
+   "from": "start",
+   "to": "siri",
+   "title": "Settings",
+   "text": "The demo can be switched off here"
+  },
+  {
+   "take": "iphone/review-settings",
+   "from": "siri",
+   "to": "back+0.5",
+   "title": "Siri and Shortcuts",
+   "text": "The phrases that work with Siri",
+   "cut": true
+  },
+  {
+   "take": "iphone/review-settings",
+   "from": "back+0.5",
+   "to": "end",
+   "title": "Privacy",
+   "text": "AI services, and the whole policy",
+   "cut": true
+  },
+  {
+   "take": "iphone/review-all",
+   "from": "start",
+   "to": "end+1.8",
+   "title": "Stop",
+   "text": "One button for all ducks. A move that already runs plays to its end."
+  }
+ ]
+}

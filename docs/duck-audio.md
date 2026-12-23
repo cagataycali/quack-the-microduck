@@ -1,39 +1,71 @@
-# Talk through a MicroDuck
+# Its voice
 
-The microphone beside chat starts a browser call. **Agents → Voice** also offers a separate call for each physical duck. Each call uses the saved voice provider and its own conversation session. Public transcripts and tool activity appear in shared chat under the speaking duck’s name. The dashboard shows a red microphone when a duck call, a device Thinker or a recording [run](dataset.md) is using audio.
+Talk to your duck through its own microphone and speaker, and let it speak up by itself. You need a real duck with the audio bridge, and a [voice provider](agents.md#ways-to-talk) on a [deployed dashboard](deployment.md).
 
-MicroDuck’s [recording tool](https://github.com/pollen-robotics/microduck/blob/main/duckctl/src/record.rs) captures microphone samples with ALSA. The [sound service](https://github.com/pollen-robotics/microduck/blob/main/robotd/src/sound.rs) uses ALSA playback for clips. The dashboard supplies a small outbound bridge for live speech. It leaves the firmware and video stream unchanged.
+In a browser you need none of this: the microphone beside the text field starts a call there.
 
 ## Pair each duck
 
-1. Add a physical duck on an HTTPS dashboard. Choose and save the provider in **Agents → Voice**. Keep provider credentials on the dashboard.
-2. On a MicroDuck, follow [Speech to speech on the duck](microduck-setup.md#speech-to-speech-on-the-duck). It installs Python, the bridge and its key in `/var/lib/robot/duck-audio` and starts the bridge at boot. Skip steps 3 and 4 here.
+A small [bridge](../app/duck_audio.py) on the duck carries its microphone and speaker to the dashboard. The duck opens the connection, so it needs no inbound port. The firmware and the video stream stay as they are.
 
-   On another Linux device, download **audio bridge** there or copy [duck_audio.py](../app/duck_audio.py) to it. The device needs Python 3.11 or later, the `alsa-utils` commands `arecord` and `aplay`, access to its audio devices and a network route to the dashboard. Run as an ordinary user with audio access. In the folder with the bridge, prepare an isolated environment.
+1. Choose and save the provider in **Agents → Voice**. Its key stays on the dashboard.
+2. On a MicroDuck, follow [Speech to speech on the duck](microduck-setup.md#speech-to-speech-on-the-duck). It installs the bridge, pairs it and starts it at boot. Then go on with [Make a call](#make-a-call).
 
-   ```sh
-   python3 -m venv .voice
-   . .voice/bin/activate
-   python3 -m pip install 'websockets>=15,<17' 'numpy>=1.24' 'pywebrtc-audio==0.2.0'
-   ```
+??? note "On another Linux device"
+    The device needs Python 3.11 or later, the `alsa-utils` commands `arecord` and `aplay`, access to its audio devices and a network route to the dashboard. Download **audio bridge** there or copy [duck_audio.py](../app/duck_audio.py) to it. Run as an ordinary user with audio access. In the folder with the bridge, prepare an isolated environment.
 
-3. Press **Pair** beside the duck. Run the displayed command on that duck in the activated environment. Enter its pairing key at the hidden prompt. Each key works for one duck. The server stores a fingerprint. Use **Unpair** to revoke it if lost.
-4. Leave the bridge running. Its microphone stays closed until a voice call, an enabled device Thinker or a recording [run](dataset.md) requests audio. For unattended startup, the bridge accepts `--key-file PATH` pointing to an owner-only file with mode `0600`. Keep it outside the source tree. No inbound port is required on the duck.
+    ```sh
+    python3 -m venv .voice
+    . .voice/bin/activate
+    python3 -m pip install 'websockets>=15,<17' 'numpy>=1.24' 'pywebrtc-audio==0.2.0'
+    ```
+
+    Press **Pair** beside the duck. Run the displayed command on that device in the activated environment, and enter the pairing key at the hidden prompt. Leave the bridge running. For unattended startup, it accepts `--key-file PATH` pointing to an owner-only file with mode `0600`. Keep it outside the source tree.
+
+Each key works for one duck. The server stores a fingerprint of it. Use **Unpair** to revoke it if lost.
+
+The bridge keeps its microphone closed until a voice call, an enabled device Thinker, a duck that [speaks by itself](#let-the-thinker-speak) or a recording [run](dataset.md) asks for sound. The dashboard shows a red microphone meanwhile.
 
 ## Make a call
 
-Choose **Talk through** beside the connected duck. Keep the initiating dashboard tab connected. **End call** stops one duck. Closing the tab or losing the session also ends the call. Otherwise it runs until you end it, and keeps billing while it runs. Interrupting the bridge with Ctrl+C releases the devices. Each simultaneous call can incur separate provider charges.
+Choose **Talk through** beside the connected duck in **Agents → Voice**. **End call** stops it, and so does closing the tab that started it. Otherwise it runs until you end it, and keeps billing while it runs. What you and the duck say appears in the shared chat under its name.
 
-Anyone within earshot can speak to the agent and use the same tools as browser voice, including movement, memory and camera tools when configured. Enable motion only in a clear area with someone present. A request without a target normally applies to the speaking duck. Explicit names and “everyone” work across the flock. An unqualified stop still applies to everyone. Use the dashboard stop control whenever needed. Ending a voice call does not stop a motion already accepted by the robot.
+> [!WARNING]
+> Anyone within earshot can speak to the agent and use the same tools as browser voice, including movement, memory and camera tools when configured. Enable motion only in a clear area with someone present. Ending a voice call does not stop a motion already accepted by the robot: use **Stop**.
 
-Start at low volume and try one duck first. The bridge cancels the duck’s own voice in its microphone with WebRTC’s echo canceller ([pywebrtc-audio](https://github.com/strands-labs/pywebrtc-audio)), and passes everything else on. When the speech model hears you talking over the duck, the dashboard stops the duck's speaker, and the agent keeps only what you heard of its reply. Without pywebrtc-audio the bridge mutes its microphone while the duck speaks, and only loud, sustained speech gets through. Multiple microphones in one room may hear each other or act on the same request. Keep other calls off until you have checked acoustics and targeting.
+- Talk over the duck to interrupt what it says. The agent keeps only what you heard of its reply. A tool it already called carries on.
+- A request without a name normally applies to the speaking duck. Explicit names and “everyone” work across the flock. An unqualified stop still applies to everyone.
+- Start at low volume and try one duck first. Several microphones in one room may hear each other or act on the same request, and each simultaneous call can incur separate provider charges.
+
+??? note "How it tells your voice from its own"
+    The bridge cancels the duck’s own voice in its microphone with WebRTC’s echo canceller ([pywebrtc-audio](https://github.com/strands-labs/pywebrtc-audio)), and passes everything else on. When the speech model hears you talking over the duck, the dashboard stops the duck's speaker. Without pywebrtc-audio the bridge mutes its microphone while the duck speaks, and only loud, sustained speech gets through. The server's log notes each reply that was cut off and each sound without a transcript. Interrupting the bridge with Ctrl+C releases the devices.
 
 ## Continuous observation
 
-Select the duck under **Agents → Thinker**. Choose **Continuous** with GPT-6.3 Astra and allow agent camera access. **Use duck camera and microphone** starts a server process that pairs the robot’s own camera with its microphone. The process stays active after you close the browser and resumes after a server restart or bridge reconnection. Check the status next to the duck’s name. Each enabled duck uses separate model calls. The bridge can serve this process and a voice call together.
+With **Use duck camera and microphone**, the Thinker watches and listens through a real duck without a browser. [Let it see and hear all the time](roam.md#let-it-see-and-hear-all-the-time) has the steps and the costs. The process resumes after a server restart or bridge reconnection, and its status stands next to the duck’s name.
 
-The voice call and the Thinker share recent transcripts and observations. Ending a call leaves an enabled Thinker listening. To turn off all capture, end the call and switch off **Think in the background** for the same duck. Unpairing revokes access and disables device capture. **Start live interaction** on a physical duck also listens through its bridge when one is connected, and falls back to the browser microphone otherwise. Live interaction and **Use duck camera and microphone** cannot run at the same time for one duck.
+A call, the Thinker and recordings share the microphone: all get the same stream at the same moment, even while the duck talks. When the bridge loses its connection, they wait up to 20 seconds for it and carry on. A call and the Thinker also share one [activity log](architecture.md#activity-log).
+
+- Ending a call leaves an enabled Thinker listening. To turn off all capture, end the call and switch off **Think in the background** for the same duck. Unpairing revokes access and disables device capture.
+- **Start live interaction** on a real duck also listens through its bridge when one is connected, and falls back to the browser microphone otherwise. Live interaction and **Use duck camera and microphone** cannot run at the same time for one duck.
+
+## Let the Thinker speak
+
+The duck can also speak up by itself. Turn on **May speak out loud** in **Agents → Thinker**. The Thinker then leaves a line, and the voice you chose under **Agents → Voice** says it. This works for scheduled checks, for **Use duck camera and microphone** and for live interaction.
+
+- **During a call** the line is spoken at the next pause, without interrupting anyone. For a duck without its own call, a browser call speaks instead. The call answers people, and the Thinker adds what it sees.
+- **Without a call** the duck speaks through its audio bridge. With **Use duck camera and microphone** the Thinker also hears people and holds a conversation with them: it answers, asks back and jokes, also while it walks. What they said goes to the chat in writing, because that is how it remembers the talk. When nobody is around it may make a remark to itself now and then. **Talk through** takes over at any time.
+
+Each spoken line is a billable reply of the voice model. Switch **May speak out loud** off to keep a duck's thoughts in writing.
+
+??? note "Why it does not answer itself"
+    The Thinker reads what it said out loud, what people said and what other ducks said, each marked as such. Without a call the bridge opens the microphone while the duck speaks, but the voice model gets none of its sound.
 
 ## Audio setup
 
-The bridge uses the default ALSA input and output with 16-bit mono PCM at the provider’s requested rates. On a MicroDuck the service passes `--input plughw:CARD=facemic,DEV=0`, the face microphone. For another device use `arecord -L` and `aplay -L`, then pass `--input NAME` or `--output NAME` to the bridge. Choose a plug device if the codec needs sample rate conversion. If a device is busy, close other recorders and check whether the configured PCM supports mixing with the duck’s own sounds. Reconnect after changing audio settings.
+On a MicroDuck the service passes `--input plughw:CARD=facemic,DEV=0`, the face microphone, and nothing else is needed.
+
+??? note "Other devices and busy sound cards"
+    The bridge uses the default ALSA input and output with 16-bit mono PCM at the provider’s requested rates. For another device use `arecord -L` and `aplay -L`, then pass `--input NAME` or `--output NAME` to the bridge. Choose a plug device if the codec needs sample rate conversion. If a device is busy, close other recorders and check whether the configured PCM supports mixing with the duck’s own sounds. Reconnect after changing audio settings.
+
+    MicroDuck’s [recording tool](https://github.com/pollen-robotics/microduck/blob/main/duckctl/src/record.rs) captures microphone samples with ALSA, and its [sound service](https://github.com/pollen-robotics/microduck/blob/main/robotd/src/sound.rs) uses ALSA playback for clips.

@@ -1,0 +1,8 @@
+# Scrolled so far that only the end of a card stands behind the bar with Stop.
+open duck
+open care duck=- -care health
+wait 6
+point low 0.5 0.7
+hand low 0 | low*0,-0.107 1.6 | low*0,-0.107 2
+wait 1
+photo care

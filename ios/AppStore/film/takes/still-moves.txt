@@ -1,0 +1,20 @@
+# A move is rehearsed by a simulated duck before the real one tries it.
+open moves
+wait 4
+photo moves-list
+open moves duck=- -moves.known 1
+wait 5
+point low 0.5 0.75
+hand low 0 | low*0,-0.9 0.5 | low*0,-0.9 0.7
+wait 1.5
+photo moves-page
+find rehearse starts Rehearse
+press rehearse
+until It stayed up
+find puddle switch Puddle
+find plum switch Plum
+press puddle*0.46,0
+wait 0.5
+press plum*0.46,0
+wait 1
+photo moves

@@ -37,7 +37,7 @@ class Start(BaseModel):
     seconds: Literal[4, 6, 15, 30, 60]
 
 
-async def express(control, peer, epoch, choice, reaction, seen):
+async def express(control, peer, epoch, choice, reaction, seen, *, before=()):
     turn = episodes.Turn("", choice.model)
     turn.think(reaction.message)
     command = Command(action="express", name=reaction.expression, stamp=time.monotonic(), epoch=epoch)
@@ -50,6 +50,8 @@ async def express(control, peer, epoch, choice, reaction, seen):
     media = f"{seen} frames + audio"
     if reaction._tier:
         media += f" · {reaction._tier}"
+    if not reaction.message.strip():
+        return
     control.store.add(
         "thinker",
         "thought",
@@ -57,6 +59,7 @@ async def express(control, peer, epoch, choice, reaction, seen):
         "thinker",
         control.cfg.name,
         parts=[
+            *before,
             {
                 "type": "tool",
                 "name": "expression",
@@ -164,10 +167,7 @@ class LiveThinker:
     async def hear(self, stream):
         rate = 0
         while True:
-            try:
-                source, sound = await asyncio.wait_for(stream.get(), 3)
-            except TimeoutError:
-                raise Refused("Waiting for audio from this duck’s microphone.") from None
+            source, sound = await stream.get()
             if source != rate:
                 rate = source
                 self.heard.clear()
@@ -188,6 +188,8 @@ class LiveThinker:
         control = self.control
         if reaction.expression not in self.expressions():
             raise Refused("This duck cannot play that expression.")
+        self.thinker.voice(reaction)
+        self.thinker.put_chips(reaction)
         await express(control, self.peer, self.start.epoch, self.choice, reaction, seen)
 
     def submit(self, number, now):
@@ -197,9 +199,19 @@ class LiveThinker:
         if not self.control.sim and all(image is self.frames[0][1] for _, image, _ in self.frames):
             raise Refused("The camera feed stopped updating.")
         clip = astra.Clip([x[1] for x in self.frames], b"".join(x[2] for x in self.frames))
-        context = self.fleet.store.shared(limit=6)
+        store = self.fleet.store
         job = asyncio.create_task(
-            astra.react(self.choice, clip, expressions, context, self.control.cfg.name)
+            astra.react(
+                self.choice,
+                clip,
+                expressions,
+                store.shared(),
+                self.control.cfg.name,
+                aloud=self.thinker.outlet(),
+                notes=self.thinker.known(),
+                offered=self.thinker.offered(),
+                search=self.thinker.search(self.choice),
+            )
         )
         self.jobs[job] = (number, now)
         job.add_done_callback(lambda _: self.fresh.set())
@@ -263,8 +275,10 @@ class LiveThinker:
                 failures = 0
                 if reaction.expression == "stop":
                     await self.control.stop("Thinker")
+                    self.thinker.learn(reaction)
                     await ws.send_json({"type": "end", "text": "Interaction stopped. Controls paused."})
                     return
+                self.thinker.learn(reaction)
                 if number > latest:
                     latest = number
                     pending = (sampled, reaction, seen)
@@ -303,6 +317,7 @@ class LiveThinker:
         if self.thinker.live or self.thinker.thinking or self.thinker.allowed("senses"):
             raise Refused("The thinker is already in use.")
         providers.usable(self.choice)
+        await self.control.stop_roaming()
         self.check()
         if not self.expressions():
             raise Refused("No suitable expressions are available for this duck.")

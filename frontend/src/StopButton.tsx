@@ -12,7 +12,7 @@ export function StopButton() {
       type="button"
       class="stop"
       onClick={() => void robot.stop([], 'button')}
-      title="Zero drive velocity and end combos and games"
+      title="Ends walking, trips, games and combos"
     >
       <span />
       {robot.ducks.length > 1 ? 'Stop all' : 'Stop'}

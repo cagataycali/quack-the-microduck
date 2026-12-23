@@ -26,7 +26,6 @@
   --edge: #d2d9d3;
   --control: #f9fbf9;
   --press: #edf1ee;
-  --grid: #9cae9f55;
   --green: #007642;
   --accent: #008249;
   --on-green: #fff;
@@ -40,6 +39,8 @@
   --surface: color-mix(in srgb, var(--paper) 94%, transparent);
   --panel-width: clamp(348px, 28vw, 428px);
   --header: 66px;
+  /* The height that the navigation takes at the bottom of a narrow screen. */
+  --bar: 0px;
   --radius: 10px;
   color-scheme: light;
   background: var(--paper);
@@ -64,7 +65,6 @@
   --edge: #404a44;
   --control: #202522;
   --press: #333d36;
-  --grid: #54785e61;
   --green: #5ce39e;
   --accent: #48d98c;
   --mint: #153c2b;
@@ -170,10 +170,11 @@ strong {
 small {
   font-size: 12px;
 }
-kbd,
-.mono,
-output {
+kbd {
   font-family: var(--mono);
+}
+output {
+  font-variant-numeric: tabular-nums;
 }
 .muted,
 .hint,
@@ -182,9 +183,7 @@ output {
 }
 .micro,
 .event-meta {
-  font: 550 11px/1.5 var(--mono);
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
+  font-size: 12px;
 }
 .warn,
 .error {
@@ -273,8 +272,18 @@ output {
   display: flex;
   align-items: center;
   gap: 20px;
-  border-bottom: 1px solid var(--line);
   z-index: 10;
+}
+/* Both sides want the same width, which puts the navigation in the middle. */
+.top-side {
+  flex: 1 1 0;
+  min-width: max-content;
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+.top-side:last-child {
+  justify-content: flex-end;
 }
 .brand,
 .summary,
@@ -286,10 +295,7 @@ output {
   align-items: center;
 }
 .brand {
-  min-width: 0;
-  margin-right: auto;
   line-height: 1;
-  font: 600 18px var(--mono);
 }
 /* The logo is 76 by 16 pixels: whole multiples keep every pixel square. */
 .logo {
@@ -304,18 +310,13 @@ output {
   image-rendering: pixelated;
 }
 .summary {
-  gap: 21px;
-  font: 550 13px var(--mono);
+  gap: 16px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--text);
 }
 .mode {
-  gap: 7px;
-  color: var(--amber);
-  background: var(--cream);
-  padding: 5px 10px;
-  border-radius: 6px;
-  font: 600 11px/1.45 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  gap: 8px;
 }
 .dot {
   height: 7px;
@@ -323,10 +324,6 @@ output {
   border-radius: 50%;
   background: var(--signal);
   flex-shrink: 0;
-}
-.mode.live {
-  color: var(--green);
-  background: var(--mint);
 }
 .live .dot,
 .policy .dot {
@@ -339,23 +336,18 @@ output {
   gap: 8px;
 }
 .top-actions {
-  border-left: 1px solid var(--line);
-  padding-left: 16px;
-  gap: 4px;
-  height: 25px;
-  margin-right: -5px;
+  gap: 2px;
 }
 .stop {
   background: #ba2b2b;
   color: white;
   flex-shrink: 0;
   white-space: nowrap;
-  font: 700 14px var(--mono);
+  font-size: 14px;
+  font-weight: 650;
   height: 38px;
-  padding: 0 19px;
-  text-transform: uppercase;
-  letter-spacing: 0.045em;
-  gap: 10px;
+  padding: 0 18px;
+  gap: 9px;
 }
 .stop span {
   width: 11px;
@@ -406,6 +398,12 @@ output {
   background: var(--mint);
   color: var(--green);
 }
+/* A single duck is nothing to choose from. */
+.flock-list button:only-child {
+  padding-left: 0;
+  background: none;
+  color: var(--ink);
+}
 .flock-list button:focus-visible {
   outline-offset: -3px;
 }
@@ -431,20 +429,12 @@ output {
 .stage {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   padding: 0 0 28px;
   min-width: 0;
   min-height: 0;
   background: var(--stage);
-}
-.stage::before,
-.gate::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at center, var(--grid) 0.85px, transparent 1px) center/19px 19px;
-  pointer-events: none;
-  mask-image: linear-gradient(180deg, #0009, #000 60%, #0004);
 }
 .viewer {
   min-height: 0;
@@ -487,7 +477,9 @@ output {
   color: var(--sub);
   text-align: center;
   padding: 20px;
-  font: 500 12px var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 .stage-menu,
@@ -501,14 +493,13 @@ output {
 }
 .stage-menu {
   display: flex;
-  gap: 3px;
-  background: var(--surface);
-  border: 1px solid var(--edge);
-  padding: 4px;
+  gap: 2px;
+  background: var(--press);
+  padding: 3px;
   left: 50%;
   top: 22px;
   transform: translateX(-50%);
-  border-radius: 11px;
+  border-radius: 10px;
 }
 .stage-menu button {
   color: var(--sub);
@@ -521,9 +512,16 @@ output {
 .stage-menu button:hover {
   color: var(--ink);
 }
+[data-theme='dark'] .stage-menu {
+  background: var(--paper);
+}
+[data-theme='dark'] .stage-menu button[aria-pressed='true'] {
+  background: var(--press);
+}
 .stage-menu button[aria-pressed='true'] {
-  background: var(--mint);
-  color: var(--green);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #14271924;
 }
 .policy.warn {
   color: var(--amber);
@@ -566,7 +564,9 @@ output {
   transform: translateX(-50%);
   border: 1px solid var(--edge);
   background: var(--surface);
-  font: 500 11px var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   padding: 5px 10px;
   border-radius: 6px;
   white-space: nowrap;
@@ -665,7 +665,7 @@ output {
 }
 .sights text {
   fill: #fff;
-  font-family: var(--mono);
+  font-family: Inter, system-ui, sans-serif;
   font-weight: 600;
   paint-order: stroke;
   stroke: #101312;
@@ -748,7 +748,9 @@ output {
   border-radius: 5px;
   background: var(--base);
   color: var(--sub);
-  font: 550 clamp(10px, 2.6cqw, 14px) var(--mono);
+  font-size: clamp(10px, 2.6cqw, 14px);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
 }
 .sense-note {
   display: flex;
@@ -890,7 +892,10 @@ output {
 .card-row.card-facts {
   padding-block: 3px 12px;
   color: var(--sub);
-  font: 500 12px/1.4 var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 550px) {
   .card-row {
@@ -937,51 +942,43 @@ output {
   border-left: 1px solid var(--line);
   min-height: 0;
   min-width: 0;
+  --inset: 24px;
 }
-.tabs {
+.panel-head {
   display: flex;
-  align-items: stretch;
-  min-height: 58px;
-  border-bottom: 1px solid var(--line);
-  padding: 0 22px;
+  align-items: center;
+  min-height: 60px;
+  /* The cross in its button ends where the sections end. */
+  padding: 0 calc(var(--inset) - 10px) 0 var(--inset);
   gap: 10px;
 }
-.tabs button {
-  flex: 1;
-  border-radius: 0;
+.panel-head h2 {
+  font-size: 20px;
+}
+.panel-head small {
   color: var(--sub);
-  position: relative;
-  font-size: 14px;
-  gap: 9px;
 }
-.tabs button:hover {
-  color: var(--ink);
+.panel-head .icon {
+  margin-left: auto;
 }
-.tabs button[aria-pressed='true'] {
-  color: var(--green);
-  font-weight: 650;
-}
-.tabs button[aria-pressed='true']::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--accent);
+.section-picker ~ .icon {
+  margin-left: 0;
 }
 .panel-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  padding: 0 24px 4px;
+  padding: 0 var(--inset) 4px;
   flex: 1;
 }
 .section {
   padding: clamp(14px, 2.35vh, 28px) 0;
 }
-.section + .section {
-  border-top: 1px solid var(--line);
+.panel-scroll > :not([hidden]) > .section:first-child {
+  padding-top: 8px;
+}
+.panel-scroll > .notice ~ div > .section:first-child {
+  padding-top: 20px;
 }
 .section-head,
 .pad-foot,
@@ -1008,7 +1005,7 @@ output {
   font-size: 13px;
   padding: 12px 14px;
   border-radius: 8px;
-  margin-top: 15px;
+  margin-top: 8px;
 }
 .notice.granted {
   color: var(--green);
@@ -1028,8 +1025,10 @@ output {
 }
 .speed {
   background: var(--base);
-  font: 550 12px var(--mono);
-  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  padding: 5px 8px 5px 10px;
   color: var(--text);
 }
 .speed select,
@@ -1053,9 +1052,9 @@ output {
 }
 .pad-key,
 .expression-grid button {
-  border: 1px solid var(--edge);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--control);
+  background: var(--base);
 }
 .pad-key {
   height: clamp(46px, 6.55vh, 68px);
@@ -1067,8 +1066,10 @@ output {
   position: absolute;
   left: 9px;
   top: 6px;
-  font-size: 11px;
-  font-weight: 500;
+  font:
+    500 11px Inter,
+    system-ui,
+    sans-serif;
   color: var(--faint);
 }
 .pad-key svg {
@@ -1136,18 +1137,23 @@ output {
 }
 .slider input::-webkit-slider-thumb {
   appearance: none;
-  background: var(--paper);
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--green);
+  background: #fff;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #14271926,
+    0 1px 4px #14271952;
 }
 .slider input::-moz-range-thumb {
-  background: var(--paper);
-  width: 13px;
-  height: 13px;
-  border: 2px solid var(--green);
+  background: #fff;
+  width: 18px;
+  height: 18px;
+  border: 0;
   border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #14271926,
+    0 1px 4px #14271952;
 }
 .slider input:disabled {
   cursor: default;
@@ -1209,7 +1215,6 @@ output {
   font-size: 12px;
   letter-spacing: -0.01em;
   font-weight: 530;
-  background: var(--paper);
 }
 .expression-grid button.playing:disabled {
   color: var(--green);
@@ -1233,9 +1238,9 @@ output {
   min-height: 52px;
   padding: 8px 12px;
   text-align: left;
-  border: 1px solid var(--edge);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--base);
 }
 .move-list b {
   font-size: 13px;
@@ -1254,6 +1259,18 @@ output {
   border-color: var(--green);
   background: var(--mint);
   opacity: 1;
+}
+.find-moves {
+  width: 100%;
+  margin-top: 12px;
+}
+/* What a section offers besides, quieter than what it is for. */
+.panel :is(.section-head, .pad-foot) .text-btn {
+  color: var(--sub);
+}
+.panel :is(.section-head, .pad-foot) .text-btn:hover:not(:disabled) {
+  color: var(--ink);
+  text-decoration: none;
 }
 .chips {
   display: flex;
@@ -1291,22 +1308,18 @@ button.chip:hover {
   gap: 9px;
 }
 .sound-choice {
-  border: 1px solid var(--edge);
-  background: var(--control);
+  background: var(--base);
   flex: 1;
   padding: 0 12px;
   gap: 10px;
   border-radius: 8px;
-}
-.sound-choice svg:first-child {
-  color: var(--green);
 }
 .sound-choice svg:last-child {
   margin-left: auto;
 }
 .play-btn {
   padding-inline: 20px;
-  background: var(--paper);
+  background: var(--base);
 }
 .play-icon {
   width: 0;
@@ -1322,7 +1335,6 @@ button.chip:hover {
 }
 .meter {
   background: var(--base);
-  border: 1px solid var(--line);
   border-radius: 9px;
   display: flex;
   flex-direction: column;
@@ -1331,7 +1343,9 @@ button.chip:hover {
   padding: 12px;
 }
 .meter b {
-  font: 600 20px var(--mono);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .meter span,
 .meter small {
@@ -1351,7 +1365,9 @@ button.chip:hover {
 .line b,
 .axis-row b,
 .joint b {
-  font: 550 12px var(--mono);
+  font-size: 12px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
   text-align: right;
   overflow-wrap: anywhere;
 }

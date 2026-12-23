@@ -1,0 +1,4 @@
+open duck
+until Sees
+wait 3
+photo duck

@@ -1,14 +1,16 @@
 import asyncio
 import contextlib
 import logging
+import time
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import astra, providers
+from . import astra, memory, providers
 from .device_voice import Devices
 from .protocol import Refused
+from .reflection import Reflection
 from .telegram import Telegram
 from .thinker import Thinker
 from .voice import Voice, VoiceChoice
@@ -103,10 +105,27 @@ class ThinkerSettings(Body):
     telegram: bool
     photos: bool
     senses: bool = False
+    speak: bool = True
+
+
+class MemorySettings(Body):
+    reflect: bool
 
 
 class Note(Body):
     text: str = Field(min_length=1)
+    about: str = Field(default="", max_length=200)
+    important: bool = False
+
+
+class NoteChange(Body):
+    """What the owner corrects. What is left out stays as it is."""
+
+    text: str | None = Field(default=None, min_length=1)
+    about: str | None = Field(default=None, max_length=200)
+    important: bool | None = None
+    # A note from a private talk can be opened to everyone, and never the other way round.
+    private: Literal[False] | None = None
 
 
 class Agents:
@@ -118,6 +137,7 @@ class Agents:
         self.devices = Devices(fleet, brain)
         brain.devices = self.devices
         fleet.dataset.devices = self.devices
+        self.reflection = Reflection(fleet)
         self.store.migrate_thinker(self.cfg.slug if self.cfg.slug in fleet.ducks else fleet.first.cfg.slug)
         self.bot = Service("telegram", self.telegram.run, self.store)
         self.workers = {}
@@ -154,7 +174,7 @@ class Agents:
         return run()
 
     def jobs(self):
-        return [] if self.cfg.preview else [self.bot.supervise()]
+        return [] if self.cfg.preview else [self.bot.supervise(), self.reflection.supervise()]
 
     def provider_changed(self):
         for service in self.workers.values():
@@ -175,6 +195,7 @@ class Agents:
             "telegram": thinker.allowed("telegram"),
             "photos": thinker.allowed("photos"),
             "senses": thinker.allowed("senses"),
+            "speak": thinker.allowed("speak"),
             "listening": thinker.listening,
             "next": thinker.next,
             "last": thinker.last,
@@ -199,9 +220,63 @@ class Agents:
             },
             "thinkers": thinkers,
             "thinker": {**thinkers[self.fleet.first.cfg.slug], "thoughts": self.store.thoughts(5)},
-            "notes": self.store.notes(),
-            "max_notes": self.store.max_notes,
+            "notes": [self.note(row) for row in self.store.notes()],
+            "notes_total": (total := self.store.count_notes()[0]),
+            "memory": self.reflection.describe(),
+            # There is no limit. Apps that know one compare it with the number of notes, so it stays ahead of that.
+            "max_notes": max(self.store.listed, (total // 100 + 1) * 100),
         }
+
+    def note(self, row):
+        """A note as the screens get it."""
+        people = {str(p["id"]): p["name"] for p in self.telegram.people()}
+        return {
+            "id": row["id"],
+            "ts": row["ts"],
+            "text": row["text"],
+            "about": row["about"],
+            "confirmed": max(row["ts"], row["confirmed"]),
+            "channel": row["channel"],
+            "duck": row["duck"],
+            "important": bool(row["important"]),
+            # Who alone gets it back, on Telegram.
+            "private": row["person"] and people.get(row["person"], "Someone on Telegram"),
+        }
+
+    def find_notes(self, query="", page=1, size=50):
+        """One page of the notes: the newest first, or those that fit a search, best first."""
+        start = (page - 1) * size
+        total = self.store.count_notes()[0]
+        if query.strip():
+            rows = memory.search(self.store, query)
+            found, rows = len(rows), rows[start : start + size]
+        else:
+            found, rows = total, self.store.notes_for(order="ts DESC, id DESC", limit=size, offset=start)
+        return {
+            "notes": [self.note(row) for row in rows],
+            "found": found,
+            "total": total,
+            "page": page,
+            "more": found > start + size,
+        }
+
+    def change_note(self, key, body):
+        """The owner's correction of a note."""
+        rows = self.store.notes_for(keys=[key])
+        if not rows:
+            raise HTTPException(404, "That note is already gone")
+        new = {"confirmed": time.time()}
+        if body.text is not None and (text := memory.plain(body.text)) != rows[0]["text"]:
+            if not text:
+                raise HTTPException(400, "Write a note first")
+            new.update(text=text, ts=new["confirmed"])
+        if body.about is not None:
+            new["about"] = memory.plain(body.about)
+        if body.important is not None:
+            new["important"] = int(body.important)
+        if body.private is False:
+            new["person"] = ""
+        return self.note(self.store.change_note(key, **new))
 
     def unlocked(self):
         if self.cfg.preview:
@@ -229,7 +304,7 @@ class Agents:
                 raise Refused("End this duck’s live session first.")
             thinker.bridge()
         self.store.put(thinker.prefix + ".interval", str(body.minutes))
-        for name in ("gestures", "telegram", "photos", "senses"):
+        for name in ("gestures", "telegram", "photos", "senses", "speak"):
             self.store.put(thinker.prefix + "." + name, "on" if getattr(body, name) else "off")
         service.switch(body.on)
 
@@ -280,14 +355,45 @@ def router(agents):
         agents().voice.change(body)
         return agents().describe()
 
+    @api.get("/memory")
+    async def describe_memory():
+        """What `memory` in /api/agents has, and how many model calls it takes to learn from what nobody read yet."""
+        reflection = agents().reflection
+        return {**reflection.describe(), "unread": await reflection.unread()}
+
+    @api.put("/memory")
+    async def memory_settings(body: MemorySettings):
+        agents().unlocked()
+        agents().reflection.switch(body.reflect)
+        return agents().describe()
+
+    @api.post("/memory/past")
+    async def learn_past():
+        agents().unlocked()
+        agents().reflection.learn_past()
+        return agents().describe()
+
+    @api.delete("/memory/past")
+    async def stop_learning():
+        agents().reflection.stop()
+        return agents().describe()
+
     @api.post("/notes")
     async def add_note(body: Note):
-        text = " ".join(body.text.split())
-        if not text:
+        if not memory.plain(body.text):
             raise HTTPException(400, "Write a note first")
-        if agents().store.add_note(text) is None:
-            raise Refused("Memory is full. Delete a note first.")
+        memory.learn(agents().store, body.text, about=body.about, important=body.important, channel="page")
         return agents().describe()
+
+    @api.get("/notes")
+    async def find_notes(
+        q: str = Query("", max_length=500), page: int = Query(1, ge=1), size: int = Query(50, ge=1, le=200)
+    ):
+        return agents().find_notes(q, page, size)
+
+    @api.put("/notes/{key}")
+    async def change_note(key: int, body: NoteChange):
+        return agents().change_note(key, body)
 
     @api.delete("/notes/{key}")
     async def forget(key: int):

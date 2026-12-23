@@ -7,8 +7,13 @@ hide:
   - footer
 ---
 
-# Quack the MicroDuck
+# Bring your MicroDuck to life
 
-A friendly home for your MicroDucks: walk them, talk to them, teach them new tricks. Quack the MicroDuck is a dashboard and a set of Strands agents for Pollen Robotics MicroDucks, the small walking robots. Nearly everything runs on simulated ducks on your laptop, so you can start without a robot.
+MicroDuck is a small walking robot from Pollen Robotics. Quack gives it a home: a dashboard, an app for your phone, and agents that understand plain words. It is free, open source and runs on your own computer. No robot yet? Start with a simulated one.
 
-This page is the home of the documentation site, and the site draws it from `docs/overrides/home.html`. Start with the [Quickstart](quickstart.md), then [use the dashboard](dashboard.md), [talk to the agents](agents.md) and [bring your real ducks](deployment.md).
+- **[Drive](dashboard.md).** Take it for a walk.
+- **[Talk](agents.md).** Just say it.
+- **[Teach](moves.md).** Show it a trick.
+- **[Roam](roam.md).** Let it find its own way.
+
+Begin with the [Quickstart](quickstart.md), put the flock on your [iPhone](ios-app.md) or [Android phone](android-app.md), or [give your own duck a home](deployment.md).

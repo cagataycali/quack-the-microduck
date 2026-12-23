@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Scanning the dashboard's code. Without a camera the link does the same. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- From Android 17, for a dashboard in the home network. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- The ongoing notification during calls, games, drives and errands, and the service behind it. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- Android asks for one of a few network permissions before a service may call itself connected to a device. -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <!-- Only Android 9 asks before a picture or a clip goes to the gallery. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- Voice calls, live sessions, and dictation in the message field. Asked for when the microphone is first tapped. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- Speaker, earpiece or headphones during a call. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Shows a simulated duck something in a live session. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+    </queries>
+    <application
+        android:name=".QuackApp"
+        android:label="Quack"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Quack"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/backup"
+        android:networkSecurityConfig="@xml/network"
+        android:enableOnBackInvokedCallback="true"
+        android:supportsRtl="true"
+        tools:targetApi="36">
+        <!-- Never made again while it is shown: turning the phone must not end a call or a drive. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:supportsPictureInPicture="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|fontWeightAdjustment|uiMode|colorMode|layoutDirection|locale|keyboard|keyboardHidden|navigation|touchscreen">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- quack://pair?url=…&code=…, quack://open/<screen>, quack://duck/<id>/<screen> -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="quack" />
+            </intent-filter>
+        </activity>
+        <!-- The small window for a command from the launcher, or a question that a widget cannot ask. -->
+        <activity
+            android:name=".system.OrderActivity"
+            android:exported="false"
+            android:theme="@style/Quack.Window"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|keyboard|keyboardHidden" />
+        <!-- Widgets. Their names in the launcher are in res/values/outside.xml. -->
+        <receiver android:name=".system.widget.DuckWidgetReceiver" android:exported="true" android:label="@string/widget_duck">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_duck" />
+        </receiver>
+        <receiver android:name=".system.widget.FlockWidgetReceiver" android:exported="true" android:label="@string/widget_flock">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_flock" />
+        </receiver>
+        <receiver android:name=".system.widget.PictureWidgetReceiver" android:exported="true" android:label="@string/widget_picture">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_picture" />
+        </receiver>
+        <receiver android:name=".system.widget.AskWidgetReceiver" android:exported="true" android:label="@string/widget_ask">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ask" />
+        </receiver>
+        <receiver android:name=".system.widget.TalkWidgetReceiver" android:exported="true" android:label="@string/widget_talk">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_talk" />
+        </receiver>
+        <activity
+            android:name=".system.widget.WidgetSettingsActivity"
+            android:exported="true"
+            android:theme="@style/Quack"
+            android:taskAffinity=""
+            android:excludeFromRecents="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <!-- Quick Settings. Holding a tile opens its settings. -->
+        <service android:name=".system.StopTile" android:exported="true" android:label="@string/tile_stop" android:icon="@drawable/tile_stop" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".system.TalkTile" android:exported="true" android:label="@string/tile_talk" android:icon="@drawable/tile_mic" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".system.WakeTile" android:exported="true" android:label="@string/tile_wake" android:icon="@drawable/tile_wake" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".system.ActionTile" android:exported="true" android:label="@string/tile_action" android:icon="@drawable/tile_action" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".system.ThinkerTile" android:exported="true" android:label="@string/tile_thinker" android:icon="@drawable/tile_thinker" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <activity
+            android:name=".system.TileSettingsActivity"
+            android:exported="true"
+            android:theme="@style/Quack"
+            android:taskAffinity=""
+            android:excludeFromRecents="true">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" /></intent-filter>
+        </activity>
+        <!-- One command as an icon on the home screen, chosen in the launcher's list of widgets. -->
+        <activity
+            android:name=".system.ShortcutActivity"
+            android:exported="true"
+            android:label="@string/shortcut_make"
+            android:theme="@style/Quack"
+            android:taskAffinity=""
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- Text for the duck, or a picture with a pairing code, from any app's share sheet. -->
+        <activity
+            android:name=".system.ShareActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+        <!-- Commands from Tasker and the like. Off until the person allows it, see kit/…/Outside.kt. -->
+        <receiver android:name=".system.OutsideReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="technology.tiny.quack.action.STOP" />
+                <action android:name="technology.tiny.quack.action.WALK" />
+                <action android:name="technology.tiny.quack.action.TURN" />
+                <action android:name="technology.tiny.quack.action.LOOK" />
+                <action android:name="technology.tiny.quack.action.SIT" />
+                <action android:name="technology.tiny.quack.action.STAND" />
+                <action android:name="technology.tiny.quack.action.GO" />
+                <action android:name="technology.tiny.quack.action.EXPRESSION" />
+                <action android:name="technology.tiny.quack.action.SOUND" />
+                <action android:name="technology.tiny.quack.action.MOVE" />
+                <action android:name="technology.tiny.quack.action.STEPS" />
+                <action android:name="technology.tiny.quack.action.LIGHT" />
+                <action android:name="technology.tiny.quack.action.TELL" />
+                <action android:name="technology.tiny.quack.action.SEE" />
+                <action android:name="technology.tiny.quack.action.CHECK" />
+                <action android:name="technology.tiny.quack.action.THINKER" />
+                <action android:name="technology.tiny.quack.action.WAKE" />
+                <action android:name="technology.tiny.quack.action.REST" />
+                <action android:name="technology.tiny.quack.action.END_GAME" />
+            </intent-filter>
+        </receiver>
+        <!-- The watch app's way in. Google's services call it, and only for our own app on the watch. -->
+        <service android:name=".watch.WatchService" android:exported="true" tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/quack" />
+            </intent-filter>
+        </service>
+        <service android:name=".system.QuackService" android:exported="false" android:foregroundServiceType="connectedDevice|microphone" />
+        <!-- Hears the rest of an answer after the person left the app. -->
+        <service android:name=".talk.AnswerJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Lends another app a file that the person shares with it. Only what lies in the folders of res/xml/files. -->
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" />
+        </provider>
+    </application>
+</manifest>

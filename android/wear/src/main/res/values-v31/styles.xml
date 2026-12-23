@@ -1,0 +1,7 @@
+<resources>
+    <style name="Watch.Stop">
+        <item name="android:windowBackground">@color/stop</item>
+        <item name="android:windowSplashScreenBackground">@color/stop</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_stop_front</item>
+    </style>
+</resources>

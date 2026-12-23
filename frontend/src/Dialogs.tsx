@@ -8,6 +8,7 @@ import {
   err,
   fmt,
   nowLabel,
+  titleCase,
   type Access,
   type Duck,
   type Settings,
@@ -21,10 +22,10 @@ import { Agents } from './Agents'
 import { Care } from './Care'
 import { AgentModel, draftFor, type Draft } from './AgentModel'
 import type { DialogName, Panel, Section, Show } from './Controls'
+import type { Place } from './Navigation'
 import { QuickSearch } from './QuickSearch'
 import { DuckForm } from './Ducks'
 import { Friends } from './Friends'
-import { Play } from './Play'
 import { MoveLibrary } from './Library'
 import { canEnable, ready, type Flock } from './useFlock'
 
@@ -90,7 +91,7 @@ function Activity({ robot }: { robot: Flock }) {
           </span>
           <div>
             <div class="event-meta">
-              {r.actor} · {r.kind}
+              {titleCase(r.actor)} · {r.kind}
               {r.channel !== 'chat' && r.channel !== r.actor && ' · ' + r.channel}
               {robot.ducks.length > 1 && r.duck && ' · ' + r.duck}
               <time>{nowLabel(r.ts)}</time>
@@ -482,11 +483,10 @@ const mismatch = (d: Duck) => d.online && d.version.api_version !== d.client_ver
 
 const titles: Record<DialogName, string> = {
   jump: 'Jump to',
-  games: 'Games',
   settings: 'Settings',
   agents: 'Agents',
   activity: 'Activity log',
-  runs: 'Run dataset',
+  runs: 'Runs',
   keys: 'Keyboard shortcuts',
   arm: 'Enable physical controls?',
   posture: 'Play “Devastated”?',
@@ -515,8 +515,7 @@ export function Dialog({
   show: Show
   lock: () => void
   name: DialogName
-  navigate: (panel: Panel, section?: Section) => void
-
+  navigate: (next: Panel | Place, section?: Section) => void
   about: string
   close: () => void
   robot: Flock
@@ -612,7 +611,6 @@ export function Dialog({
               toggleTheme={toggleTheme}
             />
           )}
-          {name === 'games' && <Play robot={robot} guest={guest} notify={notify} close={close} />}
           {name === 'moves' && <MoveLibrary robot={robot} close={close} notify={notify} />}
           {name === 'friends' && <Friends robot={robot} />}
           {name === 'care' && <Care duck={robot.ducks.find(d => d.id === about)} robot={robot} />}
@@ -637,7 +635,7 @@ export function Dialog({
                 ['Jump to', '⌘ K / Ctrl K'],
                 ['Focus chat', '/'],
                 ['Stop every duck', 'Space'],
-                ['Hide controls', 'Esc'],
+                ['Close the chat or panel', 'Esc'],
               ].map(([label, key]) => (
                 <div class="line" key={key}>
                   <span>{label}</span>
@@ -645,12 +643,12 @@ export function Dialog({
                 </div>
               ))}
               <p>
-                Show Controls to use the pad, keys or sticks. Typing or hiding the controls releases
-                movement. Space activates the focused button when navigating by keyboard.
+                The keys and sticks drive while Drive, Teach or Roam is open. Typing or closing the panel
+                lets go. When you move around by keyboard, Space presses the focused button.
               </p>
               <p>
-                Stop zeros velocity and pauses these controls. It cannot cut servo power or interrupt a
-                skill already in progress.
+                Stop ends walking, trips, games and combos, and pauses these controls. It does not cut servo
+                power, and a move that already runs plays to its end.
               </p>
             </>
           )}
@@ -689,7 +687,8 @@ export function Dialog({
                     {keep && !guest
                       ? 'You and the agent keep control through Stop, a closed tab, brief signal loss or a fall. Commands wait while the duck is unsafe or out of touch, then work again.'
                       : 'Stop, a closed tab, a fall or a lost link turns controls off until you enable them again.'}{' '}
-                    Stop zeros drive velocity. It cannot cut servo power or cancel running skills.
+                    Stop ends walking, trips, games and combos. It does not cut servo power, and a move that
+                    already runs plays to its end.
                   </p>
                 </>
               ) : (

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{#- Link previews and theme colours. The preview card holds the logo and real dashboard screenshots; the colours are the
+{#- Link previews and theme colours. The preview card is drawn by frontend/tools/portraits.mjs; the colours are the
     dashboard's own page backgrounds (frontend/src/style.css --base and dark --stage). -#}
 {% block extrahead %}
   {% set title = page.title if page and page.title else config.site_name %}
@@ -15,7 +15,7 @@
   <meta property="og:image" content="{{ image }}">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="Quack the MicroDuck: the 8-bit logo beside the dashboard, with three simulated MicroDucks and the shared chat">
+  <meta property="og:image:alt" content="Bring your MicroDuck to life: three MicroDucks, sky blue, cream and lavender">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ full_title }}">
   <meta name="twitter:description" content="{{ desc }}">
@@ -24,21 +24,9 @@
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111714">
 {% endblock %}
 
-{#- The build ledger above the footer on every page but the landing. Every number comes from the code at build
-    time (docs/hooks/opener.py), so it is never typed by hand. -#}
+{#- One quiet line above the footer: which source this site was built from (docs/hooks/opener.py). -#}
 {% block footer %}
-  {% if not (page and page.meta and page.meta.template == "home.html") %}
-    {% set L = config.extra.ledger %}
-    <nav class="ledger" aria-label="What this build of the site was made from">
-      <div class="ledger__inner md-grid">
-        <span class="ledger__k">read from the code</span>
-        <a class="ledger__pill" href="{{ 'reference/tools/' | url }}"><b>{{ L.tools | length }}</b> agent tools</a>
-        <a class="ledger__pill" href="{{ 'reference/api/' | url }}"><b>{{ L.routes }}</b> routes</a>
-        {% if L.api %}<a class="ledger__pill" href="{{ 'research/' | url }}">MicroDuck API <b>{{ L.api }}</b></a>{% endif %}
-        <span class="ledger__pill">built <b>{{ L.built }}</b></span>
-        {% if L.commit %}<a class="ledger__pill" href="{{ config.repo_url }}/commit/{{ L.commit }}">source <b>{{ L.commit[:7] }}</b></a>{% endif %}
-      </div>
-    </nav>
-  {% endif %}
+  {% set L = config.extra.ledger %}
   {{ super() }}
+  {% if L.commit %}<p class="built">Built on {{ L.built }} from <a href="{{ config.repo_url }}/commit/{{ L.commit }}">{{ L.commit[:7] }}</a></p>{% endif %}
 {% endblock %}

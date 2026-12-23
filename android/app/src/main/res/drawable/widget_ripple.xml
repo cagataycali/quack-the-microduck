@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A tap on a button in a widget. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33808080"><item android:id="@android:id/mask" android:drawable="@drawable/widget_tile" /></ripple>

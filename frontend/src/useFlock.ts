@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { none, type Chips } from './suggest'
 import { api, err, type About, type Duck, type Grid, type Live, type Sense } from './api'
 
 export type StopSource = '' | 'button' | 'space key' | 'gamepad' | 'feed' | 'live' | 'bar'
@@ -74,6 +75,7 @@ export function useFlock(notify: (message: string) => void) {
   const [off, setOff] = useState<string[]>([])
 
   const [chat, setChat] = useState(0)
+  const [chips, setChips] = useState<Chips>(none)
   const [calls, setCalls] = useState('')
   const [working, setWorking] = useState('')
   const socket = useRef<WebSocket | null>(null)
@@ -158,6 +160,7 @@ export function useFlock(notify: (message: string) => void) {
         if (closed || socket.current !== ws) return
         const data = JSON.parse(event.data)
         if (data.type === 'flock') return setAbout(data.ducks)
+        if (data.type === 'chips') return setChips({ all: data.all, ducks: data.ducks })
         if (data.type === 'grid') return setGrids(old => ({ ...old, [data.duck]: data.grid }))
         if (data.type === 'state') {
           last.current = Date.now()
@@ -314,6 +317,7 @@ export function useFlock(notify: (message: string) => void) {
     peer,
     connection,
     chat,
+    chips,
     working,
     calls,
     logVersion,

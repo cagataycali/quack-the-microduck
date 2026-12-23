@@ -1,14 +1,14 @@
 # Pair a phone
 
-A phone app can use your dashboard with a key of its own, so the owner token never leaves the host. You can remove a phone at any time.
+Take your flock along. The [iPhone app](ios-app.md), the [Android app](android-app.md) or an app of your own gets a key to your [deployed dashboard](deployment.md), and you can take it back at any time. Your owner token never leaves the host.
 
 ## Pair
 
-1. Open **Settings**, type a name for the phone and choose **Pair a phone**.
-2. Scan the QR code with the app within five minutes. The code works once. **Copy link** gives the same link as text.
+1. On the dashboard, open **Settings**, type a name for the phone and choose **Pair a phone**.
+2. Scan the QR code with the app within five minutes. The code works once. **Copy link** gives the same link as text. If the app says no, see the help for [iPhone](ios-support.md#pairing) or [Android](android-support.md#pairing).
 3. The phone appears under **Phones**, with when it was last used. **Remove** stops its key at once and closes its open connections.
 
-A paired phone can do everything you can, except pair or remove phones and add or remove passkeys. The log records each pairing and removal. The local preview (`make demo`) cannot pair phones, because it only answers the computer it runs on.
+A paired phone can do everything you can, except pair or remove phones and add or remove passkeys. The log records each pairing and removal. The demo (`make demo`) cannot pair phones, because it only answers the computer it runs on. The apps have a demo flock of their own for that.
 
 ## For app developers
 
@@ -33,7 +33,7 @@ The answer names the key and the dashboard:
 {"token": "<key>", "id": "<id>", "name": "Kitchen phone", "dashboard": "Duck", "url": "https://duck.example.com"}
 ```
 
-- Keep the key in the platform's secure storage, such as the iOS Keychain. Send it with every request as `Authorization: Bearer <key>`, including the WebSocket upgrade on `/ws`. Never put it in a URL.
+- Keep the key in the platform's secure storage, such as the iOS Keychain or the Android Keystore. Send it with every request as `Authorization: Bearer <key>`, including the WebSocket upgrade on `/ws`. Never put it in a URL.
 - Requests with a key need no Origin header. Browsers send one, apps usually do not.
 - The server keeps only a SHA-256 hash of the key. A phone that loses its key has to be paired again.
 - A wrong, used or expired code gets 404. Claims share the sign-in limit of 60 attempts a minute, after which they get 429.

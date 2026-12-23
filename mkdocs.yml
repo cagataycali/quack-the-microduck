@@ -1,6 +1,6 @@
 site_name: Quack the MicroDuck
 site_url: https://cagataycali.github.io/quack-the-microduck/
-site_description: "A friendly home for your MicroDucks: walk them, talk to them and teach them new tricks. A dashboard and Strands agents for Pollen Robotics MicroDucks, with a simulator so you can start without a robot."
+site_description: "Bring your MicroDuck to life. Quack is a home for Pollen Robotics' small walking robot: a dashboard, an app for your phone, and agents that understand plain words. No robot yet? Start with a simulated one."
 repo_url: https://github.com/cagataycali/quack-the-microduck
 repo_name: cagataycali/quack-the-microduck
 edit_uri: edit/main/docs/
@@ -24,23 +24,36 @@ extra_css:
 extra_javascript:
   - js/docs.js
 
+# The story in the order of its four words: Drive, Talk, Teach, Roam (CONTRIBUTING.md, "How we talk about Quack").
+# File names are addresses that the apps and other sites link to, so only the titles here change.
 nav:
   - Home: index.md
-  - Get started:
+  - Start:
       - Quickstart: quickstart.md
-      - Use the dashboard: dashboard.md
-      - Everything the robot can do: robot.md
-  - Guides:
-      - Several ducks, friends and moves: flock.md
-      - Pair a phone: phones.md
-      - Agents: agents.md
-      - Run dataset: dataset.md
-      - Team arena: arena.md
-  - Real ducks:
-      - Deployment and commissioning: deployment.md
+      - Give your duck a home: deployment.md
       - Prepare a MicroDuck: microduck-setup.md
-      - Talk through a MicroDuck: duck-audio.md
-      - Firmware compatibility: research.md
+      - Pair a phone: phones.md
+  - Use:
+      - Drive: dashboard.md
+      - Talk: agents.md
+      - Teach: moves.md
+      - Roam: roam.md
+      - Ducks and friends: flock.md
+      - Runs: dataset.md
+      - Team arena: arena.md
+  - Apps:
+      - iPhone:
+          - The iPhone app: ios-app.md
+          - Help: ios-support.md
+          - Privacy: ios-privacy.md
+      - Android:
+          - The Android app: android-app.md
+          - Help: android-support.md
+          - Privacy: android-privacy.md
+  - Real ducks:
+      - Everything it can do: robot.md
+      - Its voice: duck-audio.md
+      - Firmware: research.md
       - Troubleshooting: troubleshooting.md
   - Reference:
       - How it works: architecture.md
@@ -50,7 +63,7 @@ nav:
   - Project:
       - Contributing: project/contributing.md
       - Security: project/security.md
-      - Credits and licenses: project/credits.md
+      - Credits: project/credits.md
 
 theme:
   name: material
@@ -130,7 +143,7 @@ plugins:
 
 hooks:
   - docs/hooks/gen.py     # reference pages from the code, project pages from the root files, links that leave docs/
-  - docs/hooks/opener.py  # page opener (eyebrow, dek, chips), GitHub alerts, the footer's build ledger
+  - docs/hooks/opener.py  # page opener, GitHub alerts, the gallery of moves, the footer's build line
   - docs/hooks/motion.py  # ::scene and ::clip lines: recordings from the simulator, played in the 3D twin
 
 validation:

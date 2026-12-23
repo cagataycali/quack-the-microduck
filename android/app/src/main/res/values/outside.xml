@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Everything a person sees of Quack outside its own screens, in one place: widgets, tiles and shortcuts. The guide names
+them the same way. The commands for other apps are in kit/…/Outside.kt.
+-->
+<resources>
+    <!-- Widgets, in the launcher's list -->
+    <string name="widget_duck">Duck</string>
+    <string name="widget_duck_about">One duck, with Stop and two actions of your choice.</string>
+    <string name="widget_flock">Flock</string>
+    <string name="widget_flock_about">How all your ducks are doing.</string>
+    <string name="widget_picture">Camera</string>
+    <string name="widget_picture_about">The last picture your duck’s camera took. You switch it on in the widget’s settings.</string>
+    <string name="widget_ask">Ask</string>
+    <string name="widget_ask_about">Opens the chat with your duck.</string>
+    <string name="widget_talk">Talk</string>
+    <string name="widget_talk_about">Opens a voice call with your duck.</string>
+
+    <!-- Quick Settings tiles -->
+    <string name="tile_stop">Stop ducks</string>
+    <string name="tile_talk">Talk to duck</string>
+    <string name="tile_wake">Wake or rest</string>
+    <string name="tile_action">Duck action</string>
+    <string name="tile_thinker">Thinker</string>
+
+    <!-- A long press on the app's icon. Below them stand the ducks by name. -->
+    <string name="shortcut_stop">Stop</string>
+    <string name="shortcut_stop_long">Stop all ducks</string>
+    <string name="shortcut_talk">Talk</string>
+    <string name="shortcut_talk_long">Talk to your duck</string>
+    <string name="shortcut_ask">Ask</string>
+    <string name="shortcut_ask_long">Ask your duck anything</string>
+    <!-- In the launcher's list of widgets: one command as an icon -->
+    <string name="shortcut_make">Duck command</string>
+</resources>

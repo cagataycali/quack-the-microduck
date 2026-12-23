@@ -1,6 +1,6 @@
 // scenes.mjs: records the docs site's 3D scenes from the dashboard's own simulator.
 //
-// For each scene below it starts a fresh local preview (`python -m app --preview`, the same as `make demo`), opens
+// For each scene below it starts a fresh demo (`python -m app --preview`, the same as `make demo`), opens
 // the dashboard in a browser, types the requests into the real chat and lets the offline agent and the simulator do
 // the rest. Meanwhile it samples the duck's joints, body and travel 50 times a second and notes when each chat
 // line appeared. It writes docs/media/scenes/<name>.json, which src/docs/motion.ts plays in the twin view.
@@ -33,6 +33,12 @@ export const SCENES = {
   express: { say: ['Curious, then laugh, then wheee'], shell: 'sky' },
   walk: { say: ['Walk forward 1, then turn left 90 degrees'], view: { zoom: 0.8 } },
   lean: { say: ['Lean left, then lean right, then crouch, then stand tall'], shell: 'lavender' },
+  roam: {
+    say: [
+      'Walk forward 2, then look left, then turn left 70 degrees, then look ahead, then walk forward 2, then look right, then curious',
+    ],
+    view: { zoom: 0.8 },
+  },
   kick: { say: ['Kick right, then kick left'], shell: 'graphite' },
   ball: { say: ['Play ball'], seconds: 14, view: { zoom: 0.7, tilt: 0.5 } },
   drive: {
@@ -131,7 +137,7 @@ async function record(name, spec, browser, port) {
     }
     if (spec.keys) {
       // The movement pad listens while the controls are open and no text box has the focus.
-      await page.getByRole('button', { name: 'Show controls' }).click()
+      await page.getByRole('button', { name: 'Drive', exact: true }).click()
       await page.evaluate(() => document.activeElement?.blur())
       for (const [key, held] of spec.keys) {
         const t = clock()

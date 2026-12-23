@@ -1,0 +1,15 @@
+# Look around the duck, then let it look curious.
+open duck
+find bird image in 3D
+find face button Curious
+wait 3
+take duck
+mark start
+wait 0.6
+hand bird*-0.22,0.06 0 | bird*0.24,0 1.5
+wait 0.5
+mark curious
+press face
+wait 3.5
+mark end
+cut

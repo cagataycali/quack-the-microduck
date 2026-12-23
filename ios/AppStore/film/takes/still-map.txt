@@ -1,0 +1,15 @@
+# A tap on the kitchen, and Biscuit is on its way there. A real duck is only sent after a question.
+open map
+wait 4
+point kitchen 0.551 0.538
+press kitchen
+find send starts Send
+wait 0.7
+press send
+find yes button Send it
+wait 0.7
+press yes
+until Combo started
+gone Combo started
+photo map
+until m to walk

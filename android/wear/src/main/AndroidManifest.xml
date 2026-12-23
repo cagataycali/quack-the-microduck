@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.type.watch" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Wakes Wi-Fi or mobile data when the phone goes out of reach, so that Stop has a way of its own. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <!-- From Android 17, for a dashboard in the home network. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Always-on display: the app stays in sight, dimmed, while the wrist is down. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <intent><action android:name="android.support.wearable.input.action.REMOTE_INPUT" /></intent>
+    </queries>
+    <!-- A dashboard at home often has no encryption. The app itself refuses it everywhere but in the own network. -->
+    <application
+        android:name=".QuackWatch" android:label="Quack" android:icon="@mipmap/ic_launcher" android:allowBackup="false" android:dataExtractionRules="@xml/backup" android:supportsRtl="true"
+        android:usesCleartextTraffic="true" android:theme="@style/Watch">
+        <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Stop as an app of its own: "open Stop ducks" by voice, or on the button of a watch that lets people choose. -->
+        <activity
+            android:name=".StopActivity" android:exported="true" android:label="Stop ducks" android:icon="@mipmap/ic_stop" android:theme="@style/Watch.Stop" android:launchMode="singleTask"
+            android:taskAffinity="technology.tiny.quack.stop" android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service android:name=".face.DuckTile" android:exported="true" android:label="Duck" android:description="@string/tile_about" android:icon="@drawable/ic_duck_flat" android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter>
+            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tile_preview" />
+        </service>
+        <service android:name=".face.BatteryFace" android:exported="true" android:label="Duck battery" android:icon="@drawable/ic_duck_flat" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" /></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="RANGED_VALUE,SHORT_TEXT,LONG_TEXT" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="1200" />
+            <meta-data android:name="android.support.wearable.complications.PROVIDER_CONFIG_ACTION" android:value="technology.tiny.quack.CHOOSE_DUCK" />
+            <meta-data android:name="androidx.watchface.complications.datasource.DEFAULT_CONFIG_SUPPORTED" android:value="true" />
+        </service>
+        <service android:name=".face.MoodFace" android:exported="true" android:label="Duck mood" android:icon="@drawable/ic_duck_flat" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" /></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="LONG_TEXT,SHORT_TEXT,SMALL_IMAGE" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="1200" />
+            <meta-data android:name="android.support.wearable.complications.PROVIDER_CONFIG_ACTION" android:value="technology.tiny.quack.CHOOSE_DUCK" />
+            <meta-data android:name="androidx.watchface.complications.datasource.DEFAULT_CONFIG_SUPPORTED" android:value="true" />
+        </service>
+        <service android:name=".face.StopFace" android:exported="true" android:label="Stop ducks" android:icon="@drawable/ic_stop_mark" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" /></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SMALL_IMAGE,MONOCHROMATIC_IMAGE,SHORT_TEXT" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0" />
+        </service>
+        <!-- Which duck a place on the watch face shows. -->
+        <activity android:name=".face.FaceActivity" android:exported="true" android:label="Duck" android:taskAffinity="" android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="technology.tiny.quack.CHOOSE_DUCK" />
+                <category android:name="android.support.wearable.complications.category.PROVIDER_CONFIG" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- What the phone says, also while the app is closed. Only an app with the same name and signature gets through. -->
+        <service android:name=".PhoneListener" android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/quack" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

@@ -115,7 +115,7 @@ export function Gate({
           {note && <p role="status">{note}</p>}
           <p>
             {useKey
-              ? 'Sign in to open the MicroDuck controls.'
+              ? 'Sign in to open the dashboard.'
               : 'Enter the owner token. You can add a passkey in Settings.'}
           </p>
           {!useKey && (

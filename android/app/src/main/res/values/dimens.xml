@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Before Android 12 a widget rounds its own corners. -->
+    <dimen name="widget_corner">18dp</dimen>
+</resources>

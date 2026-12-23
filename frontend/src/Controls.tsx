@@ -5,6 +5,7 @@ import { ComboBuilder } from './Combo'
 import { neighbours } from './hearing'
 import { Battery, Face, Icon } from './icons'
 import { Readings } from './Monitor'
+import type { Place } from './Navigation'
 import { Play } from './Play'
 import { directions, editing, useDrive } from './useDrive'
 import { canEnable, canWalk, free, ready, type Flock } from './useFlock'
@@ -203,25 +204,25 @@ function Telemetry({ s, flock }: { s: Duck; flock: Duck[] }) {
   )
 }
 
-export type Panel = 'Controls' | 'Telemetry'
+/** Talk opens the chat instead. */
+export type Panel = Exclude<Place, 'Talk'> | 'Telemetry'
 
 export const sections = [
-  ['drive', 'Movement pad', 'gamepad', 'walk speed drive keyboard'],
-  ['head', 'Head', 'sliders', 'yaw pitch tilt neck'],
-  ['body', 'Body', 'sit', 'beak height lean posture'],
-  ['expressions', 'Expressions', 'face', 'faces emotions'],
-  ['moves', 'Moves', 'spark', 'skills policies'],
-  ['combo', 'Combo', 'solo', 'sequence steps'],
-  ['play', 'Play', 'ball', 'games'],
-  ['voice', 'Sounds', 'volume', 'audio mute volume'],
-  ['light', 'Light', 'bulb', 'brightness led color'],
+  ['drive', 'Drive', 'Drive pad', 'gamepad', 'walk speed keyboard controls'],
+  ['head', 'Drive', 'Head', 'sliders', 'yaw pitch tilt neck'],
+  ['body', 'Drive', 'Body', 'sit', 'beak height lean posture'],
+  ['expressions', 'Drive', 'Expressions', 'face', 'faces emotions'],
+  ['voice', 'Drive', 'Sounds', 'volume', 'audio mute volume'],
+  ['light', 'Drive', 'Light', 'bulb', 'brightness led color'],
+  ['moves', 'Teach', 'Moves', 'spark', 'skills policies'],
+  ['combo', 'Teach', 'Combo', 'solo', 'sequence steps'],
+  ['play', 'Roam', 'Games', 'ball', 'play ball laser theremin follow wander map'],
 ] as const
 
 export type Section = (typeof sections)[number][0]
 
 export type DialogName =
   | 'jump'
-  | 'games'
   | 'settings'
   | 'agents'
   | 'runs'
@@ -368,7 +369,7 @@ export function Controls({
 }: {
   jump: { section: Section } | null
   panel: Panel | null
-  reveal: (panel: Panel) => void
+  reveal: (panel: Panel | null) => void
   replay: Replay | null
   setReplay: (replay: Replay | null) => void
   robot: Flock
@@ -396,12 +397,12 @@ export function Controls({
   }
   useLayoutEffect(() => {
     if (!panel || !scroll.current) return
-    if (panel === 'Controls' && jump) return jumpTo(jump.section)
+    if (jump) return jumpTo(jump.section)
     scroll.current.scrollTop = 0
-    const pad = scroll.current.querySelector('.pad')
-    if (pad && pad.getBoundingClientRect().bottom > window.innerHeight)
-      pad.scrollIntoView({ block: 'nearest' })
-    if (!pad && window.getComputedStyle(scroll.current).overflowY === 'visible')
+    // On a phone the panel is under the stage. Show what it is for, and leave as much of the stage as possible.
+    const first = { Drive: '.pad', Teach: '.moves', Roam: '.play', Telemetry: '' }[panel]
+    if (first) scroll.current.querySelector(first)?.scrollIntoView({ block: 'nearest' })
+    else if (window.getComputedStyle(scroll.current).overflowY === 'visible')
       scroll.current.parentElement?.scrollIntoView({ block: 'start' })
   }, [panel, jump])
   const able = targets.filter(ready)
@@ -411,7 +412,8 @@ export function Controls({
   const driving = targets.some(d => d.control.driving)
   const armed = targets.some(d => d.control.armed)
   const walkers = targets.filter(canWalk).length
-  const driveDisabled = !walkers || cameraStale || !!replay || !!dialog || chatOpen || panel !== 'Controls'
+  const measuring = panel === 'Telemetry'
+  const driveDisabled = !walkers || cameraStale || !!replay || !!dialog || chatOpen || !panel || measuring
   const hold = useDrive(robot, !driveDisabled, preset[speed], usingCamera)
   useLayoutEffect(() => {
     if (cameraStale && hold.active.length && armed) hold.release()
@@ -471,14 +473,15 @@ export function Controls({
 
   return (
     <aside class="panel" id="robot-panel" aria-label="Control panel" hidden={!panel}>
-      <nav class="tabs" aria-label="Robot panel">
-        {(['Controls', 'Telemetry'] as const).map((label, i) => (
-          <button key={label} aria-pressed={panel === label} onClick={() => reveal(label)}>
-            <Icon name={i ? 'pulse' : 'gamepad'} size={19} />
-            {label}
-          </button>
-        ))}
-        {panel === 'Controls' && (
+      <header class="panel-head">
+        <h2>{panel}</h2>
+        {!measuring && targets.length > 1 && (
+          <small>
+            {panel === 'Drive' && walkers > 0 && walkers < targets.length && walkers + ' of '}
+            {targets.length} ducks
+          </small>
+        )}
+        {panel === 'Drive' && (
           <label class="section-picker">
             Sections <Icon name="chevron" size={13} />
             <select
@@ -493,26 +496,31 @@ export function Controls({
               <option value="" disabled>
                 Go to section
               </option>
-              {sections.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
+              {sections
+                .filter(([, place]) => place === panel)
+                .map(([value, , label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
             </select>
           </label>
         )}
-      </nav>
+        <button class="icon" aria-label="Close panel" title="Close" onClick={() => reveal(null)}>
+          <Icon name="close" />
+        </button>
+      </header>
       <div class="panel-scroll" ref={scroll}>
-        {panel === 'Telemetry' ? (
-          focus ? (
+        {measuring &&
+          (focus ? (
             <>
               <Telemetry s={focus} flock={robot.ducks} />
               {!cfg.guest && <Recordings duck={focus} replay={replay} setReplay={setReplay} />}
             </>
           ) : (
             <FlockTelemetry robot={robot} />
-          )
-        ) : (
+          ))}
+        {!measuring && (
           <>
             <Notices
               robot={robot}
@@ -524,200 +532,210 @@ export function Controls({
             />
             {cameraStale && armed && (
               <div class="notice">
-                Drive paused until the camera reconnects. Switch to Digital twin to drive with the robot in
-                sight.
+                Drive paused until the camera reconnects. Switch to 3D to drive with the robot in sight.
               </div>
             )}
             {replay && (
               <div class="notice">
-                <span>The twin shows a recording</span>
+                <span>The 3D view shows a recording</span>
                 <button class="text-btn" onClick={() => setReplay(null)}>
                   Back to live
                 </button>
               </div>
             )}
-            <section class="section drive">
-              <div class="section-head">
-                <h2>
-                  {targets.length > 1
-                    ? `Drive ${walkers && walkers < targets.length ? walkers + ' of ' : ''}${targets.length} ducks`
-                    : 'Drive'}
-                </h2>
-                <label class="speed">
-                  <span>{preset[speed].toFixed(2)} m/s</span>
-                  <Icon name="chevron" size={13} />
-                  <select
-                    aria-label="Drive speed"
-                    value={speed}
-                    onChange={e => setSpeed(+e.currentTarget.value)}
-                  >
-                    {preset.map((v, i) => (
-                      <option value={i} key={i}>
-                        {labels[i]} · {v.toFixed(2)} m/s
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <div class="pad" aria-label="Hold to drive">
-                {directions.map(([key, label], i) => (
-                  <button
-                    key={key}
-                    type="button"
-                    class={'pad-key ' + (hold.active.includes(key) ? 'held' : '')}
-                    disabled={driveDisabled}
-                    title={label + ' · hold ' + key.toUpperCase()}
-                    aria-label={label}
-                    onContextMenu={e => e.preventDefault()}
-                    onPointerDown={e => {
-                      if (e.button !== 0) return
-                      e.preventDefault()
-                      if (editing()) e.currentTarget.focus({ preventScroll: true })
-                      e.currentTarget.setPointerCapture(e.pointerId)
-                      hold.down(key)
-                    }}
-                    onPointerUp={() => hold.up(key)}
-                    onPointerCancel={hold.release}
-                    onLostPointerCapture={() => hold.up(key)}
-                    onKeyDown={e => {
-                      if ([' ', 'Enter'].includes(e.key)) {
-                        e.preventDefault()
-                        if (!e.repeat && !e.isComposing) hold.down(key)
-                      }
-                    }}
-                    onKeyUp={e => {
-                      if ([' ', 'Enter'].includes(e.key)) hold.up(key)
-                    }}
-                    onBlur={() => hold.up(key)}
-                  >
-                    <Icon
-                      name={i === 0 || i === 2 ? 'turn' : 'up'}
-                      size={22}
-                      flip={i === 2}
-                      rotate={[0, 0, 0, -90, 180, 90][i]}
-                    />
-                    <kbd>{key.toUpperCase()}</kbd>
-                  </button>
-                ))}
-              </div>
-              {targets.some(d => d.locomotion === 'roller') && (
-                <p class="warn">Switch to walk mode to sit or wander.</p>
-              )}
-              <div class="pad-foot">
-                <button class="hint" onClick={() => setDialog('keys')}>
-                  <Icon name="keyboard" size={16} />
-                  Hold to move
-                </button>
-                {seated && (
-                  <button
-                    class="text-btn"
-                    disabled={still || driving || (down && !targets.some(canSit))}
-                    onClick={() =>
-                      void command(
-                        'seat',
-                        { name: down ? 'sit' : 'stand' },
-                        d => free(d) && (down ? canSit(d) : d.seat === true),
-                      )
-                    }
-                  >
-                    <Icon name="sit" size={16} />
-                    {down ? 'Sit down' : 'Stand up'}
-                  </button>
-                )}
-              </div>
-            </section>
-            <Head duck={shown} reach={cfg.reach.head} disabled={still} act={act} />
-            <Body duck={shown} reach={cfg.reach.body} disabled={still} walking={driving} act={act} />
-            <section class="section expressions">
-              <div class="section-head">
-                <h2>Expressions</h2>
-                {faces.length > 6 && (
-                  <button class="text-btn" aria-expanded={all} onClick={() => setAll(!all)}>
-                    {all ? 'Show less' : 'All ' + available.length}
-                    <Icon name="chevron" rotate={all ? 180 : 0} size={14} />
-                  </button>
-                )}
-              </div>
-              <div class="expression-grid">
-                {faces.slice(0, all ? undefined : 6).map(name => (
-                  <button
-                    key={name}
-                    class={targets.some(d => d.control.effect === name) ? 'playing' : ''}
-                    disabled={driving || !targets.some(shows(name))}
-                    onClick={() => express(name)}
-                  >
-                    <Face name={name} />
-                    {titleCase(name)}
-                  </button>
-                ))}
-              </div>
-            </section>
-            <section class="section moves">
-              <div class="section-head">
-                <h2>Moves</h2>
-                <span class="section-actions">
-                  {moves.length > 4 && (
-                    <button
-                      class="text-btn"
-                      aria-expanded={allMoves}
-                      onClick={() => setAllMoves(!allMoves)}
-                    >
-                      {allMoves ? 'Show less' : `All ${moves.length} moves`}
-                    </button>
-                  )}
-                  {!cfg.guest && (
-                    <button class="text-btn" onClick={() => setDialog('moves')}>
-                      <Icon name="search" size={14} />
-                      Find moves
-                    </button>
-                  )}
-                </span>
-              </div>
-              {!moves.length && (
-                <p class="hint">
-                  Nothing learned yet.
-                  {!cfg.guest && ' Find trained moves that people published for this duck.'}
-                </p>
-              )}
-              <div class="move-list">
-                {moves.slice(0, allMoves ? undefined : 4).map(move => (
-                  <button
-                    key={move.name}
-                    class={targets.some(d => d.control.effect === move.name) ? 'playing' : ''}
-                    title={move.about}
-                    disabled={driving || !targets.some(knows(move.name))}
-                    onClick={() => perform(move)}
-                  >
-                    <b>{move.label}</b>
-                    <small>
-                      {!move.trusted && 'Falls over · '}
-                      {facts(move)}
-                    </small>
-                  </button>
-                ))}
-              </div>
-            </section>
-            <ComboBuilder
-              sounds={cfg.sounds}
-              expressions={available}
-              moves={moves}
-              agent={!cfg.guest}
-              disabled={still || driving}
-              running={targets.find(d => d.control.combo)?.control.combo ?? null}
-              play={steps => void command('combo', { steps }, free)}
-            />
-            <Play robot={robot} guest={!!cfg.guest} notify={notify} />
-            <Sounds
-              robot={robot}
-              cfg={cfg}
-              duck={shown}
-              locked={locked}
-              act={act}
-              fail={e => notify(err(e))}
-            />
-            <Light duck={shown} colors={cfg.lights} act={act} />
           </>
         )}
+        {/* Hidden, not gone: a combo in the making stays while somebody looks at another panel. */}
+        <div hidden={panel !== 'Drive'}>
+          <section class="section drive">
+            <div class="section-head">
+              <h2>Drive pad</h2>
+              <label class="speed">
+                <span>{preset[speed].toFixed(2)} m/s</span>
+                <Icon name="chevron" size={13} />
+                <select
+                  aria-label="Drive speed"
+                  value={speed}
+                  onChange={e => setSpeed(+e.currentTarget.value)}
+                >
+                  {preset.map((v, i) => (
+                    <option value={i} key={i}>
+                      {labels[i]} · {v.toFixed(2)} m/s
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div class="pad" aria-label="Hold to drive">
+              {directions.map(([key, label], i) => (
+                <button
+                  key={key}
+                  type="button"
+                  class={'pad-key ' + (hold.active.includes(key) ? 'held' : '')}
+                  disabled={driveDisabled}
+                  title={label + ' · hold ' + key.toUpperCase()}
+                  aria-label={label}
+                  onContextMenu={e => e.preventDefault()}
+                  onPointerDown={e => {
+                    if (e.button !== 0) return
+                    e.preventDefault()
+                    if (editing()) e.currentTarget.focus({ preventScroll: true })
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                    hold.down(key)
+                  }}
+                  onPointerUp={() => hold.up(key)}
+                  onPointerCancel={hold.release}
+                  onLostPointerCapture={() => hold.up(key)}
+                  onKeyDown={e => {
+                    if ([' ', 'Enter'].includes(e.key)) {
+                      e.preventDefault()
+                      if (!e.repeat && !e.isComposing) hold.down(key)
+                    }
+                  }}
+                  onKeyUp={e => {
+                    if ([' ', 'Enter'].includes(e.key)) hold.up(key)
+                  }}
+                  onBlur={() => hold.up(key)}
+                >
+                  <Icon
+                    name={i === 0 || i === 2 ? 'turn' : 'up'}
+                    size={22}
+                    flip={i === 2}
+                    rotate={[0, 0, 0, -90, 180, 90][i]}
+                  />
+                  <kbd>{key.toUpperCase()}</kbd>
+                </button>
+              ))}
+            </div>
+            {targets.some(d => d.locomotion === 'roller') && (
+              <p class="warn">Switch to walk mode to sit or wander.</p>
+            )}
+            <div class="pad-foot">
+              <button class="hint" onClick={() => setDialog('keys')}>
+                <Icon name="keyboard" size={16} />
+                Hold to move
+              </button>
+              {seated && (
+                <button
+                  class="text-btn"
+                  disabled={still || driving || (down && !targets.some(canSit))}
+                  onClick={() =>
+                    void command(
+                      'seat',
+                      { name: down ? 'sit' : 'stand' },
+                      d => free(d) && (down ? canSit(d) : d.seat === true),
+                    )
+                  }
+                >
+                  <Icon name="sit" size={16} />
+                  {down ? 'Sit down' : 'Stand up'}
+                </button>
+              )}
+            </div>
+          </section>
+          <Head duck={shown} reach={cfg.reach.head} disabled={still} act={act} />
+          <Body duck={shown} reach={cfg.reach.body} disabled={still} walking={driving} act={act} />
+          <section class="section expressions">
+            <div class="section-head">
+              <h2>Expressions</h2>
+              {faces.length > 6 && (
+                <button class="text-btn" aria-expanded={all} onClick={() => setAll(!all)}>
+                  {all ? 'Show less' : 'All ' + available.length}
+                  <Icon name="chevron" rotate={all ? 180 : 0} size={14} />
+                </button>
+              )}
+            </div>
+            <div class="expression-grid">
+              {faces.slice(0, all ? undefined : 6).map(name => (
+                <button
+                  key={name}
+                  class={targets.some(d => d.control.effect === name) ? 'playing' : ''}
+                  disabled={driving || !targets.some(shows(name))}
+                  onClick={() => express(name)}
+                >
+                  <Face name={name} />
+                  {titleCase(name)}
+                </button>
+              ))}
+            </div>
+          </section>
+          <Sounds
+            robot={robot}
+            cfg={cfg}
+            duck={shown}
+            locked={locked}
+            act={act}
+            fail={e => notify(err(e))}
+          />
+          <Light duck={shown} colors={cfg.lights} act={act} />
+        </div>
+        <div hidden={panel !== 'Teach'}>
+          <section class="section moves">
+            <div class="section-head">
+              <h2>Moves</h2>
+              {moves.length > 8 && (
+                <button class="text-btn" aria-expanded={allMoves} onClick={() => setAllMoves(!allMoves)}>
+                  {allMoves ? 'Show less' : `All ${moves.length} moves`}
+                </button>
+              )}
+            </div>
+            {!moves.length && (
+              <p class="hint">
+                Nothing learned yet.
+                {!cfg.guest && ' Find trained moves that people published for this duck.'}
+              </p>
+            )}
+            <div class="move-list">
+              {moves.slice(0, allMoves ? undefined : 8).map(move => (
+                <button
+                  key={move.name}
+                  class={targets.some(d => d.control.effect === move.name) ? 'playing' : ''}
+                  title={move.about}
+                  disabled={driving || !targets.some(knows(move.name))}
+                  onClick={() => perform(move)}
+                >
+                  <b>{move.label}</b>
+                  <small>
+                    {!move.trusted && 'Falls over · '}
+                    {facts(move)}
+                  </small>
+                </button>
+              ))}
+            </div>
+            {!cfg.guest && (
+              <button class="primary find-moves" onClick={() => setDialog('moves')}>
+                <Icon name="search" size={16} />
+                Find moves
+              </button>
+            )}
+          </section>
+          <ComboBuilder
+            sounds={cfg.sounds}
+            expressions={available}
+            moves={moves}
+            agent={!cfg.guest}
+            disabled={still || driving}
+            running={targets.find(d => d.control.combo)?.control.combo ?? null}
+            play={steps => void command('combo', { steps }, free)}
+          />
+        </div>
+        <div hidden={panel !== 'Roam'}>
+          <Play robot={robot} guest={!!cfg.guest} notify={notify} />
+          {!cfg.guest && (
+            <p class="hint">
+              {cfg.preview ? (
+                'On a deployed dashboard, the Thinker lets a duck decide for itself what to do next.'
+              ) : (
+                <>
+                  The Thinker lets a duck decide for itself what to do next.{' '}
+                  <button class="text-btn" onClick={() => setDialog('agents')}>
+                    Open Agents
+                  </button>
+                </>
+              )}
+            </p>
+          )}
+        </div>
       </div>
     </aside>
   )

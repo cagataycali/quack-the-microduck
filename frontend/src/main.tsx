@@ -11,6 +11,7 @@ import { Gate, Join } from './Gate'
 import { Controls, type DialogName, type Panel, type Section, type Show } from './Controls'
 import { Dialog } from './Dialogs'
 import { FlockBar } from './FlockBar'
+import { Navigation, type Place } from './Navigation'
 import { Viewer, type Scene } from './Viewer'
 import { Arena } from './Arena'
 import { Wall } from './Wall'
@@ -30,15 +31,16 @@ function Dashboard({ initial }: { initial: Access }) {
   const [chatOpen, setChatOpen] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [jump, setJump] = useState<{ section: Section } | null>(null)
-  const reveal = (next: Panel | null, section?: Section) => {
+  const reveal = (next: Panel | Place | null, section?: Section) => {
     setJump(section ? { section } : null)
-    setPanel(next)
-    if (next) setChatOpen(false)
+    setPanel(next === 'Talk' ? null : next)
+    if (next) setChatOpen(next === 'Talk')
+    if (next === 'Talk') document.getElementById('ask')?.focus()
   }
   const [arena, setArena] = useState(() => !initial.guest && location.hash === '#arena')
   function teamView(active: boolean) {
     setArena(active)
-    setPanel(null)
+    reveal(null)
     setChatOpen(false)
     history.replaceState(null, '', location.pathname + location.search + (active ? '#arena' : ''))
     window.scrollTo(0, 0)
@@ -91,6 +93,16 @@ function Dashboard({ initial }: { initial: Access }) {
           ? 'Retrying'
           : status
 
+  // Roaming is about where the duck is, so the map comes with it and leaves with it. Only one open duck has one.
+  const roaming = panel === 'Roam' && !!focus && !cfg.guest
+  useLayoutEffect(() => {
+    if (!roaming) return
+    const before = view
+    setReplay(null)
+    setView('map')
+    return () => setView(now => (now === 'map' ? before : now))
+  }, [roaming])
+
   const filmed = camera ? targets.filter(d => d.mode === 'robot') : []
   const shown = focus?.id
   useEffect(() => {
@@ -110,8 +122,10 @@ function Dashboard({ initial }: { initial: Access }) {
         return
       }
       if (e.key === 'Escape' && !chatOpen && panel) {
-        setPanel(null)
-        document.getElementById('controls-toggle')?.focus({ preventScroll: true })
+        reveal(null)
+        document
+          .getElementById(panel === 'Telemetry' ? 'telemetry-values' : 'to-' + panel)
+          ?.focus({ preventScroll: true })
       }
     }
     window.addEventListener('keydown', shortcut)
@@ -144,150 +158,126 @@ function Dashboard({ initial }: { initial: Access }) {
     >
       <div class={arena ? 'cockpit team-open' : 'cockpit'}>
         <header class="top">
-          <div class="brand">
-            <Logo />
-          </div>
-          <div class="summary">
-            <span
-              class={
-                'mode ' +
-                (status === 'Live' ||
-                (wall && !simulated && online === ducks.length && robot.connection === 'open')
-                  ? 'live'
-                  : '')
-              }
-              title={focus?.error || status}
-            >
-              <i class="dot" />
-              <span class="status-full">
-                {simulated && robot.connection === 'open' && 'Simulation · '}
-                {status}
+          <div class="top-side">
+            <div class="brand">
+              <Logo />
+            </div>
+            <div class="summary">
+              <span
+                class={
+                  'mode ' +
+                  (status === 'Live' ||
+                  (wall && !simulated && online === ducks.length && robot.connection === 'open')
+                    ? 'live'
+                    : '')
+                }
+                title={focus?.error || status}
+              >
+                <i class="dot" />
+                <span class="status-full">
+                  {simulated && robot.connection === 'open' && 'Simulation · '}
+                  {status}
+                </span>
+                <span class="status-short">{compactStatus}</span>
               </span>
-              <span class="status-short">{compactStatus}</span>
-            </span>
-            {!wall && <Battery value={focus?.online ? focus.health.battery?.percent : undefined} />}
+              {!wall && <Battery value={focus?.online ? focus.health.battery?.percent : undefined} />}
+            </div>
           </div>
           {!arena && (
-            <button
-              class="jump-open"
-              aria-label="Jump to"
-              title="Jump to a duck, control or tool"
-              aria-keyshortcuts="Control+k Meta+k"
-              aria-haspopup="dialog"
-              onClick={() => show('jump')}
-            >
-              <Icon name="search" size={17} />
-              <span>Jump to</span>
-              <kbd
-                aria-hidden="true"
-                data-key={/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}
-              />
-            </button>
+            <Navigation
+              at={chatOpen ? 'Talk' : panel}
+              go={reveal}
+              close={() => (chatOpen ? setChatOpen(false) : reveal(null))}
+              guest={!!cfg.guest}
+            />
           )}
-          <div class="top-actions">
-            {cfg.guest ? (
-              collecting && (
-                <span role="status" class="mode" title="Run recording in progress">
-                  REC
-                </span>
-              )
-            ) : (
+          <div class="top-side">
+            {!arena && (
               <button
-                class="icon dataset"
-                aria-label="Run dataset"
-                title={
-                  failed
-                    ? 'Recording paused. Check storage.'
-                    : collecting
-                      ? 'Recording a run'
-                      : 'Run dataset'
-                }
-                onClick={() => show('runs')}
+                class="jump-open"
+                aria-label="Jump to"
+                title="Jump to a duck, control or tool"
+                aria-keyshortcuts="Control+k Meta+k"
+                aria-haspopup="dialog"
+                onClick={() => show('jump')}
               >
-                <Icon name={failed ? 'alert' : 'dataset'} size={20} />
-                <span>Run dataset</span>
-                {(collecting || failed) && (
-                  <i class="dot" aria-label={failed ? 'Recording paused' : 'Recording a run'} />
-                )}
+                <Icon name="search" size={17} />
+                <span>Jump to</span>
+                <kbd
+                  aria-hidden="true"
+                  data-key={/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}
+                />
               </button>
             )}
-            {!cfg.guest && (
-              <button
-                class="icon roomy"
-                aria-label="Activity log"
-                title="Activity log"
-                onClick={() => show('activity')}
-              >
-                <Icon name="clock" size={20} />
-              </button>
-            )}
-            <button
-              class="icon roomy"
-              aria-label={dark ? 'Light theme' : 'Dark theme'}
-              title="Toggle theme"
-              onClick={scheme}
-            >
-              <Icon name={dark ? 'sun' : 'moon'} size={20} />
-            </button>
-            {!cfg.guest && (
-              <>
+            <div class="top-actions">
+              {cfg.guest ? (
+                collecting && (
+                  <span role="status" class="mode" title="Run recording in progress">
+                    REC
+                  </span>
+                )
+              ) : (
                 <button
-                  class={robot.calls ? 'icon on-call' : 'icon'}
-                  aria-label={robot.calls ? 'Agents · Microphone on · ' + robot.calls : 'Agents'}
-                  title={robot.calls ? 'Duck audio · ' + robot.calls : 'Agents'}
-                  onClick={() => show('agents')}
+                  class="icon dataset"
+                  aria-label="Runs"
+                  title={
+                    failed ? 'Recording paused. Check storage.' : collecting ? 'Recording a run' : 'Runs'
+                  }
+                  onClick={() => show('runs')}
                 >
-                  <Icon name={robot.calls ? 'mic' : 'agents'} size={20} />
+                  <Icon name={failed ? 'alert' : 'dataset'} size={20} />
+                  <span>Runs</span>
+                  {(collecting || failed) && (
+                    <i class="dot" aria-label={failed ? 'Recording paused' : 'Recording a run'} />
+                  )}
                 </button>
+              )}
+              {!cfg.guest && (
+                <>
+                  <button
+                    class={robot.calls ? 'icon on-call' : 'icon'}
+                    aria-label={robot.calls ? 'Agents · Microphone on · ' + robot.calls : 'Agents'}
+                    title={robot.calls ? 'Duck audio · ' + robot.calls : 'Agents'}
+                    onClick={() => show('agents')}
+                  >
+                    <Icon name={robot.calls ? 'mic' : 'agents'} size={20} />
+                  </button>
+                  <button
+                    class="icon"
+                    aria-label="Settings"
+                    title="Settings"
+                    onClick={() => show('settings')}
+                  >
+                    <Icon name="settings" size={20} />
+                  </button>
+                </>
+              )}
+              {!cfg.preview && (
                 <button
-                  class="icon"
-                  aria-label="Settings"
-                  title="Settings"
-                  onClick={() => show('settings')}
+                  class={'icon ' + (cfg.guest ? '' : 'roomy')}
+                  aria-label={cfg.guest ? 'Leave' : 'Lock dashboard'}
+                  title={cfg.guest ? 'Leave' : 'Lock dashboard'}
+                  onClick={() => void lock()}
                 >
-                  <Icon name="settings" size={20} />
+                  <Icon name="lock" size={19} />
                 </button>
-              </>
-            )}
-            {!cfg.preview && (
-              <button
-                class={'icon ' + (cfg.guest ? '' : 'roomy')}
-                aria-label={cfg.guest ? 'Leave' : 'Lock dashboard'}
-                title={cfg.guest ? 'Leave' : 'Lock dashboard'}
-                onClick={() => void lock()}
-              >
-                <Icon name="lock" size={19} />
-              </button>
-            )}
+              )}
+            </div>
+            <StopButton />
           </div>
-          <StopButton />
         </header>
         {arena ? (
           <Arena ducks={ducks} back={() => teamView(false)} />
         ) : (
           <>
-            <FlockBar
-              arena={() => teamView(true)}
-              robot={robot}
-              cfg={cfg}
-              setDialog={show}
-              panel={panel}
-              reveal={reveal}
-            />
+            <FlockBar arena={() => teamView(true)} robot={robot} cfg={cfg} setDialog={show} />
             <main class="workspace">
               <Monitor robot={robot} dark={dark} reveal={reveal} panel={panel} notify={notify} />
               <div class="stage">
                 {wall ? (
-                  <Wall
-                    games={() => show('games')}
-                    robot={robot}
-                    view={view}
-                    setView={setView}
-                    setFresh={seen}
-                  />
+                  <Wall robot={robot} view={view} setView={setView} setFresh={seen} />
                 ) : (
                   <Viewer
-                    games={() => show('games')}
                     robot={robot}
                     notify={notify}
                     cfg={cfg}
@@ -300,7 +290,8 @@ function Dashboard({ initial }: { initial: Access }) {
                     endReplay={() => setReplay(null)}
                   />
                 )}
-                {!replay && <GameBar robot={robot} notify={notify} />}
+                {/* Roam says the same about a game, with the same way to end it. */}
+                {!replay && panel !== 'Roam' && <GameBar robot={robot} notify={notify} />}
                 {!cfg.guest && (
                   <Chat robot={robot} cfg={cfg} open={chatOpen} setOpen={setChatOpen} notify={notify} />
                 )}
@@ -339,7 +330,8 @@ function Dashboard({ initial }: { initial: Access }) {
           <Dialog
             navigate={(next, section) => {
               show(null)
-              reveal(next, section)
+              // Nothing behind a dialog can take the focus, so it has to be gone first.
+              requestAnimationFrame(() => reveal(next, section))
             }}
             name={dialog}
             about={about}

@@ -1,5 +1,7 @@
 # Firmware compatibility
 
+The dashboard works with the MicroDuck firmware below. Automated tests cover both versions. Walking, turning, head control, the camera, the map and the audio bridge were checked on one real MicroDuck running daemon 0.24.2.
+
 | Firmware | Protocol | Contract |
 | --- | --- | --- |
 | [7cc3999](https://github.com/pollen-robotics/microduck/tree/7cc399920d6ac7b4d7daa6f3f00a0afbb51d0f01) | 78 | Skill entries may omit load errors |
@@ -15,4 +17,4 @@ The dashboard advertises API 79. It checks capabilities and uses the loaded skil
 
 ## Verification
 
-Run `make protocol MICRODUCK=/path/to/microduck` with Cargo and either firmware revision. It compiles the firmware parser, route tables and Bluetooth responder against the dashboard fixtures. Run `make webrtc` for loopback video and control. See [commissioning](deployment.md) before enabling motion on a real robot.
+Run `make protocol MICRODUCK=/path/to/microduck` with Cargo and either firmware revision. It compiles the firmware parser, route tables and Bluetooth responder against the dashboard fixtures. Run `make webrtc` for loopback video and control. Go through [Connect a real duck](deployment.md#connect-a-real-duck) before enabling motion on a real robot.

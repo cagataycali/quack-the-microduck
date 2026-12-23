@@ -86,6 +86,7 @@ async def test_real_provider_conversation_against_aws_schema(config, store, monk
         "duck_find_moves",
         "duck_learn_move",
         "duck_forget_move",
+        "set_chips",
         "duck_report",
         "duck_light",
         "duck_play",

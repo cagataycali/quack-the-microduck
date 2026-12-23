@@ -36,6 +36,10 @@ SMALL = ("head", "aim", "pose", "mouth", "express", "sound", "light", "volume")
 ALONGSIDE = ("head", "aim", "mouth", "sound", "light", "volume")
 PLAYFUL = ("sound", "light", "volume", "play", "drive")
 LASTING = {"photo": "Only the owner takes photos", "volume": "Only the owner changes the volume"}
+# Agents that work without a dashboard. They borrow the controls that a person kept on.
+REMOTE = ("telegram", "thinker")
+# What a person does by hand that ends whatever the duck's Thinker began by itself.
+TAKES_OVER = ("drive", "combo", "move", "seat", "express", "photo", "play")
 PACE = {
     "head": 0.05,
     "pose": 0.05,
@@ -119,6 +123,9 @@ class Show:
     epoch: int
     at: int = 0
     task: asyncio.Task | None = None
+    # Whether the duck's own Thinker began it. A person's request then takes over, for the reason in `over`.
+    own: bool = False
+    over: str = ""
     # What steps had to say about how they went, such as where a trip ended.
     said: list = field(default_factory=list)
 
@@ -179,6 +186,9 @@ class Controller:
         self.journey = None
         self.games = {}
         self.ended = {}
+        # The game that the duck's own Thinker began last, and who holds the controls while it goes on between
+        # two turns of the Thinker with no dashboard open.
+        self.begun, self.lodger = "", None
 
         self.ending = set(store.get(f"games:{cfg.slug}").split()) & GAMES.keys()
         self.winding = None
@@ -217,11 +227,32 @@ class Controller:
         if not isinstance(peer, Peer):
             peer = Peer(peer)
         self.peers[peer.id] = peer
+        self.hand_over(peer)
         if not self.sim:
             self.device.wanted.set()
         return peer
 
+    def hand_over(self, peer):
+        """Give a person who opens the dashboard the controls an agent borrowed while nobody was there, or the
+        next agent those that only a game between two turns still holds. What goes on is not interrupted."""
+        held = self.owner
+        if peer.guest or held is None or held.identity not in REMOTE:
+            return
+        if held is not self.lodger and peer.identity in REMOTE:
+            return
+        self.owner = peer
+        if self.driver is held:
+            self.driver = peer
+        if self.show and self.show.peer is held:
+            self.show.peer = peer
+        if held is self.lodger:
+            self.lodger = None
+            self.peers.pop(held.id, None)
+
     def leave(self, peer):
+        if self.owner is peer and peer.identity in REMOTE and self.roaming:
+            self.lodger = peer
+            return
         self.peers.pop(peer.id, None)
         if self.owner is peer:
             self.disarm("Controller disconnected")
@@ -229,7 +260,7 @@ class Controller:
             self.epoch += 1
         if self.driver is peer:
             self.release(peer)
-        if not self.peers and self.sim:
+        if not self.peers and self.sim and not self.roaming:
             self.ending |= self.games.keys()
         self.rest_link()
 
@@ -240,6 +271,19 @@ class Controller:
             self.device.wanted.set()
         elif not self.peers and time.monotonic() >= self.read_until:
             self.device.wanted.clear()
+
+    @property
+    def roaming(self):
+        """The game that the duck's own Thinker began, while it runs."""
+        return self.begun if self.begun in self.games else ""
+
+    def end_roaming(self):
+        """End that game without waiting for the robot, which goes on reporting it for a moment."""
+        if self.roaming:
+            self.ended |= dict.fromkeys(GAMES, time.monotonic() + 2 * SETTLE)
+            self.ending.add(self.begun)
+            self.games.pop(self.begun)
+            self.keep_games()
 
     def performing(self):
         return (
@@ -305,7 +349,8 @@ class Controller:
             if (
                 not self.games
                 and d.state["policy"] not in ("stand", "walk", "sit", "rise")
-                and not (performing and d.state["policy"] == self.effect)
+                # The robot calls the wind-down at the end of a move "<move>:unwind".
+                and not (performing and d.state["policy"].removesuffix(":unwind") == self.effect)
             ):
                 return "Wait for a standing, walking or seated policy"
         return None
@@ -556,6 +601,9 @@ class Controller:
         self.ending |= self.games.keys()
         self.games = {}
         self.owner = None
+        if self.lodger:
+            self.peers.pop(self.lodger.id, None)
+            self.lodger = None
         self.epoch += 1
         self.paused = not self.keep
         self.pause_reason = why
@@ -615,6 +663,10 @@ class Controller:
         now = time.monotonic()
         self.rest_link()
         self.look_after_games(now)
+        if self.roaming and not (self.agent_moves() and (self.sim or self.store.allows("agent_gestures"))):
+            self.end_roaming()
+        if self.lodger and not self.roaming:
+            self.leave(self.lodger)
         if self.revision != self.device.revision:
             self.revision = self.device.revision
             self.disarm("Robot link changed")
@@ -718,6 +770,16 @@ class Controller:
         if action == "play" and not cmd.on:
             return await self.end_games([cmd.name] if cmd.name in GAMES else self.device.games(), who)
         self.watch()
+        if actor == "operator" and action in TAKES_OVER and self.armed(peer):
+            asked = time.monotonic()
+            if action != "drive":
+                await self.take_over()
+                cmd = cmd.model_copy(update={"stamp": cmd.stamp + time.monotonic() - asked})
+            else:
+                # Driving does not wait here, because the same connection carries Stop. Its next packets walk.
+                self.end_roaming()
+                if self.end_own_show():
+                    return "Throttled"
         now = time.monotonic()
         if cmd.epoch != self.epoch or self.stopping:
             raise Refused("Controls changed. Try again.")
@@ -746,6 +808,8 @@ class Controller:
             raise Refused("Enable controls first")
         if self.show and show is not self.show:
             raise Refused("A combo is running. Press Stop to end it.")
+        if show and show.over:
+            raise Refused(show.over)
         if self.driver and self.driver is not peer:
             raise Refused("Another tab is driving")
         if actor != "operator" and not (
@@ -1157,13 +1221,37 @@ class Controller:
         self.show.task = asyncio.create_task(self.run_combo(self.show, actor, who))
         return f"Combo started · {', '.join(s.label for s in plan)}"
 
-    async def combo(self, peer, texts, *, epoch, actor="operator"):
+    def end_own_show(self):
+        """Tell the walk or combination that the duck's Thinker began by itself to end, because a person wants
+        something. Returns it while it still runs."""
+        if self.show and self.show.own:
+            self.show.over = "A person asked for something else, which comes first."
+            return self.show
+
+    async def take_over(self, games=True):
+        """End what the Thinker began, and wait for it. Controls stay on. Sounds and light go along with a game."""
+        if show := self.end_own_show():
+            await asyncio.wait({show.task}, timeout=5)
+        if games:
+            await self.stop_roaming()
+
+    async def stop_roaming(self):
+        """End the game the duck's Thinker began, and let the duck come to a stand before the next thing."""
+        if self.roaming:
+            await self.end_games([self.begun], "thinker")
+            for _ in range(75):
+                if self.blocked() is None and self.device.idle():
+                    break
+                await asyncio.sleep(0.04)
+
+    async def combo(self, peer, texts, *, epoch, actor="operator", own=False):
         await self.perform(
             peer,
             Command(action="combo", epoch=epoch, stamp=time.monotonic(), steps=list(texts)),
             actor=actor,
         )
         show = self.show
+        show.own = own
         if problem := await asyncio.shield(show.task):
             raise Refused(problem)
         return ". ".join(["Finished " + ", ".join(s.label for s in show.steps), *show.said])
@@ -1304,6 +1392,8 @@ class Controller:
                 outcome = await trip.survey()
         finally:
             self.journey = None
+            for x, y in trip.met:
+                self.store.meet(self.cfg.slug, x, y)
         self.note(actor, "drive", outcome)
         show.said.append("; ".join([outcome, *said]))
         return await self.rest(show, 0.3)
@@ -1320,6 +1410,8 @@ class Controller:
         until = time.monotonic() + seconds
         while (left := until - time.monotonic()) > 0:
             await asyncio.sleep(min(0.04, left))
+            if show.over:
+                raise Refused(show.over)
             if self.epoch != show.epoch:
                 raise Refused(self.pause_reason or "Controls changed")
 

@@ -1,0 +1,57 @@
+# Two of Quack's widgets on the simulator's own Home Screen, added with a finger. They show what the app last saw.
+# One quick swipe turns two pages of the gallery. Together the widgets fill the page, so the icons move to the next one.
+open duck
+point ground 0.5 0.62
+point list 0.5 0.75
+point mid 0.5 0.55
+point put 0.5 0.913
+wait 6
+home
+wait 2
+press ground 1.6
+wait 1.5
+find edit home:button Edit
+press edit
+wait 1.5
+find add home:button Add Widget
+press add
+wait 3
+hand list 0 | list*0,-0.9 1 | list*0,-0.9 1.9
+wait 2
+find quack home:cell Quack
+photo widgets-duck-list
+press quack
+wait 3
+hand mid*0.35,0 0 | mid*-0.35,0 0.25 | mid*-0.35,0 0.3
+wait 1.5
+hand mid*0.35,0 0 | mid*-0.35,0 0.25 | mid*-0.35,0 0.3
+wait 1.5
+photo widgets-duck
+press put
+wait 2.5
+home
+wait 2
+photo widgets-half
+tree home
+press ground 1.6
+wait 1.5
+find edit home:button Edit
+press edit
+wait 1.5
+find add home:button Add Widget
+press add
+wait 3
+hand list 0 | list*0,-0.9 1 | list*0,-0.9 1.9
+wait 2
+find quack home:cell Quack
+photo widgets-flock-list
+press quack
+wait 3
+hand mid*0.35,0 0 | mid*-0.35,0 0.25 | mid*-0.35,0 0.3
+wait 1.5
+photo widgets-flock
+press put
+wait 2.5
+home
+wait 2
+photo widgets

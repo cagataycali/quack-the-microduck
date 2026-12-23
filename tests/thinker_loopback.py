@@ -21,7 +21,7 @@ async def test_compressed_camera_and_audio(config, monkeypatch, store):
     store.put("thinker:duck.gestures", "on")
     clips = []
 
-    async def react(choice, clip, expressions, previous, duck):
+    async def react(choice, clip, expressions, previous, duck, **_):
         clips.append(clip)
         return astra.Reaction(expression="curious", message="Hello!"), len(clip.frames)
 

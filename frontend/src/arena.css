@@ -1,15 +1,8 @@
-.flock .arena-open {
-  background: var(--mint);
-  color: var(--green) !important;
-}
 .cockpit.team-open {
   display: grid;
   grid-template-rows: var(--header) 48px minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
-}
-.team-open .top-actions {
-  margin-left: auto;
 }
 .team-bar,
 .team-roll,
@@ -36,7 +29,9 @@
 }
 .team-bar span,
 .arena-outcome {
-  font: 600 11px var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   border-radius: 6px;
   background: var(--mint);
   color: var(--green);
@@ -171,7 +166,9 @@
 .transport button:last-child,
 .team-roster output,
 .team-info b {
-  font: 550 12px var(--mono);
+  font-size: 12px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .transport input[type='range'] {
@@ -287,12 +284,6 @@
   font-size: 11px;
 }
 @media (max-width: 1100px) {
-  .flock .arena-open span {
-    display: none;
-  }
-  .flock .arena-open {
-    padding: 0 8px !important;
-  }
   .team-tools {
     padding: 16px;
     gap: 10px;

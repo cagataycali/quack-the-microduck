@@ -86,9 +86,7 @@ export function Recordings({
           {error}
         </p>
       )}
-      {!takes.length && (
-        <p class="hint">Record movement for up to ten minutes and replay it in the twin.</p>
-      )}
+      {!takes.length && <p class="hint">Record movement for up to ten minutes and replay it in 3D.</p>}
       {takes.map(take => (
         <div class="line" key={take.id}>
           <span>

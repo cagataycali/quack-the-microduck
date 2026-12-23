@@ -57,13 +57,15 @@ OWNERS = {
     "video_tool": "seeing",
     "Voice.camera": "voice",
     "Thinker.message_tool": "thinker",
+    "Thinker.voice_tool": "aloud",
 }
 GROUPS = {
     "every": (
         "Every agent",
         "Chat, voice calls, Telegram and the Thinker all get these, built per turn by `make_tools` in "
         "`app/agent.py`. Anything that moves a duck still needs the agent switches in **Settings** and a "
-        "person with the controls enabled.",
+        "person with the controls enabled. Telegram goes without `set_chips`, because nobody there sees the "
+        "chips. Live video checks with GPT-6.3 Astra fill in a `chips` field with their answer instead of calling it.",
     ),
     "seeing": (
         "Seeing through the ducks",
@@ -76,6 +78,11 @@ GROUPS = {
         "the chat model to describe the frames.",
     ),
     "thinker": ("The Thinker", "A duck's Thinker gets this when it may message you on Telegram."),
+    "aloud": (
+        "The Thinker, out loud",
+        "A duck's Thinker gets this while a voice call or its audio bridge can speak for it. Live video checks with GPT-6.3 Astra "
+        "fill in a `voice_say` line with their answer instead of calling the tool.",
+    ),
 }
 
 
@@ -204,7 +211,7 @@ def api_page(repo: str, ref: str = "main", root: Path = ROOT) -> str:
         "- **public**: no sign-in. Every request still needs the instance's exact Host, and every write the "
         "exact Origin.",
         "- **duck key**: the audio bridge on a paired duck, with its own pairing key.\n",
-        "The local preview (`make demo`) answers loopback requests without a sign-in.\n",
+        "The demo (`make demo`) answers loopback requests without a sign-in.\n",
         '<div class="filterable" data-id="route" data-key="2" markdown>\n',
     ]
     for title, intro, match in sections:

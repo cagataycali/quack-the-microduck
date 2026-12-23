@@ -1,0 +1,18 @@
+# Two questions to the duck.
+open talk
+find ask button What do you see?
+find more button Battery?
+find map tab Map
+find talk tab Talk
+press map
+wait 3
+take review-talk
+mark start
+wait 0.5
+press talk
+wait 1.6
+mark ask
+press ask
+wait 6
+mark end
+cut

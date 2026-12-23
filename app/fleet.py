@@ -11,14 +11,13 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import names
 from .config import Config
-from .control import Controller, Peer
+from .control import REMOTE, Controller, Peer
 from .episodes import Capture, Dataset
 from .protocol import Refused
 from .recorder import Recorder
 from .sightings import Sightings
 from .store import Store
 
-REMOTE = ("telegram", "thinker")
 SETUP = re.compile(r"md1:([A-Za-z0-9_-]{1,128}):([a-fA-F0-9]{64})(?![a-fA-F0-9])")
 HOST = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}")
 

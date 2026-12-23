@@ -1,6 +1,7 @@
 import asyncio
 import functools
 import secrets
+import time
 from dataclasses import replace
 
 import pytest
@@ -45,7 +46,24 @@ def hardware_config(config):
     )
 
 
+class Telling:
+    """When the pretend robot last spoke: just now, or as long ago as the test says. It has no loop of its own that would
+    tell the time, so on a slow computer it would fall silent while a test still prepares."""
+
+    def __set_name__(self, owner, name):
+        self.age = "_age_of_" + name
+
+    def __get__(self, robot, owner=None):
+        return time.monotonic() - getattr(robot, self.age, 0.0)
+
+    def __set__(self, robot, when):
+        setattr(robot, self.age, max(0.0, time.monotonic() - when))
+
+
 class RecordingDuck(Simulator):
+    last_state = Telling()
+    last_health = Telling()
+
     def __init__(self):
         super().__init__()
         self.wanted = asyncio.Event()

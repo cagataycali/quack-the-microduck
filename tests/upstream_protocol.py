@@ -252,6 +252,7 @@ class Recorder:
     bufferedAmount = 0
 
     def __init__(self, device, sample):
+        self.device, self.state = device, sample.state
         self.rpc = Rpc(device, self)
         self.packets = []
         self.responses = {
@@ -284,6 +285,8 @@ class Recorder:
             }
             result = self.responses.get(packet["method"], {"accepted": True})
             self.rpc.receive(json.dumps({"jsonrpc": "2.0", "id": packet["id"], "result": result}))
+        # A duck never stops telling its state, and on a slow machine this test outlasts a single one.
+        self.device.update(self.state)
 
 
 @run_async

@@ -1,0 +1,82 @@
+# Let your duck roam
+
+It maps your home, remembers what it saw, goes where you ask, and wanders when you don't. Open **Roam** for the map, the games and everything the duck does by itself.
+
+Most of this page is about a **real duck**. A simulated one has a practice room with a map of its own, plays the games and wanders there, but it recognises nothing and has no Thinker in [the demo](quickstart.md).
+
+## Going somewhere
+
+![Roam with a simulated duck: the map of its practice room, half drawn, with the games beside it](screens/map.png)
+
+Click the **Map**, or say “go to the kitchen door”. The duck walks there around what is in its way. **Stop** ends a trip at once. Give a spot a name with “call this spot the kitchen door”, and it appears on the map. **Forget map** starts again.
+
+The duck draws the map itself, where it stops and looks around. The robot ships with this switched off. Run `duck_set map enabled true && sudo systemctl restart mapd` once on the duck, as in [Robot settings](microduck-setup.md#robot-settings).
+
+??? note "How it plans and walks"
+    The robot's own `mapd` builds the map from the distance sensor in its head and odometry at every stop where it looks around, closes loops, and says where the duck is in it. The dashboard plans on that map (`app/navigate.py`):
+
+    - **Path.** A* over the map, keeping 12 cm from walls when it can. Floor the map has not seen costs more but is allowed, since the map holds only where the duck stopped and looked. A goal inside furniture stops on the nearest open floor.
+    - **Walking.** The same drive commands as the pad. It turns on the spot toward a waypoint more than about 35° off its nose and slows near the goal. It arrives within 8 cm.
+    - **Obstacles.** Each frame of the distance sensor is reprojected the way the firmware's own autonomy does it: levelled by gravity, floor returns dropped, and two neighbouring hits needed. Something within 15 cm of the beak stops the duck, is added to the trip's map, and the path is planned again.
+    - **Lost.** When `mapd` loses the duck's place, it stops and looks, turning a sixth of a circle at a time, until the map recognises the room.
+    - **Exploring.** It picks the biggest edge between seen floor and the unknown, weighed by how far away it is, walks there and looks all around in four stops.
+
+## Remembering what it saw
+
+Ask “where did you see the cat?” or “who came by today?”, or say “go to the cat”. A real duck recognises people, cats, dogs, birds and 70 other kinds of everyday things, and puts each on its map. A trip to a name that is not a saved place goes to where that kind of thing was seen last.
+
+Allow agent camera access in **Settings** for this. The dashboard then looks at one frame a second. Frames never leave it for this.
+
+The Map shows the last half hour's sightings, and agents see the last ten minutes' in their context. A trip also keeps where something blocked the way that the map does not show, as an “obstacle”. **Forget map** forgets all of it with the places.
+
+??? note "How a picture becomes a spot on the map"
+    Recognition runs on the dashboard with [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) (`app/detector.py`). The bottom middle of each box is where the thing meets the floor. The dashboard follows the camera ray through the duck's measured head pose and gravity to the floor, then puts that point on the map. Something seen again within 70 cm in the next quarter of an hour counts as the same sighting. Each sighting keeps its first and last time, how often it was seen, and a small picture for the newest 500.
+
+    The container image fetches the YOLOX-s weights when it is built and checks their SHA-256. Outside the container, download [`yolox_s.onnx`](https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_s.onnx) into `models/`, or set `DUCK_DETECTOR` to its path. Without the weights, nothing is recognised and everything else works.
+
+## Games
+
+::scene ball | **Play ball**: the duck finds the purple ball, walks up and kicks it.
+
+| Game | What the duck does | Needs |
+| --- | --- | --- |
+| **Play ball** | Finds the purple ball and kicks it. | Any duck |
+| **Laser chase** | Runs after a dot on the floor. | Any duck |
+| **Wander** | Switches on the robot's own autonomy. It roams, stops to look around so its map grows, naps, and chases a dot or its ball. | Any duck |
+| **Theremin** | Plays notes from a hand in front of the beak. | Any duck |
+| **Follow me** | Walks after the person its camera sees and stops about 30 cm short. | Real duck whose firmware has `robot.follow` |
+| **Gamepad ball** | Puts the kicks on the bumpers of the robot's own gamepad. | Real duck |
+
+**Take a photo** poses, counts down with the light and keeps the picture on the robot (real duck).
+
+A game ends with **End game**, **Stop**, or when the person who started it leaves. The dashboard never starts a game by itself, and asks before a real duck walks on its own.
+
+## A life of its own
+
+The Thinker lets a duck live in the room as a small, funny character. It needs a [deployed dashboard](deployment.md) and a [model](agents.md#choose-a-model). Select the duck in **Agents → Thinker** and turn on **Think in the background**.
+
+- **Someone is there.** It turns to them, goes to them, stops at a polite distance and keeps them company. With **May speak out loud** on it holds the conversation, unless a voice call is running: then the call does the talking.
+- **Nobody is there.** It is up and about: it roams, walks up to what catches its eye, explores unknown floor and names landmarks, visits places it knows, looks for its people and plays with the moves it has learned.
+- **Its body comes first.** It gets up after a fall, rests on a low battery and stays put after someone stopped it.
+- **It rarely writes.** Its walks and other actions are in the activity log anyway. The chat gets a sentence only when something is worth telling, such as what you said to it, what it found or what was refused.
+
+**You stay in charge.** It moves only with **May gesture** on and the duck's controls kept on. What you ask for or do by hand comes first: driving, starting something else or **Stop** ends what it began by itself. To keep it still, switch **May gesture** off. It cannot enable its own controls.
+
+> [!NOTE]
+> **It costs money while it runs.** **Continuous** starts up to one check every four seconds: up to 21,600 billable turns a day **per duck**. Slower schedules of 5, 15, 60 or 240 minutes cost less. New ducks start with checks off.
+
+### Let it see and hear all the time
+
+On a real duck the Thinker can watch and listen without a browser, and answer the people near it.
+
+1. [Install and pair the audio bridge](microduck-setup.md#speech-to-speech-on-the-duck).
+2. Choose GPT-6.3 Astra in **Settings** and allow agent camera access.
+3. In **Agents → Thinker**, choose **Continuous** and turn on **Use duck camera and microphone**.
+
+It then sends four-second clips to OpenAI. The duck hears what people near it ask and does it: it walks, performs moves, uses its map, remembers and messages you. While it is busy it keeps watching, so it still hears “stop”, and it learns what you say in a call or in chat meanwhile. [Its voice](duck-audio.md) has how it speaks, and how a call and the Thinker share the microphone.
+
+??? note "Schedules, permissions and several ducks"
+    - Each schedule runs on the server, even with the browser closed. Roaming goes on between two checks without any model call. It ends when you drive, start something else, press **Stop** or switch the Thinker or **May gesture** off. Opening the dashboard hands you the controls and does not interrupt the duck.
+    - Each duck checks its own status and permitted camera frames and reads the flock's shared timeline: what a person said near each duck, and how it replied. Its tools reach only that duck.
+    - A browser interaction pauses that duck's scheduled checks while the others go on. Enabling one duck leaves the others unchanged. Existing settings belong to the original duck.
+    - When nobody enabled its controls it can still watch, talk and post observations.

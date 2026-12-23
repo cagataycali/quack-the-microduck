@@ -147,7 +147,7 @@ export function DuckForm({
       {saved?.locked ? (
         <p>This duck's connection is set in the server's environment.</p>
       ) : preview ? (
-        <p>This local preview runs simulated ducks. Add real ones on a deployed dashboard.</p>
+        <p>The demo runs simulated ducks. Add real ones on a deployed dashboard.</p>
       ) : (
         <>
           <label class="field">

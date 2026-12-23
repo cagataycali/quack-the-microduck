@@ -145,7 +145,7 @@
 .dataset span {
   display: none;
 }
-@media (min-width: 1024px) {
+@media (min-width: 1201px) {
   .top-actions .icon.dataset {
     width: auto;
     gap: 7px;
@@ -242,7 +242,9 @@ dialog:has(.run-review) {
   font-size: 12px;
 }
 .run-motion dd {
-  font: 500 14px var(--mono);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   margin: 3px 0 0;
 }
 .run-motion span {
@@ -253,7 +255,9 @@ dialog:has(.run-review) {
   text-align: left;
 }
 .run-events button span {
-  font: 500 12px var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   margin-right: 4px;
 }
 .run-events > div {

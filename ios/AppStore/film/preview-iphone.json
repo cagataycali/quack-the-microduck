@@ -1,0 +1,55 @@
+{
+ "size": [
+  886,
+  1920
+ ],
+ "full": true,
+ "bits": 11000000,
+ "poster": 3,
+ "scenes": [
+  {
+   "take": "iphone/review-drive",
+   "from": "walk-0.3",
+   "to": "walk+4.8",
+   "title": "Drive it with two thumbs",
+   "place": "middle",
+   "touch": false
+  },
+  {
+   "take": "iphone/review-map",
+   "from": "tap-0.5",
+   "to": "send+0.9",
+   "title": "Tap a place",
+   "place": "0.36"
+  },
+  {
+   "take": "iphone/review-map",
+   "from": "yes-0.7",
+   "to": "yes+4.2",
+   "title": "It walks there by itself",
+   "place": "0.36"
+  },
+  {
+   "take": "iphone/review-talk",
+   "from": "ask-0.5",
+   "to": "ask+3.7",
+   "title": "Ask what it sees",
+   "place": "0.175"
+  },
+  {
+   "take": "iphone/review-all",
+   "from": "walk-0.2",
+   "to": "walk+3.4",
+   "title": "Drive them all at once",
+   "place": "0.5"
+  },
+  {
+   "take": "iphone/review-all",
+   "from": "walk+3.4",
+   "to": "walk+6.6",
+   "title": "One Stop button for all",
+   "place": "0.235",
+   "cut": true
+  }
+ ]
+}

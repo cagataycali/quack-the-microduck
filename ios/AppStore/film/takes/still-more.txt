@@ -1,0 +1,4 @@
+open duck
+open siri duck=-
+wait 3
+photo siri

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A button or a field in a widget. The widget gives it its colour. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"><corners android:radius="16dp" /><solid android:color="#FFFFFFFF" /></shape>

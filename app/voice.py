@@ -1,18 +1,30 @@
 import asyncio
 import base64
 import contextlib
+import json
 import time
 from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict, Field
 from strands import Agent, tool
 
-from . import episodes, names, providers
-from .agent import can_look, instructions, looking, make_tools, pictures, video_tools
+from . import episodes, memory, names, providers, voice_bridge
+from .agent import QUIET, can_look, instructions, looking, make_tools, pictures, video_tools
 from .conversation import Turn
 from .protocol import Refused
 
 FRAME_BYTES = 4096
+# Events that show someone began or finished speaking.
+TURNS = {
+    "bidi_response_start",
+    "bidi_response_stop",
+    "bidi_barge_in",
+    "bidi_connection_restart",
+    "bidi_transcript_start",
+    "bidi_transcript_delta",
+    "bidi_transcript_stop",
+    "bidi_transcript_block",
+}
 CODES = {
     "invalid_api_key": 401,
     "model_not_found": 404,
@@ -83,6 +95,25 @@ def build(provider, model, voice, key, region):
         agreed = False
         speaking = None
 
+        def __init__(self, **config):
+            super().__init__(**config)
+            # The calls that need no answer: they set the suggestion chips or saved a note.
+            self.quiet = set()
+
+        async def _send_tool_result(self, result):
+            """Report that the chips are set, or a note is saved, without asking for another reply, which would be
+            paid for, and spoken, for nothing. A response that had no words yet asks for one itself. See
+            _convert_openai_event."""
+            if result.tool_use_id not in self.quiet:
+                return await super()._send_tool_result(result)
+            self.quiet.discard(result.tool_use_id)
+            state = self._session_state
+            item = {"type": "function_call_output", "call_id": result.tool_use_id}
+            item["output"] = json.dumps(result.content)
+            await self._send_event({"type": "conversation.item.create", "item": item})
+            state.pending_tools.discard(result.tool_use_id)
+            await self._flush_response_request(state)
+
         async def refresh_context(self, prompt):
             await self._send_event(
                 {"type": "session.update", "session": {"type": "realtime", "instructions": prompt}}
@@ -120,6 +151,13 @@ def build(provider, model, voice, key, region):
                 error = (event["response"].get("status_details") or {}).get("error") or {}
             if error is not None:
                 raise SpeechError(CODES.get(error.get("code"), 400))
+            if kind == "response.output_item.done" and event["item"].get("name") in QUIET:
+                self.quiet.add(event["item"]["call_id"])
+            elif kind == "response.done":
+                output = event["response"].get("output") or []
+                called = {item.get("name") for item in output if item.get("type") == "function_call"}
+                if called and called <= QUIET and not any(item.get("type") == "message" for item in output):
+                    (state or self._session_state).response_pending = True
             return super()._convert_openai_event(event, state)
 
     return BidiAgent, Realtime(
@@ -132,6 +170,8 @@ class Voice:
         self.duck = duck
         self.fleet, self.brain, self.store = fleet, brain, fleet.store
         self.active = False
+        # False for a call that only speaks. See Devices.speak.
+        self.hears = True
         self.peer = None
         self.error = ""
 
@@ -219,6 +259,14 @@ class Voice:
 
         return duck_camera
 
+    def speaks_for(self):
+        """The ducks whose Thinker lines this call says. The dashboard's call covers those without their own."""
+        return [self.duck] if self.duck else [n for n in self.fleet.names if n not in self.brain.calls]
+
+    def notes(self):
+        """The numbers of the notes that fit the talk now, as in the prompt."""
+        return {n["id"] for n in memory.known(self.fleet, self.store.shared(), me=self.duck)[0]}
+
     def epochs(self):
         return {control.cfg.slug: control.epoch for control in self.fleet.controls}
 
@@ -230,6 +278,7 @@ class Voice:
             )
 
     async def converse(self, peer, hear, say, alive):
+        """Run one call. Without `hear` it only says the Thinker's lines, with no tools, and ends by itself."""
         if self.active:
             raise Refused("Voice is already in use in another tab.")
         if self.fleet.cfg.preview:
@@ -238,7 +287,7 @@ class Voice:
         provider, label = mine["id"], mine["label"]
         if mine["key"] and not mine["has_key"]:
             raise Refused(f"Add an API key for {label} under Agents.")
-        self.active, self.error, self.peer = True, "", peer
+        self.active, self.error, self.peer, self.hears = True, "", peer, hear is not None
         agent = None
         tasks = set()
         talk = Transcript(self.store, say, self.duck)
@@ -264,10 +313,13 @@ class Voice:
                 request=lambda: requests.turn,
             )
             choice = providers.saved(self.fleet.cfg, self.store)
-            if can_look(self.fleet, choice):
+            if not self.hears:
+                kit = []
+            elif can_look(self.fleet, choice):
                 kit.append(self.camera(peer, choice, events))
                 kit.extend(video_tools(self.fleet, peer, events, "voice", self.brain.devices))
-            shared_at = self.store.last_chat
+            shared_at = self.store.last_shared
+            knows = self.notes()
             agent = kind(
                 model=model,
                 tools=kit,
@@ -279,21 +331,30 @@ class Voice:
             await say(
                 {
                     "type": "ready",
-                    "input": rates["input"]["sample_rate"],
+                    # The rate a Thinker listens at, so its microphone keeps running unchanged.
+                    "input": rates["input"]["sample_rate"] if self.hears else 16000,
                     "output": rates["output"]["sample_rate"],
                     "barge": True,
                 }
             )
             self.store.add("system", "voice", f"Voice started with {label}", "voice", self.duck)
+            self.brain.calls[self.duck] = self
 
             # The reply being spoken: how much audio went out, when it began, when it will have
             # played, and whether it was cut off. The model writes a reply much faster than it is
             # spoken, so the listener is often interrupted after the model has finished it.
-            reply = {"sent": 0.0, "began": 0.0, "until": 0.0, "cut": False}
+            reply = {"sent": 0.0, "began": 0.0, "until": 0.0, "cut": False, "open": False}
+            # What people had begun to say before the reply. The words of a request often arrive after its
+            # answer has begun, and are no interruption of it.
+            asked = set()
+            # When someone last began or finished speaking.
+            stirred = time.monotonic()
 
             async def cut(dropped_ms=None):
                 now = time.monotonic()
                 first = not reply["cut"]
+                if first and reply["sent"]:
+                    print(f"Voice reply cut off after {now - reply['began']:.1f} s")
                 reply.update(cut=True, until=0.0)
                 await say({"type": "flush"})
                 if not first or not reply["sent"] or not hasattr(model, "cut"):
@@ -315,9 +376,19 @@ class Voice:
                     await agent.send(AudioDelta(format="pcm", source={"bytes": audio}))
 
             async def speaker():
+                nonlocal stirred, asked
                 async for event in agent.receive():
                     name = event.get("type")
-                    if name == "bidi_audio_delta":
+                    if name in TURNS:
+                        stirred = time.monotonic()
+                        reply["open"] = name == "bidi_response_start" or (
+                            reply["open"] and name.startswith("bidi_transcript")
+                        )
+                    if name == "bidi_connection_restart":
+                        # Words cut off by the new connection never finish.
+                        talk.open.clear()
+                        talk.flush()
+                    elif name == "bidi_audio_delta":
                         if reply["cut"]:
                             continue
                         audio = base64.b64decode(event["audio"])
@@ -333,6 +404,7 @@ class Voice:
                     elif name == "bidi_response_start":
                         moment["epochs"] = self.epochs()
                         reply.update(sent=0.0, began=0.0, cut=False)
+                        asked = set(talk.open)
                         await say({"type": "reply"})
                     elif name == "bidi_barge_in":
                         await cut()
@@ -343,11 +415,14 @@ class Voice:
                     ):
                         if (
                             event["role"] == "user"
+                            and event["content_id"] not in asked
                             and not reply["cut"]
                             and time.monotonic() < reply["until"]
                         ):
                             await cut()
                         if event["role"] == "user" and name.endswith("block"):
+                            if not (event.get("transcript") or "").strip():
+                                print("Voice got no transcript of a sound")
                             await self.hush(event.get("transcript") or "")
                         if name.endswith("block"):
                             requests.hear(event["role"], event.get("transcript") or "")
@@ -358,23 +433,44 @@ class Voice:
                     await say(await events.get())
 
             async def clock():
-                nonlocal shared_at
+                nonlocal shared_at, knows
                 while True:
                     await asyncio.sleep(0.25)
                     if not alive():
                         raise Refused("Dashboard reconnected. Start voice again.")
-                    if shared_at != self.store.last_chat and hasattr(model, "refresh_context"):
+                    if shared_at != self.store.last_shared and hasattr(model, "refresh_context"):
                         changed = any(
                             (r["channel"] != "voice" or r["duck"] != self.duck) and r["id"] > shared_at
                             for r in self.store.shared()
                         )
-                        shared_at = self.store.last_chat
-                        if changed:
+                        shared_at = self.store.last_shared
+                        # With many notes, the talk can turn to something that others of them are about.
+                        fit = self.notes()
+                        if changed or fit - knows:
+                            knows = fit
                             await model.refresh_context(
                                 instructions(self.fleet, peer, "voice", speaker=self.duck)
                             )
 
-            tasks = {asyncio.create_task(job()) for job in (microphone, speaker, report, clock)}
+            async def thoughts():
+                """Say what the Thinkers left on the voice bridge, once nobody is speaking."""
+                nonlocal stirred
+                while True:
+                    await asyncio.sleep(0.25)
+                    quiet = time.monotonic() - max(stirred, reply["until"])
+                    if talk.open or reply["open"] or quiet < 0:
+                        continue
+                    lull = voice_bridge.LULL if self.hears else 0
+                    lines = self.store.take_lines(self.speaks_for(), urgent=quiet < lull)
+                    if lines:
+                        requests.end()
+                        stirred = time.monotonic()
+                        await agent.send(voice_bridge.message(lines, self.duck))
+                    elif not self.hears and quiet > voice_bridge.LINGER:
+                        return
+
+            jobs = [speaker, report, clock, thoughts, *([microphone] if self.hears else [])]
+            tasks = {asyncio.create_task(job()) for job in jobs}
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             for task in done:
                 task.result()
@@ -385,6 +481,8 @@ class Voice:
             self.store.add("system", "warning", self.error, "voice", self.duck)
             raise Refused(self.error) from None
         finally:
+            if self.brain.calls.get(self.duck) is self:
+                del self.brain.calls[self.duck]
             for task in tasks:
                 task.cancel()
             try:
@@ -420,6 +518,11 @@ class Requests:
         if self.turn and self.replies:
             self.turn.finish(" ".join(self.replies))
         self.replies = []
+
+    def end(self):
+        """What the duck says next is its own idea, not an answer to the last request."""
+        self.close()
+        self.turn = None
 
 
 class Transcript:

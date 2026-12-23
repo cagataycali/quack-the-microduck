@@ -1,0 +1,45 @@
+{
+ "size": [
+  590,
+  1280
+ ],
+ "full": true,
+ "island": true,
+ "loop": true,
+ "bits": 760000,
+ "sound": false,
+ "poster": 0,
+ "about": "The app on an iPhone: a duck looks curious, walks with two sticks, goes to the kitchen on the map and says what it sees. Then three ducks walk together, and Stop ends the walk.",
+ "scenes": [
+  {
+   "take": "iphone/review-start",
+   "from": "face+1.1",
+   "to": "face+3.8"
+  },
+  {
+   "take": "iphone/review-drive",
+   "from": "walk-0.2",
+   "to": "walk+4.6"
+  },
+  {
+   "take": "iphone/review-map",
+   "from": "tap-0.4",
+   "to": "send+0.9"
+  },
+  {
+   "take": "iphone/review-map",
+   "from": "yes-0.7",
+   "to": "yes+3.8"
+  },
+  {
+   "take": "iphone/review-talk",
+   "from": "ask-0.4",
+   "to": "ask+3.4"
+  },
+  {
+   "take": "iphone/review-all",
+   "from": "walk+1.2",
+   "to": "walk+6.4"
+  }
+ ]
+}

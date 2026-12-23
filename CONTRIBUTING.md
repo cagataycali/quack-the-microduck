@@ -4,7 +4,7 @@ Thank you for helping. Bug reports, fixes, docs and new robot features are all w
 
 ## Before you start
 
-Open an issue for anything larger than a small fix, so we can agree on the approach first. Say whether you tested on a physical MicroDuck, in the simulator, or both.
+Open an issue for anything larger than a small fix, so we can agree on the approach first. Say whether you tested on a real MicroDuck, on simulated ducks, or both.
 
 ## Set up
 
@@ -13,7 +13,7 @@ Install Git, Make, Node.js 24 with npm and either [uv](https://docs.astral.sh/uv
 ```sh
 make install
 (cd frontend && npx playwright install chromium)
-make demo                  # the simulator on 127.0.0.1:8098
+make demo                  # simulated ducks on 127.0.0.1:8098
 ```
 
 `make dev-api` with `npm run dev` in `frontend` reloads the dashboard as you edit.
@@ -22,10 +22,12 @@ make demo                  # the simulator on 127.0.0.1:8098
 
 | Path | What is there |
 | --- | --- |
-| `app/` | The FastAPI server: the robot link (`hardware.py`, `protocol.py`), control and safety (`control.py`), step parsing and movement limits (`steps.py`), the simulator (`sim.py`), the agents (`agent.py`, `voice.py`, `thinker.py`, `live_thinker.py`), moves and rehearsal (`library.py`, `moves.py`, `rehearse.py`), going places on the duck's map (`navigate.py`, `mapview.py`), what the camera recognised (`sightings.py`, `detector.py`), the run dataset (`episodes.py`, `dataset.py`, `footage.py`), and the duck's audio bridge (`duck_audio.py`) |
+| `app/` | The FastAPI server: the robot link (`hardware.py`, `protocol.py`), control and safety (`control.py`), step parsing and movement limits (`steps.py`), the simulator (`sim.py`), the agents (`agent.py`, `voice.py`, `thinker.py`, `live_thinker.py`) and their memory (`memory.py`, `recall.py`, `reflection.py`), moves and rehearsal (`library.py`, `moves.py`, `rehearse.py`), going places on the duck's map (`navigate.py`, `mapview.py`), what the camera recognised (`sightings.py`, `detector.py`), the runs (`episodes.py`, `dataset.py`, `footage.py`), and the duck's audio bridge (`duck_audio.py`) |
 | `frontend/` | The Preact and TypeScript dashboard, built with Vite, and its browser tests |
+| `ios/` | The iPhone, iPad and Apple Watch app in SwiftUI. See [The iPhone app](#the-iphone-app) |
+| `android/` | The app for Android phones, tablets and Wear OS watches in Kotlin and Compose. See [The Android app](#the-android-app) |
 | `deploy/`, `scripts/` | Instance profiles, Cloudflare provisioning, and tools that bake the 3D model, physics and sounds |
-| `docs/` | Guides for the dashboard, agents, ducks and moves, preparing a duck, the robot, deployment, voice, the dataset, the arena, troubleshooting and the architecture. The README's screenshots are in `docs/screens/` and its animations in `docs/media/`. The site's 3D scenes (`docs/media/scenes/`) and dashboard clips (`docs/media/clips/`) are recorded from the simulator by `frontend/tools/scenes.mjs` and `clips.mjs`; `make docs` needs Node for their player. |
+| `docs/` | The guides and the documentation site. [How we talk about Quack](#how-we-talk-about-quack) has their words. The README's screenshots are in `docs/screens/` and its animations in `docs/media/`. The site's 3D scenes (`docs/media/scenes/`) and dashboard clips (`docs/media/clips/`) are recorded from the simulator by `frontend/tools/scenes.mjs` and `clips.mjs`; `make docs` needs Node for their player. |
 | `tests/` | Python tests. None of them needs a robot. |
 | `licenses/` | Third-party credits and license texts |
 
@@ -55,15 +57,76 @@ make protocol              # with Cargo and ../microduck checked out
 
 Add or update a test for each behaviour you change. Tests never need a robot. `tests/robot_answers.py` holds sample robot answers to extend when you add a robot call, and `make protocol` checks the packets against Pollen's own code. [Architecture and tests](docs/architecture.md) explains how the pieces fit.
 
+## The iPhone app
+
+The app in `ios/` needs a Mac with Xcode 27, and no packages. It follows the dashboard: when the two disagree, the server is right. `ios/README.md` has the folders and `ios/docs/` the design and the API it uses.
+
+```sh
+make install               # once: the app's tests start a dashboard with a simulated duck
+ios/scripts/kit.sh         # the package tests, on the Mac
+ios/scripts/build.sh       # the app, its widgets and the watch app
+ios/scripts/shot.sh duck   # a picture of a screen, in a simulator
+```
+
+If you change a route, a message or an answer of the server, run `ios/scripts/kit.sh` too. To run the app on your own phone, see [Build it yourself](docs/ios-app.md#build-it-yourself). Please do not commit your team or bundle id.
+
+## The Android app
+
+The app in `android/` needs JDK 21 and the Android SDK, on a Mac or Linux. It is the same app as the one for iPhone, with the same words, and it follows the dashboard: when they disagree, the server is right. [`android/README.md`](android/README.md) has the parts and the scripts, and `ios/docs/API.md` the API that both apps use.
+
+```sh
+make install                   # once: the app's tests start a dashboard with a simulated duck
+android/scripts/kit.sh         # the tests of everything without a screen
+android/scripts/build.sh       # the app and the watch app
+android/scripts/shot.sh duck   # a picture of a screen, in an emulator (on a Mac)
+```
+
+If you change a route, a message or an answer of the server, run `android/scripts/kit.sh` too. GitHub runs it for every change in `app/` and `android/`. A feature that one of the two apps gets belongs into the other as well. If you cannot build both, say so in the pull request. Please add no library that needs Google Play services in the phone app, counts or tracks people, or talks to a server of its own.
+
+## How we talk about Quack
+
+The README, the landing page, the docs and the dashboard tell one story, in the same order and with the same words. Please keep it when you write a label, a page or a message.
+
+**Bring your MicroDuck to life.** MicroDuck is a small walking robot from Pollen Robotics. Quack is its home: a dashboard, an app for your phone, and agents that understand plain words. It is open source and runs on your own computer. No robot yet? Start with a simulated one.
+
+Four words carry the story, always in this order. Each gives the duck a little more of a will of its own.
+
+| Word | What it says |
+| --- | --- |
+| **Drive** | You hold the controls and see what it sees. |
+| **Talk** | An agent turns your words into steps, and the duck does them. |
+| **Teach** | People train moves and share them. Watch one rehearsed first, then your duck knows it by name. |
+| **Roam** | It maps your home, remembers what it saw, goes where you ask, and wanders when you don't. |
+
+One word per thing:
+
+| We say | For | Not |
+| --- | --- | --- |
+| **Quack** | the whole project. “Quack the MicroDuck” is the title. | |
+| **MicroDuck**, then *your duck* | Pollen's robot. **Flock** for several. | unit, device |
+| **dashboard** | the web page you run yourself | cockpit, console |
+| **the demo** | what `make demo` starts: simulated ducks on this computer | local preview |
+| **deployed dashboard** | the same page, always on, with sign-in, real ducks, voice and phones | production, instance |
+| **demo flock** | the pretend ducks inside the apps | |
+| **real duck**, **simulated duck** | the two kinds | physical, virtual |
+| **move** | something trained. “Policy” only for the robot's own files and API. | skill, trick (but you *teach* a trick) |
+| **combo** | a list of steps | sequence, program |
+| **agent**, **Thinker** | what understands words, and the agent that lets a duck act by itself | bot, AI |
+| **Runs** | what was recorded. “Dataset” only for what you export or share. | sessions, episodes |
+| **3D** | the 3D duck. “3D twin” is fine in a sentence. | digital twin |
+| **Stop** | always with a capital | halt, kill |
+
+Write short, plain sentences. Say what people can do before how it works. Say when something needs a real duck or a deployed dashboard. Leave out hype and exclamation marks.
+
 ## Working with real robots
 
 - Take limits from the robot or its model, not from new constants. [How far it moves](docs/robot.md#how-far-it-moves) lists where each one comes from.
 - Keep **Stop** working everywhere. Every new action has to end when someone presses it.
-- Recorded runs under **Run dataset** show what the duck was asked to do and what its joints did. Attach one to an issue about movement if you can. Check it, its video and its sound for private information first.
+- The **Runs** of a duck show what the duck was asked to do and what its joints did. Attach one to an issue about movement if you can. Check it, its video and its sound for private information first.
 - Never commit setup codes, pairing keys, tokens, `.env` files or anything under `instances/` or `.data/`.
 
 ## Pull requests
 
-Keep each pull request to one change, describe what you tested, and add screenshots for anything visible. Docs use plain, short sentences and placeholders such as `duck.example.com` and `<duck-ip>`, never real addresses. `make check` also follows every link between the docs.
+Keep each pull request to one change, describe what you tested, and add screenshots for anything visible. [How we talk about Quack](#how-we-talk-about-quack) helps with docs and labels. Docs use placeholders such as `duck.example.com` and `<duck-ip>`, never real addresses. `make check` also follows every link between the docs.
 
 By contributing, you agree that your contribution is licensed under the [MIT license](LICENSE).

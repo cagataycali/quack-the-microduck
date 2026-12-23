@@ -1,0 +1,14 @@
+# One thumb walks, the other turns, towards the ball and the cat.
+open drive
+find walk other Walk
+find turn other Turn
+wait 3
+take drive
+mark start
+wait 0.5
+hand walk 0 | walk*0.02,-0.32 0.5 | walk*0.02,-0.32 7.5 & turn 0.9 | turn*0.25,0 1.3 | turn*0.25,0 2.4 | turn*0.02,0 2.8 | turn*0.02,0 4.4 | turn*-0.22,0 4.8 | turn*-0.22,0 6 | turn*0,0 6.4
+mark end
+wait 0.8
+cut
+never cannot walk
+never Try again

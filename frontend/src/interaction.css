@@ -17,7 +17,10 @@
 .interaction-title span,
 .interaction-reply small {
   color: var(--green);
-  font: 500 11px/1.5 var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
 }
 .interaction-title span {
   margin-left: auto;

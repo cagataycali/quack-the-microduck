@@ -29,6 +29,8 @@ services:
       - AWS_SESSION_TOKEN
       - DUCK_BLUETOOTH
       - DUCK_FRAME_RECEIVER
+      # Its own time of day, such as Europe/Berlin. Without it the duck lives in UTC.
+      - TZ
     healthcheck:
       test: ["CMD", "python", "-m", "app.health"]
       interval: 15s

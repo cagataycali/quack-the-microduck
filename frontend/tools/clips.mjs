@@ -1,6 +1,6 @@
 // clips.mjs: films the dashboard for the docs site.
 //
-// For each clip below it starts a fresh local preview (the same as `make demo`), opens the dashboard in Chrome,
+// For each clip below it starts a fresh demo (the same as `make demo`), opens the dashboard in Chrome,
 // sets the stage, then films the steps through the browser's own screencast while a drawn pointer moves to each
 // click and held keys show in the corner. scripts/encode_clip.py turns the frames into docs/media/clips/<name>.mp4,
 // a poster and a small JSON file that docs/hooks/motion.py reads (`::clip <name>` in a page).
@@ -40,9 +40,9 @@ export const CLIPS = {
   },
   controls: {
     about:
-      'The Controls panel: walking with the on-screen pad, turning the head with a slider, then an expression',
+      'The Drive panel: walking with the on-screen pad, turning the head with a slider, then an expression',
     async setup(d) {
-      await d.page.getByRole('button', { name: 'Show controls' }).click()
+      await d.page.getByRole('button', { name: 'Drive', exact: true }).click()
       await d.page.mouse.move(500, 420)
     },
     async run(d) {
@@ -57,14 +57,11 @@ export const CLIPS = {
     },
   },
   games: {
-    about:
-      'Starting Play ball from the Games menu, then watching the floor map fill in as the duck chases the ball',
+    about: 'Starting Play ball under Roam, then watching the floor map fill in as the duck chases the ball',
     async run(d) {
-      await d.click(d.page.getByRole('button', { name: 'Games' }))
-      await d.click(d.page.getByRole('button', { name: /^Play ball/ }).last())
-      await sleep(6500)
-      await d.click(d.page.getByRole('button', { name: 'Map' }))
-      await sleep(5000)
+      await d.click(d.page.getByRole('button', { name: 'Roam', exact: true }))
+      await d.click(d.page.getByRole('button', { name: /^Play ball/ }))
+      await sleep(11000)
     },
   },
   arena: {

@@ -66,6 +66,10 @@ SECRET = re.compile(
     r"\b(sk-[\w-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_\w{20,}|hf_\w{20,}|xox[abp]-[\w-]+|eyJ[\w-]{20,}\.[\w-]+)"
 )
 
+# The one public contact, which the apps' support and privacy pages have to show. It belongs nowhere else.
+CONTACT = "cagatay.developer@gmail.com"
+CONTACT_PAGES = {DOCS / f"{app}-{page}.md" for app in ("ios", "android") for page in ("support", "privacy")}
+
 
 @functools.cache
 def hook(name):
@@ -159,7 +163,7 @@ def test_hand_written_docs_name_every_tool_and_profile_field():
     architecture = (DOCS / "architecture.md").read_text()
     deployment = (DOCS / "deployment.md").read_text()
     tools = {tool.name for tool in codedoc.tools()}
-    assert tools - set(re.findall(r"duck_\w+", architecture)) == set(), (
+    assert tools - set(re.findall(r"(?:duck|voice|set)_\w+", architecture)) == set(), (
         "Describe these in docs/architecture.md"
     )
     fields = [setting.name for setting in codedoc.settings() if setting.profile]
@@ -190,6 +194,47 @@ def test_the_logo_and_icons_are_what_their_script_draws():
         assert (ROOT / name).read_text() == svg, f"{name}: run python3 scripts/logo.py"
 
 
+# What each app shows of the privacy policy, and where its own code may name a page of the site.
+APPS = {
+    "ios": (ROOT / "ios" / "AppStore" / "privacy-policy.md", "*.swift"),
+    "android": (ROOT / "android" / "app" / "src" / "main" / "assets" / "privacy-policy.md", "*.kt"),
+}
+
+
+@pytest.fixture(params=APPS)
+def app(request):
+    if not APPS[request.param][0].exists():
+        pytest.skip(f"The {request.param} app's source is not in this checkout")
+    return request.param
+
+
+def test_the_app_and_the_site_show_the_same_privacy_policy(app):
+    policy, page = APPS[app][0], DOCS / f"{app}-privacy.md"
+    assert policy.read_text() == page.read_text(), (
+        f"{policy.relative_to(ROOT)} and {page.relative_to(ROOT)} differ"
+    )
+
+
+def test_the_apps_links_to_the_site_open(app):
+    pages = {
+        page.removesuffix("index.md").removesuffix(".md").rstrip("/"): page
+        for page in nav_files(site()["nav"])
+    }
+    url = site()["site_url"]
+    link = re.compile(re.escape(url) + r"([\w/-]*)(?:#([\w-]+))?")
+    found, problems = 0, []
+    for source in (ROOT / app).rglob(APPS[app][1]):
+        # Kotlin names the site once and adds the pages to it: site + "android-app/".
+        for path, fragment in link.findall(source.read_text().replace('site + "', f'"{url}')):
+            found += 1
+            page = pages.get(path.rstrip("/"))
+            if page is None:
+                problems.append(f"{source.relative_to(ROOT)}: no page {path}")
+            elif fragment and fragment not in anchors(DOCS / page):
+                problems.append(f"{source.relative_to(ROOT)}: {page} has no section #{fragment}")
+    assert found and not problems, "\n".join(problems)
+
+
 def test_published_docs_hold_no_addresses_emails_or_secrets():
     templates = sorted((DOCS / "overrides").glob("*.html"))
     problems = []
@@ -200,6 +245,8 @@ def test_published_docs_hold_no_addresses_emails_or_secrets():
             if not (ip.is_loopback or ip.is_unspecified or any(ip in net for net in EXAMPLE_NETWORKS)):
                 problems.append(f"{doc.relative_to(ROOT)}: {address}, use a placeholder such as <duck-ip>")
         for email in re.findall(r"[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}", text):
+            if email == CONTACT and doc in CONTACT_PAGES:
+                continue
             if not email.endswith("users.noreply.github.com"):
                 problems.append(f"{doc.relative_to(ROOT)}: {email}")
         problems += [

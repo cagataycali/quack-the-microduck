@@ -1,0 +1,26 @@
+# A tap on the kitchen, and it walks there. A real duck is only sent after a question.
+open map
+wait 4
+point kitchen 0.551 0.538
+press kitchen
+find send starts Send
+press send
+find yes button Send it
+press yes
+wait 1
+open map
+wait 4
+take map
+mark start
+wait 0.8
+mark tap
+press kitchen
+wait 1.4
+mark send
+press send
+wait 1.2
+mark yes
+press yes
+wait 9
+mark end
+cut

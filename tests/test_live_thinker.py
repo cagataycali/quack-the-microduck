@@ -314,7 +314,7 @@ async def test_continuous_overlaps_turns_and_discards_late_work(monkeypatch, con
     delivered = []
     calls = []
 
-    async def react(choice, clip, expressions, previous, duck):
+    async def react(choice, clip, expressions, previous, duck, **_):
         n = len(calls) + 1
         calls.append(previous)
         await (first if n == 1 else second).wait()
@@ -416,7 +416,7 @@ def test_robot_checks_work_without_panel_and_release_the_microphone(hardware_con
     monkeypatch.setattr(robot, "snapshot", lambda: b"\xff\xd8" + str(next(ticks)).encode())
     turns = []
 
-    async def react(choice, clip, expressions, previous, duck):
+    async def react(choice, clip, expressions, previous, duck, **_):
         turns.append((duck, clip, expressions, previous))
         return astra.Reaction(expression="observe", message="A person is waving."), 16
 
@@ -489,7 +489,7 @@ async def test_robot_thinker_only_moves_with_unchanged_owner_controls(ctl, store
     robot.last_state = robot.last_health = time.monotonic()
     changes = []
 
-    async def mock_react(choice, clip, expressions, previous, duck):
+    async def mock_react(choice, clip, expressions, previous, duck, **_):
         assert "curious" in expressions
         if changes:
             await ctl.stop("operator")
@@ -497,7 +497,7 @@ async def test_robot_thinker_only_moves_with_unchanged_owner_controls(ctl, store
 
     monkeypatch.setattr(astra, "react", mock_react)
 
-    async def express(*args):
+    async def express(*args, **_):
         changes.append(args)
 
     monkeypatch.setattr(robot_thinker, "express", express)

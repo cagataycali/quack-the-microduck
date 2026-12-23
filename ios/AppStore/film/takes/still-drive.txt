@@ -1,0 +1,12 @@
+# One thumb walks and the other turns towards the ball and the cat. The picture is taken while both still push.
+open drive
+find walk other Walk
+find turn other Turn
+wait 2
+begin walk 0 | walk*0.02,-0.3 0.4 | walk*0.02,-0.3 14 & turn 0.4 | turn*0.2,0 0.7 | turn*0.2,0 14
+wait 3.2
+photo drive
+never cannot walk
+never Try again
+never expired
+finish

@@ -84,7 +84,7 @@ export function AgentModel({
       setBusy(false)
     }
   }
-  if (cfg.agent.locked) return <p>The local preview always uses local commands.</p>
+  if (cfg.agent.locked) return <p>The demo always uses local commands.</p>
   return (
     <>
       <label class="field">

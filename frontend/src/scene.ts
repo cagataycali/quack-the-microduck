@@ -105,6 +105,8 @@ export type ViewOptions = {
   azimuth?: number
   tilt?: number
   zoom?: number
+  // How clearly the floor's grid shows, from 0 to 1.
+  grid?: number
 }
 
 const CELL = 0.1
@@ -225,6 +227,36 @@ class Stance {
   }
 }
 
+const SMOOTH = 40
+
+// Without a graphics card one picture can take half a second, and pictures asked for meanwhile pile up. Controls and
+// live media share that machine, so the next picture waits until the last one is finished, and a slow one earns a rest.
+function pacer(renderer: T.WebGLRenderer) {
+  const gl = renderer.getContext() as WebGL2RenderingContext
+  let fence: WebGLSync | null = null,
+    began = 0,
+    rest = 0
+  return {
+    ready() {
+      const now = performance.now()
+      if (fence) {
+        if (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) return false
+        gl.deleteSync(fence)
+        fence = null
+        const took = now - began
+        rest = now + 3 * Math.max(0, took - SMOOTH)
+      }
+      if (now < rest) return false
+      began = now
+      return true
+    },
+    drew() {
+      fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+      gl.flush()
+    },
+  }
+}
+
 async function openStage(canvas: HTMLCanvasElement, model?: string) {
   const duck = await loadDuck(model)
   const renderer = new T.WebGLRenderer({
@@ -303,9 +335,10 @@ export async function createPortraits(list: () => Map<string, Portrait>) {
     last = performance.now(),
     w = 0,
     h = 0
+  const pace = pacer(stage.renderer)
   function draw(now: number) {
     frame = requestAnimationFrame(draw)
-    if (now - last < 1000 / 26) return
+    if (!pace.ready() || now - last < 1000 / 26) return
     const elapsed = now - last
     last = now
     for (const [id, { canvas, state }] of list()) {
@@ -335,6 +368,7 @@ export async function createPortraits(list: () => Map<string, Portrait>) {
       canvas.dataset.drawn = 'yes'
       drawn.set(id, key)
     }
+    pace.drew()
   }
   frame = requestAnimationFrame(draw)
   return {
@@ -364,6 +398,8 @@ export async function createView(
   let w = 0,
     h = 0,
     { azimuth, tilt, zoom } = start
+  let grid = options.grid ?? 1
+  let gliding = false
   let last = 0,
     frame = 0,
     dirty = true
@@ -385,6 +421,7 @@ export async function createView(
   function move(e: PointerEvent) {
     const prev = pointers.get(e.pointerId)
     if (!prev) return
+    gliding = false
     pointers.set(e.pointerId, [e.clientX, e.clientY])
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()]
@@ -413,12 +450,25 @@ export async function createView(
   canvas.addEventListener('lostpointercapture', up)
   if (options.wheel !== false) canvas.addEventListener('wheel', wheel, { passive: false })
 
+  const pace = pacer(renderer)
   function draw(now: number) {
     frame = requestAnimationFrame(draw)
-    if (now - last < 1000 / 32 && !dirty) return
+    if (!pace.ready() || (now - last < 1000 / 32 && !dirty)) return
     const data = state()
-    if (stance.follow(data, duck.rest, now - last)) dirty = true
+    const elapsed = now - last
+    if (stance.follow(data, duck.rest, elapsed)) dirty = true
     last = now
+    if (gliding) {
+      const ease = 1 - Math.exp(-elapsed / 260)
+      azimuth += (start.azimuth - azimuth) * ease
+      tilt += (start.tilt - tilt) * ease
+      zoom += (start.zoom - zoom) * ease
+      grid += ((options.grid ?? 1) - grid) * ease
+      dirty = true
+      gliding =
+        Math.abs(start.azimuth - azimuth) + Math.abs(start.tilt - tilt) + Math.abs(start.zoom - zoom) >
+        0.002
+    }
     if (firstPerson !== !!data.camera) {
       firstPerson = !!data.camera
       camera.fov = firstPerson ? 65 : 30
@@ -440,11 +490,14 @@ export async function createView(
       course.toys.place(data.ball, data.dot)
       duck.viewFromLens(camera, stance.x, stance.y)
       renderer.render(course.room, camera)
+      pace.drew()
       return
     }
     stage.orbit(stance, azimuth, tilt, zoom)
     floor?.follow(stance.x, stance.y)
+    if (floor) floor.mesh.material.opacity = grid
     renderer.render(scene, camera)
+    pace.drew()
   }
   frame = requestAnimationFrame(draw)
   return {
@@ -455,6 +508,12 @@ export async function createView(
     reset: () => {
       ;({ azimuth, tilt, zoom } = start)
       dirty = true
+    },
+    // Glides to another view. A finger on the duck ends the glide.
+    look: ({ azimuth = FRONT.azimuth, tilt = FRONT.tilt, zoom = 1, grid = 1 }: ViewOptions) => {
+      Object.assign(start, { azimuth, tilt, zoom })
+      options = { ...options, grid }
+      gliding = true
     },
     dispose: () => {
       cancelAnimationFrame(frame)

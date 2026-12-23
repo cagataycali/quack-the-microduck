@@ -26,6 +26,11 @@ AEC_RATES = (16000, 32000, 48000)
 FRAME = 0.02
 # Without echo cancellation the microphone still hears the duck this long after its audio has played.
 TAIL = 0.25
+# The robot plays its own sounds through the same speaker, one program at a time. So the bridge lets go of it
+# this long after its last sound, tries again this often while the robot has it, and gives a sound up after a while.
+LET_GO, TRY_AGAIN, GIVE_UP = 0.4, 0.15, 15
+# A player that could not open the speaker is gone within this time. Until then its sound is kept to play again.
+SURE = 1.0
 
 
 async def terminate(process):
@@ -33,7 +38,9 @@ async def terminate(process):
         if process.returncode is None:
             with contextlib.suppress(ProcessLookupError):
                 process.kill()
-        await process.wait()
+        # Read what is left too. Python never sees a recorder end while its unread sound fills the pipe, as it
+        # does once the network stalls.
+        await process.communicate()
 
 
 async def pcm(program, device, rate):
@@ -163,8 +170,6 @@ class Audio:
         start, count = None, 0
         while True:
             sound = await self.mic.stdout.readexactly(size)
-            if self.speaker and self.speaker.returncode is not None:
-                raise OSError("Speaker closed")
             now = loop.time()
             count += 1
             # Each frame's moment comes from the sample count, so a late read does not move it.
@@ -178,19 +183,61 @@ class Audio:
             await self.ws.send(out.astype("<i2").tobytes())
 
     async def play(self, rate):
+        """Play what arrives, taking turns at the speaker with the robot's own sounds."""
         loop = asyncio.get_running_loop()
         speaker = None
+        # Sound to play, the part of it a new player got, when that one started, and since when it is tried.
+        waiting, given = collections.deque(), []
+        opened = tried = 0.0
         try:
-            speaker = self.speaker = await pcm("aplay", self.sink, rate)
             while True:
-                sound = await self.playback.get()
-                self.queued -= len(sound)
+                if speaker and speaker.returncode is not None:
+                    if given:
+                        # The robot is using the speaker. Nothing of this was heard yet.
+                        waiting.extendleft(reversed(given))
+                        given = []
+                        self.until = 0
+                        if self.echo:
+                            self.echo.clear()
+                    await terminate(speaker)
+                    speaker = self.speaker = None
+                    if waiting and loop.time() - tried > GIVE_UP:
+                        print("The speaker stayed busy. Skipped what was to be said.", file=sys.stderr)
+                        waiting.clear()
+                        tried = 0.0
+                    await asyncio.sleep(TRY_AGAIN)
+                if speaker and loop.time() - opened > SURE:
+                    given = []
+                    tried = 0.0
+                if not waiting:
+                    try:
+                        sound = await asyncio.wait_for(self.playback.get(), 0.1 if speaker else None)
+                    except TimeoutError:
+                        if speaker.returncode is None and not given and loop.time() > self.until + LET_GO:
+                            # Let it play what it still has, and end by itself.
+                            speaker.stdin.close()
+                            with contextlib.suppress(TimeoutError):
+                                await asyncio.wait_for(speaker.wait(), 1)
+                            await terminate(speaker)
+                            speaker = self.speaker = None
+                        continue
+                    self.queued -= len(sound)
+                    waiting.append(sound)
+                if speaker is None:
+                    speaker = self.speaker = await pcm("aplay", self.sink, rate)
+                    opened = loop.time()
+                    tried = tried or opened
+                sound = waiting.popleft()
+                if loop.time() - opened <= SURE:
+                    given.append(sound)
                 begin = max(self.until, loop.time())
                 self.until = begin + len(sound) / (2 * rate)
                 if self.echo:
                     self.echo.played(begin, sound, rate)
-                speaker.stdin.write(sound)
-                await speaker.stdin.drain()
+                # A player that is gone shows above.
+                with contextlib.suppress(BrokenPipeError, ConnectionResetError):
+                    speaker.stdin.write(sound)
+                    await speaker.stdin.drain()
         finally:
             if self.speaker is speaker:
                 self.speaker = None
@@ -270,7 +317,8 @@ async def run(args, key):
                 compression=None,
                 max_size=32768,
                 ping_interval=8,
-                ping_timeout=8,
+                # Pings wait behind the sound on a slow network, so a late answer is no broken connection.
+                ping_timeout=15,
             ) as ws:
                 print("Paired. Waiting for a call.", flush=True)
                 delay = 1

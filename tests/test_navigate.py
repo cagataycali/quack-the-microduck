@@ -223,6 +223,9 @@ async def test_the_tof_steers_a_trip_around_what_the_map_never_saw(config, store
         said = await ctl.combo(peer, ["go to 1.3 0.1"], epoch=ctl.epoch)
         assert "Arrived" in said and "went around something the map did not show" in said
         assert closest > 0.15, "The duck never walked into the cone"
+        met = store.sightings(config.slug, label="obstacle")
+        assert met and math.dist((met[0]["x"], met[0]["y"]), cone) < 0.4, "It learns where something stands"
+        assert store.meet(config.slug, met[0]["x"] + 0.1, met[0]["y"]) == met[0]["id"]
     finally:
         watcher.cancel()
         worker.cancel()
@@ -262,6 +265,9 @@ async def test_agents_see_the_map_name_places_and_send_the_duck(config, store):
         seen = await tools["duck_map"]()
         assert seen["status"] == "success" and "It stands at x 0.00" in seen["content"][0]["text"]
         assert seen["content"][1]["image"]["format"] == "png"
+        kit = make_tools(brain.fleet, brain.moves, brain.firmware, owner, events, "voice")
+        spoken = await next(t for t in kit if t.tool_name == "duck_map")()
+        assert spoken == {**seen, "content": seen["content"][:1]}, "A picture would end a voice call"
         named = await tools["duck_place"](place="start")
         assert named["status"] == "success" and store.places(config.slug)[0]["name"] == "start"
         went = await tools["duck_go_to"](x=-0.4, y=0.2)

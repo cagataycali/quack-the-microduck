@@ -1,20 +1,3 @@
-.flock #controls-toggle {
-  border: 1px solid var(--green);
-  background: var(--green);
-  color: var(--on-green);
-  font-weight: 600;
-  gap: 8px;
-}
-.flock #controls-toggle:hover {
-  color: var(--on-green);
-  background: var(--accent);
-}
-.flock #controls-toggle[aria-expanded='true'] {
-  background: var(--mint);
-  color: var(--green);
-  border-color: transparent;
-}
-
 .monitor {
   position: absolute;
   top: 22px;
@@ -23,16 +6,16 @@
   display: flex;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--edge);
   border-radius: 12px;
-  box-shadow: 0 2px 6px #14271907;
 }
 .readings {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   text-align: left;
   gap: 8px 10px;
-  font: 500 12px/1.4 var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 button.readings {
   grid-template-columns: 95px 85px;
@@ -52,10 +35,8 @@ button.readings {
   display: block;
   text-overflow: ellipsis;
   overflow: hidden;
-  color: var(--green);
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  color: var(--ink);
+  font-weight: 620;
 }
 .readings .policy.warn {
   color: var(--amber);
@@ -116,7 +97,7 @@ button.readings {
 }
 .reading-name .battery {
   margin-left: auto;
-  font: 550 12px var(--mono);
+  font-size: 12px;
 }
 .duck-readings[open] .reading-name > svg {
   rotate: 180deg;
@@ -128,9 +109,6 @@ button.readings {
 .duck-readings .axis-row,
 .duck-readings .joint {
   font-size: 12px;
-}
-.duck-readings .readings .policy {
-  letter-spacing: 0;
 }
 .flock-monitor > .readings {
   grid-template-columns: auto;
@@ -202,7 +180,7 @@ body > .pip {
 }
 .pip .battery {
   margin-left: auto;
-  font: 600 13px var(--mono);
+  font-size: 13px;
 }
 .pip .readings {
   margin-top: 13px;
@@ -315,18 +293,10 @@ body > .pip {
     scroll-margin-top: calc(var(--pinned) + 40px);
   }
   .workspace:has(.panel:not([hidden])) .stage:not(:has(.wall)) {
-    height: clamp(275px, 100dvh - var(--pinned) - 320px, 520px);
+    height: clamp(275px, 100dvh - var(--pinned) - var(--bar) - 320px, 520px);
   }
   .workspace:has(.panel[hidden]) .stage:not(:has(.wall)) {
-    height: max(365px, calc(100dvh - var(--pinned) - 40px));
-  }
-  .flock #controls-toggle {
-    padding: 0 9px;
-    gap: 5px;
-    font-size: 12px;
-  }
-  .flock #controls-toggle svg:last-child {
-    display: none;
+    height: max(365px, calc(100dvh - var(--pinned) - var(--bar) - 40px));
   }
   .flock .flock-actions {
     gap: 0;

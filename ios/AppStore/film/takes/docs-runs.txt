@@ -1,0 +1,9 @@
+# One run, opened and playing: its video, and what the duck did at that moment.
+open duck
+open runs duck=- -run video
+wait 6
+find play button Play
+press play
+wait 2.5
+photo runs
+tree runs
