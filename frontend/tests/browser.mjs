@@ -1231,7 +1231,11 @@ async function features({ page, service, button, click, find, save, checkA11y, u
   }
   const near = (a, b) => Math.abs(a - b) < 0.02
   await click('Drive')
+  const answer = service.late()
   await slide('Body height', 'Home')
+  await page.waitForTimeout(1000)
+  assert.equal(await page.getByLabel('Body height').inputValue(), '-25', 'It waits for a slow answer')
+  answer()
   await until(s => near(s.stance.height, -25), 'The body goes down')
   await slide('Lean to the side', 'End')
   await until(s => near(s.stance.roll, 15) && near(s.stance.height, -25), 'It leans too')

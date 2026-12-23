@@ -29,13 +29,16 @@ function useHeld<T extends object>(seen: T, disabled: boolean, send: (values: T)
       await new Promise(done => setTimeout(done, 70))
     }
     sending.current = false
+    // Only now, however long the duck took to answer. A slider that jumps back too early would send its old value
+    // along with the next one.
+    clearTimeout(release.current)
+    release.current = window.setTimeout(() => setHeld(null), 650)
   }
   function change(values: T) {
     setHeld(values)
     next.current = values
-    void pump()
     clearTimeout(release.current)
-    release.current = window.setTimeout(() => setHeld(null), 650)
+    void pump()
   }
   return [held ?? seen, change] as const
 }
