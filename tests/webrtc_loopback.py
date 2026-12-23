@@ -14,7 +14,7 @@ from app import hardware, steps
 from app.control import Command, Controller
 from app.protocol import API_VERSION
 from app.sim import Simulator
-from tests.conftest import brain_of, run_async
+from tests.conftest import brain_of, run_async_live
 from tests.test_gateway import GatewayPeer
 
 
@@ -49,13 +49,13 @@ def memory_datagrams(monkeypatch):
     monkeypatch.setattr(loop, "create_datagram_endpoint", connect)
 
 
-@run_async
+@run_async_live
 async def test_in_memory(hardware_config, monkeypatch, store):
     memory_datagrams(monkeypatch)
     await exchange(hardware_config, monkeypatch, store)
 
 
-@run_async
+@run_async_live
 async def test_udp(hardware_config, monkeypatch, store):
     await exchange(hardware_config, monkeypatch, store)
 

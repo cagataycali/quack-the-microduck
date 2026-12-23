@@ -15,7 +15,7 @@ from app.library import Library, Policy
 from app.moves import Moves
 from app.protocol import API_VERSION, SOUNDS, TRACKS, Device, Rpc
 from app.sim import Simulator
-from tests.conftest import run_async
+from tests.conftest import run_async_live
 from tests.robot_answers import ANSWERS
 from tests.test_firmware import ANY_PARAMS
 
@@ -289,7 +289,7 @@ class Recorder:
         self.device.update(self.state)
 
 
-@run_async
+@run_async_live
 async def test_dashboard_matches_upstream(tmp_path, hardware_config, store):
     contract(tmp_path)
 

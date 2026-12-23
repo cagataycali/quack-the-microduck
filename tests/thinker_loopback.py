@@ -11,11 +11,11 @@ from websockets.asyncio.client import connect
 from app import astra, providers
 from app.__main__ import dashboard_server
 from app.server import create_app
-from tests.conftest import run_async
+from tests.conftest import run_async_live
 from tests.test_live_thinker import CHOICE
 
 
-@run_async
+@run_async_live
 async def test_compressed_camera_and_audio(config, monkeypatch, store):
     providers.save(store, CHOICE)
     store.put("thinker:duck.gestures", "on")
