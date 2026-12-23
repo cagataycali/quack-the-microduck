@@ -6,15 +6,26 @@ that is about something else. What the app does when it is really late has tests
 """
 
 import asyncio
+import math
 import selectors
 import time
 
 OUTSIDE = "This test talks to a socket or a process, which has its own time. Run it with @run_async_live."
 
 
+# The clock moves in steps of about a microsecond that a float holds exactly. Otherwise the rounding of the computer's
+# uptime decides which of two timers for the same moment comes first, and a test passes on one computer only.
+STEPS = 2**20
+
+
+def exactly(moment):
+    """Never earlier than asked: who waits for what is left of a second would wait for nothing, again and again."""
+    return math.ceil(moment * STEPS) / STEPS
+
+
 class Clock:
     def __init__(self):
-        self.began = self.now = time.monotonic()
+        self.began = self.now = exactly(time.monotonic())
         self.day = time.time()
 
     def monotonic(self):
@@ -29,7 +40,7 @@ class Clock:
 
     def stand_still(self, seconds):
         """The whole app is held up for this long: no timer, no telemetry and no command gets its turn meanwhile."""
-        self.now += seconds
+        self.now = exactly(self.now + seconds)
 
 
 class Waits(selectors.DefaultSelector):
@@ -62,6 +73,9 @@ class Loop(asyncio.SelectorEventLoop):
 
     def time(self):
         return self.clock.now
+
+    def call_at(self, when, callback, *args, context=None):
+        return super().call_at(exactly(when), callback, *args, context=context)
 
     def run_in_executor(self, executor, func, *args):
         """A thread's work takes no time either."""

@@ -480,7 +480,7 @@ async def test_a_turn_stops_at_the_heading_the_duck_measures(ctl, robot):
     async def spin():
         while True:
             await asyncio.sleep(0.03)
-            robot.state["odom"] = {"yaw": math.remainder(robot.state["odom"]["yaw"] + 0.2, math.tau)}
+            robot.state["odom"] = {"yaw": math.remainder(robot.state["odom"]["yaw"] + 0.1, math.tau)}
             robot.last_state = robot.last_health = time.monotonic()
 
     turning = asyncio.create_task(spin())
