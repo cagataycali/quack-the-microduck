@@ -6,12 +6,13 @@ import time
 from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict, Field
-from strands import Agent, tool
+from strands import Agent
 
 from . import episodes, memory, names, providers, voice_bridge
 from .agent import QUIET, can_look, instructions, looking, make_tools, pictures, video_tools
 from .conversation import Turn
 from .protocol import Refused
+from .tools import tool
 
 FRAME_BYTES = 4096
 # Events that show someone began or finished speaking.

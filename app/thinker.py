@@ -3,11 +3,10 @@ import contextlib
 import re
 import time
 
-from strands import tool
-
 from . import memory, providers, suggest, voice_bridge
 from .agent import DuckScope, Hands, Search, ago, can_look
 from .protocol import GAMES, Refused
+from .tools import tool
 
 # The tools whose calls count as something the duck did, as they stand in the log.
 ACTS = (

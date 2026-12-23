@@ -84,7 +84,7 @@ def _tool_names(tree):
     """The local names Strands' tool decorator goes by in a module."""
     names = set()
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "strands":
+        if isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] in ("strands", "tools"):
             names |= {a.asname or a.name for a in node.names if a.name == "tool"}
     return names
 

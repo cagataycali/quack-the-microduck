@@ -6,7 +6,7 @@ import re
 import secrets
 import time
 
-from strands import Agent, tool
+from strands import Agent
 from strands.hooks import AfterToolsEvent, BeforeModelCallEvent
 from strands.models.model import Model
 
@@ -30,6 +30,7 @@ from .fleet import REMOTE, Fleet, summary
 from .live_thinker import convert
 from .moves import Lesson, Moves
 from .protocol import GAMES, LIGHTS, SOUNDS, TRACKS, Refused
+from .tools import tool
 
 IDLE_SECONDS = providers.TIMEOUT
 PLAY_WORDS = {

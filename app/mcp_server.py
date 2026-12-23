@@ -24,12 +24,12 @@ from mcp_types import (
     ToolAnnotations,
 )
 from starlette.responses import Response
-from strands import tool
 
 from .agent import READ_ONLY, moving, roster, signed, toolkit
 from .control import Peer
 from .keys import PATHS, refusal
 from .protocol import Refused
+from .tools import tool
 from .voice import Voice
 
 CHANNEL = "mcp"
