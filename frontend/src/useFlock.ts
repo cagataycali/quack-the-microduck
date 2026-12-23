@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Goal } from './map'
 import { none, type Chips } from './suggest'
-import { api, err, type About, type Duck, type Grid, type Live, type Sense } from './api'
+import {
+  api,
+  type Access,
+  type Feature,
+  Guest,
+  err,
+  type About,
+  type Duck,
+  type Grid,
+  type Live,
+  type Sense,
+} from './api'
 
 export type StopSource = '' | 'button' | 'space key' | 'gamepad' | 'feed' | 'live' | 'bar' | 'take over'
 
@@ -61,10 +72,11 @@ export const canWalk: Which = duck => ready(duck) && duck.seat !== true
 
 export const free: Which = duck => ready(duck) && !duck.games.length
 
+/** The owner and a friend may take the controls from each other. Two friends may not. */
 export const canEnable =
   (guest: boolean): Which =>
   ({ online, control: c }) =>
-    online && !c.armed && !c.blocked && (!c.busy || (c.guest && !guest))
+    online && !c.armed && !c.blocked && (!c.busy || c.guest !== guest)
 
 /** Another screen of the same person has the controls. This one may take them over. */
 export const elsewhere: Which = ({ online, control: c }) =>
@@ -72,7 +84,8 @@ export const elsewhere: Which = ({ online, control: c }) =>
 
 const remembered = 'duck-view'
 
-export function useFlock(notify: (message: string) => void) {
+export function useFlock(notify: (message: string) => void, visitor: Guest | null) {
+  const guest = !!visitor
   const [about, setAbout] = useState<About[]>([])
   const [live, setLive] = useState<Record<string, Live>>({})
   const [connection, setConnection] = useState<'connecting' | 'open' | 'lost'>('connecting')
@@ -228,7 +241,13 @@ export function useFlock(notify: (message: string) => void) {
           window.dispatchEvent(new Event('locked'))
           return
         }
-        void api('config').catch(() => {})
+        void api<Access>('config')
+          .then(now => {
+            // The owner changed what a friend can use. The page begins again with what is there now.
+            const rights = (guest: Guest | null) => guest && [guest.control, ...guest.features].join()
+            if (rights(now.guest) !== rights(visitor)) window.dispatchEvent(new Event('locked'))
+          })
+          .catch(() => {})
         retry = window.setTimeout(connect, delay)
         delay = Math.min(5000, delay * 2)
       }
@@ -341,7 +360,7 @@ export function useFlock(notify: (message: string) => void) {
 
   /** Enables the controls here. What another screen of the same person does with a duck is stopped first. */
   const enable = useCallback(
-    async (keep: boolean, guest: boolean) => {
+    async (keep: boolean) => {
       const theirs = guest ? [] : latest.current.targets.filter(elsewhere).map(d => d.id)
       if (theirs.length) {
         const source: StopSource = 'take over'
@@ -349,13 +368,15 @@ export function useFlock(notify: (message: string) => void) {
         const held = () => latest.current.targets.some(d => theirs.includes(d.id) && d.control.busy)
         for (let i = 0; held() && i < 40; i++) await new Promise(done => setTimeout(done, 50))
       }
-      return send('arm', { keep }, canEnable(guest))
+      return send('arm', { keep: keep && !guest }, canEnable(guest))
     },
-    [send],
+    [send, guest],
   )
 
   const hush = useCallback(() => players.current.forEach(({ audio }) => audio.pause()), [])
   return {
+    guest,
+    may: (what: Feature) => !visitor || visitor.features.includes(what),
     grids,
     watch,
     hush,

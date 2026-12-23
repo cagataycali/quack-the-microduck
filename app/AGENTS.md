@@ -24,7 +24,7 @@ Read [../AGENTS.md](../AGENTS.md) first: the rules, the four words (peer, owner,
 
 - `drive` and `release` are awaited in the receive loop of `/ws`. Everything else is a task, and Stop has places of its own. **`drive` must never wait there**, or Stop waits behind it.
 - After an `await` inside an action the epoch is compared again. If you add an `await`, compare again.
-- Stop disarms first and then waits for the robot. `disarm` ends with `adopt`: with **Keep controls on** the owner's tab may be armed again in the same moment. Guests never inherit.
+- Stop disarms first and then waits for the robot. `disarm` ends with `adopt`: with **Keep controls on** the owner's tab may be armed again in the same moment. Guests never inherit. Whoever takes over disarms with `kept=False`, or the owner would have the duck again before them.
 - `blocked` wants the robot online, healthy, upright, homed, with a known policy, and nobody else's game.
 - `Hardware.drive` sends a notification without an answer. `command` needs `accepted: true`. `tell` is a notification, `ask` returns data.
 - `Gone` means that nobody knows whether it happened: **never repeat a write**. `Refused` means that it did not happen, and its text is shown to people.
@@ -36,7 +36,7 @@ The sets at the top of `control.py` decide who may do what. A command that is mi
 | --- | --- |
 | `SMALL` | agents may do it with gestures alone |
 | `ALONGSIDE`, `PLAYFUL` | goes beside a combo, or beside a game |
-| `LASTING` | stays behind afterwards, so guests may not |
+| `LASTING` | stays behind afterwards, so guests need the switch **Photos and volume** |
 | `TAKES_OVER` | a person's deed that ends what the Thinker began |
 | `REMOTE` | channels that borrow a person's controls on a real duck |
 | `PACE` | the shortest time between two |
@@ -87,9 +87,9 @@ All channels (`chat`, `voice`, `telegram`, `thinker`, `mcp`) get their tools fro
 
 ## Recipes
 
-**Agent tool.** Write it in `make_tools` with `@tool` from `tools.py`, which reads the signature and docstring once and not for every turn, and a name that begins with `duck_`. The docstring says what it does and when to use it, then `Args:`. Use `on_ducks` or `perform`. Add it to the list that is returned. Then: `BESIDE` if it must not end a game, `QUIET` if the model needs nothing back, `READ_ONLY` if it only reads, the two exact tool sets (`tests/test_agent.py`, `tests/test_bedrock.py`), its name in `docs/architecture.md`, and `OWNERS` in `docs/hooks/gen.py` for a new function that builds tools. Return text through `report` or `answer`, pictures through `showable`. Voice, MCP and the apps' tool cards then have it by themselves.
+**Agent tool.** Write it in `make_tools` with `@tool` from `tools.py`, which reads the signature and docstring once and not for every turn, and a name that begins with `duck_`. The docstring says what it does and when to use it, then `Args:`. Use `on_ducks` or `perform`. Add it to the list that is returned. Then: `BESIDE` if it must not end a game, `QUIET` if the model needs nothing back, `READ_ONLY` if it only reads, the two exact tool sets (`tests/test_agent.py`, `tests/test_bedrock.py`), its name in `docs/architecture.md`, and `OWNERS` in `docs/hooks/gen.py` for a new function that builds tools. Return text through `report` or `answer`, pictures through `showable`. Voice, MCP and the apps' tool cards then have it by themselves. Friends get it with **Talk**, unless `NEEDS` names another switch.
 
-**API route.** Put it into `create_app` or a module's `router(lambda: obj)`. By default the owner, phones and the service token may call it. Guests need `GUEST_PATHS` and `fleet.get(key, visitor(req))`. Phones are kept out by `OWNER_ONLY`. Paths outside `/api/` are public. A WebSocket skips the HTTP middleware: call `accept` first, and check again while it is open. Validation errors always read "Invalid request", so that a secret is not repeated. Then `tests/test_server.py` (the list of protected paths), `tests/test_fleet.py` (guests), `docs/architecture.md`, `frontend/src/api.ts`, `ios/docs/API.md`, both apps.
+**API route.** Put it into `create_app` or a module's `router(lambda: obj)`. By default the owner, phones and the service token may call it. Friends share the dashboard, so a new route goes into `FEATURES`, with the switch it belongs to and `{duck}` where one is named. Only what lets somebody in stays with the owner. When a duck comes in the body, use `fleet.get(key, visitor(req))`. Phones are kept out by `OWNER_ONLY`. Paths outside `/api/` are public. A WebSocket skips the HTTP middleware: call `accept` first, and check again while it is open. Validation errors always read "Invalid request", so that a secret is not repeated. Then `tests/test_server.py` (the list of protected paths), `tests/test_fleet.py` (guests), `docs/architecture.md`, `frontend/src/api.ts`, `ios/docs/API.md`, both apps.
 
 **Setting.** `store.put(key, "on")`. `Store.allows` says yes when nothing is saved, except for the agent camera. A new field in `Preferences` or `ThinkerSettings` needs a default that leaves the saved value alone. A setting of one duck is stored as `name:<slug>`, or below `thinker:<slug>.`; `Store.forget_robot` has to delete it. `Fleet` calls that when a duck is removed and when another robot gets its entry, which inherits nothing from the old one, above all not its controls.
 

@@ -3,7 +3,7 @@ import { Markdown } from './Markdown'
 import { Icon } from './icons'
 import { onStop, StopButton } from './StopButton'
 import type { Hearing } from './CallBar'
-import { api, err, fmt, nowLabel, titleCase, type Access, type Settings, type Row } from './api'
+import { api, can, err, fmt, nowLabel, titleCase, type Access, type Settings, type Row } from './api'
 import { Runs } from './Runs'
 import { Agents } from './Agents'
 import { Care } from './Care'
@@ -157,6 +157,8 @@ function Motion({
 }) {
   const [keep, setKeep] = useState(true)
   const theirs = guest ? [] : robot.targets.filter(elsewhere)
+  // What somebody else holds: a friend takes it from the owner, or the owner from a friend.
+  const held = robot.targets.filter(d => d.control.busy && canEnable(guest)(d))
   const waking = robot.targets.filter(
     d => d.mode === 'robot' && (canEnable(guest)(d) || theirs.includes(d)),
   )
@@ -164,7 +166,7 @@ function Motion({
     try {
       notify(
         await (name === 'arm'
-          ? robot.enable(keep && !guest, guest)
+          ? robot.enable(keep)
           : robot.send(
               'express',
               { name: 'devastated' },
@@ -202,6 +204,13 @@ function Motion({
               other screen lets go.
             </p>
           )}
+          {held.length > 0 && (
+            <p>
+              {guest ? 'The owner' : held[0].control.holder} has the controls now.{' '}
+              {held.map(d => d.name).join(', ')} {held.length > 1 ? 'stop' : 'stops'} first
+              {guest ? ', and the owner can take it back at any time.' : '.'}
+            </p>
+          )}
           {!guest && (
             <label class="check">
               <input type="checkbox" checked={keep} onChange={e => setKeep(e.currentTarget.checked)} />
@@ -227,12 +236,29 @@ function Motion({
           Cancel
         </button>
         <button class="primary" onClick={() => void confirmMotion()}>
-          {name !== 'arm' ? 'Play expression' : theirs.length ? 'Take over' : 'Enable controls'}
+          {name !== 'arm'
+            ? 'Play expression'
+            : theirs.length || (guest && held.length)
+              ? 'Take over'
+              : held.length
+                ? 'Take back'
+                : 'Enable controls'}
         </button>
       </div>
     </>
   )
 }
+
+/** The pages that a friend opens only when the owner switched them on. */
+const needs = {
+  settings: 'settings',
+  duck: 'settings',
+  agents: 'agents',
+  runs: 'runs',
+  activity: 'log',
+  moves: 'teach',
+  care: 'care',
+} as const
 
 type Visit = { name: DialogName; about: string }
 
@@ -289,6 +315,8 @@ export function Dialog({
     },
   }))
   const guest = !!cfg.guest
+  // A button may still lead to a page that the owner switched off for this friend.
+  const locked = name in needs && !can(cfg, needs[name as keyof typeof needs])
   const duck = robot.ducks.find(d => d.id === about)
   const title =
     head?.title ??
@@ -416,7 +444,8 @@ export function Dialog({
             </button>
           </div>
           <div class="dialog-body" ref={body} inert={!!question}>
-            {name === 'settings' && !cfg.guest && (
+            {locked && <p>The owner did not switch this on for you.</p>}
+            {name === 'settings' && !locked && cfg.agent && (
               <Preferences
                 first={about}
                 done={done}
@@ -429,7 +458,7 @@ export function Dialog({
                 lock={lock}
               />
             )}
-            {name === 'agents' && !cfg.guest && (
+            {name === 'agents' && !locked && cfg.agent && (
               <Agents
                 first={about}
                 done={done}
@@ -438,15 +467,14 @@ export function Dialog({
                 cfg={cfg}
               />
             )}
-            {name === 'runs' && !guest && <Runs robot={robot} notify={notify} />}
-            {name === 'activity' && <Activity robot={robot} />}
+            {name === 'runs' && !locked && <Runs robot={robot} notify={notify} />}
+            {name === 'activity' && !locked && <Activity robot={robot} />}
             {name === 'jump' && (
               <QuickSearch
                 robot={robot}
                 show={show}
                 navigate={navigate}
-                guest={guest}
-                preview={cfg.preview}
+                cfg={cfg}
                 dark={dark}
                 toggleTheme={toggleTheme}
                 arena={arena}
@@ -454,12 +482,12 @@ export function Dialog({
                 lock={lock}
               />
             )}
-            {name === 'moves' && <MoveLibrary robot={robot} close={close} notify={notify} />}
-            {name === 'friends' && <Friends robot={robot} />}
-            {name === 'care' && (
+            {name === 'moves' && !locked && <MoveLibrary robot={robot} close={close} notify={notify} />}
+            {name === 'friends' && !guest && <Friends robot={robot} />}
+            {name === 'care' && !locked && (
               <Care key={about} duck={duck} robot={robot} edit={() => void go('duck', about)} />
             )}
-            {name === 'duck' && (
+            {name === 'duck' && !locked && (
               <DuckForm
                 key={about}
                 robot={robot}

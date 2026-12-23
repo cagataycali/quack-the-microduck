@@ -117,6 +117,10 @@ class Peer:
     def name(self):
         return self.guest.name if self.guest else "Another tab"
 
+    @property
+    def who(self):
+        return self.guest or self.identity
+
 
 @dataclass(eq=False)
 class Show:
@@ -535,7 +539,7 @@ class Controller:
             data[measurement] = rounded(values) if vector(values, 15) else None
         recent = online and now - d.last_health < 4
         holder = self.owner if self.owner is not peer else None
-        for view in peer.views if peer and not peer.guest and detailed else ():
+        for view in peer.views if peer and detailed else ():
             if view == "updates":
                 data["updates"] = {"progress": d.progress, "error": d.trouble.get(view)}
             elif online and d.watched(view):
@@ -617,7 +621,8 @@ class Controller:
         except Refused as exc:
             self.note("system", "warning", f"Zero velocity unconfirmed. {exc}")
 
-    def disarm(self, why, log=True):
+    def disarm(self, why, log=True, kept=True):
+        """Take the controls away. When they are kept, a tab of the owner has them again at once."""
         self.release(self.driver)
         if self.capture:
             self.capture.end("disarmed" if self.device.online() else "offline")
@@ -639,7 +644,8 @@ class Controller:
         self.stalled_since = 0.0
         if log:
             self.note("system", "control", why)
-        self.adopt()
+        if kept:
+            self.adopt()
 
     def level(self):
         with contextlib.suppress(Refused):
@@ -767,6 +773,8 @@ class Controller:
             self.capture.end("stopped")
         if release:
             self.keep_on(False)
+        # A friend who had the controls gives them back to the owner who keeps them on.
+        gone = self.owner.name if self.owner and self.owner.guest else None
         self.disarm(
             f"{actor} pressed {'Release' if release else 'Stop'}" + (f" · {source}" if source else "")
         )
@@ -786,7 +794,11 @@ class Controller:
                     None,
                     (
                         "Drive and games stopped." if playing else "Drive stopped.",
-                        "Controls stay on." if self.keep else "Controls paused.",
+                        "Controls paused."
+                        if not self.keep
+                        else "The owner has the controls again."
+                        if actor == gone
+                        else "Controls stay on.",
                         still,
                     ),
                 )
@@ -818,7 +830,9 @@ class Controller:
             if not self.show:
                 self.release(peer)
             return "Released"
-        if limit := self.guest_limit(peer) or peer.guest and LASTING.get(action):
+        if limit := (
+            self.guest_limit(peer) or peer.guest and not peer.guest.may("photos") and LASTING.get(action)
+        ):
             raise Refused(limit)
         if action == "play" and not cmd.on:
             return await self.end_games([cmd.name] if cmd.name in GAMES else self.device.games(), who)
@@ -845,9 +859,16 @@ class Controller:
             if actor != "operator":
                 raise Refused("Only a person can enable the controls")
             if self.owner and self.owner is not peer:
-                if peer.guest or not self.owner.guest:
+                # The owner and a friend who may drive can take the controls from each other at any time, and the duck
+                # stops first. Two friends cannot, and another screen of the owner lets go before, see useFlock.ts.
+                if bool(peer.guest) == bool(self.owner.guest):
                     raise Refused("Another controller has this duck")
-                self.disarm(f"Took the controls back from {self.owner.name}")
+                self.disarm(
+                    f"{peer.name} took over the controls"
+                    if peer.guest
+                    else f"Took the controls back from {self.owner.name}",
+                    kept=False,
+                )
             if not self.sim:
                 self.owner = peer
                 if peer.guest is None:

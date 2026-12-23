@@ -89,25 +89,32 @@ export function remedy(text: string): { label: string; name: 'settings' | 'agent
 }
 
 /** Where a row comes from, when that is not this conversation. */
-function origin(r: Row) {
+function origin(r: Row, me: string) {
+  // The owner and their friends share one conversation.
+  const other = r.kind !== 'user' || r.actor === me ? '' : r.actor === 'operator' ? 'The owner' : r.actor
   if (r.channel === 'thinker') return (r.duck || 'The duck') + ', by itself'
   if (r.channel === 'telegram') return r.kind === 'user' ? r.actor + ' on Telegram' : 'Telegram'
-  if (r.channel === 'voice') return r.kind === 'user' && r.duck ? 'Heard by ' + r.duck : 'Voice'
+  if (r.channel === 'voice') {
+    if (r.kind === 'user' && r.duck) return 'Heard by ' + r.duck
+    return other && r.actor !== 'operator' ? other + ' on a call' : 'Voice'
+  }
   if (r.channel === 'mcp') return 'An AI app'
-  return ''
+  return other
 }
 
 /** What stands above each row: when a talk begins, and who it is with where that changes. */
-export function marks(rows: Row[], now = new Date()) {
+export function marks(rows: Row[], now = new Date(), me = 'operator') {
   let asker = ''
   return rows.map((r, i) => {
     const before = rows[i - 1]
     const time = pause(r.ts, before?.ts, now)
-    const from = origin(r)
+    const from = origin(r, me)
     const fresh = !!time || before?.channel !== r.channel
     // An answer needs no name of its own below the question.
-    const said = r.kind === 'user' ? asker : r.channel === 'thinker' && before ? origin(before) : from
+    const said = r.kind === 'user' ? asker : r.channel === 'thinker' && before ? origin(before, me) : from
+    // After somebody else, what the reader wrote needs a name too.
+    const mine = r.kind === 'user' && r.channel === 'chat' && asker ? 'You' : ''
     if (r.kind === 'user') asker = from
-    return { time, from: fresh || said !== from ? from : '' }
+    return { time, from: fresh || said !== from ? from || mine : '' }
   })
 }

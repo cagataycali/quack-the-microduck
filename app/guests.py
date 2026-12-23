@@ -1,8 +1,10 @@
 import hashlib
 import json
+import re
 import secrets
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -13,21 +15,89 @@ OPEN_WITHIN = 24 * 3600
 HOURS = (1, 24, 168, 720)
 
 
-GUEST_PATHS = {
-    ("GET", "/api/config"),
-    ("GET", "/api/camera/snapshot"),
-    ("POST", "/api/control/stop"),
-    ("POST", "/api/auth/logout"),
+def routes(*texts):
+    """Routes as patterns. `{duck}` stands for one duck of the invitation and a `*` at the end for all below."""
+    found = []
+    for text in texts:
+        method, path = text.split()
+        pattern = re.escape(path).replace(r"\{duck\}", "(?P<duck>[^/]+)").replace(r"\*", ".+")
+        found.append((method, re.compile(pattern)))
+    return found
+
+
+# What every friend can reach.
+OPEN = routes(
+    "GET /api/config",
+    "GET /api/camera/snapshot",
+    "GET /api/sounds/*",
+    "GET /api/emotions/*",
+    "GET /api/moves/previews",
+    "POST /api/control/stop",
+    "POST /api/auth/logout",
+)
+# What the owner can switch on for a friend, each with the routes that come with it. Driving is `control`. Together
+# they are the whole dashboard, except what lets somebody in: passkeys, phones, AI apps, people on Telegram, the audio
+# bridge's key and invitations. A visit would not end with those.
+FEATURES = {
+    # The owner's own conversation, with the same agent. A picture's name in it is a random secret, see Frames.
+    "talk": routes(
+        "GET /api/chat/history", "POST /api/chat/stream", "DELETE /api/chips", "GET /api/chat/images/*"
+    ),
+    # Calls from the friend's page go through `/ws/voice`, those through the duck begin here.
+    "voice": routes("POST /api/agents/device/{duck}/start", "POST /api/agents/device/{duck}/stop"),
+    "teach": routes(
+        "GET /api/moves",
+        "GET /api/moves/gallery",
+        "POST /api/moves/rehearse",
+        "POST /api/moves",
+        "DELETE /api/moves/{duck}/*",
+    ),
+    # The map and the depth picture, through `/ws`.
+    "map": [],
+    # What stays behind afterwards, see LASTING in control.py.
+    "photos": [],
+    "care": routes("* /api/firmware/{duck}", "* /api/firmware/{duck}/*"),
+    "runs": routes("* /api/runs", "* /api/runs/*", "* /api/recordings", "* /api/recordings/*"),
+    # Live interaction goes through `/ws/thinker`.
+    "agents": routes(
+        "GET /api/agents",
+        "PUT /api/agents/voice",
+        "PUT /api/agents/thinker/{duck}",
+        "POST /api/agents/thinker/{duck}/now",
+        "* /api/memory",
+        "* /api/memory/past",
+        "* /api/notes",
+        "* /api/notes/*",
+    ),
+    "settings": routes(
+        "PUT /api/config",
+        "POST /api/models",
+        "POST /api/models/options",
+        "GET /api/ducks",
+        "POST /api/ducks",
+        "PUT /api/ducks/{duck}",
+        "DELETE /api/ducks/{duck}",
+        "POST /api/arena",
+    ),
+    # Everything that was said and done, so also what people wrote to the duck on Telegram.
+    "log": routes("GET /api/log"),
 }
-GUEST_FOLDERS = ("/api/sounds/", "/api/emotions/")
+# Where the log says that a friend changed something. Care and the ducks say it themselves.
+CHANGES = {"runs": "Runs", "agents": "Agents", "settings": "Settings"}
 
 
-class Invitation(BaseModel):
+class Rights(BaseModel):
+    """What a friend may do. The owner can change it while they are here."""
+
     model_config = ConfigDict(extra="forbid", strict=True)
-    name: str = Field(min_length=1, max_length=40)
-    ducks: list[str] = Field(min_length=1, max_length=8)
     control: bool = True
     supervised: bool = True
+    features: list[Literal[*FEATURES]] = Field([], max_length=20)
+
+
+class Invitation(Rights):
+    name: str = Field(min_length=1, max_length=40)
+    ducks: list[str] = Field(min_length=1, max_length=8)
     hours: int = 24
 
 
@@ -44,18 +114,42 @@ class Guest:
     created: float
     expires: float
     seen: float
+    features: list = field(default_factory=list)
 
     @property
     def joined(self):
         return bool(self.session)
+
+    def may(self, feature):
+        return feature in self.features
+
+    def about(self):
+        return {
+            "name": self.name,
+            "control": self.control,
+            "features": self.features,
+            "expires": self.expires,
+        }
 
 
 def digest(secret):
     return hashlib.sha256(secret.encode()).hexdigest()
 
 
-def allowed(method, path):
-    return (method, path) in GUEST_PATHS or method == "GET" and path.startswith(GUEST_FOLDERS)
+def wanted(form):
+    """Its features, each once. A call is part of the conversation, so it needs that one."""
+    return [f for f in FEATURES if f in form.features and (f != "voice" or "talk" in form.features)]
+
+
+def feature_of(method, path, guest):
+    """What this friend reaches a route with: a feature, "" when everybody may, or None when they may not."""
+    for feature, patterns in (("", OPEN), *((f, FEATURES[f]) for f in guest.features)):
+        for verb, pattern in patterns:
+            if verb in (method, "*") and (found := pattern.fullmatch(path)):
+                duck = found.groupdict().get("duck")
+                if duck is None or duck in guest.ducks:
+                    return feature
+    return None
 
 
 class Guests:
@@ -69,6 +163,7 @@ class Guests:
                     "ducks": json.loads(row["ducks"]),
                     "control": bool(row["control"]),
                     "supervised": bool(row["supervised"]),
+                    "features": [f for f in row["features"].split() if f in FEATURES],
                 }
             )
 
@@ -78,6 +173,7 @@ class Guests:
             "ducks": json.dumps(guest.ducks),
             "control": int(guest.control),
             "supervised": int(guest.supervised),
+            "features": " ".join(guest.features),
             "id": guest.id or None,
         }
         guest.id = self.store.save_guest(row)
@@ -115,6 +211,7 @@ class Guests:
             now,
             now + OPEN_WITHIN,
             0,
+            wanted(form),
         )
         self.save(guest)
         self.people[guest.id] = guest
@@ -152,6 +249,21 @@ class Guests:
         self.store.add(guest.name if left else "owner", "access", left or f"Ended access for {guest.name}")
         return guest
 
+    def lend(self, guest, duck):
+        """A duck that they added themselves is theirs to use too."""
+        guest.ducks.append(duck)
+        self.save(guest)
+
+    def change(self, key, form):
+        """Give a friend other rights. They keep their link and their place."""
+        guest = next((g for g in self.current() if g.id == key), None)
+        if guest is None:
+            raise Refused("That friend is gone")
+        guest.control, guest.supervised, guest.features = form.control, form.supervised, wanted(form)
+        self.save(guest)
+        self.store.add("owner", "access", f"Changed what {guest.name} may do")
+        return guest
+
     def forget_duck(self, key):
         for guest in self.current():
             if key in guest.ducks:
@@ -170,6 +282,7 @@ class Guests:
                 "ducks": g.ducks,
                 "control": g.control,
                 "supervised": g.supervised,
+                "features": g.features,
                 "hours": g.hours,
                 "joined": g.joined,
                 "expires": g.expires,

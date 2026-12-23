@@ -181,9 +181,11 @@ export function Thinker({
         {thinker.telegram && !telegram.people.length && (
           <p>
             Nobody can get a message yet.{' '}
-            <button class="text-btn inline" onClick={() => open('telegram')}>
-              Set up Telegram
-            </button>
+            {!robot.guest && (
+              <button class="text-btn inline" onClick={() => open('telegram')}>
+                Set up Telegram
+              </button>
+            )}
           </p>
         )}
         {thinker.telegram && !sim && (

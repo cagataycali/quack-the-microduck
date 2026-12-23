@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks'
-import { api, ask, err, nowLabel, tell, type Access } from './api'
+import { ask, err, nowLabel, tell, can, clever, type Access } from './api'
 import type { Show } from './Controls'
 import { Icon } from './icons'
 import { ago, away, firm, saw, unnaming, type Goal } from './map'
@@ -16,7 +16,7 @@ function Places({ duck, robot, cfg }: Home) {
   const grid = robot.grids[duck.id]
   const { places = [], sightings = [], seen } = duck.map ?? {}
   if (!seen?.keyframes) return null
-  const agent = 'agent' in cfg && cfg.agent.provider !== 'local'
+  const agent = clever(cfg)
   const things = saw(sightings.filter(firm)).slice(0, 4)
   const goals: Goal[] = [
     ...places.map(p => ({ ...p, kind: 'place' as const })),
@@ -53,7 +53,7 @@ function Places({ duck, robot, cfg }: Home) {
 function AboutMap({ duck, robot, notify, cfg }: Home) {
   const [busy, setBusy] = useState('')
   const { places = [], seen, info, age } = duck.map ?? {}
-  const agent = 'agent' in cfg && cfg.agent.provider !== 'local'
+  const agent = clever(cfg)
   if (!seen?.keyframes) return null
   async function run(what: string, job: () => Promise<unknown>, said: string) {
     setBusy(what)
@@ -158,7 +158,7 @@ function AboutMap({ duck, robot, notify, cfg }: Home) {
 /** What ducks do by themselves. The map is a view of the picture, see MapView.tsx. */
 export function Roam(props: Props) {
   const { robot, cfg, setDialog, notify } = props
-  const duck = cfg.guest ? null : robot.focus
+  const duck = can(cfg, 'map') ? robot.focus : null
   const playing = robot.targets.some(d => d.online && d.games.length)
   return (
     <div class="roam">
@@ -169,13 +169,13 @@ export function Roam(props: Props) {
           <Places {...props} duck={duck} />
         </section>
       )}
-      {!duck && !cfg.guest && robot.ducks.length > 1 && (
+      {!duck && can(cfg, 'map') && robot.ducks.length > 1 && (
         <p class="hint one-map">
           Every duck draws its own map. Open one to see it and to send it somewhere.
         </p>
       )}
-      <Play robot={robot} guest={!!cfg.guest} notify={notify} enable={() => setDialog('arm')} />
-      {!cfg.guest && (
+      <Play robot={robot} cfg={cfg} notify={notify} enable={() => setDialog('arm')} />
+      {can(cfg, 'agents') && (
         <p class="hint">
           {cfg.preview ? (
             'On a deployed dashboard, the Thinker lets a duck decide for itself what to do next.'
@@ -189,7 +189,7 @@ export function Roam(props: Props) {
           )}
         </p>
       )}
-      {duck && <AboutMap {...props} duck={duck} />}
+      {duck && can(cfg, 'map') && <AboutMap {...props} duck={duck} />}
     </div>
   )
 }

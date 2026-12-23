@@ -14,17 +14,18 @@ export function Navigation({
   at,
   go,
   close,
-  guest,
+  talk,
 }: {
   at: string | null
   go: (place: Place) => void
   close: () => void
-  guest: boolean
+  /** Whether there is a chat: not for a friend who only drives or watches. */
+  talk: boolean
 }) {
   return (
     <nav class="places" aria-label="Main">
       {places
-        .filter(([place]) => !guest || place !== 'Talk')
+        .filter(([place]) => talk || place !== 'Talk')
         .map(([place, icon, promise]) => (
           <button
             key={place}

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { api, ask, err, nowLabel, type Settings, type Row, type Part } from './api'
+import { api, ask, can, clever, err, nowLabel, type Access, type Row, type Part } from './api'
 import { CallBar, DuckCalls, type Hearing } from './CallBar'
 import type { Show } from './Controls'
 import { Fix, Greeting, Waiting } from './Greeting'
@@ -33,7 +33,8 @@ export function Chat({
   show: Show
   notify: (text: string) => void
   robot: Flock
-  cfg: Settings
+  /** A friend writes in the same conversation, without the owner's settings. */
+  cfg: Access
   open: boolean
   setOpen: (value: boolean) => void
   /** Tells the page that the microphone is on, so that every dialog can show it. */
@@ -66,10 +67,16 @@ export function Chat({
   const on = voice !== 'off'
   useLayoutEffect(() => onCall(on ? { end: () => call.current?.end() } : null), [on])
   const sent = useRef(-APART)
-  const { info: agents } = useAgents(open && !cfg.preview && robot.connection === 'open', 10_000)
+  const { info: agents } = useAgents(
+    can(cfg, 'agents') && open && !cfg.preview && robot.connection === 'open',
+    10_000,
+  )
   const [spoken, setSpoken] = useState<Spoken[]>([])
-  const provider = cfg.agent.options.find(o => o.id === cfg.agent.provider)!.label
-  const cloud = cfg.agent.provider !== 'local'
+  /** Where the model is set, for who can open that page. */
+  const agent = (can(cfg, 'settings') && cfg.agent) || null
+  const provider = cfg.guest?.provider ?? agent!.options.find(o => o.id === agent!.provider)!.label
+  const me = cfg.guest?.name ?? 'operator'
+  const cloud = clever(cfg)
   const active = useRef(false)
   const shown = useRef(open)
   shown.current = open
@@ -256,7 +263,7 @@ export function Chat({
     const stamp = Date.now()
     const user: Row = {
       id: stamp,
-      actor: 'operator',
+      actor: me,
       kind: 'user',
       text: value,
       ts: stamp / 1000,
@@ -310,7 +317,7 @@ export function Chat({
   // A duck that answers but did not do it: say why, and offer the way.
   const stuck = rows.slice(-3).some(r => r.parts?.some(p => p.type === 'tool' && !p.ok))
   // After Stop nothing moves until somebody goes on, and that must not come up only when a command fails.
-  const paused = robot.targets.some(d => d.control.paused && canEnable(false)(d))
+  const paused = robot.targets.some(d => d.control.paused && canEnable(robot.guest)(d))
   // The short commands did not understand it.
   const lost =
     !cloud &&
@@ -318,13 +325,15 @@ export function Chat({
     last?.kind === 'reply' &&
     last.channel === 'chat' &&
     !last.parts?.some(p => p.type === 'tool')
-  const marked = marks(rows)
+  const marked = marks(rows, undefined, me)
   const others = thinking(robot.working, who, busy)
-  const fix = remedy(failure)
-  const mic = !cfg.preview && voice === 'off' && !busy && !attached && !message.trim()
+  const fix = agent && remedy(failure)
+  const mic = can(cfg, 'voice') && !cfg.preview && voice === 'off' && !busy && !attached && !message.trim()
   const hears = agents?.voice.options.find(o => o.id === agents.voice.provider)?.label
   const note = off ? (
     'No connection'
+  ) : cfg.guest ? (
+    'Shared with the owner'
   ) : alone.length ? (
     alone.length === 1 ? (
       alone[0] + ' acts by itself'
@@ -352,14 +361,16 @@ export function Chat({
                 Latest
               </button>
             )}
-            <button
-              class={'icon' + (alone.length ? ' alive' : '')}
-              aria-label="Agents"
-              title="Voice, Telegram, Thinker and memory"
-              onClick={() => show('agents')}
-            >
-              <Icon name="agents" size={20} />
-            </button>
+            {can(cfg, 'agents') && (
+              <button
+                class={'icon' + (alone.length ? ' alive' : '')}
+                aria-label="Agents"
+                title="Voice, Telegram, Thinker and memory"
+                onClick={() => show('agents')}
+              >
+                <Icon name="agents" size={20} />
+              </button>
+            )}
           </PanelHead>
           <div
             class="messages"
@@ -447,13 +458,13 @@ export function Chat({
                 )}
               </div>
             )}
-            {lost && !cfg.agent.locked && (
+            {lost && agent && !agent.locked && (
               <div class="offer">
                 <span>With a model, {who} understands anything you say.</span>
                 <Fix label="Connect a model" press={() => show('settings', 'agent')} />
               </div>
             )}
-            {lost && cfg.agent.locked && (
+            {lost && agent?.locked && (
               <p class="aside">
                 This demo knows short commands. In your own dashboard, a model understands anything you say.
               </p>
@@ -470,7 +481,9 @@ export function Chat({
           end={() => call.current?.end()}
         />
       )}
-      {!cfg.preview && <DuckCalls robot={robot} notify={notify} />}
+      {can(cfg, 'agents') && can(cfg, 'voice') && !cfg.preview && (
+        <DuckCalls robot={robot} notify={notify} />
+      )}
       <LiveBar />
       {attached ? (
         <div class="attachment" role="status">

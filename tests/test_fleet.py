@@ -1,4 +1,6 @@
 import asyncio
+import json
+import re
 import secrets
 import sqlite3
 import time
@@ -10,11 +12,14 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app import names, server
-from app.control import Command, Controller, Show
+from app.agent import NEEDS, instructions, named, scope, timeline, toolkit
+from app.control import Command, Controller, Peer, Show
 from app.fleet import DuckForm, Fleet, summary
+from app.guests import FEATURES, Guest, feature_of
 from app.protocol import Refused
 from app.sim import Simulator
 from app.store import Store
+from app.voice import Transcript
 from tests.conftest import RecordingDuck, brain_of, run_async
 from tests.test_server import browser, packet, send, sign_in, websocket
 
@@ -525,13 +530,21 @@ def test_friends_survive_a_restart_and_leave_for_good(config):
         assert client.get("/api/guests").json()["friends"] == []
 
 
-@run_async
-async def test_the_owner_takes_controls_back_from_a_friend(ctl, robot):
-    class Friend:
-        name, control, supervised = "Ada", True, False
+ALL = list(FEATURES)
 
-    friend, owner = ctl.join("guest"), ctl.join("owner")
-    friend.guest = Friend()
+
+def friend_of(ctl, features=(), **more):
+    rights = {"control": True, "supervised": False, **more}
+    guest = Guest(
+        1, "Ada", ["duck"], hours=24, code="", session="", created=0, expires=1e12, seen=0, **rights
+    )
+    guest.features = list(features)
+    return ctl.join(Peer("guest", guest=guest))
+
+
+@run_async
+async def test_the_owner_and_a_friend_take_the_controls_from_each_other(ctl, robot, store):
+    owner = ctl.join("owner")
 
     async def do(peer, action, **more):
         robot.last_state = time.monotonic()
@@ -539,17 +552,250 @@ async def test_the_owner_takes_controls_back_from_a_friend(ctl, robot):
             peer, Command(action=action, epoch=ctl.epoch, stamp=time.monotonic(), **more)
         )
 
+    await do(owner, "arm", keep=True)
+    friend = friend_of(ctl)
+    await do(owner, "drive", x=1)
     await do(friend, "arm")
+    assert robot.sent[-1] == ("robot.move", {"vx": 0, "vy": 0, "vyaw": 0}), "The duck stops first"
+    assert ctl.owner is friend and ctl.keep, "Kept controls do not lock a friend out"
     await do(friend, "drive", x=1)
     assert ctl.live(owner)["control"]["holder"] == "Ada" and ctl.live(owner)["control"]["guest"]
-    await do(owner, "arm")
-    assert ctl.owner is owner and robot.sent[-1] == ("robot.move", {"vx": 0, "vy": 0, "vyaw": 0})
+    other = friend_of(ctl)
     with pytest.raises(Refused, match="Another controller"):
-        await do(friend, "arm")
+        await do(other, "arm")
+    await do(owner, "arm", keep=True)
+    assert ctl.owner is owner and robot.sent[-1] == ("robot.move", {"vx": 0, "vy": 0, "vyaw": 0})
     with pytest.raises(Refused, match="Enable controls first"):
         await do(friend, "sound", name="chirp")
-    await do(friend, "stop")
-    assert ctl.owner is None, "Anyone who can see a duck can stop it"
+    await do(friend, "arm")
+    assert await do(friend, "stop") == "Drive stopped. The owner has the controls again."
+    assert ctl.owner is owner, "Anyone who can see a duck can stop it, and then the owner has it"
+    await do(friend, "arm")
+    ctl.leave(friend)
+    assert ctl.owner is owner and store.get(f"keep_controls:{ctl.cfg.slug}") == "on"
+    with pytest.raises(Refused, match="only the owner|not control it"):
+        await do(friend_of(ctl, control=False), "arm")
+
+
+@run_async
+async def test_photo_and_volume_have_a_switch_of_their_own(ctl, robot):
+    for features in ([], ["photos"]):
+        friend = friend_of(ctl, features)
+        robot.last_state = time.monotonic()
+        await ctl.perform(friend, Command(action="arm", epoch=ctl.epoch, stamp=time.monotonic()))
+        ask = Command(action="volume", level=0.4, epoch=ctl.epoch, stamp=time.monotonic())
+        if features:
+            await ctl.perform(friend, ask)
+        else:
+            with pytest.raises(Refused, match="Only the owner"):
+                await ctl.perform(friend, ask)
+        ctl.leave(friend)
+
+
+def tools_of(fleet, peer):
+    kit = toolkit(scope(fleet, peer), None, None, peer, asyncio.Queue(), "chat", None)
+    return {tool.tool_name for tool in kit}
+
+
+@run_async
+async def test_a_friend_talks_to_the_same_agent_as_the_owner(fleet, store):
+    """With the same memory and conversation. Only what the owner did not switch on is missing."""
+    await fleet.add(DuckForm(name="Sky"))
+    store.add_note("Pixel the cat sleeps on the sofa")
+    store.add("operator", "user", "We leave on Friday")
+    store.add("agent", "reply", "Have a good trip")
+    store.add("Mia", "user", "A private word", "telegram", person="7")
+    owner = fleet.join("owner")
+    guest = Guest(3, "Ada", ["duck"], True, False, 24, "", "", 0, 1e12, 0, list(ALL))
+    friend = fleet.join("guest", guest)
+    everything = tools_of(fleet, owner)
+    assert everything == tools_of(fleet, friend)
+    assert "A private word" in instructions(scope(fleet, friend), friend)
+    guest.features = ["talk"]
+    assert everything - tools_of(fleet, friend) == {tool for tool, need in NEEDS.items() if need != "talk"}
+    visit = scope(fleet, friend)
+    assert visit.names == ["Duck"] and scope(fleet, owner) is fleet, "Only the ducks of the invitation"
+    prompt = instructions(visit, friend, said="where is the cat")
+    assert "Pixel the cat" in prompt and "You are talking to Ada now" in prompt
+    assert "A private word" not in prompt and "A private word" in instructions(fleet, owner)
+    assert "Ada" not in instructions(fleet, owner)
+    store.add("Ada", "user", "Hello duck")
+    assert "Friends of the owner write in this conversation too" in instructions(fleet, owner)
+    said = [r["text"] for r in timeline(store, "chat", guest=guest)]
+    assert "We leave on Friday" in said and "Hello duck" in said and "A private word" not in said
+    assert [named(r) for r in timeline(store, "chat")][-1] == "Ada: Hello duck"
+
+
+def told(friend, peer, message):
+    answer = friend.post("/api/chat/stream", json={"message": message, "peer": peer})
+    return [json.loads(line) for line in answer.text.splitlines()] if answer.is_success else answer
+
+
+def test_a_friend_calls_the_agent_only_when_the_owner_switched_it_on(config):
+    voice = config.origin.replace("http", "ws", 1) + "/ws/voice"
+    with browser(config) as client:
+        sign_in(client, config)
+        friend, _ = join(client, config, invite(client, ducks=["duck"], features=["talk"]).json()["url"])
+        key = client.get("/api/guests").json()["friends"][0]["id"]
+
+        def call(page, peer):
+            with page.websocket_connect(voice, headers={"Origin": config.origin}) as ws:
+                ws.send_text(peer)
+                return ws.receive_json()["text"]
+
+        with websocket(friend, config) as sock:
+            assert "did not switch on voice" in call(friend, packet(sock)["peer"])
+        client.put(f"/api/guests/{key}", json={"features": ["talk", "voice"]})
+        with websocket(friend, config) as sock:
+            peer = packet(sock)["peer"]
+            assert "Wait for the owner" in call(friend, peer)
+            with websocket(client, config) as mine:
+                assert "Add an API key" in call(friend, peer), (
+                    "From here on it is the owner's own voice agent"
+                )
+                assert "reconnected" in call(friend, packet(mine)["peer"]), "Only from their own page"
+
+
+@run_async
+async def test_a_call_writes_down_who_spoke(store):
+    async def say(packet):
+        pass
+
+    heard = {"role": "user", "content_id": "1", "transcript": "Hello duck"}
+    await Transcript(store, say, speaker="Ada").hear("block", heard)
+    assert [(r["actor"], r["text"]) for r in store.recent()] == [("Ada", "Hello duck")]
+
+
+def test_the_owner_switches_on_what_a_friend_can_use(config, hub):
+    with browser(config) as client:
+        sign_in(client, config)
+        client.post("/api/ducks", json={"name": "Sky"})
+        client.post("/api/chat", json={"message": "How are you?"})
+        friend, _ = join(client, config, invite(client, ducks=["sky"]).json()["url"])
+        ways = {
+            "talk": [("GET", "chat/history"), ("DELETE", "chips")],
+            "teach": [("GET", "moves?q=dance"), ("GET", "moves/gallery")],
+        }
+
+        def reaches(verb, path):
+            return friend.request(verb, "/api/" + path).status_code != 403
+
+        assert friend.get("/api/config").json()["guest"]["features"] == []
+        assert not any(reaches(*way) for paths in ways.values() for way in paths)
+        key = client.get("/api/guests").json()["friends"][0]["id"]
+
+        def switch(*features, **more):
+            rights = {"control": True, "supervised": True, "features": features, **more}
+            return client.put(f"/api/guests/{key}", json=rights)
+
+        with websocket(client, config), websocket(friend, config) as sock:
+            packet(sock)
+            assert switch("talk", "map").json()["friends"][0]["features"] == ["talk", "map"]
+            with pytest.raises(WebSocketDisconnect):
+                while True:
+                    sock.receive_json()
+        assert friend.get("/api/config").json()["guest"]["features"] == ["talk", "map"], (
+            "No new link needed"
+        )
+        assert all(reaches(*way) for way in ways["talk"]) and not any(
+            reaches(*way) for way in ways["teach"]
+        )
+        with websocket(friend, config) as sock:
+            peer = packet(sock)["peer"]
+            refused = told(friend, peer, "chirp")
+            assert refused.status_code == 409 and "Wait for the owner" in refused.text
+            assert any("stopped" in e.get("text", "") for e in told(friend, peer, "stop"))
+            with websocket(client, config) as mine:
+                assert any(e["type"] == "text" for e in told(friend, peer, "Battery?"))
+                assert told(friend, peer, "x" * 4001).status_code == 409
+                assert told(friend, "", "hi").status_code == 409, "Only from their own page"
+                assert friend.post("/api/chat", json={"message": "hi"}).status_code == 403
+                packet(sock, where=lambda m: m["chat"] > 0)
+                packet(mine, where=lambda m: m["chat"] > 0)
+        rows = client.get("/api/chat/history").json()["rows"]
+        assert friend.get("/api/chat/history").json()["rows"] == rows, "It is one conversation"
+        assert [r["actor"] for r in rows if r["kind"] == "user"] == ["operator", "Ada", "Ada"]
+        switch("teach", "voice")
+        assert friend.get("/api/config").json()["guest"]["features"] == ["teach"], "Calls need the talk"
+        assert all(reaches(*way) for way in ways["teach"]) and not reaches("GET", "chat/history")
+        other = {"id": "a/b", "sha": "c" * 40, "ducks": ["duck"]}
+        assert friend.post("/api/moves", json=other).status_code == 409, "Not to a duck they were not given"
+        assert friend.delete("/api/moves/duck/dance").status_code == 403
+        for path in ("log", "agents", "runs", "recordings?duck=sky", "ducks", "notes", "firmware/sky"):
+            assert not reaches("GET", path), path
+        assert switch("keys").status_code == 422
+        assert client.put("/api/guests/99", json={}).status_code == 409
+
+
+# Not on the pages of the dashboard, or what lets somebody in. A visit would not end with those.
+OWNERS = {
+    *("GET /api/state", "GET /api/telemetry", "GET /api/camera/stream", "POST /api/chat"),
+    *("PUT /api/agents/thinker", "POST /api/agents/thinker/now"),
+    *("GET /api/guests", "POST /api/guests", "PUT /api/guests/{key}", "DELETE /api/guests/{key}"),
+    *("GET /api/phones", "POST /api/phones/pairing", "DELETE /api/phones/{key}"),
+    *("GET /api/keys", "POST /api/keys", "DELETE /api/keys/{key}"),
+    *("GET /api/auth/credentials", "DELETE /api/auth/credentials/{key}"),
+    *("POST /api/auth/{operation}/begin", "POST /api/auth/{operation}/finish"),
+    *("PUT /api/agents/telegram", "POST /api/agents/telegram/link", "POST /api/agents/telegram/people"),
+    "DELETE /api/agents/telegram/people/{key}",
+    *("GET /api/agents/device/bridge", "POST /api/agents/device/{slug}/pair"),
+    "DELETE /api/agents/device/{slug}",
+}
+# Whoever has no session yet needs these.
+DOOR = {
+    *("GET /api/health", "GET /api/auth/status", "POST /api/auth/join", "POST /api/auth/token"),
+    "POST /api/phones/claim",
+}
+
+
+def test_a_friend_can_have_the_whole_dashboard_but_never_what_lets_people_in(config, hub):
+    def every(routes):
+        for route in routes:
+            if inner := getattr(route, "original_router", None):
+                yield from every(inner.routes)
+            for verb in (getattr(route, "methods", None) or set()) - {"HEAD", "OPTIONS"}:
+                yield verb, route.path
+
+    guest = SimpleNamespace(ducks=["sky"], features=ALL)
+    closed = set()
+    for verb, path in every(server.create_app(config).routes):
+        if path.startswith("/api/"):
+            real = path.replace("{duck}", "sky").replace("{slug}", "sky")
+            real = re.sub(r"(?<=/firmware/|api/ducks/){key}", "sky", real)
+            if feature_of(verb, re.sub(r"{[^}]+}", "1", real), guest) is None:
+                closed.add(f"{verb} {path}")
+    assert closed - DOOR == OWNERS, "A new route goes with a feature in guests.py, or stays with the owner"
+
+
+def test_a_friend_with_everything_uses_the_pages_of_the_owner(config, hub):
+    with browser(config) as client:
+        sign_in(client, config)
+        client.post("/api/ducks", json={"name": "Sky"})
+        friend, _ = join(client, config, invite(client, ducks=["sky"], features=ALL).json()["url"])
+        seen = friend.get("/api/config").json()
+        assert seen["agent"] == client.get("/api/config").json()["agent"] and seen["guest"]["name"] == "Ada"
+        for path in ("log", "agents", "runs", "notes", "ducks", "recordings?duck=sky", "firmware/sky"):
+            assert friend.get("/api/" + path).status_code == 200, path
+        for path in ("firmware/duck", "recordings?duck=duck", "recordings"):
+            assert friend.get("/api/" + path).status_code == 403, "Only the ducks of the invitation"
+        assert friend.get("/api/log").json() == client.get("/api/log").json()
+        note = {"text": "Ada likes to dance", "about": "", "important": False}
+        assert friend.post("/api/notes", json=note).status_code == 409, "They wait for the owner"
+        with websocket(client, config):
+            assert friend.post("/api/notes", json=note).status_code == 200
+            changed = {"personality": "Kind", "agent_gestures": True, "agent": None}
+            assert friend.put("/api/config", json=changed).json()["personality"] == "Kind"
+            mine = friend.post("/api/ducks", json={"name": "Moss"}).json()["id"]
+            assert mine in client.get("/api/guests").json()["friends"][0]["ducks"]
+            assert friend.delete("/api/ducks/duck").status_code == 403
+            assert friend.delete(f"/api/ducks/{mine}").status_code == 200
+        texts = [r["text"] for r in client.get("/api/log").json()["rows"] if r["actor"] == "Ada"]
+        assert "Changed something in Agents" in texts and "Changed something in Settings" in texts
+        key = client.get("/api/guests").json()["friends"][0]["id"]
+        client.put(f"/api/guests/{key}", json={"features": ["care"], "control": False, "supervised": False})
+        assert "agent" not in friend.get("/api/config").json()
+        answer = friend.post("/api/firmware/sky", json={"call": "robot.shutdown"})
+        assert "not control" in answer.text, "Care moves a duck only for who may drive it"
 
 
 def test_preview_has_no_friends_and_no_real_ducks(config):

@@ -33,20 +33,35 @@ To learn moves from anyone but Pollen, a real duck needs one setting. See [Moves
 ## Invite a friend
 
 1. On a deployed dashboard, open the **Menu** and choose **Invite a friend**.
-2. Pick whether your friend may drive or only watch, for how long, and which ducks. One sentence sums it up before you create the invitation.
+2. Give a name, pick for how long and which ducks, and decide what your friend can use. **Everything** starts on. Switch it off to choose part by part.
 3. Let your friend scan the QR code, or send the link. Your friend needs a browser and no account.
 
-| | Owner | Friend who drives | Friend who watches |
-| --- | --- | --- | --- |
-| See the chosen ducks and their cameras | all | yes | yes |
-| Stop the ducks they can see | yes | yes | yes |
-| Drive, head, body, expressions, sounds, light, combos, games, learned moves | yes | yes | no |
-| Map, depth, volume, photos, Care | yes | no | no |
-| Find and add moves, chat, voice, recordings, log, settings | yes | no | no |
+Your friend gets your duck, your agent and your dashboard, not a copy of them. Each switch opens one part:
 
+| Switch | What your friend can do |
+| --- | --- |
+| **Drive** | Walk, head, body, expressions, sounds, light, combos, games and learned moves |
+| **Talk** | Read and write in your conversation, with the same agent and what it remembers |
+| **Voice calls** | Speak with your agent from their page |
+| **Teach** | Find new moves, add and forget them |
+| **Map** | See the map and the depth picture, and send the duck on trips |
+| **Photos and volume** | Take photos and change how loud the duck is |
+| **Care** | See its health, and use its power, Wi-Fi, updates and photos |
+| **Runs** | Watch, review, share and delete recordings |
+| **Agents** | Set up the voice, the Thinker and the memory |
+| **Settings** | Change the AI model, what agents may do and the ducks |
+| **Activity log** | Read who did what, with messages from Telegram |
+
+Whatever is on, they see the chosen ducks and their cameras and can stop them. Runs, Agents, Settings and the log are about all your ducks, also those you did not choose.
+
+Passkeys, phones, AI apps, people on Telegram, the pairing of an audio bridge and invitations always stay yours. With one of those, somebody could come back after their visit.
+
+- **Change it at any time.** Open **Invite a friend**, press the friend's name and flip a switch. Their page follows, without a new link.
 - The link opens once, within a day, and then belongs to that browser. The server keeps only a hash of it.
-- **Only while I have the dashboard open** starts on: when you leave, your friend's controls pause.
-- **Take back** returns a duck to you and **End** ends the visit, both at once. An invitation that nobody opened ends the same way. The log names who did what.
+- **Only while I have the dashboard open** starts on: when you leave, your friend can only look.
+- **You and a friend can take over from each other** at any time, also while **Keep controls on** is ticked. The duck stops first, and your page says who has it. **Take back** returns it to you. Two friends cannot take a duck from each other.
+- **Talk is one conversation.** Your friend reads all of it, from before too. What people wrote to the duck on Telegram is there only with **Activity log**. The agent may tell them what it remembers. Names show who wrote what. Their messages and calls use your AI account. Leave **Talk** off to keep the conversation to yourself.
+- **End visit** ends it at once, or an invitation that nobody opened. The log names who did what.
 - [Runs](dataset.md) record what guests do too, so tell them. Only the owner can review or export runs.
 
 ## Ducks that hear each other

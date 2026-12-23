@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { api, err, type Access, type Duck, type Move } from './api'
+import { api, can, err, type Access, type Duck, type Move } from './api'
 import { ComboBuilder } from './Combo'
 import type { Command, Show } from './Controls'
 import { calm, PolicyVideo, useFilms, type Films } from './Gallery'
@@ -153,8 +153,10 @@ export function Teach({
 }) {
   const [all, setAll] = useState(false)
   const [chosen, choose] = useState('')
+  /** Without it a friend only runs what the duck knows already. */
+  const teaches = can(cfg, 'teach')
   const list = useRef<HTMLDivElement>(null)
-  const films = useFilms(open && !cfg.guest)
+  const films = useFilms(open)
   const { targets } = robot
   const driving = targets.some(d => d.control.driving)
   const moves = [...new Map(targets.flatMap(d => d.moves).map(m => [m.name, m])).values()]
@@ -257,8 +259,8 @@ export function Teach({
                     key={move.name}
                     data-move={move.name}
                     class={targets.some(d => d.control.effect === move.name) ? 'playing' : ''}
-                    disabled={!!cfg.guest && cannot(move)}
-                    onClick={() => (cfg.guest ? void perform(move) : choose(move.name))}
+                    disabled={!teaches && cannot(move)}
+                    onClick={() => (teaches ? choose(move.name) : void perform(move))}
                   >
                     {film?.poster && <img src={film.poster} alt="" loading="lazy" />}
                     <span>
@@ -280,7 +282,7 @@ export function Teach({
           </>
         )}
       </section>
-      {!page && !cfg.guest && (
+      {!page && teaches && (
         <section class="section learn">
           <div>
             <h2>Something new</h2>
@@ -296,7 +298,7 @@ export function Teach({
           sounds={cfg.sounds}
           expressions={[...new Set(targets.flatMap(d => d.expressions))]}
           moves={moves}
-          agent={!cfg.guest}
+          agent={can(cfg, 'talk')}
           disabled={driving || !targets.some(free)}
           running={targets.find(d => d.control.combo)?.control.combo ?? null}
           end={() =>
@@ -307,7 +309,7 @@ export function Teach({
           }
           play={steps => void play(steps)}
           first={
-            real && !cfg.guest
+            real && can(cfg, 'settings')
               ? {
                   label: stand ? `Try it on ${stand.name} first` : 'Add a simulated duck to try it first',
                   run: steps => void tryOut(steps),

@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from . import keys, mcp_server, phones, providers, steps, suggest
+from . import keys, mcp_server, names, phones, providers, steps, suggest
 from .agent import Brain
 from .agents import Agents
 from .agents import router as agent_routes
@@ -28,7 +28,7 @@ from .episodes import action_source
 from .firmware import Firmware
 from .firmware import router as firmware_routes
 from .fleet import DuckForm, Fleet, summary
-from .guests import Guests, Invitation
+from .guests import CHANGES, Guests, Invitation, Rights, feature_of
 from .hardware import Hardware
 from .library import Library
 from .live_thinker import LiveThinker, Start
@@ -41,6 +41,10 @@ from .voice import Hangup
 
 # The longest text that a socket acts on, in bytes.
 SHORT = 4 << 10
+# The longest message of a friend, in characters. The owner pays for reading it.
+LONGEST = 4000
+# What a page may watch besides the duck and its camera goes with the map. The other views belong to Care.
+MAP_VIEWS = ("map", "depth")
 
 
 def body_limit(path):
@@ -152,7 +156,7 @@ def create_app(config: Config | None = None, device=None, hub=None):
     app.include_router(dataset_routes(lambda: fleet.dataset))
     app.include_router(agent_routes(lambda: agents))
     app.include_router(device_routes(lambda: agents, gate))
-    app.include_router(firmware_routes(lambda: firmware))
+    app.include_router(firmware_routes(lambda: firmware, lambda req: visitor(req)))
     app.include_router(recorder_routes(lambda key: fleet.ducks[fleet.get(key).cfg.slug].recorder))
     app.add_middleware(LimitBody)
 
@@ -173,7 +177,20 @@ def create_app(config: Config | None = None, device=None, hub=None):
             return Response(status_code=400)
         if len(size) > 10 or int(size) > body_limit(req.url.path):
             return Response(status_code=413)
+        guest = visitor(req)
+        change = guest and req.method not in ("GET", "HEAD")
+        part = change and CHANGES.get(feature_of(req.method, req.url.path, guest))
+        # Their messages may still say stop, see begin_turn.
+        always = ("/api/control/stop", "/api/auth/logout", "/api/chat/stream")
+        if change and away(guest) and req.url.path not in always:
+            return JSONResponse(
+                {"detail": "Wait for the owner to open the dashboard"},
+                status_code=409,
+                headers={"Cache-Control": "no-store"},
+            )
         response = await call_next(req)
+        if part and response.status_code < 400 and not req.url.path.startswith("/api/models"):
+            store.add(guest.name, "settings", f"Changed something in {part}")
         private = over_mcp or req.url.path.startswith("/api/")
         # A proxy that compresses a stream would hold it back.
         response.headers["Cache-Control"] = ("no-store" if private else "no-cache") + (
@@ -237,6 +254,10 @@ def create_app(config: Config | None = None, device=None, hub=None):
     async def health():
         return {"ok": True}
 
+    def away(guest):
+        """Whether this friend waits, because the owner lets them in only while they are here."""
+        return guest.supervised and not fleet.attended()
+
     def visitor(req):
         return None if gate.identity(req) else gate.visitor(req)
 
@@ -261,15 +282,16 @@ def create_app(config: Config | None = None, device=None, hub=None):
             "with_posture": [name for name, keys in TRACKS.items() if any(k.get("skill") for k in keys)],
             "reach": {"head": steps.REACH, "body": steps.POSE, "speed": steps.TOP_SPEED},
         }
-        if guest:
-            return {
-                **shared,
-                "guest": {"name": guest.name, "control": guest.control, "expires": guest.expires},
-            }
         choice = providers.saved(cfg, store)
+        if guest:
+            # Which service answers is said where a picture goes to it.
+            shared["guest"] = {**guest.about(), "model": choice.cloud, "provider": choice.info.label}
+            # The pages of the agents show what is set for them.
+            if not (guest.may("settings") or guest.may("agents")):
+                return shared
         return {
-            **shared,
             "guest": None,
+            **shared,
             "robot_id": cfg.robot_id if cfg.mode == "robot" else "",
             "allow_motion": cfg.allow_motion,
             "color": fleet.first.cfg.color,
@@ -303,8 +325,11 @@ def create_app(config: Config | None = None, device=None, hub=None):
         return fleet.details()
 
     @app.post("/api/ducks")
-    async def add_duck(form: DuckForm):
-        return {**fleet.details(), "id": await fleet.add(form)}
+    async def add_duck(form: DuckForm, req: Request):
+        key = await fleet.add(form)
+        if guest := visitor(req):
+            guests.lend(guest, key)
+        return {**fleet.details(), "id": key}
 
     @app.put("/api/ducks/{key}")
     async def change_duck(key: str, form: DuckForm):
@@ -334,6 +359,12 @@ def create_app(config: Config | None = None, device=None, hub=None):
         if guest is None:
             raise HTTPException(404, "That invitation is already gone")
         fleet.dismiss(guest)
+        return friends()
+
+    @app.put("/api/guests/{key}")
+    async def change_guest(key: int, body: Rights):
+        # Their page connects again and reads what it may do now.
+        fleet.dismiss(guests.change(key, body))
         return friends()
 
     @app.get("/api/moves/previews")
@@ -369,7 +400,7 @@ def create_app(config: Config | None = None, device=None, hub=None):
         }
 
     @app.post("/api/moves")
-    async def learn(lesson: Lesson):
+    async def learn(req: Request, lesson: Lesson):
         learned = {}
 
         async def teach(control):
@@ -378,12 +409,14 @@ def create_app(config: Config | None = None, device=None, hub=None):
 
         if not lesson.ducks:
             raise Refused("Choose a duck first")
-        results = await fleet.each([fleet.get(key) for key in dict.fromkeys(lesson.ducks)], teach)
+        results = await fleet.each(
+            [fleet.get(key, visitor(req)) for key in dict.fromkeys(lesson.ducks)], teach
+        )
         return {"results": results, "names": learned, "message": summary(results)}
 
     @app.delete("/api/moves/{duck}/{name}")
-    async def forget(duck: str, name: str):
-        return {"message": await moves.forget(fleet.get(duck), name)}
+    async def forget(req: Request, duck: str, name: str):
+        return {"message": await moves.forget(fleet.get(duck, visitor(req)), name)}
 
     @app.post("/api/models/options")
     async def model_options(body: providers.ModelChoice):
@@ -398,8 +431,13 @@ def create_app(config: Config | None = None, device=None, hub=None):
         return {"rows": store.recent(after=after)}
 
     @app.get("/api/chat/history")
-    async def history(before: int = 0, after: int = 0):
-        return {"rows": store.conversation(before, after)}
+    async def history(req: Request, before: int = 0, after: int = 0):
+        # What people write to the duck on Telegram is between them and the owner.
+        return {
+            "rows": store.conversation(
+                before, after, private=not (guest := visitor(req)) or guest.may("log")
+            )
+        }
 
     @app.delete("/api/chips")
     async def clear_chips(duck: str = ""):
@@ -421,6 +459,17 @@ def create_app(config: Config | None = None, device=None, hub=None):
         if not message.strip():
             raise HTTPException(400, "Write a message first")
         peer = fleet.tabs.get(body.peer)
+        if guest := visitor(req):
+            if peer is None or peer.guest is not guest:
+                raise Refused("Dashboard reconnected. Try again.")
+            if len(message) > LONGEST:
+                raise Refused("That is too long. Split it into shorter messages.")
+            if (
+                away(guest)
+                and names.stop_target(message, [c.cfg.name for c in fleet.visible(guest)]) is None
+            ):
+                raise Refused("Wait for the owner to open the dashboard")
+            return brain.turn(peer, message, picture=body.picture, speaker=guest.name)
         if body.peer and (peer is None or peer.identity != gate.identity(req)):
             raise Refused("Dashboard reconnected. Try again.")
         return brain.turn(peer, message, picture=body.picture)
@@ -436,7 +485,7 @@ def create_app(config: Config | None = None, device=None, hub=None):
 
     @app.post("/api/chat/stream")
     async def stream(body: Ask, req: Request):
-        turn = begin_turn(body, req)
+        turn, guest = begin_turn(body, req), visitor(req)
 
         async def lines():
             queue = asyncio.Queue()
@@ -457,7 +506,7 @@ def create_app(config: Config | None = None, device=None, hub=None):
                         event = await asyncio.wait_for(queue.get(), 10)
                     except TimeoutError:
                         event = {"type": "busy"}
-                    if event is None:
+                    if event is None or guest and visitor(req) is not guest:
                         return
                     yield json.dumps(event) + "\n"
             finally:
@@ -473,7 +522,8 @@ def create_app(config: Config | None = None, device=None, hub=None):
         guest = visitor(req)
         wanted = body.ducks if body else []
         controls = [fleet.get(key, guest) for key in wanted] if wanted else fleet.visible(guest)
-        how = {"source": body.source, "release": body.release} if body else {}
+        # Controls that the owner keeps on are not a friend's to give up.
+        how = {"source": body.source, "release": body.release and not guest} if body else {}
         results = await fleet.stop(controls, guest.name if guest else "operator", **how)
         return JSONResponse(
             {
@@ -534,15 +584,14 @@ def create_app(config: Config | None = None, device=None, hub=None):
             raise HTTPException(404, "Sound unavailable")
         return FileResponse(ROOT / "app" / "emotions" / f"{name}.wav", media_type="audio/wav")
 
-    def welcome(ws):
-        return gate.identity(ws) or gate.visitor(ws)
+    welcome = gate.who
 
-    async def accept(ws, guests_too=True):
+    async def accept(ws):
         if (
             not gate.host_ok(ws)
             or ws.headers.get("origin") not in (cfg.origin, None)
             or (ws.headers.get("origin") is None and not phones.is_phone(gate.identity(ws)))
-            or not (welcome(ws) if guests_too else gate.identity(ws))
+            or not welcome(ws)
         ):
             await ws.close(code=4401)
             return False
@@ -593,12 +642,15 @@ def create_app(config: Config | None = None, device=None, hub=None):
 
     @app.websocket("/ws/thinker")
     async def thinker_socket(ws: WebSocket):
-        if not await accept(ws, guests_too=False):
+        if not await accept(ws):
             return
         reason = ""
         try:
             body = Start.model_validate_json(await asyncio.wait_for(read_text(ws), 5))
-            await LiveThinker(agents, body, lambda: gate.identity(ws)).run(ws)
+            guest = visitor(ws)
+            if guest and not guest.may("agents"):
+                raise Refused("The owner did not switch on the agents for you")
+            await LiveThinker(agents, body, lambda: gate.who(ws)).run(ws)
         except ValidationError:
             reason = "Check the selected duck and timing."
         except Refused as exc:
@@ -614,8 +666,9 @@ def create_app(config: Config | None = None, device=None, hub=None):
 
     @app.websocket("/ws/voice")
     async def voice_socket(ws: WebSocket):
-        if not await accept(ws, guests_too=False):
+        if not await accept(ws):
             return
+        guest = visitor(ws)
         lock = asyncio.Lock()
 
         async def say(packet):
@@ -642,11 +695,19 @@ def create_app(config: Config | None = None, device=None, hub=None):
         try:
             key = await asyncio.wait_for(read_text(ws), 5)
             peer = fleet.tabs.get(key)
-            if peer is None or peer.identity != gate.identity(ws):
+            if not peer or peer.who != gate.who(ws):
                 raise Refused("Dashboard reconnected. Start voice again.")
-            await agents.voice.converse(
-                peer, hear, say, lambda: gate.identity(ws) and peer.id in fleet.tabs
-            )
+            if guest and not guest.may("voice"):
+                raise Refused("The owner did not switch on voice calls for you")
+            if guest and away(guest):
+                raise Refused("Wait for the owner to open the dashboard")
+
+            def there():
+                if guest:
+                    return visitor(ws) is guest and not away(guest) and peer.id in fleet.tabs
+                return gate.identity(ws) and peer.id in fleet.tabs
+
+            await agents.voice.converse(peer, hear, say, there)
         except Refused as exc:
             with contextlib.suppress(Hangup):
                 await say({"type": "end", "text": str(exc)})
@@ -686,7 +747,8 @@ def create_app(config: Config | None = None, device=None, hub=None):
                 if flock != shown:
                     shown = flock
                     await send({"type": "flock", "ducks": flock})
-                if not guest and (chips := suggest.packet(store)) != offered:
+                talks = guest is None or guest.may("talk")
+                if talks and (chips := suggest.packet(store)) != offered:
                     offered = chips
                     await send(chips)
                 detailed = len(peer.selected) == 1
@@ -705,14 +767,14 @@ def create_app(config: Config | None = None, device=None, hub=None):
                     {
                         "type": "state",
                         "peer": peer.id,
-                        "chat": 0 if guest else store.last_chat,
-                        "calls": ""
-                        if guest
-                        else ", ".join(
-                            link.control.cfg.name for link in agents.devices.links.values() if link.wanted
+                        "chat": store.last_chat if talks else 0,
+                        "calls": ", ".join(
+                            link.control.cfg.name
+                            for link in agents.devices.links.values()
+                            if link.wanted and link.control in mine()
                         ),
                         "working": ""
-                        if guest
+                        if not talks
                         else " · ".join(
                             filter(
                                 None,
@@ -720,7 +782,8 @@ def create_app(config: Config | None = None, device=None, hub=None):
                                     *(
                                         f"{s.subject.control.cfg.name} · Thinker"
                                         for s in agents.workers.values()
-                                        if s.subject.thinking or s.subject.analyzing
+                                        if (s.subject.thinking or s.subject.analyzing)
+                                        and s.subject.control in mine()
                                     ),
                                     "Telegram" if "telegram" in brain.busy else "",
                                     "Chat" if "chat" in brain.busy else "",
@@ -780,7 +843,12 @@ def create_app(config: Config | None = None, device=None, hub=None):
                         peer.selected = [c.cfg.slug for c in mine() if c.cfg.slug in wanted]
                         continue
                     if "watch" in packet:
-                        peer.views = [] if guest else Watch.model_validate(packet).watch
+                        views = Watch.model_validate(packet).watch
+                        peer.views = (
+                            views
+                            if not guest
+                            else [v for v in views if guest.may("map" if v in MAP_VIEWS else "care")]
+                        )
                         continue
                     key, to = packet.pop("id", ""), packet.pop("to", {})
                     if (

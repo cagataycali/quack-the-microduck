@@ -9,7 +9,19 @@ from pydantic import BaseModel, ConfigDict, Field
 from strands import Agent
 
 from . import episodes, memory, names, providers, voice_bridge
-from .agent import QUIET, can_look, instructions, looking, make_tools, pictures, video_tools
+from .agent import (
+    QUIET,
+    can_look,
+    guest_of,
+    instructions,
+    looking,
+    make_tools,
+    permitted,
+    pictures,
+    scope,
+    timeline,
+    video_tools,
+)
 from .conversation import Turn
 from .protocol import Refused
 from .tools import tool
@@ -170,6 +182,8 @@ class Voice:
     def __init__(self, fleet, brain, duck=""):
         self.duck = duck
         self.fleet, self.brain, self.store = fleet, brain, fleet.store
+        # The ducks that whoever is on the call may use.
+        self.scope = fleet
         self.active = False
         # False for a call that only speaks. See Devices.speak.
         self.hears = True
@@ -228,7 +242,7 @@ class Voice:
             """
             frames = []
             try:
-                pairs = looking(self.fleet, name or self.duck, peer, seconds)
+                pairs = looking(self.scope, name or self.duck, peer, seconds)
                 Turn(self.store.frames).content(pictures(pairs), frames)
                 model = await asyncio.to_thread(providers.build, choice)
                 eyes = Agent(
@@ -264,24 +278,30 @@ class Voice:
         """The ducks whose Thinker lines this call says. The dashboard's call covers those without their own."""
         return [self.duck] if self.duck else [n for n in self.fleet.names if n not in self.brain.calls]
 
+    def log(self):
+        return timeline(self.store, "voice", guest=guest_of(self.scope))
+
     def notes(self):
         """The numbers of the notes that fit the talk now, as in the prompt."""
-        return {n["id"] for n in memory.known(self.fleet, self.store.shared(), me=self.duck)[0]}
+        return {n["id"] for n in memory.known(self.scope, self.log(), me=self.duck)[0]}
 
     def epochs(self):
         return {control.cfg.slug: control.epoch for control in self.fleet.controls}
 
     async def hush(self, text):
-        target = names.stop_target(text, self.fleet.names)
+        target = names.stop_target(text, self.scope.names)
         if target is not None:
-            await self.fleet.stop(
-                [c for c in self.fleet.controls if not target or c.cfg.name in target], "voice"
+            await self.scope.stop(
+                [c for c in self.scope.controls if not target or c.cfg.name in target], "voice"
             )
 
     async def converse(self, peer, hear, say, alive):
         """Run one call. Without `hear` it only says the Thinker's lines, with no tools, and ends by itself."""
         if self.active:
-            raise Refused("Voice is already in use in another tab.")
+            friend = self.peer and self.peer.guest
+            raise Refused(
+                f"{friend.name} is on a call now." if friend else "Voice is already in use in another tab."
+            )
         if self.fleet.cfg.preview:
             raise Refused("The local preview has no voice.")
         mine = self.saved()
@@ -289,9 +309,11 @@ class Voice:
         if mine["key"] and not mine["has_key"]:
             raise Refused(f"Add an API key for {label} under Agents.")
         self.active, self.error, self.peer, self.hears = True, "", peer, hear is not None
+        self.scope = scope(self.fleet, peer)
+        guest = guest_of(self.scope)
         agent = None
         tasks = set()
-        talk = Transcript(self.store, say, self.duck)
+        talk = Transcript(self.store, say, self.duck, guest.name if guest else "operator")
         requests = Requests(mine["model"])
         try:
             region = self.store.get("region") or self.fleet.cfg.region or "us-east-1"
@@ -303,7 +325,7 @@ class Voice:
             events = asyncio.Queue()
             moment = {"epochs": self.epochs()}
             kit = make_tools(
-                self.fleet,
+                self.scope,
                 self.brain.moves,
                 self.brain.firmware,
                 peer,
@@ -316,15 +338,16 @@ class Voice:
             choice = providers.saved(self.fleet.cfg, self.store)
             if not self.hears:
                 kit = []
-            elif can_look(self.fleet, choice):
+            elif can_look(self.scope, choice):
                 kit.append(self.camera(peer, choice, events))
-                kit.extend(video_tools(self.fleet, peer, events, "voice", self.brain.devices))
+                kit.extend(video_tools(self.scope, peer, events, "voice", self.brain.devices))
+            kit = permitted(kit, self.scope)
             shared_at = self.store.last_shared
             knows = self.notes()
             agent = kind(
                 model=model,
                 tools=kit,
-                system_prompt=instructions(self.fleet, peer, "voice", speaker=self.duck),
+                system_prompt=instructions(self.scope, peer, "voice", speaker=self.duck),
             )
             rates = model.get_audio_config()
             async with asyncio.timeout(15):
@@ -442,7 +465,7 @@ class Voice:
                     if shared_at != self.store.last_shared and hasattr(model, "refresh_context"):
                         changed = any(
                             (r["channel"] != "voice" or r["duck"] != self.duck) and r["id"] > shared_at
-                            for r in self.store.shared()
+                            for r in self.log()
                         )
                         shared_at = self.store.last_shared
                         # With many notes, the talk can turn to something that others of them are about.
@@ -450,7 +473,7 @@ class Voice:
                         if changed or fit - knows:
                             knows = fit
                             await model.refresh_context(
-                                instructions(self.fleet, peer, "voice", speaker=self.duck)
+                                instructions(self.scope, peer, "voice", speaker=self.duck)
                             )
 
             async def thoughts():
@@ -527,8 +550,8 @@ class Requests:
 
 
 class Transcript:
-    def __init__(self, store, say, duck=""):
-        self.duck = duck
+    def __init__(self, store, say, duck="", speaker="operator"):
+        self.duck, self.speaker = duck, speaker
         self.store, self.say = store, say
         self.open = set()
         self.held = []
@@ -552,7 +575,7 @@ class Transcript:
             elif role == "user":
                 self.open.discard(key)
                 if text:
-                    self.store.add("operator", "user", text, "voice", self.duck)
+                    self.store.add(self.speaker, "user", text, "voice", self.duck)
             if not self.open:
                 self.flush()
         await self.say(

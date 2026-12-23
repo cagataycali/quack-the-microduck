@@ -2,7 +2,7 @@ import './style.css'
 import './panels.css'
 import { render } from 'preact'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { api, err, type Access, type Session } from './api'
+import { api, can, err, type Access, type Session } from './api'
 import { useFlock } from './useFlock'
 import { useStop } from './useStop'
 import { ignoreDoublePress } from './doublePress'
@@ -71,7 +71,7 @@ function Dashboard({ initial }: { initial: Access }) {
   const [dialog, setDialog] = useState<DialogName | null>(null)
   const [about, setAbout] = useState('')
   const [chatOpen, setChatOpen] = useState(false)
-  const [arena, setArena] = useState(() => !initial.guest && location.hash === '#arena')
+  const [arena, setArena] = useState(() => can(initial, 'settings') && location.hash === '#arena')
   const [panel, setPanel] = useState<Panel | null>(() => (firstVisit() && !arena ? 'Welcome' : null))
   const [tall, setTall] = useState(false)
   const [jump, setJump] = useState<{ section: Section } | null>(null)
@@ -128,18 +128,27 @@ function Dashboard({ initial }: { initial: Access }) {
     setDialog(name)
     if (name === 'care') robot.show(duck)
   }
-  const robot = useFlock(notify)
+  const robot = useFlock(notify, cfg.guest)
   const pinned = usePinned(robot, dark, notify)
   useStop(robot, pinned.floating)
   const asking = useQuestion()
   const { ducks, focus, targets } = robot
+  // Somebody else moves the duck now. The owner hears about it wherever they are in the dashboard.
+  const visitors = ducks
+    .flatMap(d =>
+      d.control.guest && d.control.holder ? `${d.control.holder} has the controls of ${d.name}` : [],
+    )
+    .join('. ')
+  useEffect(() => {
+    if (visitors && !cfg.guest) notify(visitors)
+  }, [visitors])
   const wall = ducks.length > 1 && !focus
   const collecting = ducks.some(d => d.collecting)
   const failed = ducks.some(d => d.capture_error)
   const recording = failed ? 'Recording paused. Check storage.' : collecting ? 'Recording a run' : ''
 
   // Roaming is about where the duck is, so the map comes with it and leaves with it. Only one open duck has one.
-  const roaming = panel === 'Roam' && !!focus && !cfg.guest
+  const roaming = panel === 'Roam' && !!focus && can(cfg, 'map')
   useLayoutEffect(() => {
     if (!roaming) return
     const before = view
@@ -231,11 +240,11 @@ function Dashboard({ initial }: { initial: Access }) {
               at={chatOpen ? 'Talk' : panel}
               go={reveal}
               close={() => (chatOpen ? talk(false) : close())}
-              guest={!!cfg.guest}
+              talk={can(cfg, 'talk')}
             />
           )}
           <div class="top-side">
-            {robot.calls && !cfg.guest && (
+            {robot.calls && can(cfg, 'agents') && (
               <button
                 class="icon on-call"
                 aria-label={'Microphone on · ' + robot.calls}
@@ -328,7 +337,7 @@ function Dashboard({ initial }: { initial: Access }) {
               {!chatOpen && panel === 'Welcome' && (
                 <Welcome robot={robot} cfg={cfg} go={reveal} close={close} show={show} />
               )}
-              {!cfg.guest && (
+              {can(cfg, 'talk') && (
                 <Chat
                   robot={robot}
                   cfg={cfg}

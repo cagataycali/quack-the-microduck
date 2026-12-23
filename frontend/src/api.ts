@@ -1,6 +1,19 @@
 import type { Shell } from './model'
 
-export type Guest = { name: string; control: boolean; expires: number }
+/** What the owner can switch on for a friend, besides driving. */
+export type Feature =
+  'talk' | 'voice' | 'teach' | 'map' | 'photos' | 'care' | 'runs' | 'agents' | 'settings' | 'log'
+/** A friend of the owner. They share the duck, the agent and the conversation, as far as the owner switched it on. */
+export type Guest = {
+  name: string
+  control: boolean
+  features: Feature[]
+  expires: number
+  /** A language model answers in the chat, not the short commands. */
+  model: boolean
+  /** Who runs that model. */
+  provider: string
+}
 export type Session = {
   authenticated: boolean
   preview: boolean
@@ -47,7 +60,7 @@ export type Reach = {
   speed: number
 }
 export type Settings = Site & {
-  guest: null
+  guest: Guest | null
   agent: { provider: string; locked: boolean; options: Provider[] }
   personality: string
   agent_gestures: boolean
@@ -55,7 +68,13 @@ export type Settings = Site & {
   agent_camera: boolean
 }
 
-export type Access = Settings | (Site & { guest: Guest })
+/** Without its settings for a friend who has neither Settings nor Agents. */
+export type Access = Settings | (Site & { guest: Guest; agent?: undefined })
+/** Whether this is there for whoever looks: always for the owner, for a friend when the owner switched it on. */
+export const can = ({ guest }: Access, what: Feature) => !guest || guest.features.includes(what)
+/** Whether a language model answers whoever looks, not the short commands. */
+export const clever = (cfg: Access) =>
+  cfg.guest ? can(cfg, 'talk') && cfg.guest.model : cfg.agent?.provider !== 'local'
 
 export type Mode = 'sim' | 'robot'
 export type Move = {
@@ -247,6 +266,7 @@ export type Friend = {
   name: string
   ducks: string[]
   control: boolean
+  features: Feature[]
   supervised: boolean
   hours: number
   joined: boolean

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { AgentModel, draftFor, type Draft } from './AgentModel'
-import { api, err, type Duck, type Friend, type KeyInfo, type PhoneInfo, type Settings } from './api'
+import { api, can, err, type Duck, type Friend, type KeyInfo, type PhoneInfo, type Settings } from './api'
 import type { DialogName } from './Controls'
 import { Keys } from './Keys'
 import { colors } from './model'
@@ -57,7 +57,7 @@ export function Preferences({
   const real = robot.ducks.some(d => d.mode === 'robot')
   useUnsaved(edited ? 'Close without saving the changes to the agent?' : '')
   useEffect(() => {
-    if (cfg.preview || page) return
+    if (cfg.preview || cfg.guest || page) return
     void Promise.all([
       api<PhoneInfo[]>('phones'),
       api<{ friends: Friend[] }>('guests'),
@@ -213,47 +213,49 @@ export function Preferences({
           before you enable its controls.
         </p>
       )}
-      <Group title="People and phones">
-        {cfg.preview ? (
-          <p>Phones and friends can join a deployed dashboard. The demo only answers this computer.</p>
-        ) : (
-          <>
-            <Row
-              icon="phone"
-              title="Phones"
-              about="Use the Quack app with your ducks"
-              value={amount(counts.phones)}
-              open={() => open('phones')}
-            />
-            <Row
-              icon="friends"
-              title="Friends"
-              about="Let somebody drive or watch for a while"
-              value={amount(counts.friends)}
-              open={() => go('friends')}
-            />
-          </>
-        )}
-        <Row
-          icon="cube"
-          title="Connect an AI app"
-          about="Claude, Codex and others can use your ducks"
-          value={amount(counts.apps)}
-          open={() => open('apps')}
-        />
-        {!cfg.preview && (
-          <>
-            <Row
-              icon="key"
-              title="Passkeys"
-              about="Sign in with your face or finger"
-              value={amount(counts.keys)}
-              open={() => open('passkeys')}
-            />
-            <Row icon="lock" title="Lock now" about="Sign out this browser" plain open={lock} />
-          </>
-        )}
-      </Group>
+      {!cfg.guest && (
+        <Group title="People and phones">
+          {cfg.preview ? (
+            <p>Phones and friends can join a deployed dashboard. The demo only answers this computer.</p>
+          ) : (
+            <>
+              <Row
+                icon="phone"
+                title="Phones"
+                about="Use the Quack app with your ducks"
+                value={amount(counts.phones)}
+                open={() => open('phones')}
+              />
+              <Row
+                icon="friends"
+                title="Friends"
+                about="Let somebody drive or watch for a while"
+                value={amount(counts.friends)}
+                open={() => go('friends')}
+              />
+            </>
+          )}
+          <Row
+            icon="cube"
+            title="Connect an AI app"
+            about="Claude, Codex and others can use your ducks"
+            value={amount(counts.apps)}
+            open={() => open('apps')}
+          />
+          {!cfg.preview && (
+            <>
+              <Row
+                icon="key"
+                title="Passkeys"
+                about="Sign in with your face or finger"
+                value={amount(counts.keys)}
+                open={() => open('passkeys')}
+              />
+              <Row icon="lock" title="Lock now" about="Sign out this browser" plain open={lock} />
+            </>
+          )}
+        </Group>
+      )}
       <Group title="Sound and voice">
         <Row
           icon="spark"
@@ -262,12 +264,14 @@ export function Preferences({
           value={edited ? 'Not saved' : agent.provider === 'local' ? 'Short commands' : provider?.label}
           open={() => open('agent')}
         />
-        <Row
-          icon="agents"
-          title="Voice, memory and Telegram"
-          about="And the Thinker, which acts by itself"
-          open={() => go('agents')}
-        />
+        {can(cfg, 'agents') && (
+          <Row
+            icon="agents"
+            title={cfg.guest ? 'Voice and memory' : 'Voice, memory and Telegram'}
+            about="And the Thinker, which acts by itself"
+            open={() => go('agents')}
+          />
+        )}
         <Toggle
           icon="volume"
           title="Sounds in this browser"
@@ -292,7 +296,14 @@ export function Preferences({
             open={() => open('limits')}
           />
         )}
-        <Row icon="clock" title="Activity log" about="Who did what, and when" open={() => go('activity')} />
+        {can(cfg, 'log') && (
+          <Row
+            icon="clock"
+            title="Activity log"
+            about="Who did what, and when"
+            open={() => go('activity')}
+          />
+        )}
       </Group>
       <p class="address">This dashboard is {cfg.origin.split('://')[1]}</p>
     </>

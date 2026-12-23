@@ -74,7 +74,9 @@ export function DuckVoice({
           {error || duck.error}
         </p>
       )}
-      {!paired && (
+      {/* The key would still open the bridge after a friend has left. */}
+      {!duck.connected && robot.guest && <p>The owner connects it on their own page.</p>}
+      {!paired && !robot.guest && (
         <>
           <p>
             {duck.name} can listen and speak itself, without a browser. For that it runs a small program,
@@ -87,7 +89,7 @@ export function DuckVoice({
           </ol>
         </>
       )}
-      {paired && !duck.connected && (
+      {paired && !duck.connected && !robot.guest && (
         <>
           <p>
             Run the <Bridge /> on {duck.name}, and enter the pairing key when it asks.
@@ -124,7 +126,7 @@ export function DuckVoice({
       {(duck.connected || duck.active) && !duck.active && !info.voice.ready && (
         <p class="error">Set up the voice first, on the page before.</p>
       )}
-      {paired && (
+      {paired && !robot.guest && (
         <Group>
           <Row
             icon="close"
@@ -137,7 +139,7 @@ export function DuckVoice({
           />
         </Group>
       )}
-      {(duck.connected || duck.active || !paired) && (
+      {(duck.connected || duck.active || (!paired && !robot.guest)) && robot.may('voice') && (
         <div class="foot">
           {!paired ? (
             <button class="primary" disabled={busy || pairing} onClick={() => void pair()}>

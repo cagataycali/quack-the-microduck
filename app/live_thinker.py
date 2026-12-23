@@ -94,8 +94,7 @@ class LiveThinker:
         control, store = self.control, self.fleet.store
         if (
             not self.peer
-            or self.peer.guest
-            or self.peer.identity != self.identity()
+            or self.peer.who != self.identity()
             or self.fleet.tabs.get(self.start.peer) is not self.peer
         ):
             raise Refused("Dashboard reconnected. Start live interaction again.")

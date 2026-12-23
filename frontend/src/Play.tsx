@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { err, titleCase, type Duck, type GameName } from './api'
+import { can, err, titleCase, type Access, type Duck, type GameName } from './api'
 import { Icon, type IconName } from './icons'
 import { doing, explore, lookAround } from './map'
 import { looksFirst } from './MapView'
@@ -96,7 +96,7 @@ export function gameNews(duck: Duck) {
 
 /** After Stop, the way back is where people are, also without a panel. The panels have their own. */
 export function PausedBar({ robot, notify, enable }: GameProps & { enable: () => void }) {
-  const paused = robot.targets.filter(d => d.control.paused && canEnable(false)(d))
+  const paused = robot.targets.filter(d => d.control.paused && canEnable(robot.guest)(d))
   if (!paused.length) return null
   const real = paused.some(d => d.mode === 'robot')
   const resume = () => robot.send('arm', {}, d => paused.some(p => p.id === d.id)).then(notify)
@@ -195,7 +195,7 @@ export function Playing({ robot, notify }: GameProps) {
 }
 
 /** What a duck can do by itself: find its own way, and play. */
-export function Play({ robot, guest, notify, enable }: GameProps & { guest: boolean; enable: () => void }) {
+export function Play({ robot, cfg, notify, enable }: GameProps & { cfg: Access; enable: () => void }) {
   const [pending, setPending] = useState(false)
   async function act(
     action: string,
@@ -213,8 +213,8 @@ export function Play({ robot, guest, notify, enable }: GameProps & { guest: bool
     }
   }
   const { targets } = robot
-  const mapped = guest ? null : robot.focus
-  const waiting = targets.some(d => d.mode === 'robot' && canEnable(guest)(d))
+  const mapped = can(cfg, 'map') ? robot.focus : null
+  const waiting = targets.some(d => d.mode === 'robot' && canEnable(robot.guest)(d))
   const able = (kind: Kind) => (d: Duck) =>
     ready(d) &&
     d.seat !== true &&
@@ -317,7 +317,7 @@ export function Play({ robot, guest, notify, enable }: GameProps & { guest: bool
         <p class="hint">A game goes on until you press End or Stop, or leave the dashboard.</p>
         <div class="tiles">
           {kinds.filter(kind => !kind.real || targets.some(d => d.mode === 'robot')).map(game)}
-          {!guest &&
+          {can(cfg, 'photos') &&
             targets.some(d => d.mode === 'robot') &&
             tile(
               'Take a photo',

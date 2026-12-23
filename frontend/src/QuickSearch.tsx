@@ -1,3 +1,4 @@
+import { can, type Access } from './api'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { sections, type Panel, type Section, type Show } from './Controls'
 import { Icon, type IconName } from './icons'
@@ -17,8 +18,7 @@ type Destination = {
 /** The way to everything that is not one of the four places. Nobody has to know the words: it is a list first. */
 export function QuickSearch({
   robot,
-  guest,
-  preview,
+  cfg,
   show,
   navigate,
   dark,
@@ -28,8 +28,7 @@ export function QuickSearch({
   lock,
 }: {
   robot: Flock
-  guest: boolean
-  preview: boolean
+  cfg: Access
   show: Show
   navigate: (next: Panel | Place, section?: Section) => void
   dark: boolean
@@ -43,6 +42,7 @@ export function QuickSearch({
   const input = useRef<HTMLInputElement>(null)
   const results = useRef<HTMLDivElement>(null)
   const { ducks, focus } = robot
+  const { guest, preview } = cfg
   const destinations: Destination[] = []
   const add = (group: string, title: string, icon: IconName, open: () => void, note = '', keywords = '') =>
     destinations.push({ group, title, icon, open, note, keywords })
@@ -50,8 +50,10 @@ export function QuickSearch({
     show(null)
     robot.show(id)
   }
-  if (!guest) {
-    const all = 'Dashboard'
+  const all = 'Dashboard'
+  const learn = () =>
+    add(all, 'Find moves', 'spark', () => show('moves'), '', 'library policies videos hugging face teach')
+  if (can(cfg, 'agents'))
     add(
       all,
       'Agents',
@@ -60,6 +62,7 @@ export function QuickSearch({
       'Voice, Telegram, memory and the Thinker',
       'microphone',
     )
+  if (can(cfg, 'runs'))
     add(
       all,
       'Runs',
@@ -68,15 +71,15 @@ export function QuickSearch({
       recording || 'What was recorded, to review and share',
       'dataset recordings export sync hugging face replay history',
     )
-    add(all, 'Find moves', 'spark', () => show('moves'), '', 'library policies videos hugging face teach')
+  if (can(cfg, 'teach')) learn()
+  if (can(cfg, 'settings'))
     add(all, 'Settings', 'settings', () => show('settings'), '', 'model provider reasoning passkeys phones')
-    if (!preview)
-      add(all, 'Invite a friend', 'friends', () => show('friends'), '', 'guests share invitation friends')
-    add(all, 'Team arena', 'orbit', arena, 'Simulate four ducks together')
-  }
+  if (!guest && !preview)
+    add(all, 'Invite a friend', 'friends', () => show('friends'), '', 'guests share invitation friends')
+  if (can(cfg, 'settings')) add(all, 'Team arena', 'orbit', arena, 'Simulate four ducks together')
   if (focus) {
     const { name, id } = focus
-    if (!guest) {
+    if (can(cfg, 'care'))
       add(
         name,
         'Care for ' + name,
@@ -85,8 +88,8 @@ export function QuickSearch({
         '',
         'health wifi photos pictures updates power battery',
       )
+    if (can(cfg, 'settings'))
       add(name, name + ' settings', 'sliders', () => show('duck', id), '', 'rename colour network address')
-    }
     add(
       name,
       'About ' + name,
@@ -100,9 +103,9 @@ export function QuickSearch({
     add('Ducks', 'All ducks', 'grid', () => view(''), '', 'flock')
     for (const duck of ducks) add('Ducks', duck.name, 'cube', () => view(duck.id), mood(duck).text)
   }
-  if (!guest)
+  if (can(cfg, 'settings'))
     add(ducks.length > 1 ? 'Ducks' : 'More', 'Add a duck', 'plus', () => show('duck'), '', 'pair connect')
-  if (!guest) add('More', 'Activity log', 'clock', () => show('activity'), '', 'events history')
+  if (can(cfg, 'log')) add('More', 'Activity log', 'clock', () => show('activity'), '', 'events history')
   add('More', 'Keyboard shortcuts', 'keyboard', () => show('keys'), '', 'keys help')
   add('More', 'Welcome', 'bulb', () => navigate('Welcome'), 'Meet your duck again', 'help start tour hello')
   add(
@@ -120,7 +123,7 @@ export function QuickSearch({
     add('More', guest ? 'Leave' : 'Lock dashboard', 'lock', lock, '', 'sign out log out session')
   // These have their own way in, so they only answer somebody who looks for them.
   if (query.trim()) {
-    if (!guest)
+    if (can(cfg, 'talk'))
       add('Places', 'Talk', 'chat', () => navigate('Talk'), '', 'chat ask agent message conversation')
     for (const [section, panel, title, icon, keywords] of sections)
       add(panel, title, icon, () => navigate(panel, section), '', keywords)

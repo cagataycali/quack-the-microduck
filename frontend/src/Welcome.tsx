@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks'
-import { err, type Access } from './api'
+import { err, type Access, can } from './api'
 import type { Show } from './Controls'
 import { favorites } from './Drive'
 import { Icon } from './icons'
@@ -62,7 +62,7 @@ export function Welcome({
           <p class="lead">Four things to do with {name}. Start anywhere.</p>
           <div class="rows">
             {places
-              .filter(([place]) => !guest || place !== 'Talk')
+              .filter(([place]) => can(cfg, 'talk') || place !== 'Talk')
               .map(([place, icon]) => (
                 <button class="row" key={place} onClick={() => go(place)}>
                   <span class="row-icon">

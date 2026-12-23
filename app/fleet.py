@@ -119,7 +119,7 @@ class Fleet:
             return [c for c in self.controls if c.cfg.name in wanted]
         if peer and (chosen := [c for c in self.controls if c.cfg.slug in peer.selected]):
             return chosen
-        if len(self.ducks) == 1:
+        if len(self.controls) == 1:
             return self.controls
         raise Refused(f"Say which duck: {', '.join(self.names)} or all")
 

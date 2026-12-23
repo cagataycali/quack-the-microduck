@@ -113,6 +113,7 @@ class Store:
             important="INTEGER NOT NULL DEFAULT 0",
             person="TEXT NOT NULL DEFAULT ''",
         )
+        self.columns("guests", features="TEXT NOT NULL DEFAULT ''")
         # Whether it lay on the floor in its rehearsal. Nothing means that nobody looked yet, see Moves.prepare.
         self.columns("moves", tipped="INTEGER")
         if old:
@@ -299,11 +300,13 @@ class Store:
             if len(left) < len(row["items"]):
                 self.put_chips(duck, left, row["ts"])
 
-    def conversation(self, before=0, after=0):
+    def conversation(self, before=0, after=0, *, private=True):
+        """A page of the chat. Without `private` it leaves out what people wrote to the duck on Telegram."""
+        hidden = "" if private else "AND a.channel<>'telegram'"
         rows = self.db.execute(
-            """
+            f"""
             SELECT a.*, c.parts FROM activity a LEFT JOIN chat_parts c ON a.id = c.id
-            WHERE a.id>? AND a.id<? AND (a.kind IN ('user', 'reply') OR c.id IS NOT NULL)
+            WHERE a.id>? AND a.id<? {hidden} AND (a.kind IN ('user', 'reply') OR c.id IS NOT NULL)
             ORDER BY a.id DESC LIMIT 40
         """,
             (after, before or self.last_chat + 1),

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { TargetedPointerEvent } from 'preact'
-import { api, ask, err, type Access, type Duck, type Grid, type Row } from './api'
+import { api, ask, clever, err, type Access, type Duck, type Grid, type Row } from './api'
 import type { Show } from './Controls'
 import { Icon } from './icons'
 import {
@@ -183,7 +183,7 @@ function useLook(whole: Look, box: Box) {
 }
 
 /** How a trip went is only in the activity log. Somebody who sent the duck off wants to hear it. */
-function useOutcome({ name, control }: Duck, notify: (text: string) => void) {
+function useOutcome({ name, control }: Duck, readable: boolean, notify: (text: string) => void) {
   const step = control.combo?.steps[control.combo.at] ?? ''
   const trip = [explore, lookAround].includes(step) || step.startsWith('go to')
   const under = useRef(false)
@@ -191,7 +191,7 @@ function useOutcome({ name, control }: Duck, notify: (text: string) => void) {
     if (trip) under.current = true
     else if (under.current) {
       under.current = false
-      if (control.paused) return
+      if (control.paused || !readable) return
       void api<{ rows: Row[] }>('log')
         .then(({ rows }) => {
           const last = rows.filter(r => r.duck === name && ['drive', 'warning'].includes(r.kind)).pop()
@@ -256,7 +256,7 @@ function GoalCard({
   const { control, name: who, games } = duck
   const places = duck.map?.places ?? []
   // Only an agent can name a spot, and the built-in commands of the demo are none.
-  const agent = 'agent' in cfg && cfg.agent.provider !== 'local'
+  const agent = clever(cfg)
   const named = name && places.find(p => p.name.toLowerCase() === name.trim().toLowerCase())
   useEffect(() => {
     if (asking && named) {
@@ -284,7 +284,7 @@ function GoalCard({
     }
   }
   const send = `Send ${who} ${goal.kind === 'spot' ? 'here' : 'there'}`
-  const off = canEnable(false)(duck)
+  const off = canEnable(robot.guest)(duck)
   const wait = games.length
     ? 'End the game first.'
     : control.combo
@@ -292,7 +292,9 @@ function GoalCard({
       : control.blocked
         ? control.blocked + '.'
         : control.busy
-          ? 'Another of your screens has the controls. Take over first.'
+          ? robot.guest
+            ? 'Somebody else has the controls.'
+            : 'Another of your screens has the controls. Take over first.'
           : ''
   const facts = [goal.last && 'Seen ' + ago(Date.now() / 1000 - goal.last), away(duck, grid, goal)].filter(
     Boolean,
@@ -331,9 +333,12 @@ function GoalCard({
         <>
           {!low && (
             <p>
-              {duck.mode === 'robot'
-                ? 'Controls are off. A real duck moves only after you enable them.'
-                : 'Controls paused. Nothing moves until you go on.'}
+              {control.busy
+                ? (robot.guest ? 'The owner' : control.holder) +
+                  ' has the controls. Take over, and the duck stops first.'
+                : duck.mode === 'robot'
+                  ? 'Controls are off. A real duck moves only after you enable them.'
+                  : 'Controls paused. Nothing moves until you go on.'}
             </p>
           )}
           <button
@@ -343,7 +348,7 @@ function GoalCard({
               else void robot.send('arm', {}, d => d.id === duck.id).catch(e => notify(err(e)))
             }}
           >
-            {duck.mode === 'robot' ? 'Enable controls' : 'Resume'}
+            {control.busy ? 'Take over' : duck.mode === 'robot' ? 'Enable controls' : 'Resume'}
           </button>
         </>
       ) : (
@@ -378,7 +383,7 @@ export function MapView({ duck, robot, notify, cfg, show }: Shared & { cfg: Acce
   const grid = robot.grids[duck.id]
   const { goal, aim } = robot
   const { places = [], sightings = [], route = [] } = duck.map ?? {}
-  useOutcome(duck, notify)
+  useOutcome(duck, robot.may('log'), notify)
   useLayoutEffect(() => {
     const el = frame.current!
     const measure = () => setBox({ width: el.clientWidth, height: el.clientHeight })

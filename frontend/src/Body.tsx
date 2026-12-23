@@ -1,6 +1,6 @@
 import type { TargetedPointerEvent } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { titleCase, type Access, type Duck, type Reach } from './api'
+import { titleCase, can, type Access, type Duck, type Reach } from './api'
 import { Icon } from './icons'
 import { Switch } from './parts'
 import { ready, type Flock } from './useFlock'
@@ -497,7 +497,7 @@ export function Sounds({
           </button>
         )}
       </div>
-      {!cfg.guest && (
+      {can(cfg, 'photos') && (
         <Slider
           label="Volume"
           value={Math.round(volume.level * 100)}

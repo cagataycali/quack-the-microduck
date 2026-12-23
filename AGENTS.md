@@ -125,7 +125,7 @@ The full recipes are in the files of the areas. These are the places that are ea
 | New | Do not forget |
 | --- | --- |
 | **Agent tool** | The two tests with the exact set of tools (`tests/test_agent.py`, `tests/test_bedrock.py`), its name in `docs/architecture.md`, `READ_ONLY` in `app/agent.py` if it only reads |
-| **API route** | Who may call it: guests need `GUEST_PATHS`, phones are kept out by `OWNER_ONLY`. The hand-kept lists in `tests/test_server.py` and `tests/test_fleet.py` |
+| **API route** | Who may call it: guests need a place in `FEATURES`, or in `OWNERS` of `tests/test_fleet.py` when it lets somebody in, phones are kept out by `OWNER_ONLY`. The hand-kept lists in `tests/test_server.py` and `tests/test_fleet.py` |
 | **Setting** | A default for old apps, `Store.forget_robot` if it belongs to one duck |
 | **Command for the robot** | The sets at the top of `app/control.py`, `episodes.FIELDS`, the simulator, both apps and their demo flock |
 | **Setting of the deployment** | `FIELDS` in `deploy/profiles.py`, `compose.yaml`, `app/config.py`, `docs/deployment.md` |

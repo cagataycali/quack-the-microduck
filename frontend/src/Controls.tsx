@@ -1,5 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef } from 'preact/hooks'
-import { err, getUp, type Access, type Duck } from './api'
+import { can, err, getUp, type Access, type Duck } from './api'
 import { Drive } from './Drive'
 import { Icon } from './icons'
 import type { Place } from './Navigation'
@@ -69,9 +69,12 @@ function obstacle(duck: Duck, guest: boolean): [reason: string, more: string] | 
   if (blocked) return [blocked, '']
   if (armed) return null
   if (busy)
-    return duck.control.guest || guest
-      ? [(duck.control.guest ? holder : 'Somebody else') + ' has the controls', '']
-      : ['Another of your screens has the controls', 'Take over, and the duck stops first.']
+    return duck.control.guest
+      ? [holder + ' has the controls', '']
+      : [
+          guest ? 'The owner has the controls' : 'Another of your screens has the controls',
+          'Take over, and the duck stops first.',
+        ]
   if (paused) return ['Controls paused', 'It stays where it is until you go on.']
   return duck.mode === 'robot'
     ? ['Controls are off', 'A real duck moves only after you enable them.']
@@ -80,20 +83,20 @@ function obstacle(duck: Duck, guest: boolean): [reason: string, more: string] | 
 
 function Notices({
   robot,
-  guest,
+  cfg,
   setDialog,
   enable,
   end,
   wake,
 }: {
   robot: Flock
-  guest: boolean
+  cfg: Access
   setDialog: Show
   enable: () => void
   end: () => void
   wake: (ducks: Duck[]) => void
 }) {
-  const { targets, ducks } = robot
+  const { targets, ducks, guest } = robot
   // Then it is not the ducks that do not answer. The picture says that it tries again.
   if (robot.connection === 'lost')
     return (
@@ -147,11 +150,11 @@ function Notices({
               <button class="primary small" onClick={end}>
                 End game
               </button>
-            ) : asleep && !guest ? (
+            ) : asleep && can(cfg, 'care') ? (
               <button class="primary small" onClick={() => setDialog('care', asleep.id)}>
                 Open Care
               </button>
-            ) : lying.length > 0 && !guest ? (
+            ) : lying.length > 0 && can(cfg, 'care') && (!cfg.guest || cfg.guest.control) ? (
               <button class="primary small" onClick={() => wake(lying)}>
                 {lying.some(d => d.safety?.fallen !== false) ? 'Get up' : 'Start'}
               </button>
@@ -163,7 +166,13 @@ function Notices({
               waiting.length > 0 &&
               i === reasons.size - 1 && (
                 <button class="primary small" onClick={() => (real ? setDialog('arm') : enable())}>
-                  {waiting.some(d => d.control.busy) ? 'Take back' : real ? 'Enable controls' : 'Resume'}
+                  {waiting.some(d => d.control.busy)
+                    ? guest
+                      ? 'Take over'
+                      : 'Take back'
+                    : real
+                      ? 'Enable controls'
+                      : 'Resume'}
                 </button>
               )
             )}
@@ -225,7 +234,7 @@ export function Controls({
     else scroll.current.scrollTop = 0
   }, [panel, jump])
   // Roam is about the room, also while the picture shows the camera or the duck.
-  const mapping = panel === 'Roam' && !!robot.focus && !cfg.guest ? 'map' : ''
+  const mapping = panel === 'Roam' && !!robot.focus && can(cfg, 'map') ? 'map' : ''
   const { watch } = robot
   useEffect(() => {
     watch('roam', mapping)
@@ -297,7 +306,7 @@ export function Controls({
       <div class={'notices' + (touch && stuck && panel === 'Drive' ? ' instead' : '')}>
         <Notices
           robot={robot}
-          guest={!!cfg.guest}
+          cfg={cfg}
           setDialog={setDialog}
           enable={() => void command('arm', {}, canEnable(!!cfg.guest))}
           end={() => void command('play', { on: false }, d => d.online && d.games.length > 0)}

@@ -403,7 +403,7 @@ def router(agents, gate):
         if not link or not devices.valid(slug, link) or not link.up.is_set():
             raise Refused("Connect the duck’s audio bridge first.")
         peer = devices.fleet.tabs.get(body.peer)
-        if not peer or peer.guest or peer.identity != gate.identity(req):
+        if not peer or peer.who != gate.who(req):
             raise Refused("Dashboard reconnected. Start voice again.")
         if link.active and link.aside:
             await link.stop()
@@ -417,7 +417,8 @@ def router(agents, gate):
                 devices.valid(slug, link)
                 and voice.duck == control.cfg.name
                 and devices.fleet.tabs.get(peer.id) is peer
-                and gate.identity(req) == peer.identity
+                and gate.who(req) == peer.who
+                and not (peer.guest and peer.guest.supervised and not devices.fleet.attended())
             )
 
         link.aside, link.error = False, ""

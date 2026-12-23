@@ -239,34 +239,35 @@ def _public(root: Path):
 
 
 def _guests(root: Path):
+    """What friends reach, as (method, pattern, feature). The feature is "" for what every friend can use."""
     tree = ast.parse((root / "app" / "guests.py").read_text(encoding="utf-8"))
-    values = {}
-    for node in tree.body:
-        if (
-            isinstance(node, ast.Assign)
-            and len(node.targets) == 1
-            and isinstance(node.targets[0], ast.Name)
-        ):
-            if node.targets[0].id in ("GUEST_PATHS", "GUEST_FOLDERS"):
-                values[node.targets[0].id] = ast.literal_eval(node.value)
-    if len(values) != 2:
-        raise LookupError("app/guests.py: GUEST_PATHS or GUEST_FOLDERS moved; update docs/hooks/codedoc.py")
-    return set(values["GUEST_PATHS"]), tuple(values["GUEST_FOLDERS"])
+    values = {
+        node.targets[0].id: node.value
+        for node in tree.body
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+    }
+    found = []
+    try:
+        parts = [("", values["OPEN"])]
+        parts += [(_string(k), v) for k, v in zip(values["FEATURES"].keys, values["FEATURES"].values)]
+        for feature, value in parts:
+            for text in value.args if isinstance(value, ast.Call) else ():
+                method, path = _string(text).split()
+                pattern = re.escape(path).replace(r"\{duck\}", "[^/]+").replace(r"\*", ".+")
+                found.append((method, re.compile(pattern), feature))
+    except (KeyError, AttributeError) as exc:
+        raise LookupError("app/guests.py: OPEN or FEATURES moved; update docs/hooks/codedoc.py") from exc
+    return found
 
 
 def _template(path):
     return re.compile("^" + re.sub(r"\\\{[^}]+\\\}", "[^/]+", re.escape(path)) + "$")
 
 
-def _access(route: Route, handler, public, guest_paths, guest_folders):
+def _access(route: Route, handler, public, guests):
     if route.method == "WS":
-        for call in ast.walk(handler):
-            if isinstance(call, ast.Call) and _text(call.func) == "accept":
-                owners_only = any(
-                    k.arg == "guests_too" and isinstance(k.value, ast.Constant) and not k.value.value
-                    for k in call.keywords
-                )
-                return "owner" if owners_only else "owner · guest"
+        if any(isinstance(c, ast.Call) and _text(c.func) == "accept" for c in ast.walk(handler)):
+            return "owner · guest"
         if any(_string(n) == "authorization" for n in ast.walk(handler)):
             return "bearer key"
         return "handler"
@@ -276,12 +277,15 @@ def _access(route: Route, handler, public, guest_paths, guest_folders):
         return "public"
     pattern = _template(route.path)
     some = sorted(p for p in public if pattern.match(p))
-    guest = (route.method, route.path) in guest_paths or (
-        route.method == "GET" and route.path.startswith(guest_folders)
+    real = re.sub(r"\{[^}]+\}", "x", route.path)
+    guest = next(
+        (f for verb, path, f in guests if verb in (route.method, "*") and path.fullmatch(real)), None
     )
     if some:
         return "public for " + ", ".join(f"`{p}`" for p in some) + " · owner"
-    return "owner · guest" if guest else "owner"
+    if guest is None:
+        return "owner"
+    return f"owner · guest with `{guest}`" if guest else "owner · guest"
 
 
 SPECIAL = {"Request", "WebSocket", "Response", "BackgroundTasks"}
@@ -291,7 +295,7 @@ def routes(root: Path = ROOT) -> list[Route]:
     """Every route and static mount the app declares, sorted by path."""
     models = _models(root)
     public = _public(root)
-    guest_paths, guest_folders = _guests(root)
+    guests = _guests(root)
     found = []
     for module, tree in _modules(root, "app"):
         routers = {}
@@ -347,7 +351,7 @@ def routes(root: Path = ROOT) -> list[Route]:
                         query = f"`{arg.arg}` query" + (f" · {kind}" if kind else "")
                         route.params.append(query + (f" = `{shown}`" if shown and shown != "''" else ""))
                 route.params[:0] = [f"`{h}` path" for h in sorted(holes) if h not in {a.arg for a in args}]
-                route.access = _access(route, node, public, guest_paths, guest_folders)
+                route.access = _access(route, node, public, guests)
                 found.append(route)
         for node in ast.walk(tree):
             if (

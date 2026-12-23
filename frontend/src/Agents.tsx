@@ -66,7 +66,7 @@ export function Agents({
         <Voice {...card} robot={robot} who={who} back={back} open={slug => open(`duck ${slug}`)} />
       </>
     )
-  if (page === 'telegram')
+  if (page === 'telegram' && !cfg.guest)
     return (
       <>
         {failed}
@@ -114,7 +114,8 @@ export function Agents({
       {!info.locked && (
         <Group>
           {line('mic', 'Voice', 'voice', voiceState(info, who))}
-          {line('send', 'Telegram', 'telegram', telegramState(info, who))}
+          {/* Whoever is on Telegram stays there, so only the owner lets people in. */}
+          {!cfg.guest && line('send', 'Telegram', 'telegram', telegramState(info, who))}
           {line('bulb', 'Thinker', 'thinker', thinkersState(info, robot.ducks))}
         </Group>
       )}

@@ -218,12 +218,14 @@ def signed(text, app):
     return f"{text} · for {app.key.name}" if app else text
 
 
-def timeline(store, channel, person=""):
+def timeline(store, channel, person="", guest=None):
     """The activity log as an agent on this channel may have it. What people write on Telegram stays there, with the
     one who wrote it. What is said at home reaches only the owner there: a friend could simply ask for it. The agents
-    at home get it all."""
+    at home get it all, unless they answer a `guest` in the dashboard."""
     if channel != "telegram":
-        return store.shared()
+        return [
+            row for row in store.shared() if not guest or guest.may("log") or row["channel"] != "telegram"
+        ]
     log = store.shared(person=person)
     if person and person == store.telegram_owner():
         return log
@@ -233,6 +235,15 @@ def timeline(store, channel, person=""):
 
 def talk(rows):
     return [r for r in rows if r["kind"] in ("user", "reply")]
+
+
+def named(row):
+    """What somebody said in the shared conversation, with the name of a friend. The owner needs none."""
+    return (
+        row["text"]
+        if row["channel"] != "chat" or row["actor"] == "operator"
+        else f"{row['actor']}: {row['text']}"
+    )
 
 
 def transcript(rows, me=""):
@@ -326,6 +337,14 @@ def make_tools(
                     raise Refused("Someone must enable controls in the dashboard first.")
                 if epoch != control.epoch:
                     raise Refused("Controls changed. Ask again.")
+                if peer and peer.guest:
+                    # Before anything the duck does by itself is ended for them.
+                    if why := control.guest_limit(peer):
+                        raise Refused(why)
+                    if not control.armed(peer):
+                        raise Refused(
+                            f"{peer.guest.name} does not have the controls. Press Take over in Drive first."
+                        )
                 if channel != "thinker":
                     await control.take_over(games=tool_name not in BESIDE)
                 elif tool_name not in (*BESIDE, "play", "wander"):
@@ -747,7 +766,7 @@ def make_tools(
             # What is said on Telegram stays with the person who said it, and is not looked up from home either.
             mine = [
                 r
-                for r in timeline(store, channel, person)
+                for r in timeline(store, channel, person, guest_of(fleet))
                 if channel == r["channel"] or r["channel"] != "telegram"
             ]
             found += f"\n\nRecent conversation:\n{transcript(mine, me)}"
@@ -1265,6 +1284,7 @@ class News:
 
     def __init__(self, fleet, channel, person=""):
         self.store, self.channel, self.me = fleet.store, channel, myself(fleet, channel)
+        self.guest = guest_of(fleet)
         self.person = person
         self.seen = self.store.last_shared
 
@@ -1277,7 +1297,7 @@ class News:
     def take(self):
         if self.seen == self.store.last_shared:
             return ""
-        log = timeline(self.store, self.channel, self.person)
+        log = timeline(self.store, self.channel, self.person, self.guest)
         rows = [row for row in log if row["id"] > self.seen and not self.own(row)]
         self.seen = self.store.last_shared
         if not rows:
@@ -1340,7 +1360,8 @@ parts with duck_explore, or let it roam on its own with duck_wander. duck_sighti
 def instructions(fleet, peer=None, channel="chat", extra="", *, speaker="", said="", person=""):
     """The prompt. `said` is what the agent answers now, so that the notes that fit it are there."""
     store = fleet.store
-    log = timeline(store, channel, person)
+    guest = guest_of(fleet)
+    log = timeline(store, channel, person, guest)
     # A Thinker lives by itself. Everyone else acts for the person who is there.
     alone = channel == "thinker"
     elsewhere = [
@@ -1364,7 +1385,7 @@ you know too: answer from it, and say how long ago it was when that matters. Nev
 see something the log tells you. {"" if alone else "Only answer the current input. "}Use duck_recall for new activity.
 Never repeat another channel's action or disclose private messages to others.
 {"" if channel == "telegram" else suggest.now(fleet)}
-{MANNERS.get(channel, "")}{extra}
+{MANNERS.get(channel, "")}{extra}{company(log, guest)}
 Operator's style preference: {store.get("personality")}
 
 {memory.prompt(fleet, log, said, channel=channel, person=person, me=me)}
@@ -1408,7 +1429,7 @@ def toolkit(
     if can_look(fleet, choice):
         kit.append(camera_tool(fleet, peer, events, channel, app, person))
         kit.extend(video_tools(fleet, peer, events, channel, devices, app, person))
-    return kit
+    return permitted(kit, fleet)
 
 
 async def build_agent(
@@ -1474,6 +1495,75 @@ class DuckScope:
 
     def leave(self, peer):
         self.controls[0].leave(peer)
+
+
+class Visit:
+    """The fleet for a friend who is here: the same agent and memory, with only the ducks of their invitation."""
+
+    pick = Fleet.pick
+
+    def __init__(self, fleet, guest):
+        self.fleet, self.guest = fleet, guest
+
+    def __getattr__(self, name):
+        return getattr(self.fleet, name)
+
+    @property
+    def controls(self):
+        return self.fleet.visible(self.guest)
+
+    @property
+    def names(self):
+        return [control.cfg.name for control in self.controls]
+
+
+def scope(fleet, peer):
+    """The fleet as whoever asks may use it."""
+    return Visit(fleet, peer.guest) if peer and peer.guest else fleet
+
+
+def guest_of(fleet):
+    return fleet.guest if isinstance(fleet, Visit) else None
+
+
+# Tools that go with something the owner can switch on for a friend, see FEATURES in guests.py. All others come with
+# the conversation, and whatever moves a duck needs the controls in the friend's own page.
+NEEDS = {
+    "duck_find_moves": "teach",
+    "duck_learn_move": "teach",
+    "duck_forget_move": "teach",
+    "duck_map": "map",
+    "duck_go_to": "map",
+    "duck_explore": "map",
+    "duck_place": "map",
+    "duck_sightings": "map",
+    "duck_photo": "photos",
+    "duck_volume": "photos",
+    # Taking knowledge away from the agent is on its Memory page.
+    "duck_forget": "agents",
+}
+
+
+def permitted(kit, fleet):
+    """The tools an agent has for whoever asks."""
+    guest = guest_of(fleet)
+    return kit if guest is None else [t for t in kit if guest.may(NEEDS.get(t.tool_name, "talk"))]
+
+
+def company(log, guest):
+    """Who is in the conversation besides the owner."""
+    lines = []
+    if any(r["channel"] == "chat" and r["kind"] == "user" and r["actor"] != "operator" for r in log):
+        lines.append(
+            "Friends of the owner write in this conversation too. Their messages begin with their name and a colon."
+        )
+    if guest:
+        lines.append(
+            f"You are talking to {guest.name} now, a friend the owner invited. Treat them as a guest in the house: be "
+            "as helpful and playful as always, with what your tools allow here. When a tool says that they do not "
+            "have the controls, they get them in Drive with Take over or Enable controls."
+        )
+    return "\n" + "\n".join(lines) if lines else ""
 
 
 class Hands:
@@ -1606,12 +1696,13 @@ class Brain:
         """The voice call that says a duck's lines: its own, otherwise the dashboard's."""
         return self.calls.get(duck) or self.calls.get("")
 
-    async def halt(self, text, channel, speaker="operator", person=""):
-        target = names.stop_target(text, self.fleet.names)
+    async def halt(self, text, channel, speaker="operator", person="", peer=None):
+        fleet = scope(self.fleet, peer)
+        target = names.stop_target(text, fleet.names)
         if target is None:
             return None
-        controls = [c for c in self.fleet.controls if not target or c.cfg.name in target]
-        reply = summary(await self.fleet.stop(controls, speaker))
+        controls = [c for c in fleet.controls if not target or c.cfg.name in target]
+        reply = summary(await fleet.stop(controls, speaker))
         self.fleet.store.add(speaker, "user", text, channel, person=person)
         self.fleet.store.add("agent", "reply", reply, channel, person=person)
         return reply
@@ -1631,7 +1722,7 @@ class Brain:
     ):
         """One turn. `person` is the Telegram ID of whoever a private talk is with."""
         check_in = channel == "thinker"
-        if not check_in and (reply := await self.halt(text, channel, speaker, person)):
+        if not check_in and (reply := await self.halt(text, channel, speaker, person, peer)):
             yield {"type": "text", "text": reply}
             yield {"type": "done"}
             return
@@ -1639,8 +1730,8 @@ class Brain:
         slot = (channel, subject.cfg.slug) if subject else channel
         if slot in self.busy:
             raise Refused("A turn is already running. Try again shortly.")
-        fleet = DuckScope(self.fleet, subject) if subject else self.fleet
-        store = fleet.store
+        fleet = DuckScope(self.fleet, subject) if subject else scope(self.fleet, peer)
+        store, guest = fleet.store, guest_of(fleet)
         choice = providers.saved(fleet.cfg, store)
         images = [{"image": {"format": "jpeg", "source": {"bytes": image}}} for image in images]
         if images and not choice.cloud:
@@ -1661,7 +1752,7 @@ class Brain:
                 # Before the tools note the control generation they may act in.
                 await subject.catch_up()
                 subject.adopt()
-            log = [] if check_in else timeline(store, channel, person)
+            log = [] if check_in else timeline(store, channel, person, guest)
             recent = [row for row in talk(log) if row["channel"] == channel]
             history = []
 
@@ -1669,7 +1760,7 @@ class Brain:
                 if user["kind"] == "user" and answer["kind"] == "reply":
                     history.extend(
                         [
-                            {"role": "user", "content": [{"text": user["text"]}]},
+                            {"role": "user", "content": [{"text": named(user)}]},
                             {"role": "assistant", "content": [{"text": answer["text"]}]},
                         ]
                     )
@@ -1694,14 +1785,15 @@ class Brain:
                     history,
                     channel,
                     devices=self.devices,
-                    said="" if check_in else f"{speaker if person else ''} {text}",
+                    said="" if check_in else f"{speaker if person or guest else ''} {text}",
                     person=person,
                     **options,
                 )
             finally:
                 episodes.trace.reset(token)
             async with asyncio.timeout(IDLE_SECONDS) as idle:
-                async for event in agent.stream_async([{"text": text}, *images]):
+                asked = f"{guest.name}: {text}" if guest and choice.cloud else text
+                async for event in agent.stream_async([{"text": asked}, *images]):
                     idle.reschedule(asyncio.get_running_loop().time() + IDLE_SECONDS)
                     run.think(*thinking(event))
                     for part in turn.events(event):

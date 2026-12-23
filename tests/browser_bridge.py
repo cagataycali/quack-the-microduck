@@ -10,6 +10,7 @@ import threading
 import time
 import traceback
 from concurrent.futures import CancelledError
+from dataclasses import replace
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -328,6 +329,21 @@ def serve(cfg, telegram=None, lab=False):
                     emit(id=req["id"])
                 elif action == "fall":
                     device.lying = True
+                    emit(id=req["id"])
+                elif action == "real":
+                    # Still the simulator behind it, with the rules of a real duck: one person has the controls.
+                    control = app.state.fleet.get(req["duck"])
+                    control.device.wanted = asyncio.Event()
+                    real = dict(
+                        mode="robot",
+                        host="duck.local",
+                        robot_id="duck-ab12",
+                        setup="md1:duck-ab12:" + "ab" * 32,
+                        allow_motion=True,
+                    )
+                    simulated = dict(mode="sim", allow_motion=False)
+                    control.cfg = replace(control.cfg, **(real if req["on"] else simulated))
+                    control.sim, control.owner, control.keep = not req["on"], None, False
                     emit(id=req["id"])
                 elif action == "updating":
                     device.updating = req["on"]

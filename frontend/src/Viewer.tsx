@@ -4,7 +4,7 @@ import { Icon, Face, type IconName } from './icons'
 import { LiveFeed } from './LiveFeed'
 import { MapView } from './MapView'
 import { Vitals } from './Monitor'
-import type { Access, Body, Duck } from './api'
+import { can, type Access, type Body, type Duck } from './api'
 import { playing } from './mood'
 import type { createView, ViewProps } from './scene'
 import { ReplayBar, type Frame, type Replay } from './Replay'
@@ -164,7 +164,7 @@ export function Viewer({
   const live = !sim && !!s?.camera
   const mini = !!sense || (camera && !sim)
   const act = s && !s.games.length && playing(s)
-  const depth = !cfg.guest && (
+  const depth = can(cfg, 'map') && (
     <button
       aria-pressed={view === 'depth'}
       title="How far away things are"
@@ -178,7 +178,7 @@ export function Viewer({
     <div class={'viewer ' + (camera ? 'camera-mode ' : '') + (sense ? 'sense-mode' : '')}>
       <StageMenu
         view={view}
-        map={!cfg.guest}
+        map={can(cfg, 'map')}
         setView={next => {
           if (next !== 'twin') endReplay()
           setView(next)
@@ -220,7 +220,7 @@ export function Viewer({
         <LiveFeed
           duck={s.id}
           name={name}
-          record={cfg.guest ? undefined : notify}
+          record={can(cfg, 'runs') ? notify : undefined}
           mini={!camera}
           onFresh={setFresh}
           select={() => setView('camera')}
@@ -268,7 +268,7 @@ export function Viewer({
             <button class="secondary" onClick={() => setView('twin')}>
               Show 3D
             </button>
-            {!cfg.guest && s?.online && (
+            {can(cfg, 'map') && s?.online && (
               <button class="secondary" title="How far away things are" onClick={() => setView('depth')}>
                 Depth
               </button>

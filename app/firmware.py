@@ -9,6 +9,7 @@ import time
 from dataclasses import dataclass, field
 
 from fastapi import APIRouter, HTTPException, Response
+from fastapi import Request as Asked
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import support
@@ -556,15 +557,15 @@ class Firmware:
             raise Refused("Unconfirmed update result. Check installed versions and history.")
         return result
 
-    async def get_up(self, control, peer, actor="operator"):
+    async def get_up(self, control, peer, actor="operator", name=""):
         if not control.sim:
             self.may_move(control, peer)
         try:
             said = await control.get_up(peer, actor)
         except Refused as exc:
-            control.note(actor, "warning", f"Get up did not work. {exc}")
+            control.note(name or actor, "warning", f"Get up did not work. {exc}")
             raise
-        control.note(actor, "care", said)
+        control.note(name or actor, "care", said)
         return {"accepted": True, "reason": said}
 
     @staticmethod
@@ -723,11 +724,22 @@ def explain(result):
     return f"{said.rstrip('.')}." + (f" {str(detail)[:160]}" if detail else "")
 
 
-def router(firmware):
+def router(firmware, visitor):
     api = APIRouter(prefix="/api/firmware")
 
     def duck(key):
         return firmware().fleet.get(key)
+
+    def someone(req, key="", moves=True):
+        """The page that asks, and the name for the log. What takes a duck out of somebody's hands needs the right to
+        drive it."""
+        guest = visitor(req)
+        peer = firmware().fleet.tabs.get(key)
+        if peer is None or peer.guest is not guest:
+            peer = None
+        if moves and guest and not guest.control:
+            raise Refused("You can watch this duck, but not control it")
+        return peer, guest.name if guest else "operator"
 
     @api.get("/{key}")
     async def links(key: str):
@@ -745,22 +757,26 @@ def router(firmware):
         }
 
     @api.post("/{key}")
-    async def call(key: str, body: Request):
+    async def call(key: str, body: Request, req: Asked):
         service, control = firmware(), duck(key)
-        peer = service.fleet.tabs.get(body.peer)
-        return await service.run(service.call(control, body.call, body.params, peer=peer))
+        spec = CALLS.get(body.call)
+        moves = bool(spec and (spec.moves or spec.homes or spec.ends))
+        peer, name = someone(req, body.peer, moves)
+        return await service.run(service.call(control, body.call, body.params, peer=peer, actor=name))
 
     @api.post("/{key}/get-up")
-    async def get_up(key: str, body: Someone):
+    async def get_up(key: str, body: Someone, req: Asked):
         service, control = firmware(), duck(key)
-        return await service.run(service.get_up(control, service.fleet.tabs.get(body.peer)))
+        peer, name = someone(req, body.peer)
+        return await service.run(service.get_up(control, peer, name=name))
 
     @api.post("/{key}/report")
     async def report(key: str):
         return await firmware().run(support.build(firmware(), duck(key)))
 
     @api.post("/{key}/slot")
-    async def slot(key: str, body: SlotPolicy):
+    async def slot(key: str, body: SlotPolicy, req: Asked):
+        someone(req)
         return await firmware().run(firmware().use_policy(duck(key), body))
 
     @api.get("/{key}/jobs/{job}")

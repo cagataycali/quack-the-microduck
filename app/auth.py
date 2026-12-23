@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import keys, phones
 from .config import LOCAL, Config
-from .guests import allowed
+from .guests import feature_of
 from .store import Store
 
 
@@ -95,6 +95,10 @@ class Gate:
         token = req.cookies.get(self.guest_cookie)
         return self.guests.find("session", token) if token and self.guests else None
 
+    def who(self, req):
+        """The owner's identity or the friend, to compare with the `who` of a page."""
+        return self.identity(req) or self.visitor(req)
+
     def admit(self, req):
         if not self.host_ok(req):
             return 403
@@ -126,9 +130,14 @@ class Gate:
         }:
             return
         if not who:
-            if not self.visitor(req):
+            guest = self.visitor(req)
+            if not guest:
                 return 401
-            if not allowed(req.method, path):
+            if feature_of(req.method, path, guest) is None:
+                return 403
+            # A recording belongs to a duck, and without a name it is the first one's.
+            duck = req.query_params.get("duck", "")
+            if path.startswith("/api/recordings") and duck not in guest.ducks:
                 return 403
 
     def limit(self):
@@ -164,9 +173,7 @@ class Gate:
             return {
                 "authenticated": owner or guest is not None,
                 "preview": self.cfg.preview,
-                "guest": {"name": guest.name, "control": guest.control, "expires": guest.expires}
-                if guest
-                else None,
+                "guest": guest.about() if guest else None,
                 "has_keys": bool(self.store.keys()),
                 "name": self.cfg.name,
                 "color": self.fleet.first.cfg.color,

@@ -27,7 +27,7 @@ Four places in a fixed order: **Drive, Talk, Teach, Roam**. They have no address
 - `robot.send(action, params, which)` filters the selected ducks by `which`. Take the narrowest filter that is true for the action, and disable the button with the same one. Every command carries `[epoch, stamp]`; never send without.
 - A command waits up to 2 seconds for a fresh state. **`drive` never waits and is never repeated.** That is no bug.
 - `focus` is the one open duck, `targets` are all that are chosen. A new browser starts with the first duck; all of them is a choice (`''`), not the state before one (`null`). What acts uses `targets`, what shows one duck uses `focus` and can handle `null`. After an `await`, `targets` is old.
-- Guests see less, but the guard is on the server. A new way to a dialog needs its own `!cfg.guest`.
+- Guests see less, but the guard is on the server. A friend has the owner's pages, each with a switch: ask `can(cfg, 'map')`. `!cfg.guest` is only for what lets somebody in, such as passkeys, phones and invitations.
 - Costly senses (map, depth, diagnostics) come only while asked for: `robot.watch(place, sense)` in an effect, `robot.watch(place, '')` in its clean-up.
 - `Switch` shows what the server says. A setting that never comes back looks like a dead switch.
 

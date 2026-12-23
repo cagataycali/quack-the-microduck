@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useState } from 'preact/hooks'
-import { nowLabel, type Access, type Duck } from './api'
+import { can, nowLabel, type Access, type Duck } from './api'
 import type { Panel, Show } from './Controls'
 import { Battery, Icon } from './icons'
 import { FlockTelemetry, kind, Telemetry, type Pinned } from './Monitor'
@@ -196,20 +196,24 @@ export function DuckPanel({
         </div>
       )}
       <div class="rows">
-        {focus && !cfg.guest && (
+        {focus && (
           <>
-            <Row
-              icon={<Icon name="heart" size={20} />}
-              name="Care"
-              note="Health, power, Wi-Fi and updates"
-              press={() => show('care', focus.id)}
-            />
-            <Row
-              icon={<Icon name="sliders" size={20} />}
-              name="Settings"
-              note="Name, colour and connection"
-              press={() => show('duck', focus.id)}
-            />
+            {can(cfg, 'care') && (
+              <Row
+                icon={<Icon name="heart" size={20} />}
+                name="Care"
+                note="Health, power, Wi-Fi and updates"
+                press={() => show('care', focus.id)}
+              />
+            )}
+            {can(cfg, 'settings') && (
+              <Row
+                icon={<Icon name="sliders" size={20} />}
+                name="Settings"
+                note="Name, colour and connection"
+                press={() => show('duck', focus.id)}
+              />
+            )}
           </>
         )}
         <details class="details" open={details} onToggle={e => setDetails(e.currentTarget.open)}>
@@ -219,7 +223,7 @@ export function DuckPanel({
             </span>
             <span class="row-text">
               <b>Details</b>
-              <small>Temperatures, speed and joints{!cfg.guest && focus && ', recordings'}</small>
+              <small>Temperatures, speed and joints{can(cfg, 'runs') && focus && ', recordings'}</small>
             </span>
             <Icon name="chevron" size={16} />
           </summary>
@@ -230,12 +234,14 @@ export function DuckPanel({
                 {pinned.active ? 'Close the small window' : 'Keep in a small window'}
               </button>
               {focus ? <Telemetry s={focus} flock={ducks} /> : <FlockTelemetry robot={robot} />}
-              {focus && !cfg.guest && <Recordings duck={focus} replay={replay} setReplay={setReplay} />}
+              {focus && can(cfg, 'runs') && (
+                <Recordings duck={focus} replay={replay} setReplay={setReplay} />
+              )}
             </>
           )}
         </details>
       </div>
-      {!cfg.guest && (
+      {can(cfg, 'settings') && (
         <div class="rows">
           <Row
             icon={<Icon name="plus" size={20} />}

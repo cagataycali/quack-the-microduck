@@ -51,16 +51,25 @@ test('a row says who it is with only where that changes', () => {
     ...more,
   })
   const from = rows => marks(rows).map(m => m.from)
-  assert.deepEqual(from([row('chat', 'user'), row('chat')]), ['', ''])
+  const mine = row('chat', 'user', { actor: 'operator' })
+  assert.deepEqual(from([mine, row('chat')]), ['', ''])
+  // The owner and a friend write in one conversation, and each reads who the other is.
+  const friend = row('chat', 'user', { actor: 'Ada' })
+  const talk = [mine, row('chat'), friend, row('chat'), mine]
+  assert.deepEqual(from(talk), ['', '', 'Ada', '', 'You'])
+  assert.deepEqual(
+    marks(talk, undefined, 'Ada').map(m => m.from),
+    ['The owner', '', 'You', '', 'The owner'],
+  )
   const ada = row('telegram', 'user', { actor: 'Ada' })
   const bob = row('telegram', 'user', { actor: 'Bob' })
-  assert.deepEqual(from([ada, row('telegram'), ada, row('telegram'), bob, row('chat', 'user')]), [
+  assert.deepEqual(from([ada, row('telegram'), ada, row('telegram'), bob, mine]), [
     'Ada on Telegram',
     '',
     '',
     '',
     'Bob on Telegram',
-    '',
+    'You',
   ])
   const alone = duck => row('thinker', 'thought', { duck })
   assert.deepEqual(from([alone('Duck'), alone('Duck'), alone('Sky')]), [
