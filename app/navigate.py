@@ -49,14 +49,19 @@ NO_TARGET = 255
 FLOOR_SAFETY, CLOSEST = 0.85, 0.10
 # A ToF frame older than this says nothing about the path ahead: the duck turns but does not advance.
 FRESH = 0.9
-# An obstacle the ToF saw on the way is kept as a wall this wide for the rest of the trip.
-SEEN_OBSTACLE = 0.06
+# An obstacle the ToF saw on the way is kept as a wall this wide. When such walls leave no way at all, the duck
+# forgets all but the latest and tries again, this many times: people walk on, and the ToF sometimes errs.
+SEEN_OBSTACLE, FORGETS = 0.06, 3
 
 MOVES = [(dx, dy, math.hypot(dx, dy)) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
 
 
 def wrap(angle):
     return math.remainder(angle, math.tau)
+
+
+class NoWay(Refused):
+    """The planner found none. Not a Stop, which is a plain refusal and ends the trip."""
 
 
 class Grid:
@@ -194,13 +199,13 @@ class Planner:
         if not exact:
             goal = self.stand_in(goal, bounds)
             if goal is None:
-                raise Refused(
+                raise NoWay(
                     "That spot is inside a wall or furniture on the map, with no open floor near it"
                 )
         self.walls.discard(start)
         best, came = self.costs_from(start, bounds, goal)
         if goal not in came:
-            raise Refused("The map shows no way there")
+            raise NoWay("The map shows no way there")
         cells = [goal]
         while came[cells[-1]] is not None:
             cells.append(came[cells[-1]])
@@ -405,7 +410,8 @@ class Trip:
 
     def __post_init__(self):
         self.where = Where(self.device)
-        self.seen = []
+        # What the ToF saw in the way, where the latest of it begins, and how often the rest was forgotten.
+        self.seen, self.latest, self.forgot = [], 0, 0
         # Where something blocked the way that the map does not show, a spot for each.
         self.met = []
         self.began = time.monotonic()
@@ -491,8 +497,18 @@ class Trip:
 
         async def plan(start):
             nonlocal end, exact
-            grid, seen = await self.grid(), list(self.seen)
-            points, end, exact = await self.work_out(lambda: Planner(grid, seen).route(start[:2], (x, y)))
+            grid = await self.grid()
+            while True:
+                seen = list(self.seen)
+                try:
+                    points, end, exact = await self.work_out(
+                        lambda seen=seen: Planner(grid, seen).route(start[:2], (x, y))
+                    )
+                    break
+                except NoWay as exc:
+                    if self.forget():
+                        continue
+                    raise Refused("Something stands in every way there") if seen else exc from None
             self.points, self.at = points, 0
             return math.inf, time.monotonic()
 
@@ -589,9 +605,18 @@ class Trip:
             for p in confirmed(points)
             if 0 < p[0] - BEAK < REACT and abs(p[1]) <= CLEARANCE * 2
         ]
-        self.seen += found
         if found:
+            self.latest = len(self.seen)
+            self.seen += found
             self.met.append(tuple(sum(axis) / len(found) for axis in zip(*found)))
+
+    def forget(self):
+        """Give up all obstacles but the latest, which may leave a way again. False when that changes nothing."""
+        if not self.latest or self.forgot >= FORGETS:
+            return False
+        del self.seen[: self.latest]
+        self.latest, self.forgot = 0, self.forgot + 1
+        return True
 
     async def survey(self):
         """Look all the way around: four stops a quarter turn apart, each one collected into the map."""

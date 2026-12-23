@@ -20,7 +20,7 @@ Open **Roam**, tap a spot on the map and press **Send Duck here**. Or say “go 
 
     - **Path.** A* over the map, keeping 12 cm from walls when it can. Floor the map has not seen costs more but is allowed, since the map holds only where the duck stopped and looked. A goal inside furniture stops on the nearest open floor.
     - **Walking.** The same drive commands as the pad. It turns on the spot toward a waypoint more than about 35° off its nose and slows near the goal. It arrives within 8 cm.
-    - **Obstacles.** Each frame of the distance sensor is reprojected the way the firmware's own autonomy does it: levelled by gravity, floor returns dropped, and two neighbouring hits needed. Something within 15 cm of the beak stops the duck, is added to the trip's map, and the path is planned again.
+    - **Obstacles.** Each frame of the distance sensor is reprojected the way the firmware's own autonomy does it: levelled by gravity, floor returns dropped, and two neighbouring hits needed. Something within 15 cm of the beak stops the duck, is added to the trip's map, and the path is planned again. When such things leave no way at all, the duck forgets all but the latest and tries again, up to three times.
     - **Lost.** When `mapd` loses the duck's place, it stops and looks, turning a sixth of a circle at a time, until the map recognises the room.
     - **Exploring.** It picks the biggest edge between seen floor and the unknown, weighed by how far away it is, walks there and looks all around in four stops.
 

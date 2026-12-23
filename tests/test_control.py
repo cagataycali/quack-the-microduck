@@ -543,6 +543,12 @@ def test_a_moving_command_with_still_legs_gets_a_sideways_nudge(ctl, robot):
     assert drive(side, 40, 40.5) == [-0.2] * 6, "A sideways walk already starts"
     assert ctl.gait({"vx": 0, "vy": 0, "vyaw": 0}, 41.0)["vy"] == 0
 
+    # A thumb that pushes a stick forward is slow for a moment. That alone makes no sidestep.
+    slow = {"vx": 0.02, "vy": 0.0, "vyaw": 0.0}
+    assert drive(slow, 50, 50.1) == [right] * 2, "A slow walk needs the nudge"
+    assert drive(forward, 50.2, 51.0) == [0] * 9, "Brisk by now, it starts by itself"
+    assert right in drive(forward, 51.1, 51.4), "Unless its legs stay still"
+
 
 @run_async
 async def test_a_trip_of_many_legs_is_one_line_in_the_log(ctl, robot, monkeypatch):

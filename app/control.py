@@ -171,7 +171,7 @@ class Controller:
         self.stalled_since = 0.0
         # Leg readings while driving a real duck, to nudge a walking policy that keeps standing.
         self.legs, self.swung_at, self.moved_at, self.moving_since = None, 0.0, 0.0, 0.0
-        self.kick_until = 0.0
+        self.kick_until, self.kick_soft = 0.0, False
         # When the watchdog last looked, and whether it came late, see stood_still.
         self.looked, self.late = math.inf, False
         # robotd keeps the last head command, including a clamped camera tap, and shows it again as soon as
@@ -426,12 +426,16 @@ class Controller:
             self.legs = legs
         if twist["vy"] or self.legs is None:
             return twist
+        hard = twist["vx"] < steps.KICK_BELOW
+        if now < self.kick_until and self.kick_soft and not hard:
+            # A stick passes through slow on its way to brisk, and a brisk walk starts by itself.
+            self.kick_until = now
+            return twist
         if now >= self.kick_until:
             still = min(now - self.swung_at, now - self.kick_until)
-            hard = twist["vx"] < steps.KICK_BELOW
             if still < steps.STILL_SECONDS or not hard and now - self.moving_since < steps.STILL_SECONDS:
                 return twist
-            self.kick_until = now + steps.KICK_SECONDS
+            self.kick_until, self.kick_soft = now + steps.KICK_SECONDS, hard
         return {**twist, "vy": steps.KICK_SIDE}
 
     def heading(self):

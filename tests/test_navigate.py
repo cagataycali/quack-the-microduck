@@ -4,6 +4,7 @@ import itertools
 import math
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
@@ -233,6 +234,48 @@ async def test_the_tof_steers_a_trip_around_what_the_map_never_saw(config, store
     finally:
         watcher.cancel()
         worker.cancel()
+
+
+@run_async
+async def test_a_trip_forgets_old_obstacles_before_it_gives_up(config, store, monkeypatch):
+    """A real duck met so many things in a minute and a half that they walled it in, 1.4 m from where it had begun."""
+    device, ctl, peer, worker = await start(config, store)
+    x, y, _ = device.pose
+    ring = [(x + 0.45 * math.cos(a / 10), y + 0.45 * math.sin(a / 10)) for a in range(63)]
+    begin, trips = navigate.Trip.__post_init__, []
+
+    def walled(old):
+        def init(trip):
+            begin(trip)
+            # Either all of the ring was met long ago, or the duck has only just seen it.
+            trip.seen, trip.latest = [*ring], len(ring) if old else 0
+            trips.append(trip)
+
+        monkeypatch.setattr(navigate.Trip, "__post_init__", init)
+
+    try:
+        walled(old=False)
+        with pytest.raises(Refused, match="Something stands in every way there"):
+            await ctl.combo(peer, ["go to 0.3 0.7"], epoch=ctl.epoch)
+        assert math.dist(device.pose[:2], (x, y)) < 0.05 and trips[-1].forgot == 0, (
+            "What it sees now counts"
+        )
+        walled(old=True)
+        said = await ctl.combo(peer, ["go to 0.3 0.7"], epoch=ctl.epoch)
+        assert "Arrived" in said and trips[-1].forgot == 1
+    finally:
+        worker.cancel()
+
+
+def test_forgetting_ends():
+    trip = navigate.Trip(SimpleNamespace(state={}, samples={}, map=None), None, None, None, [])
+    for lap in range(navigate.FORGETS + 1):
+        trip.seen, trip.latest = [(0, 0), (1, 1)], 1
+        assert trip.forget() == (lap < navigate.FORGETS), (
+            "It does not go back and forth between two walls forever"
+        )
+    trip.forgot, trip.latest = 0, 0
+    assert not trip.forget() and trip.seen, "The latest obstacle stays"
 
 
 @run_async
