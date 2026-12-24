@@ -137,14 +137,53 @@ async def test_firmware_without_robot_follow_is_named(ctl, robot):
 
     async def unknown(method, params):
         robot.sent.append((method, params.copy()))
-        if method == "robot.follow" and params["active"]:
+        if method == "robot.follow":
             raise Refused('unknown method "robot.follow"')
         return {"accepted": True}
 
     robot.command = unknown
     with pytest.raises(Refused, match="firmware can't start Follow me yet: it has no robot.follow"):
         await ctl.perform(peer, command(ctl, "play", name="follow", on=True))
-    assert not ctl.games
+    assert not ctl.games and not ctl.ending
+    # An older version kept such a game to be ended, also over a restart. Stop still confirms, and forgets it.
+    ctl.ending = {"follow"}
+    assert await ctl.stop("operator") == "Drive and games stopped."
+    assert not ctl.ending and ctl.store.get(f"games:{ctl.cfg.slug}") == ""
+
+
+@run_async
+@pytest.mark.parametrize("stuck", GAMES)
+async def test_stop_ends_every_game_also_when_one_of_them_fails(ctl, robot, stuck):
+    await arm(ctl)
+
+    async def one_fails(method, params):
+        robot.sent.append((method, params.copy()))
+        if method == GAMES[stuck].method:
+            raise Refused("No answer")
+        return {"accepted": True}
+
+    robot.command = one_fails
+    ctl.ending = set(GAMES)
+    with pytest.raises(Refused, match="Stop unconfirmed. No answer"):
+        await ctl.stop("operator")
+    assert {game.method for game in GAMES.values()} <= {method for method, _ in robot.sent}
+    assert ctl.ending == {stuck}
+
+
+@run_async
+async def test_a_game_the_robot_reports_is_not_taken_for_unknown(ctl, robot):
+    await arm(ctl)
+    robot.state["follow"] = {"camera": "looking at 2 Hz"}
+
+    async def unknown(method, params):
+        if method == "robot.follow":
+            raise Refused('unknown method "robot.follow"')
+        return {"accepted": True}
+
+    robot.command = unknown
+    with pytest.raises(Refused, match="Stop unconfirmed"):
+        await ctl.stop("operator")
+    assert ctl.ending == {"follow"}
 
 
 @run_async

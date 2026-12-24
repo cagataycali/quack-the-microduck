@@ -964,12 +964,24 @@ class Controller:
             await self.device.command("robot.pose", {**LEVEL, "active": False})
             await self.device.command("robot.mouth", {"open": 0})
             self.leaning = False
+        failed = None
         for game in list(self.ending):
-            await self.device.command(GAMES[game].method, switch(game, False))
+            try:
+                await self.device.command(GAMES[game].method, switch(game, False))
+            except Refused as refused:
+                if "unknown method" in str(refused) and game not in self.device.games():
+                    # Firmware that does not know a game does not play it, so there is nothing to end.
+                    self.ending.discard(game)
+                else:
+                    # The others still have to end.
+                    failed = failed or refused
+                continue
             self.ended |= dict.fromkeys(GAMES if game == "solo" else [game], time.monotonic() + SETTLE)
             self.ending.discard(game)
             self.note("system", "play", f"Ended · {GAMES[game].label}")
         self.keep_games()
+        if failed:
+            raise failed
 
     def keep_games(self):
         self.store.put(f"games:{self.cfg.slug}", " ".join(sorted(self.games.keys() | self.ending)))
@@ -1447,9 +1459,11 @@ class Controller:
             await self.device.command(GAMES[name].method, switch(name, True, alone))
         except Refused as refused:
             self.games.pop(name, None)
-            self.ending.add(name)
+            unknown = "unknown method" in str(refused)
+            if not unknown:
+                self.ending.add(name)
             self.keep_games()
-            if "unknown method" in str(refused):
+            if unknown:
                 raise Refused(
                     f"This duck's firmware can't start {GAMES[name].label} yet: it has no {GAMES[name].method}"
                 ) from None
