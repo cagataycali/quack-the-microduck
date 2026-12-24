@@ -13,7 +13,7 @@ The dashboard advertises API 79. It checks capabilities and uses the loaded skil
 
 ## Transport
 
-- TCP 9443 authenticates WebRTC signalling with the factory setup code. One ordered data channel carries commands and live state. A separate on-demand session serves the head IMU because the firmware shares an upstream socket with the depth sensor.
+- TCP 9443 authenticates WebRTC signalling with the factory setup code. One ordered data channel carries commands and live state. A separate on-demand session serves the head IMU because the firmware shares an upstream socket with the depth sensor. That works on `zero3` boards, where `tofd` reads the sensor. On `beta` boards `robotd` reads it, but `mediad` still asks `tofd` (`Call::HeadImuStream => (Tof, Stream)` in `duck-ipc-proto`). There our program on the duck asks `robotd`.
 - TCP 9444 authenticates the same identity and carries newline-delimited JSON in encrypted records. The server serializes management calls per duck and can read status while video is offline. Bluetooth uses the same command permissions.
 - Internal operations, calibration and robot-only settings stay on the device. See [Care](robot.md#care) for the controls.
 

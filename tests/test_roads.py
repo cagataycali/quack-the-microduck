@@ -5,6 +5,7 @@ import asyncio
 import contextlib
 import json
 import socket
+import tempfile
 import time
 from dataclasses import replace
 from types import SimpleNamespace
@@ -23,7 +24,7 @@ from app import duck_wifi, gateway, lane, networks
 from app.agent import status_text
 from app.duck_wifi import LATE, Packets, open_door
 from app.gateway import CLIENT_PROOF, PATTERN, ROBOT_PROOF, read_record, write_record
-from app.hardware import apart
+from app.hardware import Hardware, apart
 from app.networks import fingerprint
 from app.protocol import API_VERSION, Gone, Refused
 from app.server import create_app
@@ -340,6 +341,70 @@ async def test_a_duck_on_another_network_is_driven_and_seen(hardware_config, mon
         await until(lambda: not device.online(), 8)
         assert not device.away
         at.fleet.leave(peer)
+
+
+@contextlib.asynccontextmanager
+async def robotd(monkeypatch, said):
+    """The robot's main program, which reads the head's motion sensor on newer boards."""
+    heard = []
+
+    async def client(reader, writer):
+        heard.append(json.loads(await reader.readline()))
+        writer.write(json.dumps({"jsonrpc": "2.0", "id": 1, "result": said}).encode() + b"\n")
+        with contextlib.suppress(OSError):
+            for seq in range(10_000):
+                frame = {"seq": seq, "gyro": [0.1, 0, 0], "quat": [1, 0, 0, 0]}
+                writer.write(json.dumps({"method": "head_imu.frame", "params": frame}).encode() + b"\n")
+                await writer.drain()
+                await asyncio.sleep(0.01)
+        heard.append("gone")
+
+    # The name of a socket may only be about a hundred letters long, and pytest's folders are longer.
+    with tempfile.TemporaryDirectory(dir="/tmp") as folder:
+        monkeypatch.setattr(duck_wifi, "ROBOT", folder + "/robotd.sock")
+        async with await asyncio.start_unix_server(client, duck_wifi.ROBOT):
+            yield heard
+
+
+@run_async_live
+async def test_the_heads_sensor_is_read_by_the_program_on_the_duck(hardware_config, monkeypatch):
+    cfg = replace(hardware_config, host="127.0.0.1")
+    asked = []
+
+    async def through_the_gateway(self, imu=False):
+        asked.append(imu)
+        await asyncio.sleep(3600)
+
+    monkeypatch.setattr(Hardware, "connect", through_the_gateway)
+    async with away(cfg, monkeypatch) as at:
+        device = at.control.device
+        await until(lambda: device.roads().reaches("duck"))
+        async with robotd(monkeypatch, {"accepted": True, "sensor": "LSM6DSV16X", "hz": 60}) as heard:
+            device.watch("imu")
+            reading = asyncio.create_task(device._head_sensor())
+            await until(lambda: device.imu)
+            before, began = device.imu["seq"], time.monotonic()
+            await until(lambda: device.imu["seq"] > before + 20)
+            # Not every reading comes, and each that does is a new one.
+            assert time.monotonic() - began > 0.2 and device.imu["gyro"] == [0.1, 0, 0]
+            assert (
+                device.sensor("imu")["info"]["sensor"] == "LSM6DSV16X"
+                and not device.sensor("imu")["trouble"]
+            )
+            assert [ask["method"] for ask in heard] == ["head_imu.stream"]
+            # Nobody looks any more, so the robot is not read any more.
+            await until(lambda: heard[-1] == "gone")
+            assert device.imu is None and not asked
+        # A board that says its sensor is read elsewhere, and a robot without that socket, are asked through the gateway.
+        async with robotd(monkeypatch, {"accepted": True, "hz": 100, "unavailable": "read by tofd"}):
+            device.watch("imu")
+            await until(lambda: asked == [True])
+        await until(lambda: not device.watched("imu"))
+        await asyncio.sleep(0.4)
+        device.watch("imu")
+        await until(lambda: asked == [True, True])
+        reading.cancel()
+        await asyncio.gather(reading, return_exceptions=True)
 
 
 @run_async_live

@@ -191,3 +191,8 @@ def test_a_short_silence_stops_driving_but_keeps_the_link(monkeypatch):
     for silence, online, given_up in ((0.5, True, False), (2.5, False, False), (6, False, True)):
         duck.last_state = now - silence
         assert (duck.online(), duck.silent()) == (online, given_up), silence
+    # Over the internet, coming back takes longer than waiting.
+    duck.away = True
+    for silence, given_up in ((9, False), (16, True)):
+        duck.last_state = now - silence
+        assert (duck.online(), duck.silent()) == (False, given_up), silence

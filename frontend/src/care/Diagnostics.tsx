@@ -204,8 +204,16 @@ export function Diagnostics({ care }: { care: Care }) {
           </label>
           {imu && (
             <>
-              <p>Values use the sensor’s tilted axes. Some boards disable this sensor.</p>
-              <ValuesList data={duck.imu?.info} />
+              {duck.imu?.info?.sensor && (
+                <>
+                  <p>
+                    {duck.imu.info.sensor === 'BMI088'
+                      ? 'Values use the sensor’s tilted axes.'
+                      : 'x points forward, y to the left and z up, as seen from the head.'}
+                  </p>
+                  <ValuesList data={duck.imu.info} />
+                </>
+              )}
               {duck.imu?.seen ? (
                 <ValuesList data={duck.imu.seen} />
               ) : (

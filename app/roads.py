@@ -42,7 +42,8 @@ class Road:
 
 
 class Stream(Road):
-    """One of the ports of the robot's gateway. It is used like the two ends of a connection on the local network."""
+    """One of the ports of the robot's gateway, or the readings of its head's motion sensor. It is used like the two ends
+    of a connection on the local network."""
 
     def __init__(self, ws):
         super().__init__(ws)

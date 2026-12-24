@@ -1,10 +1,12 @@
 import asyncio
 import contextlib
 import io
+import json
 import logging
 import math
 import time
 
+from .duck_wifi import HEAD
 from .gateway import at_home, gateway
 from .pace import Arrivals, agreed, in_order, keep_pace
 from .protocol import API_VERSION, Device, Refused, Rpc, beacon_id, part, rotate, vector
@@ -13,6 +15,8 @@ log = logging.getLogger(__name__)
 LENS = math.radians(62)
 STREAMS = {"map": "map.stream", "depth": "tof.stream", "pad": "pad.input"}
 MAX_CELLS = 160_000
+# Said when the gateway asks the wrong part of the robot, and the program on the duck is missing or too old.
+HELPER = "On this duck only its Wi-Fi program can read the sensor. Set it up or update it: Several Wi-Fi networks, in the setup guide."
 # How often a duck that is reached over the internet is looked for on the local network, in seconds.
 HOME = 30
 
@@ -313,7 +317,7 @@ class Hardware(Device):
             self.trouble.pop("imu", None)
             try:
                 async with asyncio.TaskGroup() as group:
-                    session = group.create_task(self.connect(imu=True))
+                    session = group.create_task(self._head())
                     while self.watched("imu"):
                         await asyncio.sleep(0.25)
                     session.cancel()
@@ -324,6 +328,31 @@ class Hardware(Device):
             finally:
                 self.imu = None
                 self.samples.pop("imu", None)
+
+    async def _head(self):
+        """The readings of the head's motion sensor: from the program on the duck, which asks the part of the robot that
+        reads it, and else through the gateway. That one asks the wrong part on newer boards."""
+        roads = self.roads()
+        if roads and roads.reaches(self.config.slug):
+            with contextlib.suppress(Refused):
+                way = await roads.road(self.config.slug, HEAD)
+                try:
+                    if await self._head_readings(way.reader):
+                        raise ConnectionResetError("The head sensor’s readings have ended")
+                finally:
+                    way.close()
+        await self.connect(imu=True)
+
+    async def _head_readings(self, reader):
+        """Reads until the connection ends. Nothing when this board's sensor is read elsewhere."""
+        async with asyncio.timeout(5):
+            said = json.loads(await reader.readline() or "{}").get("result") or {}
+        if not said.get("sensor"):
+            return False
+        self.sensors["imu"], self.trouble["imu"] = said, None
+        while line := await reader.readline():
+            self.samples["imu"], self.imu = time.monotonic(), json.loads(line)["params"]
+        return True
 
     async def _return(self):
         """Back to the local network, which is quicker, once the duck answers there and nothing is lost by it."""
@@ -387,7 +416,8 @@ class Hardware(Device):
                     if imu:
                         status = await rpc.call("head_imu.stream", timeout=5)
                         self.sensors["imu"] = status
-                        self.trouble["imu"] = status.get("unavailable")
+                        why = status.get("unavailable")
+                        self.trouble["imu"] = HELPER if why and "robotd" in why else why
                     else:
                         self.away = signal.packets is not None
                         self.error = "Waiting for robot telemetry"

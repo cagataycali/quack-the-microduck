@@ -7,7 +7,9 @@ brings the duck back to a network further up once that is in reach again, which 
 
 On another network than its own, the dashboard cannot reach the duck. The duck can still reach the dashboard. So when
 the dashboard asks, this program opens connections to it and passes on what they carry to the robot's own gateway, on
-this duck and nowhere else. The gateway lets nobody in without the duck's setup code, which this program does not know."""
+this duck and nowhere else. The gateway lets nobody in without the duck's setup code, which this program does not know.
+
+It also reads the motion sensor in the duck's head for the dashboard, which the gateway cannot do on every board."""
 
 import argparse
 import asyncio
@@ -39,6 +41,12 @@ AFTER = 0.5
 # travel as packets to ports the robot picks anew each time.
 PORTS = {"picture": 9443, "care": 9444}
 PACKETS = "packets"
+# The motion sensor in the head. On newer boards the robot's main program reads it, but the gateway asks another one. The
+# main program does whatever it is told on its socket. So the dashboard never gets that socket, only these readings.
+HEAD, ROBOT = "head", "/run/robotd.sock"
+WANTED = b'{"jsonrpc":"2.0","id":1,"method":"head_imu.stream"}\n'
+# A reading at most this often, in seconds. The sensor has 60 to 100 a second, and nobody reads numbers that fast.
+READING = 0.07
 # How many connections it opens at most. The gateway takes eight.
 ROADS = 12
 # A packet of the picture stays behind while others have been on their way for this many seconds longer than the quickest
@@ -426,6 +434,30 @@ async def carry_stream(ws, port):
         await asyncio.gather(going, writer.wait_closed(), return_exceptions=True)
 
 
+async def carry_head(ws):
+    reader, writer = await asyncio.open_unix_connection(ROBOT)
+    clock = asyncio.get_running_loop().time
+
+    async def back():
+        # The first line says which sensor it is, or why there is none.
+        await ws.send(await reader.readline())
+        after = 0
+        while line := await reader.readline():
+            if clock() >= after:
+                after = clock() + READING
+                await ws.send(line)
+        await ws.close()
+
+    writer.write(WANTED)
+    going = asyncio.create_task(back())
+    try:
+        await ws.wait_closed()
+    finally:
+        going.cancel()
+        writer.close()
+        await asyncio.gather(going, writer.wait_closed(), return_exceptions=True)
+
+
 def dial(url, key, **more):
     return connect(
         url,
@@ -446,7 +478,7 @@ class Roads:
         self.open = set()
 
     def start(self, to, ticket):
-        if to != PACKETS and to not in PORTS:
+        if to not in (PACKETS, HEAD, *PORTS):
             raise Refused("This duck’s Wi-Fi program is older than the dashboard. Update it.")
         if len(self.open) >= ROADS:
             raise Refused("The duck has too many connections open.")
@@ -457,7 +489,12 @@ class Roads:
     async def carry(self, to, ticket):
         try:
             async with dial(self.url, self.key, **{"X-Duck-Road": ticket}) as ws:
-                await (carry_packets(ws) if to == PACKETS else carry_stream(ws, PORTS[to]))
+                if to == PACKETS:
+                    await carry_packets(ws)
+                elif to == HEAD:
+                    await carry_head(ws)
+                else:
+                    await carry_stream(ws, PORTS[to])
         except (
             OSError,
             TimeoutError,

@@ -23,9 +23,10 @@ STALE = 0.85
 # How long a real duck may be silent before its link is given up and made anew, which takes seconds. Wi-Fi pauses for a
 # second or two now and then. Driving stops after STALE all the same.
 PAUSE = 5.0
-# How long an answer may take from a duck that is reached over the internet. A phone's network stands still for a few
-# seconds now and then, and connecting again takes longer than that.
-PATIENCE = 8.0
+# How long a duck that is reached over the internet may be silent, and an answer from it may take. Every two minutes a duck
+# looks for its game controller for eight seconds, and on 2.4 GHz its Wi-Fi stands still meanwhile. Some more seconds go by
+# until everything that waited has arrived. Connecting again would take even longer.
+PATIENCE = 15.0
 
 
 @dataclass(frozen=True)
@@ -297,7 +298,7 @@ class Device:
 
     def silent(self):
         """It said nothing for so long that waiting any longer is no use."""
-        return time.monotonic() - self.last_state > PAUSE
+        return time.monotonic() - self.last_state > (PATIENCE if self.away else PAUSE)
 
     async def ticked(self, frames=2):
         """Wait for fresh state frames: proof that the robot's own loop has run since this call."""
