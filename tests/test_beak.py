@@ -162,8 +162,12 @@ def test_a_dip_is_told_from_the_toes_and_in_the_time_of_the_move():
         dip.see(told(height, ahead=0.05, wide=0.9))
     assert dip.told() == (
         "Its beak was down from 1.2 to 2.0 s after the start. At its lowest the tip was 3 cm above the floor, "
-        "5 cm ahead of its toes, with the beak 90% open"
+        "5 cm ahead of its toes, with the beak 90% open. It passes over what lies flatter than that"
     )
+    dip = beak.Dip()
+    dip.see(told(0.16))
+    dip.see(told(0.004, ahead=-0.001))
+    assert "0 cm above the floor, 0 cm ahead" in dip.told() and "passes over" not in dip.told()
     # Where it stood at first counts, also when it turned or went on.
     dip = beak.Dip()
     dip.see(told(0.16, at=(1, 2), yaw=math.pi / 2))

@@ -95,7 +95,7 @@ The beak opens as Ground Pick begins, stays open on the way down, and shuts whil
 Agents have this as a tool, so you can ask for it in your own words: “Pick up the sock. Keep your beak open until you are down there.” They also design other motions with it, such as a beak that moves like speech. After each dip the duck tells them three things from its own sensors:
 
 - **When** the beak was down, to choose the moment for shutting it.
-- **Where**: how far above the floor, and how far ahead of its toes. For things in the camera picture the duck tells the same distance, so an agent can see that it stood too far away.
+- **Where**: how far above the floor, and how far ahead of its toes. The stock dip of a real duck ends 2 to 4 cm above the floor, so it takes a bunched sock or a thing that stands up, and passes over a flat one. For things in the camera picture the duck tells the same distance, so an agent can see that it stood too far away.
 - **Whether it holds something.** A beak with cloth between its halves does not shut all the way. As long as it holds something, a real duck does not glance around by itself, because it would open its beak.
 
 An open beak stays open until something shuts it: `close beak`, the next motion, or Stop.

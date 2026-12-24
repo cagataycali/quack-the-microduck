@@ -24,6 +24,8 @@ TOES = 0.035
 # The beak came down in a move when its tip got below this share of the height it began at. It was down for as long as it
 # stayed within so many metres of its lowest point.
 DOWN, NEAR = 0.5, 0.01
+# Lower than this, the beak takes things from the floor itself.
+REACHES = 0.01
 
 
 def course(points):
@@ -162,6 +164,9 @@ class Dip:
         )
         said = (
             f"Its beak was down from {near[0]:.1f} to {near[-1]:.1f} s after the start. At its lowest the tip was "
-            f"{max(0, up) * 100:.0f} cm above the floor, {ahead * 100:.0f} cm ahead of its toes{aside}"
+            f"{round(max(0, up) * 100)} cm above the floor, {round(ahead * 100)} cm ahead of its toes{aside}"
         )
-        return said + (f", with the beak {wide:.0%} open" if wide is not None else "")
+        if wide is not None:
+            said += f", with the beak {wide:.0%} open"
+        # Another time or another try does not change this. A model that is not told tries again and again.
+        return said + (". It passes over what lies flatter than that" if up > REACHES else "")
