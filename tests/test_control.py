@@ -738,6 +738,30 @@ def test_a_moving_command_with_still_legs_gets_a_sideways_nudge(ctl, robot):
     assert right in drive(forward, 51.1, 51.4), "Unless its legs stay still"
 
 
+def test_only_the_official_walk_gets_the_sideways_nudge(ctl, robot):
+    from app import steps
+
+    turn, start = {"vx": 0.0, "vy": 0.0, "vyaw": 0.5}, 0
+
+    def sideways(*slots):
+        """What a turn from a standstill gets on the side, over two seconds with still legs."""
+        nonlocal start
+        start += 100
+        robot.state["joints"], robot.policies["slots"] = [0.0] * 15, list(slots)
+        return {ctl.gait(turn, start + i / 10)["vy"] for i in range(21)}
+
+    calm = {"slot": "stand", "origin": "community"}
+    assert steps.KICK_SIDE in sideways({"slot": "walk", "origin": "official"}, calm)
+    assert steps.KICK_SIDE in sideways(), "A robot that does not say what it runs is treated as official"
+    for origin in ("community", "local"):
+        assert sideways(calm, {"slot": "walk", "origin": origin}) == {0.0}
+    robot.state["joints"] = [0.3] * 15
+    ctl.gait(turn, start + 2.1)
+    assert ctl.swung_at == start + 2.1, (
+        "Its steps still count, or a turn would report legs that never stepped"
+    )
+
+
 @run_async
 async def test_a_trip_of_many_legs_is_one_line_in_the_log(ctl, robot, monkeypatch):
     from app.control import Show

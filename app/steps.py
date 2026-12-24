@@ -14,10 +14,10 @@ TOP_SPEED, BACK_SPEED, SIDE_SPEED, TURN_RATE = 0.4, 0.3, 0.3, 1.0
 WALK_SPEED = TOP_SPEED
 # A turn eases off over its last TURN_EASE seconds, down to TURN_SLOWEST of the rate, to stop at its angle.
 TURN_EASE, TURN_SLOWEST = 0.4, 0.3
-# From a standstill it never started walking backward, slowly or turning on the spot, yet always started
+# From a standstill the official walk never started backward, slowly or turning on the spot, yet always started
 # at once stepping to its right, and then followed any command. Stepping to its left never started it.
 # So a moving command whose legs stay still gets a short nudge to the right (negative y): at once for
-# those, after STILL_SECONDS for anything else.
+# those, after STILL_SECONDS for anything else. Any other walking policy gets no nudge.
 KICK_SIDE, KICK_SECONDS, STILL_SECONDS, KICK_BELOW = -0.2, 0.6, 1.0, 0.2
 # Leg joints in the robot's joint order, and how far one of them moves between readings when it steps.
 LEGS, STEP_SWING = (0, 1, 2, 3, 4, 10, 11, 12, 13, 14), 0.1

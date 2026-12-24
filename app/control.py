@@ -646,11 +646,17 @@ class Controller:
         with contextlib.suppress(Refused):
             device.tell("robot.head", dict(zip(NEUTRAL, self.gaze)))
 
+    def starts_alone(self):
+        """Whether another walking policy than the official one is loaded. It gets every command as it is."""
+        slots = self.device.policies.get("slots") or ()
+        walk = next((s for s in slots if isinstance(s, dict) and s.get("slot") == "walk"), {})
+        return walk.get("origin") not in (None, "official")
+
     def gait(self, twist, now):
         """Add a short sideways nudge while a moving command leaves a real duck's legs still.
 
-        Its walking policy often keeps standing when asked to walk backward, slowly or to turn on the spot,
-        yet always starts stepping to its right and then follows any command. See steps.KICK_SIDE.
+        The official walking policy often keeps standing when asked to walk backward, slowly or to turn on
+        the spot, yet always starts stepping to its right and then follows any command. See steps.KICK_SIDE.
         """
         if self.sim or not any(twist.values()):
             return twist
@@ -662,7 +668,7 @@ class Controller:
             if self.legs and max(abs(a - b) for a, b in zip(legs, self.legs)) > steps.STEP_SWING:
                 self.swung_at = now
             self.legs = legs
-        if twist["vy"] or self.legs is None:
+        if twist["vy"] or self.legs is None or self.starts_alone():
             return twist
         hard = twist["vx"] < steps.KICK_BELOW
         if now < self.kick_until and self.kick_soft and not hard:
