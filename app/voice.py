@@ -23,6 +23,7 @@ from .agent import (
     video_tools,
 )
 from .conversation import Turn
+from .lips import Lips
 from .protocol import Refused
 from .tools import tool
 
@@ -289,6 +290,13 @@ class Voice:
     def epochs(self):
         return {control.cfg.slug: control.epoch for control in self.fleet.controls}
 
+    def talkers(self):
+        """The ducks whose voice this is: the one on the call, or those that the call is about."""
+        try:
+            return self.scope.pick(self.duck, self.peer)
+        except Refused:
+            return []
+
     async def hush(self, text):
         target = names.stop_target(text, self.scope.names)
         if target is not None:
@@ -369,6 +377,7 @@ class Voice:
             # played, and whether it was cut off. The model writes a reply much faster than it is
             # spoken, so the listener is often interrupted after the model has finished it.
             reply = {"sent": 0.0, "began": 0.0, "until": 0.0, "cut": False, "open": False}
+            lips = Lips(self.talkers)
             # What people had begun to say before the reply. The words of a request often arrive after its
             # answer has begun, and are no interruption of it.
             asked = set()
@@ -381,6 +390,7 @@ class Voice:
                 if first and reply["sent"]:
                     print(f"Voice reply cut off after {now - reply['began']:.1f} s")
                 reply.update(cut=True, until=0.0)
+                lips.hush()
                 await say({"type": "flush"})
                 if not first or not reply["sent"] or not hasattr(model, "cut"):
                     return
@@ -418,18 +428,20 @@ class Voice:
                             continue
                         audio = base64.b64decode(event["audio"])
                         now = time.monotonic()
-                        seconds = len(audio) / (
-                            2 * (event.get("sample_rate") or rates["output"]["sample_rate"])
-                        )
+                        rate = event.get("sample_rate") or rates["output"]["sample_rate"]
+                        seconds = len(audio) / (2 * rate)
                         reply["began"] = reply["began"] or now
                         reply["sent"] += seconds
-                        reply["until"] = max(reply["until"], now) + seconds
+                        begins = max(reply["until"], now)
+                        reply["until"] = begins + seconds
+                        lips.hear(audio, rate, begins)
                         for start in range(0, len(audio), 32768):
                             await say(audio[start : start + 32768])
                     elif name == "bidi_response_start":
                         moment["epochs"] = self.epochs()
                         reply.update(sent=0.0, began=0.0, cut=False)
                         asked = set(talk.open)
+                        lips.begin()
                         await say({"type": "reply"})
                     elif name == "bidi_barge_in":
                         await cut()
@@ -494,7 +506,7 @@ class Voice:
                     elif not self.hears and quiet > voice_bridge.LINGER:
                         return
 
-            jobs = [speaker, report, clock, thoughts, *([microphone] if self.hears else [])]
+            jobs = [speaker, report, clock, thoughts, lips.run, *([microphone] if self.hears else [])]
             tasks = {asyncio.create_task(job()) for job in jobs}
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             for task in done:

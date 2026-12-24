@@ -374,6 +374,11 @@ class Capture:
         except Exception:
             self.dataset.fail()
 
+    def scanned(self, scan):
+        """An NFC tag held to the duck's head or put into its beak while this is recorded."""
+        records = [{**r, "value": public_text(r["value"])} for r in scan["records"]]
+        self.event("nfc", uid=scan["uid"], place=scan["place"], kind=scan["kind"], records=records)
+
     def tool_result(self, call, ok, text):
         if self.key and call in self.calls:
             self.calls.remove(call)
@@ -445,6 +450,7 @@ class Capture:
             "found": None,
             "step": c.show.at if c.show else None,
             "stance": dict(c.stance),
+            "talking": c.talking,
             "api_version": d.version.get("api_version"),
             "locomotion": d.locomotion(),
             "battery": ((d.health or {}).get("battery") or {}).get("percent")

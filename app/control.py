@@ -31,6 +31,9 @@ from .store import Store
 
 log = logging.getLogger(__name__)
 
+# After somebody used the beak, it is left alone for so many seconds before it goes along with the duck's voice. By then
+# it is known whether it holds something.
+LET_GO = 1.5
 SMALL = ("head", "aim", "pose", "mouth", "express", "sound", "light", "volume")
 
 ALONGSIDE = ("head", "aim", "mouth", "sound", "light", "volume")
@@ -274,6 +277,8 @@ class Controller:
         self.leaning = False
         # The beak motion under way, and whether the shut beak holds something.
         self.beak, self.grip = None, beak.Grip()
+        # When somebody last used the beak for something, and how far the duck's voice has it open.
+        self.beak_used, self.talking = -LET_GO, 0.0
         self.ride = -math.inf
         self.lamp = {"color": "white", "level": 1.0}
         # The last NFC tag somebody held to it, see scans.py.
@@ -893,10 +898,10 @@ class Controller:
         """Upright, and the beak shut."""
         self.level()
         self.end_beak()
-        if self.stance["open"]:
+        if self.stance["open"] or self.talking:
             with contextlib.suppress(Refused):
                 self.device.tell("robot.mouth", {"open": 0})
-        self.stance["open"] = 0.0
+        self.stance["open"] = self.talking = 0.0
 
     def end_beak(self):
         motion, self.beak = self.beak, None
@@ -914,7 +919,39 @@ class Controller:
                 except Refused:
                     # Without a connection nothing arrives. If it stays away, everything ends, this too.
                     continue
-                self.stance["open"] = wide
+                self.stance["open"], self.beak_used = wide, time.monotonic()
+        self.beak = None
+
+    def talk(self, wide):
+        """The beak goes along with the duck's voice, see lips.py. Everything else that uses the beak comes first: what
+        somebody told it, a thing between its halves, and moves, expressions and songs, which have a motion for it."""
+        now, before = time.monotonic(), self.talking
+        if (
+            self.beak
+            or self.stance["open"]
+            or self.grip.holds
+            or now - self.beak_used < LET_GO
+            or self.effect_until > now
+            or self.games.keys() & {"solo", "theremin"}
+        ):
+            if before and not self.beak and not self.stance["open"]:
+                # It was open for a word when something else began.
+                with contextlib.suppress(Refused):
+                    self.device.tell("robot.mouth", {"open": 0})
+            self.talking = 0.0
+            return
+        if (
+            self.off
+            or self.stopping
+            or self.blocked(gentle=True)
+            or not self.sim
+            and not self.store.allows("agent_gestures")
+        ):
+            wide = 0.0
+        if wide != before:
+            with contextlib.suppress(Refused):
+                self.device.tell("robot.mouth", {"open": wide})
+                self.talking = wide
 
     async def wind_down(self):
         if self.leaning:
@@ -1299,7 +1336,7 @@ class Controller:
             async def mouth():
                 self.end_beak()
                 began, first = time.monotonic(), way if way[0][0] == 0 else ((0, self.stance["open"]), *way)
-                self.stance["open"] = first[0][1]
+                self.stance["open"], self.beak_used = first[0][1], time.monotonic()
                 if len(first) > 1:
                     self.beak = asyncio.create_task(self.move_beak(first, began))
                 await self.accepted("robot.mouth", {"open": first[0][1]})

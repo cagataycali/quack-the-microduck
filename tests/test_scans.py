@@ -2,18 +2,24 @@
 
 import asyncio
 import contextlib
+import io
 import json
 import re
 import sys
+from zipfile import ZipFile
 
 import pytest
 
 from app import duck_wifi, scans
 from app.agent import make_tools
+from app.control import Controller
+from app.dataset import archive, timeline
+from app.episodes import connect
+from app.sim import Simulator
 from tests.conftest import brain_of, run_async, run_async_live
 from tests.test_agents import agents_of
 from tests.test_agents import scripted as scripted
-from tests.test_control import arm
+from tests.test_control import arm, command
 
 # As version 0.24.2 of the robot's software writes them.
 STAMP = "2026-12-24T09:15:02.297176Z  WARN nfcd: "
@@ -202,3 +208,40 @@ async def test_the_program_on_the_duck_passes_on_lines_about_tags_only(monkeypat
 def test_a_text_can_hold_anything():
     assert scans.unescaped(r"a\\b \'c\' \u{e9} \0") == "a\\b 'c' é "
     assert scans.read("neither a pairing nor a mode tag", UID, " records=[]").records == ()
+
+
+@run_async
+async def test_a_recording_tells_which_tag_was_held_to_it(config, store):
+    """What is on the tag goes along when the owner shares text, but never a password or a link."""
+    ctl = Controller(config, Simulator(), store)
+    agents = agents_of(ctl)
+    fleet = agents.fleet
+    store.put("agent_tags", "off")
+    fleet.start()
+    try:
+        peer = await arm(ctl)
+        await ctl.perform(peer, command(ctl, "head", yaw=20))
+        for words in ("dance", "https://example.com/?key=1"):
+            agents.scans.heard(ctl, FIELD.format("head"))
+            agents.scans.heard(ctl, TEXT.format(f'Text("{words}")'))
+        await ctl.stop("owner")
+    finally:
+        await fleet.close()
+    path = fleet.dataset.path
+    with contextlib.closing(connect(path)) as db:
+        (row,) = db.execute("SELECT * FROM runs")
+        frames, events = timeline(db, row["id"])
+    tags = [e for e in events if e["action"] == "nfc"]
+    assert [(e["uid"], e["place"], e["records"][0]["value"]) for e in tags] == [
+        (UID, "head", "dance"),
+        (UID, "head", ""),
+    ]
+    assert frames[0]["talking"] == 0
+    for share, records in (((), []), (("text",), [{"type": "text", "value": "dance"}])):
+        with ZipFile(io.BytesIO(b"".join(archive(path, [row["id"]], share)))) as z:
+            folder = f"episodes/{row['id']}/"
+            lines = [json.loads(line) for line in z.read(folder + "events.jsonl").splitlines()]
+            assert next(e for e in lines if e["action"] == "nfc")["records"] == records
+            assert '"nfc"' not in z.read(folder + "ecot.json").decode(), (
+                "It is nothing the duck was told to do"
+            )

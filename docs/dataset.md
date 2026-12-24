@@ -33,6 +33,7 @@ A run starts with an accepted command and ends after one idle second or when con
 - **Sensors** at 10 Hz: joints, servo targets, currents and velocities, odometry, the IMU in the body and the one in the head, the pose on the SLAM map, the planned route, the depth grid, sensor poses, safety, detections, impact guard, loop rate and battery.
 - **Camera frames**: one JPEG per sample, from the existing feed.
 - **What is in the picture**: every [AprilTag](#check-the-printed-lane) with corners, name and distance, and the boxes of [Locate Anything](deployment.md#choose-what-it-recognises) where that is set up. It looks for as long as a run records, also when nobody watches.
+- **What it touches**: an [NFC tag](agents.md#nfc-tags) held to its head or put into its beak, when, and what is written on it. Passwords and links are left out.
 - **Video**: every frame a real duck's camera sends, at its own frame rate, as H.264 in an MP4.
 - **Sound**: a real duck's microphone through its [audio bridge](duck-audio.md), as a 16 kHz WAV. With no bridge connected, the run has no sound.
 - **Text**: what you asked in chat, on Telegram or by voice, what the agent said and reasoned before each command, public tool responses and its answer.
@@ -95,7 +96,7 @@ Each ZIP contains `schema.json` and one `episodes/<id>/` folder per run.
 | --- | --- |
 | `run.json` | Duck, mode, group, source, model, wall time, task, command title, outcome, notes, duration and end status, what was shared, `footage`, and `setup`: the camera's size, rotation and calibrated intrinsics, the robot model's sensor geometry with each depth zone's direction, and the depth sensor |
 | `frames.jsonl` | Joint angles, optional targets, currents and velocities, requested and applied twists, limits, policy, safety, battery and image reference. Odometry, body IMU, the pose on the SLAM map or why it is unknown, the planned route, the depth grid, camera, depth and head IMU poses on the body, hearing, impact guard and control loop rate. Detections from the robot's detectors and YOLOX. Optional scene pose |
-| `events.jsonl` | Accepted command arguments, combo step indices, policy source when available, agent tool associations and results, the agent's `thought` and `reasoning` before a command, releases and stops |
+| `events.jsonl` | Accepted command arguments, combo step indices, policy source when available, agent tool associations and results, the agent's `thought` and `reasoning` before a command, NFC tags (`nfc`), releases and stops |
 | `ecot.json` | A ChatML-style task, then each control call with the agent's thought as its content and reasoning as `reasoning_content`, paired with observed results. Inclusive frame spans, time spans in the video and sound, the `media` files, action chunks and annotations |
 | `camera/*.jpg` | Head camera observations, one per sample, when the camera is shared |
 | `camera.mp4` | The head camera at its own frame rate, H.264, timestamps in seconds from the run's start, when the camera is shared. `run.json` `footage.video` gives its frames, measured frame rate, size and first and last times |

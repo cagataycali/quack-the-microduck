@@ -127,6 +127,8 @@ class Scans:
             "at": time.time(),
         }
         control.note("tag", "tag", scan.told())
+        if control.capture:
+            control.capture.scanned(control.scanned)
         if scan.place == "beak":
             # It holds a thing that has a tag. Whoever told it to take that wants to know, and nobody calls the duck.
             if control.show:

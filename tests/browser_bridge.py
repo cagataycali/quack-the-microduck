@@ -121,6 +121,10 @@ class LabDuck(Simulator):
             return await super().ask(method, params, timeout, shape)
         return answer(method)
 
+    async def aim(self, x, y, aspect):
+        self.asked.append(["aim", [x, y, aspect]])
+        return await super().aim(x, y, aspect)
+
     async def command(self, method, params):
         if method in ("robot.stop", "robot.follow"):
             self.asked.append([method, params])

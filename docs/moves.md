@@ -92,7 +92,7 @@ beak 0:1 1.4:1 1.6:0, ground pick
 
 The beak opens as Ground Pick begins, stays open on the way down, and shuts while it is down there. It then stays shut, also while the duck walks.
 
-Agents have this as a tool, so you can ask for it in your own words: “Pick up the sock. Keep your beak open until you are down there.” They also design other motions with it, such as a beak that moves like speech. After each dip the duck tells them three things from its own sensors:
+Agents have this as a tool, so you can ask for it in your own words: “Pick up the sock. Keep your beak open until you are down there.” They also design other motions with it. For speech they need none, because the beak [goes along with the voice](duck-audio.md#the-beak-goes-along) by itself. After each dip the duck tells them three things from its own sensors:
 
 - **When** the beak was down, to choose the moment for shutting it.
 - **Where**: how far above the floor, and how far ahead of its toes. The stock dip of a real duck ends 2 to 4 cm above the floor, so it takes a bunched sock or a thing that stands up, and passes over a flat one. For things in the camera picture the duck tells the same distance, so an agent can see that it stood too far away.

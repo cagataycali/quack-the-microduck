@@ -1452,6 +1452,7 @@ async function lab({
     ['true', 2],
   )
   await picked.getByText('Sock basket, Lane near left').waitFor()
+  assert.equal(await page.locator('.tag-look').count(), 0, 'With motion off the head stays where it is')
   await save('fixture-tags-picked')
   await checkA11y('tags-picked')
   await page.setViewportSize({ width: 390, height: 780 })
@@ -1526,6 +1527,47 @@ async function lab({
   assert(await motion.isChecked())
   await checkA11y('lab')
   await save('fixture-armed')
+  assert.equal(await page.locator('.tag-look').count(), 5)
+  // The button below a tag turns the head there, and leaves the message as it is.
+  const lookAt = page.getByRole('button', { name: 'Look at 195 Lane near right' })
+  const shows = async () => Number(await lookAt.evaluate(el => getComputedStyle(el).opacity))
+  assert.equal(await shows(), 0, 'It is there only while somebody points at the tag')
+  await page.getByRole('button', { name: /^195 Lane near right/ }).hover()
+  assert.equal(await shows(), 1)
+  await save('fixture-tags-look')
+  const [video, mark] = await Promise.all([
+    page.locator('.video').boundingBox(),
+    page.getByRole('button', { name: /^195 Lane near right/ }).boundingBox(),
+  ])
+  await service.asked()
+  await lookAt.click()
+  const aims = []
+  for (let i = 0; !aims.length && i < 100; i++) {
+    await page.waitForTimeout(30)
+    aims.push(...(await service.asked()).filter(([method]) => method === 'aim'))
+  }
+  assert.equal(aims.length, 1, 'The head turns there')
+  const [across, down] = aims[0][1]
+  assert(Math.abs(video.x + ((across + 1) / 2) * video.width - mark.x - mark.width / 2) < mark.width / 2)
+  assert(Math.abs(video.y + ((down + 1) / 2) * video.height - mark.y - mark.height / 2) < mark.height)
+  assert.equal(await ask.inputValue(), '', 'It writes nothing')
+  await page.mouse.move(5, 5)
+  await page.getByRole('button', { name: /^198 Sock basket/ }).focus()
+  await page.keyboard.press('Tab')
+  assert(
+    await page
+      .getByRole('button', { name: 'Look at 198 Sock basket' })
+      .evaluate(el => el === document.activeElement),
+  )
+  await checkA11y('tags-look')
+  await page.setViewportSize({ width: 390, height: 780 })
+  await page.getByRole('button', { name: /^196 Lane far left/ }).click()
+  await save('fixture-tags-look-phone')
+  const finger = await page.getByRole('button', { name: 'Look at 196 Lane far left' }).boundingBox()
+  assert(finger.width >= 44 && finger.height >= 28, 'A finger can press it')
+  await page.getByRole('button', { name: /^196 Lane far left/ }).click()
+  assert.equal(await ask.inputValue(), '')
+  await page.setViewportSize({ width: 1440, height: 900 })
   const glances = page.getByRole('switch', { name: 'Glances around while idle' })
   assert(await glances.isChecked(), 'A duck looks alive until somebody wants it still')
   await glances.click()

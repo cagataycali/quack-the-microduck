@@ -41,6 +41,8 @@ The names and sizes are those of the [printable MicroDuck objects](https://cagat
 
 Press a tag to pick it for your agent, and press it again to leave it out. You can pick several. Picked tags turn green, and their names go into your message, such as “look at Sock basket (tag 198), Waypoint 1 (tag 110)”. Then press **Ask**, add your words and send. The duck [turns its head or its body](agents.md#what-you-can-say) to them. Anywhere else in the picture a press still makes it look there.
 
+To look at a tag right away, point at it and press **Look** below it. On a touchscreen the button comes with the tag that you pick. Like every press in the picture, it needs motion on.
+
 This browser remembers when you switch **AprilTags** off or on again. You can check the view with motion switched off.
 
 When agents may use the camera, people, pets and everyday things in the picture get a box with their name. If you [chose Locate Anything](deployment.md#choose-what-it-recognises), it names more things, and there is a field below **AprilTags**. Type what you want to see, such as `sock, white basket`, and only those get a box. **Clear** brings everything back. The boxes follow when the duck looks around, and fade when it walks until the next answer.

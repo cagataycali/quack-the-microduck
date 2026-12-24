@@ -1,4 +1,4 @@
-import { useMemo } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Icon } from './icons'
 import type { Named } from './mention'
 import { apart } from './steady'
@@ -66,14 +66,43 @@ function labels(tags: Tag[], font: number, w: number, h: number) {
     if (y > h - 2) y = Math.max(font, Math.min(...ys) - font * 0.4)
     while (taken.some(l => Math.abs(l.y - y) < font && Math.abs(l.x - x) < l.half + half)) y += font * 1.1
     taken.push({ x, y, half })
-    return { text, x, y }
+    return { text, x, y, below: y > center_px[1] }
   })
 }
 
 /** What pressing a tag does. */
 export type Picks = { has: (tag: Named) => boolean; toggle: (tag: Named) => void }
 
-export function TagOverlay({ reading, picks }: { reading: Reading; picks?: Picks }) {
+/** Turns the head to a place in the picture: from -1 to 1, left to right and top to bottom, with the picture's shape. */
+export type Look = (x: number, y: number, aspect: number) => void
+
+/** How many pixels of the screen one of the picture has. */
+function useScale() {
+  const ref = useRef<SVGSVGElement>(null)
+  const [scale, set] = useState(1)
+  useEffect(() => {
+    const svg = ref.current!
+    const seen = new ResizeObserver(() => set(svg.getScreenCTM()?.a || 1))
+    seen.observe(svg)
+    return () => seen.disconnect()
+  }, [])
+  return { ref, scale }
+}
+
+/** A press on something drawn, by hand or with the keyboard. */
+const press = (act: () => void) => ({
+  role: 'button' as const,
+  // In a drawing the browser knows it only in small letters.
+  tabindex: 0,
+  onClick: act,
+  onKeyDown: (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    act()
+  },
+})
+
+export function TagOverlay({ reading, picks, look }: { reading: Reading; picks?: Picks; look?: Look }) {
   const {
     tags,
     size: [w, h],
@@ -81,9 +110,12 @@ export function TagOverlay({ reading, picks }: { reading: Reading; picks?: Picks
   } = reading
   const font = Math.min(w, h) / 32
   const places = labels(tags, font, w, h)
+  const { ref, scale } = useScale()
+  // The button is for a finger too, however small the picture is on the screen.
+  const [wide, high] = [58 / scale, 28 / scale]
   return (
     // A pixel's coordinates are those of its middle.
-    <svg class="tag-overlay" viewBox={`-0.5 -0.5 ${w} ${h}`} aria-hidden={!picks}>
+    <svg ref={ref} class="tag-overlay" viewBox={`-0.5 -0.5 ${w} ${h}`} aria-hidden={!picks && !look}>
       {lane && (
         <g class="tag-bar">
           <polygon points={lane.bar_px.join(' ')} />
@@ -92,29 +124,23 @@ export function TagOverlay({ reading, picks }: { reading: Reading; picks?: Picks
       )}
       {tags.map((tag, i) => {
         const { id, corners_px, center_px, axes_px, distance_m, late } = tag
-        const { text, x, y } = places[i]
+        const { text, x, y, below } = places[i]
+        const top = Math.max(0, Math.min(h - high, below ? y + font * 0.4 : y - font - high))
+        const left = Math.max(0, Math.min(w - wide, center_px[0] - wide / 2))
         const picked = !!picks?.has(tag)
         return (
           <g
             key={id + '-' + tags.slice(0, i).filter(tag => tag.id === id).length}
-            class={(late ? 'late ' : '') + (picked ? 'picked' : '')}
+            class={'tag-mark ' + (late ? 'late ' : '') + (picked ? 'picked' : '')}
           >
             <g
               {...(picks && {
-                role: 'button',
-                // In a drawing the browser knows it only in small letters.
-                tabindex: 0,
+                ...press(() => picks.toggle(tag)),
                 'aria-pressed': picked,
                 'aria-label': text + (distance_m ? `, ${distance_m.toFixed(1)} metres away` : ''),
-                onClick: () => picks.toggle(tag),
-                onKeyDown: (e: KeyboardEvent) => {
-                  if (e.key !== 'Enter' && e.key !== ' ') return
-                  e.preventDefault()
-                  picks.toggle(tag)
-                },
               })}
             >
-              {picks && <polygon class="press" points={corners_px.join(' ')} />}
+              {(picks || look) && <polygon class="press" points={corners_px.join(' ')} />}
               <polygon class="casing" points={corners_px.join(' ')} />
               <polygon points={corners_px.join(' ')} />
               <text class="tag-id" x={x} y={y} font-size={font}>
@@ -124,6 +150,28 @@ export function TagOverlay({ reading, picks }: { reading: Reading; picks?: Picks
             {axes_px?.map((tip, k) => (
               <Arrow key={k} from={center_px} to={tip} name={'XYZ'[k]} font={font} />
             ))}
+            {look && (
+              <g
+                class="tag-look"
+                {...press(() =>
+                  look((2 * center_px[0] + 1) / w - 1, (2 * center_px[1] + 1) / h - 1, w / h),
+                )}
+                aria-label={'Look at ' + text}
+              >
+                {/* It reaches to the tag, so that the button is still there when the pointer arrives. */}
+                <rect
+                  class="reach"
+                  x={left}
+                  width={wide}
+                  y={below ? Math.min(top, y - font) : top}
+                  height={below ? top + high - Math.min(top, y - font) : Math.max(high, y - top)}
+                />
+                <rect class="face" x={left} y={top} width={wide} height={high} rx={high / 2} />
+                <text x={left + wide / 2} y={top + high * 0.68} font-size={14 / scale}>
+                  Look
+                </text>
+              </g>
+            )}
           </g>
         )
       })}

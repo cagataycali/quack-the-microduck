@@ -11,7 +11,7 @@ import { can, type Access, type Body, type Duck } from './api'
 import { playing } from './mood'
 import type { createView, ViewProps } from './scene'
 import { ReplayBar, type Frame, type Replay } from './Replay'
-import { DepthView, Sights } from './Senses'
+import { DepthView, looker, Sights } from './Senses'
 import { free, type Flock } from './useFlock'
 import './viewer.css'
 
@@ -245,6 +245,7 @@ export function Viewer({
           record={can(cfg, 'runs') ? notify : undefined}
           mini={!camera}
           picks={picks}
+          look={free(s) ? looker(robot, notify) : undefined}
           onFresh={setFresh}
           select={() => setView('camera')}
           finder={

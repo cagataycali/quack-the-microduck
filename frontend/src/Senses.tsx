@@ -1,4 +1,5 @@
 import { useRef } from 'preact/hooks'
+import type { Look } from './AprilTags'
 import { err, type Duck } from './api'
 import { boxesOf } from './LookFor'
 import { follow, type Kept } from './steady'
@@ -73,6 +74,12 @@ export function DepthView({ duck }: { duck: Duck }) {
   )
 }
 
+/** Looks at a place in the camera picture. */
+export const looker =
+  (robot: Flock, notify: (text: string) => void): Look =>
+  (x, y, aspect) =>
+    void robot.send('aim', { x, y, aspect }, free).catch(error => notify(err(error)))
+
 export function Sights({
   duck,
   robot,
@@ -97,7 +104,7 @@ export function Sights({
     const [x, y] = [(at.x / w) * 2 - 1, (at.y / h) * 2 - 1]
     if (Math.abs(x) > 1 || Math.abs(y) > 1) return
     const aspect = size ? w / h : svg.clientWidth / svg.clientHeight
-    void robot.send('aim', { x, y, aspect }, free).catch(error => notify(err(error)))
+    looker(robot, notify)(x, y, aspect)
   }
   return (
     <svg

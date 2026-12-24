@@ -170,7 +170,7 @@ extension DemoWorld {
             "odom": more["odom"], "imu": more["imu"], "head_imu": .null, "map_pose": .readings([d.x, d.y, d.yaw]), "map_lost": .null, "depth": ["rows": 8, "cols": 8, "mm": .array(d.depth().map { $0.map(JSON.number) ?? .null })],
             "route": d.control.show.flatMap { $0.route.isEmpty ? nil : .array($0.route.map { .readings([$0.x, $0.y]) }) } ?? .null, "sensor_frames": more["frames"], "hearing": d.isReal ? ["noises": 0, "voices": 0] : .null,
             "impact_guard": d.isReal ? .array(Array(repeating: 0, count: 15)) : .null, "requested": live["move"]["requested"], "applied": live["move"]["applied"], "limited_by": live["move"]["limited_by"], "detections": live["sees"],
-            "step": d.control.show.map { .number(Double($0.at)) } ?? .null, "api_version": 79, "battery": live["health"]["battery"]["percent"], "image": .null, "image_t": .null, "apriltags": .null, "found": .null,
+            "step": d.control.show.map { .number(Double($0.at)) } ?? .null, "api_version": 79, "battery": live["health"]["battery"]["percent"], "image": .null, "image_t": .null, "apriltags": .null, "found": .null, "talking": 0,
         ]
         for name in ["policy", "joints", "head", "loop", "safety", "games", "stance", "locomotion", "targets", "velocities", "currents_ma"] { one[name] = live[name] }
         if d.isReal { c.run.shots[n] = shot(d); one["image"] = .number(Double(n)); one["image_t"] = .reading(t) }

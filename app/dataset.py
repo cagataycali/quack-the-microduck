@@ -30,6 +30,8 @@ SCHEMA = {
     "action": "Applied twist from device telemetry. Command events and servo targets are separate.",
     "commands": "Command arguments follow the dashboard protocol. Angles are degrees, height is mm and speed is m/s.",
     "messages": "Normalized controls and end-of-span observations. source_tool names the originating agent tool when present.",
+    "nfc": "events.jsonl: an NFC tag held to the duck's head, or put into its beak, at t. uid is its number, kind says whether it could be read (text, empty, unreadable, robot), records is what is on it. No records when text is not shared, and never a password or a link.",
+    "talking": "How far open the duck's voice has the beak, 0 to 1. The beak follows the loudness of what the duck says. stance.open is what somebody told the beak to do. Missing before 24 December 2026.",
     "thought": "An agent's command events carry thought and reasoning: what it said and reasoned since its previous command. In ecot.json they are the assistant message's content and reasoning_content.",
     "media": "ecot.json media: where camera.mp4 and microphone.wav are in the archive, null when missing or not shared. Each control's _meta.time_span is its start and end in seconds from run start, the clock both files use.",
     "odom": "The robot's own odometry: position [x, y, z] in metres and yaw in radians, from where it started.",
@@ -115,7 +117,11 @@ def shared(run, frames, events, share):
             run["task"] = run["title"]
         run["prompt"] = run["reply"] = ""
         events = [
-            {k: "" if k == "result" else v for k, v in e.items() if k not in ("thought", "reasoning")}
+            {
+                k: "" if k == "result" else [] if k == "records" else v
+                for k, v in e.items()
+                if k not in ("thought", "reasoning")
+            }
             for e in events
         ]
     run["footage"], run["shared"] = footage, sorted(share)
@@ -148,7 +154,9 @@ def ecot(index, run, frames, events):
     chunks = []
     results = {e["call"]: e for e in events if e["action"] == "tool_result"}
     commands = [
-        e for e in events if e.get("step") is None and e["action"] not in ("combo_failed", "tool_result")
+        e
+        for e in events
+        if e.get("step") is None and e["action"] not in ("combo_failed", "tool_result", "nfc")
     ]
     times = [f["t"] for f in frames]
     for i, event in enumerate(commands):

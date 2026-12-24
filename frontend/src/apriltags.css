@@ -58,6 +58,39 @@
 .tag-overlay .picked .tag-id {
   fill: var(--picked);
 }
+/* It comes up below the tag that the pointer is on, that has the focus or that is picked. */
+.tag-look {
+  opacity: 0;
+  pointer-events: none;
+}
+.tag-mark:hover > .tag-look,
+.tag-mark:focus-within > .tag-look,
+.picked > .tag-look {
+  opacity: 1;
+  pointer-events: all;
+  cursor: pointer;
+}
+.tag-look .reach {
+  fill: transparent;
+  stroke: none;
+}
+.tag-look .face {
+  fill: var(--picked);
+  stroke: var(--face-ink);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.tag-look:hover .face {
+  fill: var(--face-shell);
+}
+.tag-look:focus-visible .face {
+  stroke: var(--face-shell);
+  stroke-width: 3px;
+}
+.tag-look text {
+  fill: var(--face-ink);
+  stroke: none;
+}
 .axis-x {
   stroke: var(--axis-x);
 }

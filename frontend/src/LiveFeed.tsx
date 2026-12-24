@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { Icon } from './icons'
-import { TagOverlay, TagData, tagStatus, type Picks, type Reading } from './AprilTags'
+import { TagOverlay, TagData, tagStatus, type Look, type Picks, type Reading } from './AprilTags'
 import { steady } from './steady'
 
 type Header = {
@@ -27,6 +27,7 @@ export function LiveFeed({
   finder,
   tools,
   picks,
+  look,
   children,
 }: {
   duck: string
@@ -41,6 +42,8 @@ export function LiveFeed({
   tools?: ComponentChildren
   /** Lets somebody press a tag to write about it. */
   picks?: Picks
+  /** Turns the duck's head to a tag, while it can. */
+  look?: Look
   children?: (size: [number, number]) => ComponentChildren
 }) {
   // On until somebody switches it off. This view goes away with a long gap, and comes back as it was.
@@ -161,7 +164,7 @@ export function LiveFeed({
       {visible && !paused && children?.(size)}
       {visible && !mini && (
         <>
-          {enabled && reading && !paused && <TagOverlay reading={reading.data} picks={picks} />}
+          {enabled && reading && !paused && <TagOverlay reading={reading.data} picks={picks} look={look} />}
           <div class="tag-panel">
             <div class="tag-row">
               <button

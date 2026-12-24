@@ -63,6 +63,12 @@ Each spoken line is a billable reply of the voice model. Switch **May speak out 
 ??? note "Why it does not answer itself"
     The Thinker reads what it said out loud, what people said and what other ducks said, each marked as such. Without a call the bridge opens the microphone while the duck speaks, but the voice model gets none of its sound.
 
+## The beak goes along
+
+While a duck speaks, its beak opens and shuts with its voice: wider for the loud parts, shut in the pauses. That works in every call, through its own speaker or in the browser, and when its Thinker speaks up. It is only a movement. The duck makes no sound for it.
+
+Whatever else needs the beak comes first. It stays as it is while the duck holds something, while somebody has opened it or gave it a [motion of its own](moves.md#take-hold-of-something), and during moves, expressions and games that use it. It stays shut with motion off, with **Gestures** switched off in **Settings → What agents may do**, and after **Stop** until the duck's next reply.
+
 ## Audio setup
 
 On a MicroDuck the service passes `--input plughw:CARD=facemic,DEV=0`, the face microphone, and nothing else is needed.

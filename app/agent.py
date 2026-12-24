@@ -476,7 +476,7 @@ def make_tools(
         points: list[list[float]], steps: list[str] | None = None, name: str = "", when: str = "next"
     ) -> dict:
         """Move the beak over time, in a motion that you design: hold it open for a while, close it at the right moment
-        of a move, or let it go up and down as in speech.
+        of a move, or snap at something. While the duck speaks, its beak goes along with its voice by itself.
 
         Without steps it starts at once, beside whatever the duck does, and you go on without waiting for its end. With
         steps it starts together with the first of them and goes on beside them. That is how to take hold of something:
