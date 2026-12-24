@@ -58,6 +58,6 @@ extension DemoWorld {
         let t = agents.thinkers[d.id] ?? DemoThinker(), wall = Date().timeIntervalSince1970
         return ["on": .bool(t.on), "state": t.on ? "on" : "off", "error": "", "minutes": .number(Double(t.minutes)), "live": .string(t.live), "video": .bool(watches), "thinking": .bool(t.thinking),
                 "gestures": .bool(t.gestures), "telegram": .bool(t.telegram), "photos": .bool(t.photos), "senses": .bool(t.senses), "speak": .bool(t.speak), "listening": .bool(t.on && t.senses || !t.live.isEmpty && d.isReal),
-                "next": .number(t.on && t.minutes > 0 ? (wall + max(0, t.next - now)).rounded() : 0), "last": .string(t.last), "last_at": .number(t.lastAt), "thoughts": .array(store.thoughts(d.name).map(DemoStore.json))]
+                "next": .number(t.on && t.minutes > 0 ? (wall + max(0, t.next - now)).rounded() : 0), "last": .string(t.last), "last_at": .number(t.lastAt), "mind": [], "thoughts": .array(store.thoughts(d.name).map(DemoStore.json))]
     }
 }

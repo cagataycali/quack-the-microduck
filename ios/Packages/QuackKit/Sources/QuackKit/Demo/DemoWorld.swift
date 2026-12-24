@@ -166,7 +166,7 @@ actor DemoWorld {
             let version = "\(duck.id) \(duck.map.version)"
             if version != peer.shownMap { peer.shownMap = version; line.tell(["type": "grid", "duck": .string(duck.id), "grid": duck.map.json(Pose(x: duck.x, y: duck.y, yaw: duck.yaw))]) }
         }
-        line.tell(state: ["type": "state", "peer": .string(peer.id), "chat": .number(Double(store.lastChat)), "calls": .string(calls), "working": .string(working),
+        line.tell(state: ["type": "state", "peer": .string(peer.id), "chat": .number(Double(store.lastChat)), "mind": 0, "calls": .string(calls), "working": .string(working),
                    "ducks": .object(Dictionary(uniqueKeysWithValues: ducks.map { ($0.id, liveJSON($0, peer, detailed: alone && peer.selected.contains($0.id))) }))])
     }
 

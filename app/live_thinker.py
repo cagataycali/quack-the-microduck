@@ -37,6 +37,11 @@ class Start(BaseModel):
     seconds: Literal[4, 6, 15, 30, 60]
 
 
+def reasoning(text):
+    """The part of an entry that says how the model came to it. Talk folds it up."""
+    return [{"type": "reasoning", "text": text.strip()}] if text.strip() else []
+
+
 async def express(control, peer, epoch, choice, reaction, seen, *, before=()):
     turn = episodes.Turn("", choice.model)
     turn.think(reaction.message)
@@ -189,7 +194,9 @@ class LiveThinker:
             raise Refused("This duck cannot play that expression.")
         self.thinker.voice(reaction)
         self.thinker.put_chips(reaction)
-        await express(control, self.peer, self.start.epoch, self.choice, reaction, seen)
+        self.thinker.muse("", reaction._why)
+        before = reasoning(reaction._why)
+        await express(control, self.peer, self.start.epoch, self.choice, reaction, seen, before=before)
 
     def submit(self, number, now):
         expressions = self.expressions()

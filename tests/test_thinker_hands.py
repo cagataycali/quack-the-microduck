@@ -340,3 +340,92 @@ async def test_a_call_writes_down_what_people_say_itself(thinker, store, monkeyp
     assert "heard" not in requests[0]["text"]["format"]["schema"]["properties"]
     await hands.kit["voice_say"]("Hello!", heard="Hi duck")
     assert not [r for r in store.conversation() if r["kind"] == "user"]
+
+
+def why(*texts):
+    return {
+        "type": "reasoning",
+        "id": "rs",
+        "summary": [{"type": "summary_text", "text": text} for text in texts],
+        "encrypted_content": "sealed",
+    }
+
+
+@run_async
+async def test_people_see_how_it_came_to_what_it_does(thinker, store, monkeypatch):
+    requests = scripted_astra(
+        monkeypatch,
+        [why("**Watching the clip**\n\nSomebody waves."), READ],
+        [why("I wave back."), answered("observe", "Hello you!", plan="Stay with them.")],
+        [READ],
+        [answered("observe", "", plan="See what they do next.")],
+    )
+    link = thinker.bridge()
+    for _ in range(2):
+        await robot_thinker.react(thinker, CHOICE, clip(), time.monotonic(), link, thinker.hands(CHOICE))
+    assert all(r["reasoning"]["summary"] == "auto" for r in requests)
+    how = "**Watching the clip**\n\nSomebody waves.\n\nI wave back."
+    [row] = [r for r in store.conversation() if r["channel"] == "thinker"]
+    assert row["text"] == "Hello you!" and row["parts"] == [
+        {"type": "reasoning", "text": how},
+        {"type": "text", "text": "Hello you!"},
+    ]
+    seen = [(m["plan"], m["reasoning"]) for m in thinker.mind]
+    assert seen == [("Stay with them.", how), ("See what they do next.", "")]
+    assert thinker.turns == 2, "A quiet turn shows in Talk too, without a line in the log"
+    assert "Somebody waves" not in str(store.shared()), (
+        "Other agents get what it wrote, not how it came to it"
+    )
+
+
+@pytest.mark.parametrize("refusal", ["summary", "other"])
+@run_async
+async def test_an_account_without_summaries_still_has_a_thinker(thinker, monkeypatch, refusal):
+    monkeypatch.setattr(astra, "silent", {})
+    bodies = []
+
+    def reply(request):
+        bodies.append(body := json.loads(request.content))
+        if "summary" in body["reasoning"]:
+            why = "Your organization must be verified to generate reasoning summaries."
+            error = {"message": why if refusal == "summary" else "The input is too long.", "param": "x"}
+            return httpx.Response(400, json={"error": error})
+        output = [READ] if len(body["input"]) == 1 else [answered("observe", "", plan="Go on.")]
+        answer = {"id": "r", "status": "completed", "object": "response", "model": MODEL, "output": output}
+        return httpx.Response(200, json=answer)
+
+    original, transport = openai.AsyncOpenAI, httpx.MockTransport(reply)
+    monkeypatch.setattr(
+        openai, "AsyncOpenAI", lambda **o: original(**o, http_client=httpx.AsyncClient(transport=transport))
+    )
+
+    async def turn():
+        hands = thinker.hands(CHOICE)
+        await robot_thinker.react(thinker, CHOICE, clip(), time.monotonic(), thinker.bridge(), hands)
+
+    if refusal == "other":
+        with pytest.raises(Refused):
+            await turn()
+        assert len(bodies) == 1, "Any other refusal is not asked twice"
+        return
+    await turn()
+    assert ["summary" in b["reasoning"] for b in bodies] == [True, False, False], "It is refused once"
+    assert [m["plan"] for m in thinker.mind] == ["Go on."]
+
+
+@run_async
+async def test_it_knows_its_posture_and_how_long_it_stood_around(thinker, ctl, robot):
+    def now():
+        return " ".join(thinker.situation())
+
+    robot.policies = {**robot.policies, "sitting": True}
+    robot.state = {**robot.state, "odom": {"position": [0.0, 0.0, 0.1], "yaw": 0.0}}
+    assert "You are sitting." in now() and "at this spot" not in now()
+    robot.policies = {**robot.policies, "sitting": False}
+    await asyncio.sleep(180)
+    robot.state = {**robot.state, "odom": {"position": [0.05, 0.0, 0.1], "yaw": 1.0}}
+    assert "You are on your feet. You have been at this spot for 3 min." in now(), "Turning is no walk"
+    robot.state = {**robot.state, "odom": {"position": [0.6, 0.0, 0.1], "yaw": 1.0}}
+    assert "at this spot" not in now()
+    robot.state = {**robot.state, "safety": {**(robot.state.get("safety") or {}), "picked_up": True}}
+    assert "Somebody is holding you in their hands." in now()

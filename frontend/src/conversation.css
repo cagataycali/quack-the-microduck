@@ -401,3 +401,31 @@ dialog.lightbox {
 .earlier {
   align-self: center;
 }
+/* What a Thinker told itself. It is no message, so it is quieter than one. */
+.tool:is(.reasoning, .musing) summary {
+  color: var(--sub);
+}
+.tool:is(.reasoning, .musing) summary svg {
+  color: var(--sub);
+}
+.musing summary strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--small);
+}
+.musing summary span {
+  font-weight: 400;
+}
+.musing .tool-body {
+  display: grid;
+  gap: 12px;
+}
+.musing .tool-body p {
+  margin: 0;
+}
+.musing .tool-body small {
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}

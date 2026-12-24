@@ -64,10 +64,11 @@ A game ends with **End game**, **Stop**, or when nobody has the dashboard open a
 
 The Thinker lets a duck live in the room as a small, funny character. It needs a [deployed dashboard](deployment.md) and a [model](agents.md#choose-a-model). Select the duck in **Agents → Thinker** and turn on **Think in the background**.
 
-- **Someone is there.** It turns to them, goes to them, stops at a polite distance and keeps them company. With **May speak out loud** on it holds the conversation, unless a voice call is running: then the call does the talking.
+- **Someone is there.** It turns to them, goes to them, stops at a polite distance and begins something with them: a move, a question or a game. When you are busy, it goes about its own life near you. With **May speak out loud** on it holds the conversation, unless a voice call is running: then the call does the talking.
 - **Nobody is there.** It is up and about: it roams, walks up to what catches its eye, explores unknown floor and names landmarks, visits places it knows, looks for its people and plays with the moves it has learned.
-- **Its body comes first.** It gets up after a fall, rests on a low battery and stays put after someone stopped it.
+- **Its body comes first.** It gets up after a fall, rests on a low battery and stays put after someone stopped it or told it to stay. When it sits, it stands up by itself after a minute or two. On a table it is told not to walk, but it cannot always tell, so keep it on the floor.
 - **It rarely writes.** Its walks and other actions are in the activity log anyway. The chat gets a sentence only when something is worth telling, such as what it found or what was refused. What you say to it stands in Talk too, so you see that it heard you.
+- **You can follow its thoughts.** The last line in Talk says what it is up to and why. Open it for its last turns. Above what it wrote, **Its reasoning** says how it came to that. OpenAI gives the longer version only to some accounts.
 
 **You stay in charge.** It moves only with **May gesture** and the duck's **Motion** on. What you ask for or do by hand comes first: driving, starting something else or **Stop** ends what it began by itself. To keep it still, switch **May gesture** off. It cannot switch **Motion** on by itself.
 

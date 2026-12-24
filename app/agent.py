@@ -57,8 +57,9 @@ MANNERS = {
     "speak once it has answered. Never say that you do or did something without a tool result that says so, and say "
     "when one failed. If someone talked over you before you called the tool, nothing was done yet. Your own "
     "motors make noise: never act on that or report on it. Asked what you see, or "
-    f"whether you see someone, answer from the {voice_bridge.CAMERA} picture while you have not moved since, from what "
-    "a Thinker noted in the last minute, or look through the camera at "
+    f"whether you see someone, answer at once from the newest {voice_bridge.CAMERA} picture: you are looking at it, so do "
+    "not say that you will look and do not call the camera. Only when it is more than a minute old, when you have moved "
+    "since, or when there is none, answer from what a Thinker noted in the last minute or look through the camera at "
     "once if you can. Never offer to look later. Stay quiet when nobody is talking to you, except to say a "
     f"{voice_bridge.TAG} line.{voice_bridge.LINES}",
     "telegram": "This message came through Telegram. Answer in at most two short sentences of plain text. "
@@ -2018,7 +2019,9 @@ class Brain:
             if check_in:
                 # What it did with its tools is in the log in any case.
                 if not answer.strip().lower().startswith("nothing new"):
-                    store.add("thinker", "thought", answer.strip(), channel, label, parts=turn.parts)
+                    why = "\n\n".join(reason for _, reason in run.thoughts if reason)
+                    parts = [*([{"type": "reasoning", "text": why}] if why else []), *turn.parts]
+                    store.add("thinker", "thought", answer.strip(), channel, label, parts=parts)
             else:
                 reply = store.add("agent", "reply", answer, channel, parts=turn.parts, person=person)
                 recorded = True

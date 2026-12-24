@@ -3,7 +3,7 @@ import { api, ask, can, clever, err, nowLabel, Unsent, type Access, type Row, ty
 import { CallBar, DuckCalls, type Hearing } from './CallBar'
 import type { Show } from './Controls'
 import { Fix, Greeting, Waiting } from './Greeting'
-import { talkState } from './agents/states'
+import { musing, talkState } from './agents/states'
 import { marks, remedy, thinking } from './story'
 import { useAgents } from './useAgents'
 import { Markdown } from './Markdown'
@@ -102,6 +102,7 @@ export function Chat({
   const { info: agents } = useAgents(
     can(cfg, 'agents') && open && !cfg.preview && robot.connection === 'open',
     10_000,
+    robot.mind,
   )
   const [spoken, setSpoken] = useState<Spoken[]>([])
   /** Where the model is set, for who can open that page. */
@@ -212,7 +213,7 @@ export function Chat({
   useLayoutEffect(() => {
     const box = thread.current
     if (box && following) box.scrollTop = blank.current ? 0 : box.scrollHeight
-  }, [open, following, rows, asks, failure, spoken, voice, robot.working])
+  }, [open, following, rows, asks, failure, spoken, voice, robot.working, agents])
 
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -450,6 +451,36 @@ export function Chat({
             {asks.map(a => (
               <Parts key={a.row.id} parts={a.parts} streaming={!a.over} />
             ))}
+            {alone.map(
+              ({ name, t }) =>
+                !!t.mind?.length && (
+                  <section class="tool musing" key={name} aria-label={name + ', to itself'} aria-live="off">
+                    <details
+                      onToggle={e => {
+                        // It opens below the edge. The newest turn is on top of what it holds.
+                        if (e.currentTarget.open) e.currentTarget.scrollIntoView({ block: 'start' })
+                      }}
+                    >
+                      <summary>
+                        <Icon name="bulb" size={16} />
+                        <strong>
+                          {name}, to itself: <span>{musing(t.mind.at(-1)!)}</span>
+                        </strong>
+                        <Icon name="chevron" size={14} />
+                      </summary>
+                      <div class="tool-body">
+                        {[...t.mind].reverse().map(m => (
+                          <div key={m.ts}>
+                            <small>{nowLabel(m.ts)}</small>
+                            {m.plan && <p>{m.plan}</p>}
+                            {m.reasoning && <Markdown text={m.reasoning} />}
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  </section>
+                ),
+            )}
             {(others || waits) && (
               <div class="thinking" role="status">
                 <span class="dots" aria-hidden="true">

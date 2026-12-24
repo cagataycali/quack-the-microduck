@@ -304,6 +304,7 @@ def serve(cfg, telegram=None, lab=False):
                 message=["Hi there!", "Hello again!", "A nod for you."][min(turns, 2)],
             )
             reaction._tier = "Fast"
+            reaction._why = "**Watching the hand**\n\nSomebody waves at me, so I answer with my head."
             return reaction, len(clip.frames)
 
         astra.react = react

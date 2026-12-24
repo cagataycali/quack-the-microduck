@@ -544,7 +544,8 @@ async def test_a_call_sees_what_the_duck_sees_before_anybody_asks(watched, store
         assert len(shown(speech)) == 1
         prompt = speech.received[0]["session"]["instructions"]
         assert "Find out who took the sock." in prompt and "Places you know: the couch." in prompt
-        assert "[CAMERA] picture while you have not moved" in prompt
+        assert "answer at once from the newest [CAMERA] picture" in prompt
+        assert "without the camera tool" in words, "It need not look a second time"
     row = store.recent()[-1]
     assert row["text"].startswith("camera · Looked: ") and "Lane near left" in row["text"]
     [part] = store.conversation()[-1]["parts"]

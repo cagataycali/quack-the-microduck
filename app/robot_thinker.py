@@ -4,7 +4,7 @@ from collections import deque
 
 from . import astra, marks, providers
 from .control import seats
-from .live_thinker import convert, express
+from .live_thinker import convert, express, reasoning
 from .protocol import TRACKS, Refused
 
 __all__ = ["convert", "observe", "react"]
@@ -89,7 +89,9 @@ async def react(thinker, choice, clip, sampled, link, hands=None, doing=""):
             return
         thinker.voice(result)
         thinker.put_chips(result)
-        parts = hands.turn.parts if acted else []
+        if hands:
+            thinker.muse(result.plan, result._why)
+        parts = [*reasoning(result._why or result.plan), *(hands.turn.parts if acted else [])]
         if acted:
             epoch = hands.epoch
         if (

@@ -3619,6 +3619,26 @@ async function live({ page, service, click, save, checkA11y, until, halts, menu,
   await click('Open Talk')
   const conversation = page.getByRole('log', { name: 'Conversation' })
   await conversation.getByText('Hello again!').waitFor()
+  const now = conversation.getByRole('region', { name: 'Duck, to itself' })
+  await now.getByText('Duck, to itself: Watching the hand').waitFor()
+  await save('reasoning-phone')
+  await now.locator('summary').click()
+  await now.getByText('so I answer with my head').first().waitFor()
+  // The page scrolls to it a moment after it has opened.
+  await page.waitForFunction(() => {
+    const text = document.querySelector('.musing .tool-body').getBoundingClientRect()
+    return text.top + 40 < document.querySelector('.messages').getBoundingClientRect().bottom
+  })
+  await save('reasoning-open-phone')
+  await checkA11y('reasoning')
+  await now.locator('summary').click()
+  const how = conversation.locator('.message-row.thinker .reasoning').first()
+  assert(!(await how.getByText('so I answer with my head').isVisible()), 'Folded up until somebody asks')
+  await how.getByText('Its reasoning').click()
+  await how.getByText('so I answer with my head').waitFor()
+  await how.getByText('Its reasoning').click()
+  // Whoever reads further up stays there, until they want the newest again.
+  await click('Jump to latest message')
   await conversation.locator('.message-row.telegram').getByText('Can Duck say hello?').waitFor()
   await conversation.locator('.message-row.voice').getByText('I see a wave.').waitFor()
   await until(s => !s.control.effect, 'Wait for the last motion before requesting a sound')

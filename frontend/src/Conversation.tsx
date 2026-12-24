@@ -97,6 +97,23 @@ export function ToolCard({ part, preview = true }: { part: CallPart; preview?: b
     </section>
   )
 }
+/** How a model came to what it wrote below. */
+export function Reasoning({ text }: { text: string }) {
+  return (
+    <section class="tool reasoning">
+      <details>
+        <summary>
+          <Icon name="bulb" size={16} />
+          <strong>Its reasoning</strong>
+          <Icon name="chevron" size={14} />
+        </summary>
+        <div class="tool-body">
+          <Markdown text={text} />
+        </div>
+      </details>
+    </section>
+  )
+}
 export function Parts({
   parts,
   streaming = false,
@@ -110,6 +127,7 @@ export function Parts({
     <>
       {parts.map((part, i) => {
         if (part.type === 'frames') return <Frames images={part.images} key={i} />
+        if (part.type === 'reasoning') return <Reasoning text={part.text} key={i} />
         if (part.type === 'text')
           return part.text.trim() ? (
             <div class="bubble reply" key={i}>

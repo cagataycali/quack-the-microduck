@@ -471,12 +471,16 @@ def test_the_prompt_is_for_a_life_and_not_for_a_report(ctl, store):
     for prompt in (alone, thinker.goals(False, "alone")):
         assert (
             prompt.index("Is somebody here?")
-            < prompt.index("Is nobody here?")
+            < prompt.index("Is nobody here, or nobody who has time for you?")
             < prompt.index("duck_wander")
         )
         assert (
             "Never walk while a person is driving you" in prompt and "Never describe the picture" in prompt
         )
+        assert "be the one who begins" in prompt and "stand up by yourself" in prompt
+        rules = prompt.split("Is somebody here?")[0]
+        assert "wants you to stay, wait, be still or quiet: stay so" in rules, "Stop comes before any idea"
+        assert "On a table" in rules and "do not walk" in rules
     assert "Do not identify people" in alone
     own = thinker.hands(CHOICE).instructions
     assert "unambiguous request" not in own and "Only answer the current input" not in own

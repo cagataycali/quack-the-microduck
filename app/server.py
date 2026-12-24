@@ -832,6 +832,12 @@ def create_app(config: Config | None = None, device=None, hub=None, finder=None)
                         "type": "state",
                         "peer": peer.id,
                         "chat": store.last_chat if talks else 0,
+                        # Grows with each turn of a Thinker, so that Talk asks for what it told itself.
+                        "mind": sum(
+                            s.subject.turns
+                            for s in agents.workers.values()
+                            if hasattr(s.subject, "turns") and s.subject.control in mine()
+                        ),
                         "calls": ", ".join(
                             link.control.cfg.name
                             for link in agents.devices.links.values()

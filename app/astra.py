@@ -21,6 +21,9 @@ SAMPLES = FPS * SECONDS
 PCM_BYTES = RATE * 2 // FPS
 VIDEO_ID = "current"
 MODEL = "gpt-6.3-astra"
+# OpenAI gives summaries of the reasoning only to some accounts. After a refusal it is asked again an hour later.
+REFUSED = 3600
+silent = {}
 
 
 def supported(choice):
@@ -151,6 +154,8 @@ class Reaction(BaseModel):
     # What it learned and wants to keep, or None. See memory.ANSWER.
     remember: list[dict] | None = None
     _tier: str = PrivateAttr(default="")
+    # How the model came to it, in the summary OpenAI gives of its reasoning. Empty when there is none.
+    _why: str = PrivateAttr(default="")
 
 
 def timeline(rows, duck):
@@ -280,6 +285,35 @@ def request(
     }
 
 
+def reasoned(items):
+    """The summaries of the reasoning among the items of an answer."""
+    return [
+        part["text"].strip()
+        for item in items
+        if item["type"] == "reasoning"
+        for part in item.get("summary") or []
+        if part.get("text", "").strip()
+    ]
+
+
+async def create(client, body, key):
+    """Ask for an answer with a summary of its reasoning, and without one where OpenAI does not give it."""
+    from openai import APIStatusError
+
+    reasoning = body.get("reasoning", {})
+    if time.monotonic() < silent.get(key, 0):
+        return await client.responses.create(**body)
+    try:
+        return await client.responses.create(**{**body, "reasoning": {**reasoning, "summary": "auto"}})
+    except APIStatusError as exc:
+        if exc.status_code not in (400, 403) or "summar" not in str(exc).lower():
+            raise
+    answer = await client.responses.create(**body)
+    silent[key] = time.monotonic() + REFUSED
+    print("OpenAI gives this account no summaries of the reasoning")
+    return answer
+
+
 async def react(
     choice,
     clip,
@@ -315,6 +349,7 @@ async def react(
     seen = set()
     heard = False
     tiers = set()
+    why = []
     reads = 0
 
     async def answer_call(call):
@@ -331,12 +366,13 @@ async def react(
 
     async with AsyncOpenAI(api_key=choice.key, timeout=providers.TIMEOUT, max_retries=0) as client:
         while reads < 5:
-            answer = await client.responses.create(**body)
+            answer = await create(client, body, choice.key)
             if answer.service_tier:
                 tiers.add(answer.service_tier)
             if answer.status != "completed":
                 raise Refused("Astra did not finish the video analysis.")
             items = [item.model_dump(mode="json", exclude_unset=True) for item in answer.output]
+            why += reasoned(items)
             kinds = ("video_metadata_call", "video_read_call", *(["function_call"] if kit else []))
             calls = [i for i in items if i["type"] in kinds]
             if not calls:
@@ -358,6 +394,7 @@ async def react(
                             tiers.pop(), ""
                         )
                     )
+                reaction._why = "\n\n".join(why)
                 return reaction, len(seen)
             body["input"].extend(items)
             # Work with the tools has no limit. Only turns that do none have one: reading the same clip over and

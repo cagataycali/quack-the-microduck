@@ -1,4 +1,4 @@
-import type { AgentsInfo, Duck } from '../api'
+import type { AgentsInfo, Duck, Musing } from '../api'
 
 /** How an agent stands, for its line in the list: the word beside its name, and what it means or needs. */
 export type State = { value?: string; about: string; warn?: boolean }
@@ -64,6 +64,10 @@ export const talkState = (name: string, t: Thinker) =>
     : t.senses && t.error
       ? ' cannot listen now'
       : ' acts by itself')
+
+/** What a Thinker told itself last, in one line. Without a plan it is how its reasoning begins. */
+export const musing = ({ plan, reasoning }: Musing) =>
+  plan || (reasoning.split('\n').find(line => line.trim()) ?? '').replace(/[*#_`]/g, '').trim()
 
 export function thinkersState({ thinkers, model }: AgentsInfo, ducks: Named[]): State {
   const all = ducks.flatMap(d => (thinkers[d.id] ? [{ name: d.name, t: thinkers[d.id] }] : []))

@@ -413,6 +413,8 @@ export type AgentsInfo = {
       next: number
       last: string
       last_at: number
+      /** What it told itself in its last turns, oldest first, and how the model came to that. */
+      mind: Musing[]
       thoughts: Row[]
     }
   >
@@ -430,13 +432,18 @@ export type AgentsInfo = {
     error: string
   }
 }
+export type Musing = { ts: number; plan: string; reasoning: string }
 export type KeyInfo = { id: string; label: string; created: number }
 export type PhoneInfo = { id: string; name: string; created: number; seen: number }
 export type Frame = { key: string; label: string }
 type Tool = { id?: string; name: string; input?: string; images?: Frame[]; ms?: number }
 export type ToolEvent = Tool & { type: 'tool'; ok: boolean; text: string }
 export type CallPart = ToolEvent | (Tool & { type: 'tool_start' })
-export type Part = CallPart | { type: 'frames'; images: Frame[] } | { type: 'text'; text: string }
+export type Part =
+  | CallPart
+  | { type: 'frames'; images: Frame[] }
+  | { type: 'text'; text: string }
+  | { type: 'reasoning'; text: string }
 export type ChatEvent =
   | { type: 'error'; text: string; unsent?: boolean }
   | { type: 'busy' }

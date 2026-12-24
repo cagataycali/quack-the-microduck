@@ -5,8 +5,8 @@ export type Act = (path: string, body?: unknown, method?: string) => Promise<boo
 /** What every page about an agent gets. */
 export type Card = { info: AgentsInfo; act: Act; busy: boolean }
 
-/** How the agents are doing, asked again every `pace` milliseconds while somebody looks. */
-export function useAgents(looking: boolean, pace: number) {
+/** How the agents are doing, asked again every `pace` milliseconds and when `news` changes, while somebody looks. */
+export function useAgents(looking: boolean, pace: number, news = 0) {
   const [info, setInfo] = useState<AgentsInfo | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -30,7 +30,7 @@ export function useAgents(looking: boolean, pace: number) {
       live = false
       clearInterval(id)
     }
-  }, [looking, pace])
+  }, [looking, pace, news])
   const act: Act = async (path, body, method) => {
     turn.current++
     setBusy(true)

@@ -88,6 +88,8 @@ export function useFlock(notify: (message: string) => void, visitor: Guest | nul
   const [goal, aim] = useState<Goal | null>(null)
 
   const [chat, setChat] = useState(0)
+  /** Changes when a Thinker finished a turn. */
+  const [mind, setMind] = useState(0)
   const [chips, setChips] = useState<Chips>(none)
   const [calls, setCalls] = useState('')
   const [working, setWorking] = useState('')
@@ -207,6 +209,7 @@ export function useFlock(notify: (message: string) => void, visitor: Guest | nul
           setConnection('open')
           setLive(data.ducks)
           setChat(data.chat)
+          setMind(data.mind || 0)
           setCalls(data.calls || '')
           setWorking(data.working || '')
           return
@@ -388,6 +391,7 @@ export function useFlock(notify: (message: string) => void, visitor: Guest | nul
     peer,
     connection,
     chat,
+    mind,
     chips,
     working,
     calls,

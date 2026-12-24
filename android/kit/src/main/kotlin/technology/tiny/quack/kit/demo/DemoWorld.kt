@@ -190,7 +190,7 @@ internal class DemoWorld(
         }
         line.tellState(
             json(
-                "type" to "state", "peer" to peer.id, "chat" to store.lastChat, "calls" to calls, "working" to working,
+                "type" to "state", "peer" to peer.id, "chat" to store.lastChat, "mind" to 0, "calls" to calls, "working" to working,
                 "ducks" to ducks.associate { it.id to liveJSON(it, peer, alone && it.id in peer.selected) },
             ),
         )

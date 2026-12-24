@@ -217,6 +217,7 @@ class Agents:
             "next": thinker.next,
             "last": thinker.last,
             "last_at": thinker.last_at,
+            "mind": list(thinker.mind),
             "thoughts": self.store.thoughts(5, control.cfg.name),
         }
 

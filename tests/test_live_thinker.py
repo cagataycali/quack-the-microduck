@@ -140,7 +140,9 @@ async def test_stateless_astra_sdk_video_round_trip(monkeypatch):
     assert len(seen) == 3
     for req in seen:
         assert req["store"] is False and req["include"] == ["reasoning.encrypted_content"]
-        assert req["reasoning"] == {"effort": "max"} and req["max_output_tokens"] == 128000
+        assert (
+            req["reasoning"] == {"effort": "max", "summary": "auto"} and req["max_output_tokens"] == 128000
+        )
         assert req["tools"] == [{"type": "video_read", "execution": "client"}]
         assert req["input"][0]["content"][0]["type"] == "input_video_reference"
         assert req["text"]["format"]["schema"]["properties"]["expression"]["enum"] == ["curious", "stop"]

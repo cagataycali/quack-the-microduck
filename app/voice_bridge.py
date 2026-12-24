@@ -78,8 +78,8 @@ def seeing(name):
     """What goes to a call with the picture of its first moment."""
     return (
         f"{CAMERA} This is what {name} sees now, at {time.strftime('%H:%M:%S')}. It comes from the dashboard and nobody "
-        "said anything, so do not answer it. Know it from your next word on. It grows old: "
-        f"once {name} has moved, or a minute later, look through the camera again before you tell what is there."
+        "said anything, so do not answer it. But asked what you see, you already know: tell it from this picture, without the camera "
+        f"tool. Once {name} has moved, or a minute from now, it is too old for that. Then use the camera tool."
     )
 
 
