@@ -26,6 +26,27 @@ import Testing
     }
 }
 
+/// The demo's line, on which the answer to the start of a duck call takes as long as the test wants. As on the network,
+/// a cancelled request has reached the dashboard all the same, and only its answer is lost.
+private final class SlowStart: Transport, @unchecked Sendable {
+    private let lock = NSLock(), line: any Transport
+    private var calls: [String] = [], open = false
+    init(_ line: any Transport) { self.line = line }
+    var asked: [String] { lock.withLock { calls } }
+    func answer() { lock.withLock { open = true } }
+    func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        guard let url = request.url, url.path.contains("/agents/device/") else { return try await line.data(for: request) }
+        try Task.checkCancellation()
+        lock.withLock { calls.append(url.lastPathComponent) }
+        let line = line, answer = try await Task { try await line.data(for: request) }.value
+        while url.lastPathComponent == "start", !lock.withLock({ open }) { try await Task.sleep(for: .milliseconds(5)) }
+        try Task.checkCancellation()
+        return answer
+    }
+    func lines(for request: URLRequest) -> AsyncThrowingStream<String, Error> { line.lines(for: request) }
+    func socket(for request: URLRequest) -> any Socket { line.socket(for: request) }
+}
+
 @MainActor @Suite(.serialized) struct DemoAgentsTests {
     @Test func aThoughtMovesTheDuck() async throws {
         let me = try await DemoPerson(), before = try await me.api.agents().thinkers["plum"]?.thoughts.first?.id
@@ -81,6 +102,21 @@ import Testing
         #expect(try await me.api.startDuckCall("biscuit", peer: me.peer).voice.devices.first { $0.slug == "biscuit" }?.active == true)
         try await me.until("the greeting", seconds: 60) { try await me.api.history().contains { $0.duck == "Biscuit" && $0.text.contains("demo call") } }
         #expect(try await me.api.stopDuckCall("biscuit").voice.devices.first { $0.slug == "biscuit" }?.active == false)
+    }
+
+    /// Hung up before the dashboard has answered: the call must not go on there, where somebody pays for it.
+    @Test func aCallHungUpWhileItStartsEndsOnTheDashboard() async throws {
+        let me = try await DemoPerson(["fresh"])
+        let line = SlowStart(me.api.transport), flock = Flock(API(.demo, transport: line))
+        flock.start(); defer { flock.stop() }
+        try await me.until("the link") { flock.connection == .open && !flock.peer.isEmpty }
+        let call = VoiceDuckCall("biscuit", on: flock), job = Task { await call.run() }
+        try await me.until("the start is on its way") { line.asked == ["start"] }
+        call.end(); job.cancel()
+        line.answer()
+        await job.value
+        try await me.until("the stop", seconds: 10) { line.asked == ["start", "stop"] }
+        try await me.until("the end", seconds: 10) { try await me.api.agents().voice.devices.first { $0.slug == "biscuit" }?.active == false }
     }
 
     // MARK: Live sessions

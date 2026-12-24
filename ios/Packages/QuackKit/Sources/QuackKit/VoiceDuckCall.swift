@@ -21,8 +21,10 @@ public final class VoiceDuckCall {
         guard !isOver else { return }
         let asked = !peer.isEmpty
         state = .ended(reason)
-        if asked { let api = flock.api, duck = duck; Task { _ = try? await api.stopDuckCall(duck) } }
+        if asked { hangUp() }
     }
+    /// In a job of its own, because whoever ran the call may be cancelled already.
+    private func hangUp() { let api = flock.api, duck = duck; Task { _ = try? await api.stopDuckCall(duck) } }
     public func run(every pause: Double = 1) async {
         do {
             since = flock.lastChat
@@ -48,10 +50,19 @@ public final class VoiceDuckCall {
     private func start() async throws {
         let name = flock.peer
         guard !name.isEmpty else { throw QuackError.unreachable }
-        let info = try await flock.api.startDuckCall(duck, peer: name)
+        let api = flock.api, duck = duck, info: AgentsInfo
+        // Hung up while the dashboard was still starting it: the answer is waited for all the same, or the call would go on
+        // there, where nobody hears it and somebody pays.
+        do { info = try await Task { try await api.startDuckCall(duck, peer: name) }.value } catch {
+            switch error as? QuackError {
+            // It did not start, and the duck may be in a call of somebody else.
+            case .refused, .askFirst, .signedOut: break
+            default: if isOver { hangUp() }
+            }
+            throw error
+        }
         peer = name
-        // Hung up while the dashboard was still starting it.
-        if isOver { _ = try? await flock.api.stopDuckCall(duck); return }
+        if isOver { return hangUp() }
         if info.voice.devices.first(where: { $0.slug == duck })?.active == true { state = .on }
     }
     private func finish(_ reason: String) { peer = ""; if !isOver { state = .ended(reason) } }
