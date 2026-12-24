@@ -17,7 +17,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -30,7 +29,6 @@ import technology.tiny.quack.kit.WristNote
 import technology.tiny.quack.kit.WristPipe
 import technology.tiny.quack.kit.WristRemote
 import technology.tiny.quack.kit.WristWire
-import technology.tiny.quack.kit.words
 import technology.tiny.quack.wear.face.DuckTile
 import technology.tiny.quack.wear.face.faces
 
@@ -79,21 +77,12 @@ class PhoneLink private constructor(private val context: Context) : WristPipe, C
         for (face in faces) ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, face)).requestUpdateAll()
         TileService.getUpdater(context).requestUpdate(DuckTile::class.java)
     }
-    /**
-     * Stop from outside the app's screens. The app may have been started just for this and not know the phone yet. That way
-     * then follows as soon as it does, and the other one never waits for it.
-     */
-    suspend fun stop() = coroutineScope {
-        val late = !looked.isCompleted
-        launch { model.stop() }
-        if (late) launch { looked.await(); if (reachable) runCatching { words(WristAsk.Stop, within = 6.0) } }
-        Unit
-    }
 
     override val reachable: Boolean get() = phone != null
+    override suspend fun found(within: Double): Boolean { withTimeoutOrNull((within * 1000).toLong()) { looked.await() }; return reachable }
 
     override suspend fun ask(ask: WristAsk, within: Double): WristAnswer {
-        withTimeoutOrNull(2000) { looked.await() }
+        found(within = 2.0)
         val phone = phone ?: throw QuackError.Refused("Your phone is out of reach.")
         // When the phone drops out, the system can take long to report it. Nobody waits that long.
         val data = withTimeoutOrNull((within * 1000).toLong()) {

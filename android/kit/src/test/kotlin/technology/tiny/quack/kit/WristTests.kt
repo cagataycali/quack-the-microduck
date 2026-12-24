@@ -188,8 +188,18 @@ class WristTests {
             both.watch.stop()
             assertTrue(both.watch.notice?.bad == false && Clock.now() - since < 1)
             both.pipe.reachable = false; both.board.down = true
-            both.watch.stop()
+            assertTrue(both.watch.stop().bad)
             assertEquals(true, both.watch.notice?.bad)
+        }
+    }
+    /** The app was started just for Stop, without internet, and does not know the phone yet. */
+    @Test fun stopFollowsThePhoneAsSoonAsItIsFound() = alone {
+        TwoDevices.with(this) { both ->
+            both.start()
+            both.board.down = true; both.pipe.reachable = false; both.pipe.finds = 0.3
+            val answer = both.watch.stop()
+            assertFalse(answer.text, answer.bad)
+            assertTrue(WristAsk.Stop in both.pipe.asked)
         }
     }
     @Test fun saysWhyADuckCannotWalk() = alone {

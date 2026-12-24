@@ -76,6 +76,12 @@ class WristFakeSocket(private val board: WristBoard) : Socket {
 /** The two devices side by side. */
 class WristFakePipe(private val relay: WristRelay) : WristPipe {
     override var reachable = true
+    /** Seconds until the watch knows that the phone is near, or null when it knows already. */
+    var finds: Double? = null
+    override suspend fun found(within: Double): Boolean {
+        finds?.let { delay((minOf(it, within) * 1000).toLong()); reachable = it <= within; finds = null }
+        return reachable
+    }
     /** Messages vanish without an error, as they do when the phone goes out of range in the middle. */
     var mute = false
     val asked = mutableListOf<WristAsk>()

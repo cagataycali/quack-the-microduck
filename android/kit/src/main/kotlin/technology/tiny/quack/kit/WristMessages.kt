@@ -182,6 +182,8 @@ private val JSON.bytes: ByteArray? get() = string?.let { runCatching { Base64.ge
 interface WristPipe {
     /** The phone is near and can be woken. */
     val reachable: Boolean
+    /** The same, but an app that has just started waits until it knows, at most `within` seconds. */
+    suspend fun found(within: Double): Boolean = reachable
     suspend fun ask(ask: WristAsk, within: Double): WristAnswer
     /** Sends without waiting. `failed` is called when it did not get through. */
     fun tell(ask: WristAsk, failed: () -> Unit)

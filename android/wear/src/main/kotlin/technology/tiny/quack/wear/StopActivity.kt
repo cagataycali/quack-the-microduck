@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import technology.tiny.quack.kit.WristModel
@@ -66,12 +67,13 @@ class StopActivity : ComponentActivity() {
         val link = PhoneLink.shared(this)
         said = null; bad = false
         // In the app's own scope: closing this screen must not call Stop back.
-        val sent = link.scope.launch { link.stop() }
+        val sent = link.scope.async { link.model.stop() }
         job?.cancel()
         job = lifecycleScope.launch {
-            sent.join()
-            bad = link.model.notice?.bad == true
-            said = if (bad && link.model.route == WristModel.Route.unpaired) "Open Quack on your phone" else link.model.notice?.text ?: "Stopped"
+            // Not the model's notice: that one goes away by itself, and no notice would look as if the ducks had stopped.
+            val answer = sent.await()
+            bad = answer.bad
+            said = if (bad && link.model.route == WristModel.Route.unpaired) "Open Quack on your phone" else answer.text.ifEmpty { "Stopped" }
             if (!bad) { delay(1600); finish() }
         }
     }

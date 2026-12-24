@@ -274,19 +274,25 @@ class WristModel(val scope: CoroutineScope, internal val store: Store = Store(),
 
     // Doing things
 
-    /** Stops every duck: through the phone and alone at the same time, because the first one to arrive counts. */
-    suspend fun stop() {
+    /**
+     * Stops every duck: through the phone and alone at the same time, because the first one to arrive counts. Returns what
+     * came of it. The [notice] says the same, but only for a moment.
+     */
+    suspend fun stop(): Notice {
         hold.letGo()
         // Pressed again means sent again, whatever became of the first one.
         stops += 1; busy += "stop"
         try {
             val said = stopped()
-            say(said ?: "Stop unconfirmed. Try again, or pick up the duck.", bad = said == null)
+            return Notice(said ?: "Stop unconfirmed. Try again, or pick up the duck.", bad = said == null).also { say(it.text, it.bad) }
         } finally { stops -= 1; if (stops == 0) busy -= "stop" }
     }
     private suspend fun stopped(): String? = coroutineScope {
-        val pipe = pipe?.takeIf { it.reachable }
-        val ways = listOfNotNull<suspend () -> String>(pipe?.let { { it.words(WristAsk.Stop, within = 6.0) } }, api?.let { { it.stop().message } })
+        // The app may have been started just for this and not know the phone yet. The way alone never waits for that.
+        val ways = listOfNotNull<suspend () -> String>(
+            pipe?.let { { if (it.found(within = 6.0)) it.words(WristAsk.Stop, within = 6.0) else throw QuackError.Unreachable } },
+            api?.let { { it.stop().message } },
+        )
         val answers = Channel<String?>(Channel.UNLIMITED)
         for (way in ways) launch { answers.send(maybe(way)) }
         repeat(ways.size) {
