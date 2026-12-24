@@ -110,7 +110,7 @@ import Testing
         guard case .flock(let about)? = Packet.parse(try fixture("flock.json")), case .state(let state)? = Packet.parse(try fixture("state.json")) else { Issue.record("no flock"); return }
         var duck = Duck(about: about[0], live: state.ducks["duck"]!)
         func missing(_ mic: LiveSessionNeed.Permission = .granted, _ camera: LiveSessionNeed.Permission = .askable) -> [String] {
-            LiveSessionNeed.missing(info, duck: duck, settings: settings, whyNot: "Enable the controls first.", microphone: mic, camera: camera).map(\.id)
+            LiveSessionNeed.missing(info, duck: duck, settings: settings, whyNot: "Switch motion on first.", microphone: mic, camera: camera).map(\.id)
         }
         #expect(LiveSessionNeed.missing(nil, duck: duck, settings: settings, whyNot: nil, microphone: .granted, camera: .granted).map(\.id) == ["loading"])
         #expect(missing() == ["locked"])

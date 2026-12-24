@@ -21,17 +21,17 @@
   {
    "take": "iphone/review-start",
    "from": "demo+0.4",
-   "to": "enable-0.2",
+   "to": "motion-0.2",
    "title": "The demo flock",
    "text": "Three simulated ducks. Choose one.",
    "cut": true
   },
   {
    "take": "iphone/review-start",
-   "from": "enable-0.2",
+   "from": "motion-0.2",
    "to": "face-0.4",
-   "title": "Controls",
-   "text": "A duck moves only when they are on",
+   "title": "Motion",
+   "text": "A real duck moves only when it is on",
    "cut": true
   },
   {

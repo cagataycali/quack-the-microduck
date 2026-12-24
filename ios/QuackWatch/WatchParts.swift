@@ -117,8 +117,7 @@ struct WatchObstacle: View {
     }
     private func title(_ way: WristDuck.Way) -> LocalizedStringKey {
         switch way {
-        case .enable: "Enable controls"
-        case .resume: "Resume"
+        case .enable, .resume: "Switch motion on"
         case .takeBack: "Take back"
         case .takeOver: "Take over"
         case .getUp: "Get up"
@@ -165,16 +164,19 @@ struct WatchEnable: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Check that \(model.duck?.name ?? "the duck") is on a clear, level floor and in sight. Keep people and pets away.")
                     .font(WatchFont.label).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
-                Toggle(isOn: $keep) { Text("Keep on until I release").font(WatchFont.label).foregroundStyle(Theme.ink) }
-                    .tint(Theme.green).padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(Theme.paper, in: .rect(cornerRadius: 14))
-                Button("Enable controls") {
+                // With an older dashboard motion ends with the phone's connection, unless the person wants it to stay.
+                if model.duck?.shared == false {
+                    Toggle(isOn: $keep) { Text("Keep motion on").font(WatchFont.label).foregroundStyle(Theme.ink) }
+                        .tint(Theme.green).padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(Theme.paper, in: .rect(cornerRadius: 14))
+                }
+                Button("Switch motion on") {
                     let keep = keep
                     dismiss()
                     Task { await model.enable(keep: keep) }
                 }
                 .buttonStyle(WatchGo())
-                Text(keep ? "You and the agent keep control through Stop, lost signal or a fall." : "Stop, a fall or a lost link turns them off again.")
+                Text(keep ? "For everybody and for agents, until somebody switches it off." : "Stop, a fall or a lost link switches it off again.")
                     .font(WatchFont.small).foregroundStyle(Theme.sub).fixedSize(horizontal: false, vertical: true)
             }
         }

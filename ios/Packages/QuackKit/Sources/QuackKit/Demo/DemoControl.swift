@@ -6,7 +6,7 @@ final class DemoPeer {
     let line: DemoLine?
     var selected: [String] = [], views: [Sense] = []
     var lastWrite: [String: Double] = [:]
-    var shownFlock: JSON?, shownMap = ""
+    var shownFlock: JSON?, shownChips: JSON?, shownMap = ""
     init(id: String, line: DemoLine?) { self.id = id; self.line = line }
 }
 /// A combo under way.
@@ -330,17 +330,18 @@ extension DemoWorld {
     func liveJSON(_ d: DemoDuck, _ peer: DemoPeer?, detailed: Bool) -> JSON {
         let c = d.control, online = d.online, t = now - began
         var data: [String: JSON] = [
-            "online": .bool(online), "away": false, "error": online ? "" : .maybe(blocked(d)), "locomotion": online ? "walk" : .null, "petted": .bool(now < d.pettedUntil), "camera": .bool(online && d.isReal),
+            "online": .bool(online), "away": .bool(online && d.isReal && scenes.contains(.away)), "error": online ? "" : .maybe(blocked(d)), "locomotion": online ? "walk" : .null, "petted": .bool(now < d.pettedUntil), "camera": .bool(online && d.isReal),
             "glances": d.isReal ? true : .null,
             "scanned": .null,
             "beak": online ? ["open": .number(c.stance.open), "holds": d.isReal && c.stance.open == 0 ? false : .null] : .null,
             "collecting": .bool(captures[d.id] != nil), "capture_error": false, "recording": takes.recording[d.id].map { .number((now - $0).rounded(.down)) } ?? .null,
             "stance": ["height": .number(c.stance.height), "roll": .number(c.stance.roll), "pitch": .number(c.stance.pitch), "open": .number(c.stance.open)],
             "games": .strings(online ? d.games.keys.map(\.rawValue) : []), "play": online ? d.playJSON(t) : [:],
-            "sees": .array(online ? d.sees.map { ["label": .string($0.label), "box": .readings($0.box), "score": .number($0.score)] } : []),
+            "sees": .array(online ? d.sees.map { ["label": .string($0.label), "box": .readings($0.box), "score": .number($0.score ?? 0)] } : []),
             "nearby": online && d.isReal ? [["id": 41822, "rssi": .number((-68 + 4 * sin(t / 9)).rounded()), "age": 240, "singing": false]] : [],
             "cue": c.cue.flatMap { $0.peer == peer?.id ? [.number(Double($0.n)), .string($0.path)] : nil } ?? .null,
         ]
+        data["found"] = foundJSON(d); data["scanned"] = scannedJSON(d)
         let mover = c.driver ?? c.show?.peer, other = mover?.line != nil && mover !== peer
         data["control"] = [
             "epoch": .number(Double(c.epoch)), "stamp": .number(real), "armed": .bool(!c.off), "paused": .bool(c.off), "pause_reason": .string(c.off ? "Motion is off" : ""),
@@ -371,7 +372,7 @@ extension DemoWorld {
         data["targets"] = .readings(d.targets)
         data["velocities"] = d.isReal ? .readings(d.velocities) : .null
         data["currents_ma"] = d.isReal ? .array(d.velocities.enumerated().map { .number((38 + 14 * sin(t * 0.7 + Double($0.offset)) + abs($0.element) * 70).rounded()) }) : .null
-        for view in peer?.views ?? [] { data[view.rawValue] = sensor(view, d, t) }
+        for view in peer?.views ?? [] { data[view.rawValue] = d.isReal && view == .depth ? depthJSON(d, t) : sensor(view, d, t) }
         return .object(data)
     }
     func sensor(_ view: Sense, _ d: DemoDuck, _ t: Double) -> JSON {

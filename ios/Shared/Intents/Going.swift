@@ -65,7 +65,7 @@ struct PlayWithDuck: AppIntent {
 
 struct EndGame: AppIntent {
     static let title: LocalizedStringResource = "End the Duck's Game"
-    static let description = IntentDescription("Ends the game the robot duck is playing. The controls stay on.", categoryName: "Play")
+    static let description = IntentDescription("Ends the game the robot duck is playing. Motion stays on.", categoryName: "Play")
     static let supportedModes: IntentModes = .background
     @Parameter(title: "Duck", description: "Which duck. Leave it empty to end every game.") var duck: DuckEntity?
     static var parameterSummary: some ParameterSummary { Summary("End the game of \(\.$duck)") }

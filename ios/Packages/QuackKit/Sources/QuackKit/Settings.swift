@@ -41,6 +41,10 @@ public struct Settings: Codable, Hashable, Sendable {
         public var options: [Provider]
         public var current: Provider? { options.first { $0.id == provider } }
     }
+    public struct Guest: Codable, Hashable, Sendable {
+        public var features: [String]
+        public init(from decoder: Decoder) throws { features = try decoder.container(keyedBy: CodingKeys.self).get(.features, []) }
+    }
     public var name, id, origin: String
     public var sounds, lights: [String]
     public var preview: Bool
@@ -50,9 +54,15 @@ public struct Settings: Codable, Hashable, Sendable {
     public var agent: Agent?
     public var personality: String
     public var agentGestures, agentMoves, agentCamera: Bool
+    /// Whether the agent answers an NFC tag that is held to a duck. Nil on a dashboard that does not know this yet.
+    public var agentTags: Bool?
+    public var answersTags: Bool { get { agentTags ?? false } set { agentTags = newValue } }
+    /// Nil for the owner, who may use everything.
+    public var guest: Guest?
+    public func can(_ feature: String) -> Bool { guest?.features.contains(feature) ?? true }
     enum CodingKeys: String, CodingKey {
-        case name, id, origin, sounds, lights, preview, reach, agent, personality
-        case withPosture = "with_posture", agentGestures = "agent_gestures", agentMoves = "agent_moves", agentCamera = "agent_camera"
+        case name, id, origin, sounds, lights, preview, reach, agent, personality, guest
+        case withPosture = "with_posture", agentGestures = "agent_gestures", agentMoves = "agent_moves", agentCamera = "agent_camera", agentTags = "agent_tags"
     }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -60,18 +70,18 @@ public struct Settings: Codable, Hashable, Sendable {
         sounds = c.get(.sounds, []); lights = c.get(.lights, []); preview = c.get(.preview, false)
         withPosture = c.get(.withPosture, []); reach = c.get(.reach, .usual); agent = c.get(.agent)
         personality = c.get(.personality, ""); agentGestures = c.get(.agentGestures, false)
-        agentMoves = c.get(.agentMoves, false); agentCamera = c.get(.agentCamera, false)
+        agentMoves = c.get(.agentMoves, false); agentCamera = c.get(.agentCamera, false); agentTags = c.get(.agentTags); guest = c.get(.guest)
     }
 }
 /// `PUT /api/config`. Leave `agent` out to keep the model.
 public struct Preferences: Encodable, Sendable {
     public var personality: String
     public var agent_gestures, agent_moves: Bool
-    public var agent_camera: Bool?
+    public var agent_camera, agent_tags: Bool?
     public var agent: ModelChoice?
     public init(_ s: Settings, agent: ModelChoice? = nil) {
         personality = s.personality; agent_gestures = s.agentGestures; agent_moves = s.agentMoves
-        agent_camera = s.agentCamera; self.agent = agent
+        agent_camera = s.agentCamera; agent_tags = s.agentTags; self.agent = agent
     }
 }
 /// `POST /api/ducks` and `PUT /api/ducks/{id}`. An empty `setup` keeps the saved one.

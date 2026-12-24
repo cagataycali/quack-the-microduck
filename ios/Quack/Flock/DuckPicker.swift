@@ -27,7 +27,7 @@ private struct DuckMenu: View, Equatable {
                     Toggle(isOn: chosen(nil)) {
                         Text("All ducks")
                         if meant < ducks.count, focus == nil { Text("\(meant) of \(ducks.count) take part") }
-                        Image(systemName: "square.grid.2x2.fill")
+                        Image(uiImage: Self.all)
                     }
                 }
             }
@@ -74,6 +74,11 @@ private struct DuckMenu: View, Equatable {
             .compactMap(\.self).joined(separator: " · ")
     }
     private func chosen(_ id: String?) -> Binding<Bool> { Binding { focus == id } set: { _ in model.show(duck: id) } }
+    /// Drawn, because in a menu VoiceOver reads the name iOS has for the symbol, “Large Grid”, instead of the words.
+    private static let all: UIImage = {
+        let symbol = UIImage(systemName: "square.grid.2x2.fill", withConfiguration: UIImage.SymbolConfiguration(textStyle: .body)) ?? UIImage()
+        return UIGraphicsImageRenderer(size: symbol.size).image { _ in symbol.draw(at: .zero) }.withRenderingMode(.alwaysTemplate)
+    }()
     /// Menus draw symbols in one colour; a finished picture keeps the duck's own.
     private func dot(_ shell: Shell) -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: 22, height: 22)).image { _ in

@@ -58,7 +58,7 @@ struct Server: Sendable {
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     }
     func state(_ duck: String = "") async throws -> State { State(all: try await call("GET", "state" + (duck.isEmpty ? "" : "?duck=\(duck)"))) }
-    func stop() async throws { try await call("POST", "control/stop", ["ducks": [String](), "source": "taps", "release": false]) }
+    func stop() async throws { try await call("POST", "control/stop", ["ducks": [String](), "source": "button", "release": false]) }
 
     struct State {
         var all: [String: Any]

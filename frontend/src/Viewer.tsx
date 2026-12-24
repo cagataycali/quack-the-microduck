@@ -142,6 +142,7 @@ function useLately(now: boolean, id: string) {
 
 /** What is drawn on a real duck's camera picture, beside its tags. */
 function Seeing({
+  things,
   depth,
   tags,
   ...at
@@ -150,6 +151,7 @@ function Seeing({
   robot: Flock
   size: [number, number]
   tags: Reading | null
+  things: boolean
   depth: boolean
   notify: (text: string) => void
 }) {
@@ -157,7 +159,7 @@ function Seeing({
   return (
     <>
       {measured && <DepthLayer measured={measured} size={at.size} tags={tags} />}
-      <Sights {...at} measured={measured} />
+      <Sights {...at} things={things} measured={measured} />
     </>
   )
 }
@@ -193,9 +195,15 @@ export function Viewer({
   const s = robot.focus
   const { watch } = robot
   const camera = view === 'camera'
+  const [things, setThings] = useState(() => localStorage.getItem('duck-objects') !== 'false')
   const [far, setFar] = useState(() => localStorage.getItem('duck-lidar') === 'true')
   const [finding, find] = useState(false)
   const measures = can(cfg, 'map')
+  /** Only on this screen: the duck and its agents go on recognising things. */
+  function frames(on: boolean) {
+    localStorage.setItem('duck-objects', String(on))
+    setThings(on)
+  }
   const sense = view === 'map' || view === 'depth' ? view : camera && far && measures ? 'depth' : ''
   useEffect(() => {
     watch('stage', sense)
@@ -274,6 +282,13 @@ export function Viewer({
           distances={far && measures}
           layers={
             <>
+              <button
+                aria-pressed={things}
+                title="Frames what it recognises"
+                onClick={() => frames(!things)}
+              >
+                Objects
+              </button>
               {measures && (
                 <button
                   aria-pressed={far}
@@ -297,7 +312,14 @@ export function Viewer({
                 </p>
               )}
               {finding && s.found && (
-                <LookFor key={s.id} duck={s} found={s.found} close={() => find(false)} notify={notify} />
+                <LookFor
+                  key={s.id}
+                  duck={s}
+                  found={s.found}
+                  close={() => find(false)}
+                  started={() => frames(true)}
+                  notify={notify}
+                />
               )}
             </>
           }
@@ -335,6 +357,7 @@ export function Viewer({
                 robot={robot}
                 size={size}
                 tags={tags}
+                things={things}
                 depth={far && measures}
                 notify={notify}
               />

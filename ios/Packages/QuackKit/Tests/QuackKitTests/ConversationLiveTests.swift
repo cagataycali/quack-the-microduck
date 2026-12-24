@@ -229,7 +229,7 @@ struct ConversationLiveTests {
     }
     @Test func keepingTheControlsOn() async throws {
         try await connected { flock in
-            // The Thinker screen asks for it also when the controls are on already.
+            // The Thinker screen asks for it also when motion is on already.
             for _ in 0..<2 {
                 let answer = try await flock.send("arm", ["keep": true], to: { $0.live.online }, ids: ["duck"])
                 #expect(answer.contains("Motion is on"))

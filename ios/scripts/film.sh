@@ -1,6 +1,6 @@
 #!/bin/bash
 # Film and photograph the app in a simulator while a finger uses it.
-#   scripts/film.sh [iphone|ipad] <takes> …       for example  scripts/film.sh iphone still-duck still-drive
+#   scripts/film.sh [iphone|ipad|duo-closed|duo-open] <takes> …       for example  scripts/film.sh iphone still-duck still-drive
 # What the finger does is written in AppStore/film/takes/<takes>.txt. What comes out, for each take: <take>.mov, <take>.notes.json
 # (what happened when) and pictures <name>.png, in ~/Library/Caches/quack-build/film/<device>. scripts/cut.sh makes films of them.
 # It films the app from scripts/build.sh. DARK=1 dark mode. PORT, 8126: a local dashboard of its own for the films that pair.
@@ -8,7 +8,10 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 ROOT=$(pwd -P); DD="${QUACK_DD:-$HOME/Library/Caches/quack-build/$(echo "$ROOT" | shasum | cut -c1-10)}"
 BUNDLE=$(cat Config/Local.xcconfig Config/Quack.xcconfig 2>/dev/null | sed -n "s/^QUACK_BUNDLE = //p" | head -1); APP="$DD/Build/Products/Debug-iphonesimulator/Quack.app"; TESTS="$DD/taps-build"; PORT=${PORT:-8126}
-kind=iphone; case "${1:-}" in iphone|ipad) kind=$1; shift;; esac
+kind=iphone; case "${1:-}" in iphone|ipad|duo-closed|duo-open) kind=$1; shift;; esac
+# iPhone Duo has two displays: 1 outside, 3 inside. No command opens it (Xcode 27.3): boot Quack-duo, choose it in Device Hub, and press
+# Open or Closed under the picture. Open, it lies sideways; Rotate Right stands it up. Then film with STAY=1, or it is switched off afterwards.
+case $kind in duo-closed) screen=(--display=1);; duo-open) screen=(--display=3);; *) screen=();; esac
 [ $# -gt 0 ] || { echo "Which takes? $(ls AppStore/film/takes | sed 's/\.txt//' | xargs)"; exit 1; }
 [ -d "$APP" ] || { echo "Build first: scripts/build.sh"; exit 1; }
 OUT="$HOME/Library/Caches/quack-build/film/$kind"; TALK="$DD/film-talk-$kind"; mkdir -p "$OUT"; rm -rf "$TALK"; mkdir -p "$TALK"
@@ -35,7 +38,7 @@ PLAN=$(ls "$TESTS"/Build/Products/*.xctestrun | head -1)
 
 # HAVE_PLACE=1: whoever calls this keeps a place for several films in a row.
 [ -n "${HAVE_PLACE:-}" ] || take_slot sims 3
-if [ "$kind" = ipad ]; then NAME="iPad Pro 13-inch (M5)"; else NAME="iPhone 18 Pro Max"; fi
+case $kind in ipad) NAME="iPad Pro 13-inch (M5)";; duo-*) NAME="Quack-duo";; *) NAME="iPhone 18 Pro Max";; esac
 ID=$(xcrun simctl list devices available | grep -F "$NAME (" | grep -oE "[0-9A-F-]{36}" | head -1); mine=1
 [ -n "$ID" ] || { echo "There is no simulator called $NAME"; exit 1; }
 xcrun simctl bootstatus "$ID" -b >/dev/null 2>&1
@@ -62,13 +65,13 @@ while kill -0 $test 2>/dev/null; do
     case $what in
       roll)
         rm -f "$TALK/camera.log" "$TALK/$name.done"
-        xcrun simctl io "$ID" recordVideo --codec h264 --mask ignored --force "$OUT/$name.mov" 2> "$TALK/camera.log" & camera=$!
+        xcrun simctl io "$ID" recordVideo ${screen[@]+"${screen[@]}"} --codec h264 --mask ignored --force "$OUT/$name.mov" 2> "$TALK/camera.log" & camera=$!
         until grep -q "Recording started" "$TALK/camera.log" 2>/dev/null; do kill -0 $camera 2>/dev/null || break; sleep 0.01; done
         now > "$OUT/$name.start"; cp "$OUT/$name.start" "$TALK/$name.rolling";;
       cut)
         kill -INT "$camera"; wait "$camera" 2>/dev/null; camera=
         mv "$TALK/$name.notes.json" "$OUT/" 2>/dev/null; echo "$OUT/$name.mov"; : > "$TALK/$name.done";;
-      photo) xcrun simctl io "$ID" screenshot --mask ignored "$OUT/$name.png" >/dev/null 2>&1; mv "$TALK/$name.fingers" "$OUT/" 2>/dev/null; echo "$OUT/$name.png"; : > "$TALK/$name.photographed";;
+      photo) xcrun simctl io "$ID" screenshot ${screen[@]+"${screen[@]}"} --mask ignored "$OUT/$name.png" >/dev/null 2>&1; mv "$TALK/$name.fingers" "$OUT/" 2>/dev/null; echo "$OUT/$name.png"; : > "$TALK/$name.photographed";;
       need) scripts/sim.sh "$PORT" >/dev/null; : > "$TALK/dashboard"; : > "$TALK/$name.ready";;
     esac
   done

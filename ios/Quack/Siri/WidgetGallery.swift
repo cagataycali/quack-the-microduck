@@ -13,7 +13,7 @@ struct WidgetGallery: View {
         var b = Glance.Bird(Duck(about: About(id: name.lowercased(), name: name, color: color)))
         b.battery = battery; b.mood = mood; b.warn = warn; b.online = online; b.doing = doing; b.thinker = thinker; return b
     }
-    private static let flock = [bird("Pip", .sky, 86, "Ready", thinker: true), bird("Marmalade", .cream, 24, "Paused", warn: true), bird("Dot", .lavender, 61, "Ready", doing: "Curious"),
+    private static let flock = [bird("Pip", .sky, 86, "Ready", thinker: true), bird("Marmalade", .cream, 24, "Motion off", warn: true), bird("Dot", .lavender, 61, "Ready", doing: "Curious"),
                                 bird("Graphite", .graphite, nil, "Offline", warn: true, online: false), bird("Waddles", .cream, 9, "Fallen", warn: true), bird("Echo", .sky, 100, "Ready"), bird("Moss", .cream, 55, "Ready")]
     private func glance(_ count: Int, minutes: Double = 3, from first: Int = 0) -> Glance { Glance(dashboard: "Quack", date: now.addingTimeInterval(-minutes * 60), birds: Array(Self.flock.dropFirst(first).prefix(count))) }
     private var actions: [ActionEntity] { [ActionEntity.usual(0) ?? ActionEntity(.step, "look left"), ActionEntity.usual(1) ?? ActionEntity(.step, "turn left 180 degrees")] }

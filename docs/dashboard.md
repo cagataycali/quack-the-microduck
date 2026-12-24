@@ -27,6 +27,7 @@ The duck also stops walking when you type in a field, open Talk or hide the pane
 | --- | --- |
 | **Camera** | What a real duck sees. A simulated duck shows a practice room from its head. Click on something and the duck looks at it. The buttons in the corner save a photo or a clip from a real duck. |
 | **Map** | The duck's own floor map. Press a spot or a place to send the duck there. |
+| **Objects**, a button in the camera view | Frames and names what the duck recognises. Switch it off for a clear picture: that hides the frames on this screen, while the duck and its agents go on recognising things. **Find** switches it on again. |
 | **Depth**, a button in the camera view | How far away things are. The picture gets a few distances, with the nearest one in blue, and a light blue that is stronger where something is near. Tags and recognised things say their distance behind their name, such as `cup · 59 cm`. Point the mouse at a spot to read the distance there. The sensor looks at the middle of the picture, so there are none at the edges. |
 
 ### Keep its head still

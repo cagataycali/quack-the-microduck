@@ -134,8 +134,10 @@ private struct NavigationLinkButton: View {
     init(_ title: LocalizedStringKey, action: @escaping () -> Void) { self.title = title; self.action = action }
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 4) { Text(title); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.subheadline.weight(.medium))
+            HStack(spacing: 4) { Text(title); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.subheadline.weight(.medium)).foregroundStyle(Theme.green)
+                // As tall as a finger needs it, without moving what is around it.
+                .padding(.vertical, 13).padding(.horizontal, 8).contentShape(.rect)
         }
-        .tint(Theme.green)
+        .padding(.vertical, -13).padding(.horizontal, -8)
     }
 }

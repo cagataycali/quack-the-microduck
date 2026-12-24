@@ -22,9 +22,16 @@ struct AgentSections: View {
                 Toggle("Gestures and sounds", isOn: permission(\.agentGestures))
                 Toggle("Walking and moves", isOn: permission(\.agentMoves)).disabled(!settings.agentGestures)
                 Toggle("Look through the camera", isOn: permission(\.agentCamera)).disabled(isLocal(settings))
+                if settings.agentTags != nil {
+                    Toggle(isOn: permission(\.answersTags)) {
+                        Text("Answer NFC tags")
+                        Text("Does what a tag says as soon as somebody holds it to the duck’s head, also when nobody is on the dashboard.")
+                    }
+                    .disabled(isLocal(settings))
+                }
             } header: { Text("What agents may do") } footer: {
-                Text("On real ducks, and only while the controls are enabled. Walking and moves needs gestures."
-                     + (isLocal(settings) ? " The camera needs a model provider." : " With the camera on, frames go to the model provider by themselves."))
+                Text("This is for real ducks, and only while their motion is on. Walking and moves needs gestures."
+                     + (isLocal(settings) ? " The camera\(settings.agentTags == nil ? " needs" : " and NFC tags need") a model provider." : " With the camera on, frames go to the model provider by themselves."))
             }
         } else {
             Section("Agent") {

@@ -50,6 +50,11 @@ private struct GroupFace: View, Equatable {
                     }
                     Button("Ducks that are online", systemImage: "wifi") { choose(\.online) }
                     Button("None", systemImage: "circle") { choose { _ in false } }
+                    let held = state.meant.filter(\.canRelease).map(\.id)
+                    if !held.isEmpty {
+                        Divider()
+                        Button("Switch motion off for \(names(held))", systemImage: "power") { ask(.release(held)) }
+                    }
                 } label: { Text("Choose").font(.subheadline.weight(.medium)) }
             }
             ScrollView(.horizontal) {
@@ -75,10 +80,13 @@ private struct GroupFace: View, Equatable {
     }
 
     @ViewBuilder private var commands: some View {
-        Button("Stop", systemImage: "stop.fill") { ask(.stop(state.meant.map(\.id))) }.tint(Theme.stop).disabled(state.meant.isEmpty)
-        let off = state.meant.filter(\.canTake).map(\.id), held = state.meant.filter(\.canRelease).map(\.id)
-        if !off.isEmpty { Button(off.count == 1 ? "Enable" : "Enable \(off.count)", systemImage: "power") { ask(.enable(off)) } }
-        if !held.isEmpty { Button(held.count == 1 ? "Release" : "Release \(held.count)", systemImage: "hand.raised.slash") { ask(.release(held)) } }
+        // The bar below stops every duck. This one is for a part of them.
+        if !state.meant.isEmpty, state.meant.count < state.ducks.count {
+            Button(state.meant.count == 1 ? "Stop \(state.meant[0].name)" : "Stop \(state.meant.count)", systemImage: "stop.fill") { ask(.stop(state.meant.map(\.id))) }.tint(Theme.stop)
+        }
+        // With nobody able to move, the notice below has this button.
+        let off = state.meant.filter(\.canTake).map(\.id)
+        if !off.isEmpty, !state.blocked { Button(off.count == 1 ? "Switch motion on" : "Switch motion on for \(off.count)", systemImage: "power") { ask(.enable(off)) }.accessibilityLabel("Switch motion on for \(names(off))") }
         Group {
             Button("Drive", systemImage: "gamecontroller.fill") { model.go(.drive) }
             if state.canSit { Button("Sit", systemImage: "arrow.down.to.line") { model.send("seat", ["name": "sit"]) { $0.ready && $0.live.seat == false } } }
@@ -109,6 +117,7 @@ private struct GroupFace: View, Equatable {
         if meant.count == state.ducks.count { return "Commands go to all \(meant.count) ducks." }
         return "Commands go to \(names)."
     }
+    private func names(_ ids: [String]) -> String { state.meant.filter { ids.contains($0.id) }.map(\.name).formatted(.list(type: .and)) }
     private var names: String { state.meant.map(\.name).formatted(.list(type: .and)) }
     private func choose(_ which: (DuckFacts) -> Bool) { withAnimation(.snappy) { model.mean(Set(state.ducks.filter(which).map(\.id))) } }
     private func express(_ name: String) { model.send("express", ["name": .string(name)]) { $0.free && $0.about.expressions.contains(name) } }

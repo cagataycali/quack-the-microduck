@@ -90,7 +90,7 @@ private struct CallStart: View {
                 if case .ended(let reason) = voice.state { ending(reason) }
                 if !devices.isEmpty { ways }
                 if let info, info.voice.ready {
-                    // Talking works without the controls; moving does not.
+                    // Talking works with motion off; moving does not.
                     if flock.whyNot != nil { ControlsNotice() }
                     note(info)
                 }

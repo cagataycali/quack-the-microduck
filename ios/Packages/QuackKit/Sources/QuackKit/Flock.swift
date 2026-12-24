@@ -20,6 +20,8 @@ public final class Flock {
     /// Names of ducks in a call through their own microphone, and agents working now, in words. Empty when none.
     public private(set) var calls = ""
     public private(set) var working = ""
+    /// What the agents suggest to ask next. It outlives a short loss of the link: the dashboard says it again at once.
+    public private(set) var chips = Chips()
     /// This connection's name on the dashboard. Chat, voice and the Thinker need it to move a duck for this phone.
     public private(set) var peer = ""
     /// The duck shown alone, or nil for the whole flock.
@@ -41,7 +43,7 @@ public final class Flock {
     @ObservationIgnored public var onHalt: [String: () -> Void] = [:]
     /// Called with the reason when the dashboard refuses something nobody waits for, such as a drive packet.
     @ObservationIgnored public var onRefused: [String: (String) -> Void] = [:]
-    /// Packets that nobody waits for leave one after another: a drive packet must never overtake its release.
+    /// The last of the packets that nobody waits for. See `post`.
     @ObservationIgnored private var outbox: Task<Void, Never>?
 
     public init(_ api: API, open: String? = nil) { self.api = api; self.open = open }
@@ -113,6 +115,7 @@ public final class Flock {
         letGo()
         socket = nil; peer = ""; calls = ""; working = ""; told = nil; lag = .infinity; stamps = [:]
         if state == .off || state == .signedOut || !live.isEmpty { live = [:]; still = [:] }
+        if state == .signedOut { chips = Chips() }
         connection = state
         let waiting = pending; pending = [:]
         waiting.values.forEach { $0.resume(throwing: QuackError.unreachable) }
@@ -130,6 +133,7 @@ public final class Flock {
             if about != ducks { about = ducks }
             tell()
         case .grid(let duck, let grid): grids[duck] = grid
+        case .chips(let new): if chips != new { chips = new }
         case .state(let s):
             lastState = .now
             peer = s.peer
@@ -173,10 +177,14 @@ public final class Flock {
         let old = told
         guard old?.select != select || old?.watch != watch else { return }
         told = (select, watch)
-        Task {
-            if old?.select != select { try? await socket.send(.text(JSON.object(["select": .array(select.map(JSON.string))]).line)) }
-            if old?.watch != watch { try? await socket.send(.text(JSON.object(["watch": .array(watch.map(JSON.string))]).line)) }
-        }
+        if old?.select != select { post(JSON.object(["select": .array(select.map(JSON.string))]).line, over: socket) }
+        if old?.watch != watch { post(JSON.object(["watch": .array(watch.map(JSON.string))]).line, over: socket) }
+    }
+    /// Packets that nobody waits for leave one after another, because sending gives way to others: a drive packet must
+    /// never overtake its release, nor "watch nothing" the map that a screen asked for after it.
+    private func post(_ line: String, over socket: any Socket) {
+        let before = outbox
+        outbox = Task { await before?.value; try? await socket.send(.text(line)) }
     }
 
     // MARK: Commands
@@ -224,8 +232,7 @@ public final class Flock {
         guard let socket, everyone || !isStale else { return false }
         let meant = everyone ? ducks : targets.filter(which)
         guard !meant.isEmpty else { return false }
-        let line = packet(action, params, meant, id: ""), before = outbox
-        outbox = Task { await before?.value; try? await socket.send(.text(line)) }
+        post(packet(action, params, meant, id: ""), over: socket)
         return true
     }
     private func packet(_ action: String, _ params: [String: JSON], _ meant: [Duck], id: String) -> String {
@@ -247,7 +254,7 @@ public final class Flock {
             if let blocked = c.blocked, !blocked.isEmpty { return blocked }
             if c.effect != nil || c.combo != nil { return "\(duck.name) is still busy: \(duck.performing)." }
             if c.busy { return c.guest ? "\(c.holder ?? "A friend") has the controls." : "Another screen has the controls." }
-            if !c.armed { return "Enable the controls first." }
+            if !c.armed { return "Switch motion on first." }
         }
         return targets.isEmpty ? "Choose a duck first." : nil
     }
@@ -275,7 +282,7 @@ public final class Flock {
                 } catch { box.yield(.failure(error)) }
             }
         }
-        // Only HTTP can also let go of the controls, so it goes first then.
+        // Only HTTP can also switch motion off, so it goes first then.
         let ways = [
             way(second: release) { try await self.send("stop", to: { _ in true }, ids: ids.isEmpty ? self.ducks.map(\.id) : ids) },
             way(second: !release) { try await self.api.stop(ids, release: release).message },
@@ -292,7 +299,8 @@ public final class Flock {
         }
         throw why
     }
-    /// Switches the controls on. `keep` leaves them on when nobody is connected, so agents and Siri may move the duck.
+    /// Switches motion on, for everybody and until somebody switches it off. Only an older dashboard asks for `keep`: there
+    /// motion would else end with this connection.
     @discardableResult
     public func enable(keep: Bool? = nil, ids: [String]? = nil) async throws -> String {
         let meant = ids.map { ids in ducks.filter { ids.contains($0.id) } } ?? targets
@@ -328,6 +336,7 @@ enum Packet: Sendable {
     }
     case flock([About])
     case grid(String, Grid)
+    case chips(Chips)
     case state(State)
     case answer(id: String, ok: Bool, message: String)
 
@@ -342,6 +351,7 @@ enum Packet: Sendable {
         switch head.type {
         case "flock": return (try? d.decode(Ducks.self, from: data)).map { .flock($0.ducks) }
         case "grid": return (try? d.decode(Map.self, from: data)).map { .grid(head.duck ?? "", $0.grid) }
+        case "chips": return JSON(parsing: data).map { .chips(Chips($0)) }
         case "state": return (try? d.decode(State.self, from: data)).map { .state($0) }
         case "ack", "error": return .answer(id: head.id ?? "", ok: head.type == "ack", message: head.message ?? "")
         default: return nil

@@ -9,7 +9,7 @@ struct DriveStage: View {
     @Environment(Flock.self) private var flock
     var body: some View {
         if let duck = flock.calm.focus {
-            Moving(id: duck.id) { DriveScene(scene: deck.main(for: duck), duck: $0, insets: insets, big: true, corner: deck.small(for: duck) != nil) }.id("\(duck.id) \(deck.main(for: duck))").transition(.opacity)
+            Moving(id: duck.id) { DriveScene(scene: deck.main(for: duck), duck: $0, insets: insets, big: true, corner: deck.small(for: duck) != nil, floor: deck.floor, covers: [deck.cover].compactMap(\.self)) }.id("\(duck.id) \(deck.main(for: duck))").transition(.opacity)
         } else { Theme.stage }
     }
 }
@@ -21,9 +21,11 @@ struct DriveScene: View {
     var big = false
     /// Another picture lies over its right top corner.
     var corner = false
+    var floor: CGFloat?
+    var covers: [CGRect] = []
     var body: some View {
         switch scene {
-        case .camera: CameraView(duck: duck, boxes: big, aims: big, insets: insets, floats: big)
+        case .camera: CameraView(duck: duck, boxes: big, aims: big, insets: insets, main: big, floor: floor, covers: covers)
         case .twin:
             // The floor fades out under the controls, and the duck stands beside the small picture.
             TwinView(duck: duck, interactive: big)
@@ -44,7 +46,8 @@ struct DriveCorner: View {
     var body: some View {
         if let small = deck.small(for: duck) {
             Button { withAnimation(.snappy) { deck.swap(for: duck) } } label: {
-                DriveScene(scene: small, duck: duck)
+                // Only the picture moves. Around it the menu would be made anew many times a second, and its entries turn grey.
+                Moving(id: duck.id) { DriveScene(scene: small, duck: $0) }
                     .allowsHitTesting(false)
                     .frame(width: width, height: width * 0.75)
                     .clipShape(.rect(cornerRadius: 16))
@@ -53,6 +56,8 @@ struct DriveCorner: View {
                     .contentShape(.rect(cornerRadius: 16))
             }
             .buttonStyle(.plain)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { deck.cover = $0 }
+            .onDisappear { deck.cover = nil }
             .contextMenu { DriveSceneMenu(deck: deck, duck: duck, corner: true) }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Small picture: \(Text(small.name))"))
@@ -61,30 +66,26 @@ struct DriveCorner: View {
         }
     }
 }
-/// What fills the screen, and letting go of the controls.
+/// What fills the screen, and what the camera can do.
 struct DriveSceneButton: View {
     var deck: DriveDeck
     var duck: Duck
-    @Environment(AppModel.self) private var model
     @Environment(Flock.self) private var flock
+    @State private var looksFor = false
     var body: some View {
         Menu {
             Section("Show") { DriveSceneMenu(deck: deck, duck: duck) }
             if CameraView.exists(on: duck) {
                 let feed = VideoFeed.shared(duck.id, on: flock.api), clip = CameraKeeper.shared.since != nil
                 Section("Camera") {
+                    LookForButton(duck: duck, looksFor: $looksFor)
                     Button("Save picture", systemImage: "square.and.arrow.down") { CameraKeeper.shared.picture(feed) }
                     Button(clip ? "End the clip" : "Record a clip", systemImage: clip ? "stop.circle" : "record.circle") { CameraKeeper.shared.clip(feed) }
                     CameraFloatOption()
                 }
             }
-            if duck.live.control.holding {
-                Button("Release the controls", systemImage: "hand.raised.slash") {
-                    let id = duck.id
-                    model.attempt { await model.flock?.halt([id], release: true) ?? "" }
-                }
-            }
         } label: { Label("What to show", systemImage: deck.main(for: duck).symbol).labelStyle(.iconOnly) }
+            .lookFor(duck.id, isPresented: $looksFor)
     }
 }
 struct DriveSceneMenu: View {

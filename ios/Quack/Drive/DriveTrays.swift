@@ -120,7 +120,7 @@ private struct HeldSound: View {
     }
     private func take() {
         guard ride == nil else { return }
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        if AppPreferences.haptics { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
         ride = Task {
             do {
                 while !Task.isCancelled {

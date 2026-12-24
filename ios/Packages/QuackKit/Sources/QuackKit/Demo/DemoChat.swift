@@ -7,6 +7,7 @@ extension DemoWorld {
         let text = request.body["message"].string ?? ""
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw DemoRefused("Invalid request", status: 422) }
         store.add("operator", "user", text)
+        take(chip: text)
         agents.chatting += 1; defer { agents.chatting -= 1 }
         let turn = DemoTurn(source: "chat", model: preferences.model, prompt: text, group: random.key("group"))
         let talk = DemoTalk("chat", peers[request.body["peer"].string ?? ""], turn) { tell(DemoStore.json($0)) }
@@ -20,11 +21,12 @@ extension DemoWorld {
         if request.body["picture"] == true, let d = eyes(talk).duck { talk.show(.pictures([await keep(d)])) }
         try await Task.sleep(for: .milliseconds(450))
         try await answer(talk, text)
+        try await suggest(talk, after: text)
         tell(["type": "done", "id": kept()])
     }
 
     /// The ducks a message is about: the ones it names, or the ones on the person's screen.
-    private func targets(_ talk: DemoTalk, _ mind: DemoMind) -> [DemoDuck] {
+    func targets(_ talk: DemoTalk, _ mind: DemoMind) -> [DemoDuck] {
         if mind.everyone { return ducks }
         let named = ducks.filter { mind.ducks.contains($0.name) }
         if !named.isEmpty { return named }
@@ -40,8 +42,11 @@ extension DemoWorld {
         return (other, other.map { "\(DemoMind.list(asked.map(\.name))) \(asked.count == 1 ? "is" : "are") simulated and \(asked.count == 1 ? "has" : "have") no camera, so I looked through \($0.name)'s. " } ?? "")
     }
 
+    func mind(_ text: String) -> DemoMind {
+        DemoMind(text, flock: ducks.map(\.name), faces: content.faces, words: content.json["words"], moves: content.library.compactMap { $0["label"].string }) { word in ducks.contains { DemoStep.find(word, in: $0.moves) != nil } }
+    }
     func answer(_ talk: DemoTalk, _ text: String) async throws {
-        let mind = DemoMind(text, flock: ducks.map(\.name), faces: content.faces, words: content.json["words"], moves: content.library.compactMap { $0["label"].string }) { word in ducks.contains { DemoStep.find(word, in: $0.moves) != nil } }
+        let mind = mind(text)
         let who = targets(talk, mind), names = DemoMind.list(who.map(\.name))
         switch mind.wish {
         case .stop:
@@ -158,7 +163,7 @@ extension DemoWorld {
     private func outcome(_ talk: DemoTalk, _ all: Outcomes, _ good: String) async throws {
         let off = all.filter { !$0.ok && $0.text == Self.motionOff }.map(\.duck.name), other = all.filter { !$0.ok && $0.text != Self.motionOff }
         var said = all.contains(where: \.ok) ? [good] : []
-        if !off.isEmpty { said.append("\(DemoMind.list(off)) \(off.count == 1 ? "waits" : "wait"): enable the controls first, then I can move \(off.count == 1 ? "it" : "them") too.") }
+        if !off.isEmpty { said.append("\(DemoMind.list(off)) \(off.count == 1 ? "waits" : "wait"): switch motion on first, then I can move \(off.count == 1 ? "it" : "them") too.") }
         said += other.map { $0.text.contains($0.duck.name) || all.count == 1 ? $0.text : "\($0.duck.name): \($0.text)" }.map { $0.hasSuffix(".") ? $0 : $0 + "." }
         try await say(talk, said.joined(separator: " "))
     }

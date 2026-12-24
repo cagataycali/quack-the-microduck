@@ -119,7 +119,7 @@ private struct CardFace: View, Equatable {
     private var chips: some View {
         FlowRow {
             if let controls = facts.controls {
-                FactChip(text: controls, symbol: facts.controlsTone == .good ? "hand.raised.fill" : facts.controlsTone == .warn ? "person.fill" : "lock.fill", tone: facts.controlsTone)
+                FactChip(text: controls, symbol: facts.controlsTone == .warn ? "person.fill" : "power", tone: facts.controlsTone)
             }
             if let thinker { FactChip(text: thinker, symbol: "brain", tone: thinker.hasSuffix("look") ? .warn : .good) }
             if call { FactChip(text: "In a call", symbol: "phone.fill", tone: .good) }
@@ -129,15 +129,12 @@ private struct CardFace: View, Equatable {
 
     private var actions: some View {
         FlowRow(spacing: 8) {
-            Button("Stop", systemImage: "stop.fill") { ask(.stop([facts.id])) }
-                .tint(Theme.stop)
-                .accessibilityLabel("Stop \(facts.name)")
             if facts.canTake {
-                Button(facts.controlsTone == .warn ? "Take over" : facts.isReal ? "Enable" : "Resume", systemImage: "power") { ask(.enable([facts.id])) }
-                    .accessibilityLabel("\(facts.controlsTone == .warn ? "Take over" : "Enable") the controls of \(facts.name)")
-            } else if facts.canRelease {
-                Button("Release", systemImage: "hand.raised.slash") { ask(.release([facts.id])) }
-                    .accessibilityLabel("Release the controls of \(facts.name)")
+                Button(facts.controlsTone == .warn ? "Take over" : "Switch motion on", systemImage: "power") { ask(.enable([facts.id])) }
+                    .accessibilityLabel(facts.controlsTone == .warn ? "Take over the controls of \(facts.name)" : "Switch motion on for \(facts.name)")
+            } else if facts.online {
+                Button("Drive", systemImage: "gamecontroller.fill") { model.show(duck: facts.id); model.go(.drive) }
+                    .accessibilityLabel("Drive \(facts.name)")
             }
             if !watching, facts.online {
                 Button("Look", systemImage: "video.fill") { withAnimation(.snappy) { watched = facts.id } }
@@ -145,6 +142,12 @@ private struct CardFace: View, Equatable {
             }
             Menu { menu } label: { Image(systemName: "ellipsis").frame(minHeight: 20) }
                 .accessibilityLabel("More for \(facts.name)")
+            // The bar below stops every duck at any time. This one comes last: when it goes, no other button takes its place under a finger.
+            if facts.moves {
+                Button("Stop", systemImage: "stop.fill") { ask(.stop([facts.id])) }
+                    .tint(Theme.stop)
+                    .accessibilityLabel("Stop \(facts.name)")
+            }
         }
         .font(.subheadline.weight(.medium))
         .buttonStyle(.bordered)
@@ -153,6 +156,9 @@ private struct CardFace: View, Equatable {
     }
 
     @ViewBuilder private var menu: some View {
+        Button("Stop \(facts.name)", systemImage: "stop.fill", role: .destructive) { ask(.stop([facts.id])) }
+        if facts.canRelease { Button("Switch motion off", systemImage: "power") { ask(.release([facts.id])) } }
+        Divider()
         Button("Open \(facts.name)", systemImage: "bird") { ask(.open(facts.id)) }
         Button("Care", systemImage: "heart") { ask(.care(facts.id)) }
         Button("Telemetry", systemImage: "waveform.path.ecg") { ask(.telemetry(facts.id)) }

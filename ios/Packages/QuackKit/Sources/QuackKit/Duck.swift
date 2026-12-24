@@ -83,8 +83,9 @@ public struct Sighting: Codable, Hashable, Sendable {
 public struct Seen: Codable, Hashable, Sendable {
     public var label: String
     public var box: [Double]
-    public var score: Double
-    public init(label: String, box: [Double], score: Double) { self.label = label; self.box = box; self.score = score }
+    /// How sure the camera watch is. The finder does not say.
+    public var score: Double?
+    public init(label: String, box: [Double], score: Double? = nil) { self.label = label; self.box = box; self.score = score }
 }
 /// Another duck heard over Bluetooth.
 public struct Heard: Codable, Hashable, Sendable, Identifiable {
@@ -102,11 +103,14 @@ public struct Control: Codable, Hashable, Sendable {
     }
     public var epoch = -1
     public var stamp = 0.0
+    /// Motion is one switch for everybody and stays as somebody left it. Older dashboards gave the controls to one screen
+    /// at a time, so only with them there is something to take over or to keep.
+    public var shared = true
     /// This connection may move the duck.
     public var armed = false
     public var paused = false
     public var pauseReason = ""
-    /// Someone else has the controls.
+    /// Someone else has the controls. Only with an older dashboard.
     public var busy = false
     public var holder: String?
     public var guest = false
@@ -115,17 +119,21 @@ public struct Control: Codable, Hashable, Sendable {
     public var blocked: String?
     public var effect: String?
     public var combo: Combo?
+    /// A real duck's motion is on, and this person may switch it off.
     public var holding = false
-    /// The controls stay on when nobody is connected, so agents may move the duck.
+    /// Motion stays on when nobody is connected, so agents may move the duck.
     public var keep = false
 
     enum CodingKeys: String, CodingKey {
         case epoch, stamp, armed, paused, busy, holder, guest, driving, blocked, effect, combo, holding, keep
         case pauseReason = "pause_reason"
     }
+    /// Who else moves the duck now. Dashboards tell it since nobody has the controls alone.
+    private enum Newer: String, CodingKey { case by }
     public init() {}
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        shared = try decoder.container(keyedBy: Newer.self).contains(.by)
         epoch = c.get(.epoch, -1); stamp = c.get(.stamp, 0); armed = c.get(.armed, false)
         paused = c.get(.paused, false); pauseReason = c.get(.pauseReason, ""); busy = c.get(.busy, false)
         holder = c.get(.holder); guest = c.get(.guest, false); driving = c.get(.driving, false)
@@ -215,7 +223,37 @@ public struct MapView: Codable, Hashable, Sendable {
         places = c.get(.places, []); route = c.get(.route, []); sightings = c.get(.sightings, [])
     }
 }
-public struct Depth: Codable, Hashable, Sendable { public var rows, cols: Int; public var mm: [Double?] }
+public struct Depth: Codable, Hashable, Sendable {
+    public var rows, cols: Int
+    public var mm: [Double?]
+    /// Where each of them is in the camera picture, 0…1 from the top left. Nil for a simulated duck and on older dashboards.
+    public var at: [CGPoint?]?
+    public init(rows: Int, cols: Int, mm: [Double?], at: [CGPoint?]? = nil) { self.rows = rows; self.cols = cols; self.mm = mm; self.at = at }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        rows = try c.decode(Int.self, forKey: .rows); cols = try c.decode(Int.self, forKey: .cols); mm = try c.decode([Double?].self, forKey: .mm)
+        // Without its places the distances are still worth something.
+        at = c.get(.at)
+    }
+}
+/// The last NFC tag somebody held to a duck's head, or put into its beak.
+public struct Scan: Codable, Hashable, Sendable {
+    public struct Record: Codable, Hashable, Sendable { public var type, value: String }
+    public var uid: String
+    public var records: [Record]
+    /// Seconds since 1970.
+    public var at: Double
+    public init(uid: String, records: [Record] = [], at: Double) { self.uid = uid; self.records = records; self.at = at }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        uid = try c.decode(String.self, forKey: .uid); at = try c.decode(Double.self, forKey: .at); records = c.get(.records, [])
+    }
+    /// What it says, or its number. `known`: what the texts that the duck acts on by itself mean.
+    public func words(known: [String: String] = [:]) -> String {
+        let said = records.map { known[$0.value] ?? $0.value }.filter { !$0.isEmpty }.joined(separator: ", ")
+        return said.isEmpty ? uid : said
+    }
+}
 public struct Pad: Codable, Hashable, Sendable {
     public var seen: JSON?
     public var age: Double?
@@ -227,6 +265,8 @@ public struct Pad: Codable, Hashable, Sendable {
 /// How a duck is now. Arrives about 15 times a second in the `state` message.
 public struct Live: Codable, Hashable, Sendable {
     public var online = false
+    /// A real duck on another Wi-Fi, which the dashboard reaches over the internet.
+    public var away = false
     public var error = ""
     public var policy, locomotion: String?
     /// Radians, 15 joints: left leg 0–4 (hip yaw, hip roll, hip pitch, knee, ankle), neck pitch, head pitch, head yaw,
@@ -249,6 +289,9 @@ public struct Live: Codable, Hashable, Sendable {
     public var games: [GameName] = []
     public var play: JSON = .null
     public var sees: [Seen] = []
+    /// Nil without a finder. See `shownBoxes`.
+    public var found: Found?
+    public var scanned: Scan?
     public var nearby: [Heard] = []
     public var stance = Stance()
     public var light: Light?
@@ -271,8 +314,8 @@ public struct Live: Codable, Hashable, Sendable {
     public var imu: Sensor<JSON>?
 
     enum CodingKeys: String, CodingKey {
-        case online, error, policy, locomotion, joints, targets, velocities, head, t, loop, move, safety, health
-        case readiness, seat, games, play, sees, nearby, stance, light, volume, petted, camera, collecting
+        case online, away, error, policy, locomotion, joints, targets, velocities, head, t, loop, move, safety, health
+        case readiness, seat, games, play, sees, found, scanned, nearby, stance, light, volume, petted, camera, collecting
         case recording, cue, control, map, depth, pad, updates, diagnostics, imu
         case currents = "currents_ma", simPose = "sim_pose", simBody = "sim_body", simRoom = "sim_room"
         case captureError = "capture_error"
@@ -280,13 +323,13 @@ public struct Live: Codable, Hashable, Sendable {
     public init() { control.blocked = "Waiting for the dashboard" }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        online = c.get(.online, false); error = c.get(.error, ""); policy = c.get(.policy); locomotion = c.get(.locomotion)
+        online = c.get(.online, false); away = c.get(.away, false); error = c.get(.error, ""); policy = c.get(.policy); locomotion = c.get(.locomotion)
         joints = c.get(.joints); targets = c.get(.targets); velocities = c.get(.velocities); currents = c.get(.currents)
         head = c.get(.head); simPose = c.get(.simPose); simBody = c.get(.simBody); simRoom = c.get(.simRoom)
         t = c.get(.t, 0); loop = c.get(.loop); move = c.get(.move); safety = c.get(.safety)
         health = c.get(.health, Health()); readiness = c.get(.readiness, Readiness()); seat = c.get(.seat)
         games = (c.get(.games, [String]())).compactMap(GameName.init); play = c.get(.play, .null)
-        sees = c.get(.sees, []); nearby = c.get(.nearby, []); stance = c.get(.stance, Stance())
+        sees = c.get(.sees, []); found = c.get(.found); scanned = c.get(.scanned); nearby = c.get(.nearby, []); stance = c.get(.stance, Stance())
         light = c.get(.light); volume = c.get(.volume); petted = c.get(.petted, false); camera = c.get(.camera, false)
         collecting = c.get(.collecting, false); captureError = c.get(.captureError, false)
         recording = c.get(.recording); cue = c.get(.cue); control = c.get(.control, Control())
@@ -315,7 +358,7 @@ public struct Duck: Hashable, Sendable, Identifiable {
     public var canWalk: Bool { ready && live.seat != true }
     /// Ready, and no game is running.
     public var free: Bool { ready && live.games.isEmpty }
-    /// The controls can be switched on from here.
+    /// Motion can be switched on from here.
     public var canEnable: Bool {
         let c = live.control
         return live.online && !c.armed && (c.blocked ?? "").isEmpty && (!c.busy || c.guest)
@@ -331,7 +374,7 @@ public struct Duck: Hashable, Sendable, Identifiable {
         if fallen, !performing { return ("Fallen", true) }
         if live.safety?.pickedUp == true { return ("Held", true) }
         if live.safety?.limp == true { return ("Limp", true) }
-        if c.paused { return ("Paused", true) }
+        if c.paused { return ("Motion off", true) }
         if live.petted { return ("Petted", false) }
         let policy = live.policy ?? ""
         return (about.moves.first { $0.name == policy }?.label ?? (policy.isEmpty ? "Ready" : policy.titled), false)

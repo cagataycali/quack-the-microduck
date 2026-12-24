@@ -83,6 +83,7 @@ export function Sights({
   duck,
   robot,
   size,
+  things = true,
   measured = null,
   notify,
 }: {
@@ -90,6 +91,8 @@ export function Sights({
   robot: Flock
 
   size?: [number, number]
+  /** Off leaves only the marks of a game. */
+  things?: boolean
   /** With this, each thing says how far away it is. */
   measured?: Measured | null
   notify: (text: string) => void
@@ -125,7 +128,7 @@ export function Sights({
     >
       {size && (
         <>
-          {kept.current.map(({ key, label, late, box: [x0, y0, x1, y1] }) => {
+          {(things ? kept.current : []).map(({ key, label, late, box: [x0, y0, x1, y1] }) => {
             const [wide, tall] = [(x1 - x0) * w, (y1 - y0) * h]
             return (
               <g

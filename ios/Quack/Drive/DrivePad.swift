@@ -75,6 +75,8 @@ struct DriveStickView: View {
     var kind: Kind
     var size: CGFloat
     var enabled: Bool
+    /// The drive ended while the finger still holds, by Stop or by itself. The stick then lies in its middle and is not green.
+    var ended = false
     /// What the duck does now, −1…1 to the right and up.
     var real: (Duck) -> CGPoint?
     var moved: (CGPoint?) -> Void
@@ -86,7 +88,7 @@ struct DriveStickView: View {
 
     var body: some View {
         let knob = size * 0.4, reach = (size - knob) / 2 - 3
-        let at = place(thumb), held = thumb != nil
+        let at = ended ? .zero : place(thumb), held = thumb != nil && !ended
         ZStack {
             Circle().fill(.clear).glassEffect(.regular, in: .circle)
             ForEach(0..<4, id: \.self) { i in
@@ -144,6 +146,8 @@ struct DriveStickView: View {
     func moved(_ reach: Double?) {
         let next: Zone = if let reach { reach > (zone == .full ? 0.9 : 0.98) ? .full : reach > 0.15 ? .on : .rest } else { .off }
         guard next != zone else { return }
+        defer { zone = next }
+        guard AppPreferences.haptics else { return }
         switch (zone, next) {
         case (_, .full): firm.impactOccurred(intensity: 0.7)
         case (.off, .on), (.rest, .on): soft.impactOccurred(intensity: 0.8)
@@ -151,6 +155,5 @@ struct DriveStickView: View {
         case (.off, .rest): soft.prepare(); firm.prepare()
         default: break
         }
-        zone = next
     }
 }

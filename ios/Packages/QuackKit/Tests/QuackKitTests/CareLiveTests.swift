@@ -124,6 +124,26 @@ struct CareRobotTests {
         }
     }
 
+    /// What Siri does before a command: with motion off, a real duck stays as it is until a person switches it on.
+    @Test func siriLeavesMotionOff() async throws {
+        try await robot { desk, id in
+            let flock = desk.flock
+            _ = await flock.halt([id], release: true)
+            for _ in 0..<100 where flock.duck(id)?.live.control.armed != false { try await Task.sleep(for: .milliseconds(50)) }
+            let duck = try #require(flock.duck(id))
+            #expect(duck.live.control.shared && duck.mood.text == "Motion off" && duck.canEnable)
+            await #expect(throws: QuackError.refused("Motion is off for \(duck.name). Switch motion on in Quack first.")) { try await Remote.takeControls(of: id, on: flock) }
+            #expect(!(await flock.halt()).hasPrefix("Stop unconfirmed"), "Stop needs no motion")
+            await flock.nextState()
+            #expect(flock.duck(id)?.live.control.armed == false)
+            try await flock.enable(ids: [id])
+            try await Remote.takeControls(of: id, on: flock)
+            // Stop leaves it on, for everybody.
+            _ = await flock.halt()
+            await flock.nextState()
+            #expect(flock.duck(id)?.live.control.armed == true)
+        }
+    }
     @Test func everythingThatOnlyReads() async throws {
         try await robot { desk, id in
             let links = try await api.links(id)

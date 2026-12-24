@@ -12,7 +12,7 @@ final class ChatModel {
     private(set) var answer: Conversation.Answer?
     private(set) var answering = false
     private(set) var loading = Loading.never
-    /// The newest answer has a tool in it that failed, perhaps because the controls are off.
+    /// The newest answer has a tool in it that failed, perhaps because motion is off.
     private(set) var stumbled = false
     /// There is more to read above.
     private(set) var more = false
@@ -20,10 +20,16 @@ final class ChatModel {
     private(set) var prepending = false
     /// The last answer to this phone, for the Duck tab. It stays until it is tapped away or gets old.
     private(set) var latest: Conversation.Answer?
+    /// The words of the suggestion that was tapped last, when they are not the ones that stood on it.
+    private(set) var asked = ""
     /// What is being typed, the same in the Duck tab and in Talk.
     var draft = ""
     /// The next message takes along what the duck sees.
     var picture = false
+    /// The keyboard should come up in Talk, because somebody wants to go on with the draft there.
+    var writing = false
+    /// The AprilTags that were picked, to know their names in the draft. Which ones are picked now, only the draft says.
+    private var tags: [Int: AprilTag] = [:]
     /// Shows one channel only.
     var only: Channel? { didSet { if only != oldValue { publish(); fill() } } }
 
@@ -33,6 +39,8 @@ final class ChatModel {
     @ObservationIgnored private var refreshing = false
     @ObservationIgnored private var again = false
     @ObservationIgnored private var paging = false
+    /// Somebody reached the top while older lines were on their way.
+    @ObservationIgnored private var wantsOlder = false
     @ObservationIgnored private var drawing: Task<Void, Never>?
     @ObservationIgnored private var forgetting: Task<Void, Never>?
 
@@ -41,12 +49,21 @@ final class ChatModel {
         if source !== now { restart(now) }
         return now
     }
-    /// Another dashboard has another conversation.
-    private func restart(_ flock: Flock?) {
+    /// Another dashboard has another conversation. Told at once, or the first look at the conversation would take away
+    /// what was typed before it.
+    func restart(_ flock: Flock?) {
         job?.cancel(); job = nil
-        source = flock; talk = Conversation(); loading = .never; latest = nil; draft = ""; picture = false; only = nil
+        source = flock; talk = Conversation(); loading = .never; latest = nil; draft = ""; picture = false; only = nil; tags = [:]; writing = false
         publish()
     }
+
+    // MARK: Picked tags
+
+    /// Puts a tag into the draft, or takes it out again.
+    func pick(_ tag: AprilTag) { meet([tag]); draft = TagMention.toggle(draft, tag) }
+    func meet(_ found: [AprilTag]) { for tag in found { tags[tag.id] = tag } }
+    var picked: [AprilTag] { TagMention.picked(draft, among: tags.values) }
+    func unpick() { draft = TagMention.clear(draft, of: tags.values) }
 
     // MARK: Sending
 
@@ -54,11 +71,16 @@ final class ChatModel {
     func send(_ text: String, picture: Bool = false) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, let flock, !answering else { return }
-        forgetting?.cancel()
+        forgetting?.cancel(); asked = ""
         talk.send(text, picture: picture, newest: flock.lastChat)
         if only != nil, only != .chat { only = nil }
         publish()
         job = Task { await run(text, picture, flock) }
+    }
+    func send(_ chip: Chip) {
+        guard !answering else { return }
+        send(chip.say)
+        if chip.say != chip.label { asked = chip.say }
     }
     /// Sends what is typed.
     func submit() {
@@ -144,8 +166,9 @@ final class ChatModel {
     func settle() { if talk.isUnsettled, !answering { refresh() } }
     /// Loads older lines, and goes on while a filter leaves nothing new to see.
     func older() {
-        guard let flock, more, !paging, loading == .loaded, let first = talk.rows.first?.id else { return }
-        paging = true
+        if paging { wantsOlder = true; return }
+        guard let flock, more, loading == .loaded, let first = talk.rows.first?.id else { return }
+        paging = true; wantsOlder = false
         Task {
             var before = first
             let shown = entries.count
@@ -159,10 +182,11 @@ final class ChatModel {
             // The list has to be laid out with the new lines before it may follow the bottom again.
             try? await Task.sleep(for: .milliseconds(120))
             prepending = false; paging = false
+            if wantsOlder, source === flock { older() }
         }
     }
     /// With a filter the newest page may hold nothing to show.
-    private func fill() { if only != nil, entries.count < 12 { older() } }
+    private func fill() { if only != nil, entries.count < 12, !paging { older() } }
     /// The newest lines are on screen, so the oldest can go.
     func trim() {
         guard !paging, talk.rows.count > 160 else { return }

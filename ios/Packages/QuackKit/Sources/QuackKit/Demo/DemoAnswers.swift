@@ -27,9 +27,11 @@ extension DemoWorld {
             let d = try need(r.query["duck"] ?? "")
             guard d.isReal, d.online else { throw DemoRefused("No fresh camera frame", status: 503) }
             return DemoAnswer(await Self.draw(shot(d), 640), type: "image/jpeg")
+        case ("PUT", "look", 2): return DemoAnswer(try lookAnswer(r))
         case ("GET", "config", 1): return DemoAnswer(configJSON())
         case ("PUT", "config", 1): return DemoAnswer(try change(body))
         case ("GET", "log", 1): return DemoAnswer(["rows": .array(store.recent(after: Int(r.query["after"] ?? "") ?? 0).map(DemoStore.line))])
+        case ("DELETE", "chips", 1): return DemoAnswer(try clearChips(r.query["duck"] ?? ""))
         case ("GET", "chat", 2) where part(1) == "history":
             return DemoAnswer(["rows": .array(store.conversation(before: Int(r.query["before"] ?? "") ?? 0, after: Int(r.query["after"] ?? "") ?? 0).map(DemoStore.json))])
         case ("GET", "chat", 3) where part(1) == "images":

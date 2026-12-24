@@ -66,7 +66,7 @@
     {"ago": 12, "channel": "thinker", "kind": "thought", "actor": "thinker", "duck": "Plum", "text": "Quiet now. A good moment to practise my curious face.", "parts": [{"type": "tool", "name": "expression", "ok": true, "ms": 2950, "text": "Expression · curious accepted"}, {"type": "text", "text": "Quiet now. A good moment to practise my curious face."}]}
   ],
   "log": [
-    {"ago": 190, "actor": "operator", "kind": "control", "duck": "Biscuit", "text": "Controls enabled"}, {"ago": 189, "actor": "operator", "kind": "drive", "duck": "Biscuit", "text": "Driving by hand"}, {"ago": 188, "actor": "operator", "kind": "drive", "duck": "Biscuit", "text": "Released drive"},
+    {"ago": 190, "actor": "operator", "kind": "control", "duck": "Biscuit", "text": "Motion is on"}, {"ago": 189, "actor": "operator", "kind": "drive", "duck": "Biscuit", "text": "Driving by hand"}, {"ago": 188, "actor": "operator", "kind": "drive", "duck": "Biscuit", "text": "Released drive"},
     {"ago": 187, "actor": "operator", "kind": "sound", "duck": "Biscuit", "text": "Sound · greet"}, {"ago": 180, "actor": "system", "kind": "control", "duck": "Biscuit", "text": "Controller disconnected"}, {"ago": 60, "actor": "operator", "kind": "settings", "duck": "Plum", "text": "Turned thinker on", "channel": "thinker"}
   ],
   "pictures": {"cat": [-0.1, -1.05, -0.15], "books": [0.45, -0.35, 1.35]},
@@ -174,6 +174,18 @@
     ["blue light", "slow twirl", "excited", "light off"],
     ["curious", "puddle hop", "tail wiggle", "greet"]
   ],
+  "chips": {
+    "look": ["Take a photo", "Where are you?"],
+    "seen": ["What do you see?", "Explore"],
+    "go": ["What do you see?", "Take a photo"],
+    "places": ["Explore", "What do you see?"],
+    "steps": ["Show me a trick", "What do you see?"],
+    "play": ["Stop playing", "Battery?"],
+    "find": ["Find moves", "Show me a trick"],
+    "notes": ["What do you remember?", "Where is the cat?"],
+    "status": ["Are your motors hot?", "How far have you walked?"],
+    "hello": ["What do you see?", "Battery?", "Show me a trick"]
+  },
   "talk": {
     "hello": ["Hello! {ducks} are here. What shall we do?", "Hi there. {ducks} are awake and curious."],
     "thanks": ["You are welcome. It was a pleasure.", "Quack. That means thank you, too."],

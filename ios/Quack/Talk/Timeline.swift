@@ -28,7 +28,7 @@ struct Timeline: View {
                     MessageView(entry: line.entry, headed: line.headed).padding(.top, line.headed ? 18 : 8)
                 }
                 // The answer says that the duck did not move; this says why, with the way out.
-                if chat.stumbled, !chat.answering, flock.whyNot != nil { ControlsNotice(showsRelease: false).padding(.top, 14) }
+                if chat.stumbled, !chat.answering, flock.whyNot != nil { ControlsNotice().padding(.top, 14) }
                 if !working.isEmpty { Thinking(text: "\(working) · Thinking…").frame(maxWidth: .infinity, alignment: .leading).padding(.top, 14) }
             }
             .padding(.horizontal, 16).padding(.bottom, 12)
@@ -59,7 +59,11 @@ struct Timeline: View {
             switch phase {
             case .interacting, .decelerating: touched = true
             case .idle:
-                if touched { following = atEnd }
+                if touched {
+                    following = atEnd
+                    // Every pull that ends at the top asks again, also after one that came while older lines were on their way.
+                    if atTop, !atEnd { chat.older() }
+                }
                 // A tap on the status bar comes here without a drag.
                 else if atTop, !atEnd { following = false; chat.older() }
                 touched = false
@@ -71,9 +75,10 @@ struct Timeline: View {
             if chat.entries.last?.delivery == .answering { jump() } else if following { position.scrollTo(edge: .bottom) } else if !chat.prepending { unread += 1 }
         }
         .onChange(of: chat.only) { following = true; position.scrollTo(edge: .bottom) }
+        // Before the button on it, which would be called so too.
+        .accessibilityLabel("Conversation")
         .overlay(alignment: .bottomTrailing) { if !following, !atEnd { latest } }
         .animation(.snappy, value: following)
-        .accessibilityLabel("Conversation")
         #if DEBUG
         // -scroll 4: after four seconds goes to the top, the way a tap on the status bar does. That loads older lines, and
         // the line that was the first must still be at the top of the screen.

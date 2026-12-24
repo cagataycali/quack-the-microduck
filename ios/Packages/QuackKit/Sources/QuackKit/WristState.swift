@@ -12,8 +12,10 @@ public struct WristDuck: Codable, Hashable, Sendable, Identifiable {
     /// Sitting, standing, or nil when it cannot sit.
     public var seat: Bool?
     public var playing: Bool
-    /// This owner's controls are on, and stay on when nobody is connected.
+    /// Its motion is on, and stays on when nobody is connected.
     public var holding, keep: Bool
+    /// See `Control.shared`. Nil from a phone with an older Quack.
+    public var shared: Bool?
     /// Where the head points, in whole degrees. Left and down are positive.
     public var yaw, pitch: Double
     public var id: String { bird.id }
@@ -23,7 +25,7 @@ public struct WristDuck: Codable, Hashable, Sendable, Identifiable {
         bird = Glance.Bird(duck, thinker: thinker, call: call)
         ready = duck.ready; canWalk = duck.canWalk; free = duck.free
         seat = duck.live.seat; playing = !duck.live.games.isEmpty
-        holding = duck.live.control.holding; keep = duck.live.control.keep
+        holding = duck.live.control.holding; keep = duck.live.control.keep; shared = duck.live.control.shared
         let look = DriveLook(duck.live.head, within: .usual)
         pitch = look.pitch; yaw = look.yaw
         (why, way) = Self.obstacle(duck)

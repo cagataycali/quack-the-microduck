@@ -39,7 +39,7 @@ import Testing
         let runs: Runs = try await me.api.get("/api/runs")
         #expect(runs.runs.first { $0.source == "thinker" }?.reply == thought.text)
     }
-    /// The real duck thinks about what its camera sees, and stays where it is while nobody has its controls on.
+    /// The real duck thinks about what its camera sees, and stays where it is while its motion is off.
     @Test func theRealDuckLooks() async throws {
         let me = try await DemoPerson()
         var wish = try #require(try await me.api.agents().thinkers["biscuit"]?.settings)

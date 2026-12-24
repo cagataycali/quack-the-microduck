@@ -30,7 +30,7 @@ final class MoreTests: AppCase {
 
     // MARK: Care, with the pretend robot
 
-    private func care() throws { start(on: robot, at: "care"); try need(app.navigationBars["Care"].firstMatch, 12) }
+    private func care() throws { start(on: robot, at: "care", ["-lastDuck", "duck"]); try need(app.navigationBars["Care"].firstMatch, 12) }
     func testEveryCareTopicOpens() async throws {
         try care()
         let topics = ["Health", "Power", "Lifetime", "Diagnostics", "Policies", "Recognition", "Gamepad", "Tags", "Photos", "Name and looks", "Wi-Fi", "Account and privacy", "Software updates", "Operating system", "Services and logs", "Support report"]
@@ -45,7 +45,7 @@ final class MoreTests: AppCase {
     }
     /// What makes a robot fall waits until somebody says that they hold it, and Cancel sends nothing.
     func testDangerousThingsAskFirst() async throws {
-        start(on: robot, at: "care", ["-care", "power"]); try need(app.navigationBars["Power"].firstMatch, 12)
+        start(on: robot, at: "care", ["-care", "power", "-lastDuck", "duck"]); try need(app.navigationBars["Power"].firstMatch, 12)
         for (name, start) in [("Motors off now", "Motors off now"), ("Shut down", "Shut down")] {
             let row = button(start)
             for _ in 0..<4 where !(row.exists && row.isHittable && row.frame.maxY < app.frame.maxY - 150) { app.swipeUp(velocity: .slow) }

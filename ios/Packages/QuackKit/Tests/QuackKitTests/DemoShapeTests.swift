@@ -50,11 +50,24 @@ struct DemoShapeTests {
             try await both(s, "GET", path, ["duck": "nobody"])
         }
     }
+    @Test func suggestions() async throws {
+        let s = try await sides()
+        // An older dashboard has none.
+        guard try await s.real.ask("DELETE", "/api/chips").status == 200 else { return }
+        for query in [[:], ["duck": "{duck}"], ["duck": "nobody"]] { try await both(s, "DELETE", "/api/chips", query) }
+    }
     @Test func moves() async throws {
         let s = try await sides()
         try await both(s, "GET", "/api/moves", ["q": "", "slot": "", "mode": "walk", "skip": "0"])
         try await both(s, "GET", "/api/moves/gallery")
         try await both(s, "DELETE", "/api/moves/{duck}/nothing")
+    }
+    /// Only a duck with a camera and a finder can look for things, so what both can say here is no.
+    @Test func looking() async throws {
+        let s = try await sides()
+        try await both(s, "PUT", "/api/look/{duck}", [:], ["words": ["sock"]])
+        try await both(s, "PUT", "/api/look/nobody", [:], ["words": []])
+        for bad in [["words": "sock"], ["words": [], "also": 1], [:]] as [JSON] { try await both(s, "PUT", "/api/look/{duck}", [:], bad) }
     }
     @Test func settings() async throws {
         let s = try await sides()
@@ -164,7 +177,10 @@ struct DemoShapeTests {
         ]
         async let one = s.real.talk(script), two = s.demo.talk(script)
         let (real, demo) = try await (one, two)
-        for type in Set(real.shapes.keys).union(demo.shapes.keys).sorted() {
+        var types = Set(real.shapes.keys).union(demo.shapes.keys)
+        // A dashboard from before the suggestions sends none, and it has no way to clear them either.
+        if try await s.real.ask("DELETE", "/api/chips").status != 200 { #expect(real.shapes["chips"] == nil); types.remove("chips") }
+        for type in types.sorted() {
             report(type, DemoShape.differences(real: real.shapes[type] ?? .unknown, demo: demo.shapes[type] ?? .unknown))
             #expect(real.shapes[type] != nil && demo.shapes[type] != nil, "\(type) comes from only one of them")
         }
@@ -172,7 +188,7 @@ struct DemoShapeTests {
     }
     @Test func otherSockets() async throws {
         let s = try await sides()
-        for (path, hello) in [("/ws/voice", "nobody"), ("/ws/thinker", "{}"), ("/ws/video", "next"), ("/ws/video", "hello")] {
+        for (path, hello) in [("/ws/voice", "nobody"), ("/ws/thinker", "{}"), ("/ws/video", "next"), ("/ws/video", "tags"), ("/ws/video", "hello")] {
             let a = await s.real.greet(path, hello), b = await s.demo.greet(path, hello)
             #expect(a == b, "\(path) after “\(hello)”, in the real one: \(a), in the demo: \(b)")
         }

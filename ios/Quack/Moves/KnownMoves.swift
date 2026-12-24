@@ -57,7 +57,7 @@ struct KnownMoves: View {
 private struct MovesNotice: View {
     @Environment(Flock.self) private var flock
     var body: some View {
-        if !DriveNotice.all(flock.calm.targets).isEmpty { ControlsNotice(showsRelease: false).padding(.horizontal, 20) }
+        if !DriveNotice.all(flock.calm.targets).isEmpty { ControlsNotice().padding(.horizontal, 20) }
     }
 }
 

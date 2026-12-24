@@ -34,38 +34,73 @@ enum CameraPlace {
     }
 }
 
-/// Frames around what the duck recognises, and marks on the ball or the dot it plays with.
+/// Frames around what the duck recognises, or what the finder found, and marks on the ball or the dot it plays with.
 struct CameraSights: View {
+    /// The switch, remembered on this phone. It hides the frames here; the duck and its agents go on recognising things.
+    static let key = "cameraObjects"
     var duck: Duck
+    /// Off leaves only the marks of a game.
+    var things = true
+    /// With this, each thing says how far away it is.
+    var depth: DepthField?
+    /// The part of the picture in sight, and what lies over it.
+    var room: CGRect?
+    var taken: [CGRect] = []
+    /// The tags in the same picture. Their names stay readable.
+    var tags: TagReading?
+    @State private var trail = BoxTrail()
+    @Environment(\.dynamicTypeSize) private var type
+    @ScaledMetric(relativeTo: .caption2) private var line = 13.4
     var body: some View {
         GeometryReader { geo in
-            let w = geo.size.width, h = geo.size.height
-            ForEach(Array(duck.sees.enumerated()), id: \.offset) { _, seen in
-                if seen.box.count == 4 {
-                    let box = CGRect(x: seen.box[0] * w, y: seen.box[1] * h, width: max(0, seen.box[2] - seen.box[0]) * w, height: max(0, seen.box[3] - seen.box[1]) * h)
-                    RoundedRectangle(cornerRadius: 8).stroke(Theme.amber, lineWidth: 2)
-                        .shadow(color: .black.opacity(0.5), radius: 1)
-                        .overlay(alignment: .topLeading) {
-                            // Too small a picture for words: the frames alone still help.
-                            if w > 220 {
-                                Text("\(seen.label.titled) \(Int(near: seen.score * 100))%")
-                                    .font(.caption2.weight(.semibold)).monospacedDigit().foregroundStyle(.black).lineLimit(1).fixedSize()
-                                    .padding(.horizontal, 6).padding(.vertical, 2)
-                                    .background(Theme.amber, in: .rect(cornerRadius: 6))
-                                    // Over a small thing the words stand above it instead of hiding it.
-                                    .padding(4).offset(y: box.width < 130 || box.height < 40 ? (box.minY > 26 ? -26 : box.height) : 0)
-                            }
-                        }
-                        .frame(width: box.width, height: box.height)
-                        .position(x: box.midX, y: box.midY)
+            let shown = things ? trail.boxes : [], names = names(shown, in: geo.size)
+            ForEach(shown) { one in
+                let box = box(one.seen, in: geo.size)
+                RoundedRectangle(cornerRadius: 8).stroke(Theme.amber, lineWidth: 2)
+                    .shadow(color: .black.opacity(0.5), radius: 1)
+                    .frame(width: box.width, height: box.height)
+                    .position(x: box.midX, y: box.midY)
+                    .opacity(one.late ? 0 : 1).animation(one.late ? .easeIn(duration: BoxTrail.keep) : nil, value: one.late)
+            }
+            ForEach(shown) { one in
+                if let name = names[one.id] {
+                    Text(words(one.seen)).font(.caption2.weight(.semibold)).monospacedDigit().foregroundStyle(.black).lineLimit(1).fixedSize()
+                        .frame(width: name.width, height: name.height).background(Theme.amber, in: .rect(cornerRadius: 6))
+                        .position(x: name.midX, y: name.midY)
+                        .opacity(one.late ? 0 : 1).animation(one.late ? .easeIn(duration: BoxTrail.keep) : nil, value: one.late)
                 }
             }
             mark(duck.play["ball"], radius: duck.play["ball"]["r"].double ?? 0.03, color: Color(hex: 0xD79BFF), in: geo.size)
             mark(duck.play["laser"], radius: 0.015, color: Color(hex: 0xFF5A4E), in: geo.size)
         }
-        .animation(.linear(duration: 0.12), value: duck.sees)
+        .animation(.linear(duration: 0.25), value: trail.boxes.map(\.seen))
+        // Larger words would hide the picture, and the tags in it.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .onChange(of: duck.live.shownBoxes, initial: true) { old, new in
+            // Until now the old ones were there: the state only changes when something does.
+            let now = ProcessInfo.processInfo.systemUptime
+            trail.follow(old, now: now); trail.follow(new, now: now)
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+    private func box(_ seen: Seen, in size: CGSize) -> CGRect {
+        CGRect(x: seen.box[0] * size.width, y: seen.box[1] * size.height, width: max(0, seen.box[2] - seen.box[0]) * size.width, height: max(0, seen.box[3] - seen.box[1]) * size.height)
+    }
+    private func words(_ seen: Seen) -> String {
+        seen.label.titled + (depth?.inBox(seen.box).map { " · " + MapLength.words($0 / 1000) } ?? seen.score.map { " \(Int(near: $0 * 100))%" } ?? "")
+    }
+    /// Where the names go. In too small a picture for words the frames alone still help.
+    private func names(_ shown: [BoxTrail.Box], in size: CGSize) -> [Int: CGRect] {
+        guard size.width > 220, !shown.isEmpty else { return [:] }
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(min(type, .accessibility1)))
+        let font = UIFont.monospacedDigitSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .caption2, compatibleWith: traits).pointSize, weight: .semibold)
+        let items = shown.map { one in
+            let text = (words(one.seen) as NSString).size(withAttributes: [.font: font])
+            return BoxNames.Item(id: one.id, box: box(one.seen, in: size), size: CGSize(width: text.width.rounded(.up) + 13, height: text.height.rounded(.up) + 4))
+        }
+        let room = room ?? CGRect(origin: .zero, size: size)
+        return BoxNames.place(items, in: room, avoiding: taken + (tags?.solid(in: size, room: room, line: line, far: depth != nil) ?? []))
     }
     @ViewBuilder private func mark(_ thing: JSON, radius: Double, color: Color, in size: CGSize) -> some View {
         if let x = thing["at"][0].double, let y = thing["at"][1].double {

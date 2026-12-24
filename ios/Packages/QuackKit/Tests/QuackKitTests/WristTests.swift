@@ -288,7 +288,7 @@ final class WristFakeSocket: Socket, @unchecked Sendable {
             var c = duck["control"]!.object!; c["armed"] = false; c["paused"] = true; duck["control"] = .object(c)
         }
         try await both.start()
-        #expect(!both.watch.canWalk && both.watch.obstacle == "Controls paused" && both.watch.way == .resume)
+        #expect(!both.watch.canWalk && both.watch.obstacle == "Motion is off" && both.watch.way == .resume)
         both.watch.hold.pad(.init(x: 1))
         #expect(!both.watch.hold.active && both.board.sent("drive").isEmpty)
         await both.watch.enable(keep: false)

@@ -8,7 +8,8 @@ The source of truth is `../app` (server) and `../frontend/src` (how the web clie
 - A local preview (`scripts/sim.sh <port>`) has no keys: `Dashboard(url:, token: "")` sends an Origin header instead. Agents, voice and the Thinker are locked there.
 
 ## `/ws`: the live link (`Flock`)
-- In: `flock` (who the ducks are), `state` about 15 times a second (how they are), `grid` (the map), `ack` / `error` for a command id.
+- In: `flock` (who the ducks are), `state` about 15 times a second (how they are), `grid` (the map), `chips` (what the agents suggest), `ack` / `error` for a command id.
+- `chips`: `{"all": [chip], "ducks": {"<id>": [chip]}}` with `chip = {"label", "say"}`. It comes once before the first `state`, and again after every change; each one replaces everything before it. With exactly one duck chosen show `ducks[id]`, else, and when that is empty, `all`; when that is empty too, the app's own. An older dashboard never sends it. A tap sends `say` to the chat like typed words, nothing more. `DELETE /api/chips?duck=<id>` clears that duck's and the flock's, without `duck` only the flock's. The dashboard takes a used one away and lets all of them go stale after half an hour. In a local preview the words `suggest Battery? | Go home = Walk back to your charger` set some without a model. See `Chips.swift` and `app/suggest.py`.
 - Out: `select` (detailed telemetry only comes when exactly one duck is selected), `watch` (`map depth pad updates diagnostics imu`; use `flock.watch("my screen", .map)` and nil when it closes) and commands.
 - Commands name an epoch and a stamp per duck, taken from the newest state. A command older than 1.5 s, or a drive packet older than 0.45 s, is refused. `Flock.send` and `Drive` do this for you.
 - A command over 4 KiB, such as a combo of 200 steps, gets an `error` that says so. More than five of those within 10 seconds close the socket.

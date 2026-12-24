@@ -13,6 +13,13 @@ struct HomeHero: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.dynamicTypeSize) private var type
     @State private var seen = true
+    @State private var looksFor = false
+    /// How high the chips on the picture are, or the bar for picked tags in their place.
+    @State private var foot: CGFloat = 0
+    /// How high the row at the very bottom is. The small picture stands above it.
+    @State private var row: CGFloat = 32
+    /// How much the favourites and the agents take.
+    private static let below: CGFloat = 246
 
     var body: some View {
         let _ = meter("hero")
@@ -22,17 +29,17 @@ struct HomeHero: View {
         let shows = sees && feed.state != .gone && (feed.frame != nil || duck?.live.online == true)
         let large = side == .camera && shows ? Side.camera : .twin
         GeometryReader { geo in
-            let small = HomeCorner.size(in: geo.size, camera: large == .twin, seen: sees)
+            let small = HomeCorner.size(in: geo.size, camera: large == .twin, seen: sees), corners = CGSize(width: geo.size.width, height: geo.size.height - row)
             ZStack(alignment: .topLeading) {
                 if let duck {
-                    HomePane(big: large == .twin, small: small, corner: $corner, room: geo.size, label: "Show \(duck.name) in 3D large", tap: swap) {
+                    HomePane(big: large == .twin, small: small, corner: $corner, room: geo.size, corners: corners, label: "Show \(duck.name) in 3D large", tap: swap) {
                         Moving(id: id) { TwinView(duck: $0, interactive: large == .twin, headroom: large == .twin ? HomeCorner.top : 0) }
                             .overlay(alignment: .bottom) { if large == .twin { HomeFade() } }
                     }
-                    HomePane(big: large == .camera, small: small, corner: $corner, room: geo.size, label: sees ? "Show the camera large" : "Camera", tap: { shows ? swap() : explain(duck) }) {
+                    HomePane(big: large == .camera, small: small, corner: $corner, room: geo.size, corners: corners, label: sees ? "Show the camera large" : "Camera", tap: { shows ? swap() : explain(duck) }) {
                         // Off the screen nobody needs the pictures, so the duck does not send them. A floating window goes on by itself.
                         if seen {
-                            Moving(id: id) { CameraView(duck: $0, boxes: large == .camera, insets: large == .camera ? corner.insets(small) : .init(), floats: large == .camera) }
+                            Moving(id: id) { CameraView(duck: $0, boxes: large == .camera, aims: large == .camera, insets: large == .camera ? corner.insets(small, in: geo.size) : .init(), main: large == .camera, looksFor: $looksFor, floor: geo.size.height - foot - 20, covers: large == .camera ? [corner.place(small, in: corners)] : []) }
                                 .overlay(alignment: .top) { if large == .camera { HomeRoof() } }
                         } else { Color.black }
                     }
@@ -40,18 +47,23 @@ struct HomeHero: View {
             }
             .overlay(alignment: corner == .bottomLeading ? .bottomTrailing : .bottomLeading) {
                 let side: Alignment = corner == .bottomLeading ? .trailing : .leading, low = corner == .bottomLeading || corner == .bottomTrailing
-                // Beside the small picture, never under it.
-                HomeNow(id: id).frame(maxWidth: max(120, geo.size.width - 40 - (low ? small.width + 12 : 0)), alignment: side)
+                // Beside the small picture, never under it, and below that a row for the whole width.
+                HomeFoot(id: id, name: large == .camera ? duck?.name : nil, side: side, beside: max(120, geo.size.width - 40 - (low ? small.width + 12 : 0)), row: $row)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { foot = $0 }
                     .padding(.horizontal, 20).padding(.bottom, 12)
             }
         }
         // Also when the camera goes away by itself.
         .animation(still ? nil : Self.swapping, value: large)
-        .containerRelativeFrame(.vertical) { height, _ in min(660, max(320, height * (type.isAccessibilitySize ? 0.48 : 0.58))) }
+        // As large as leaves room for the favourites and the agents below, so that nothing has to be scrolled for.
+        .containerRelativeFrame(.vertical) { height, _ in
+            type.isAccessibilitySize ? min(660, max(320, height * 0.48)) : min(760, max(280, height * 0.5, height - Self.below))
+        }
         .clipped()
         .overlay(alignment: .top) { HomeLink().padding(.top, 108) }
         .onScrollVisibilityChange(threshold: 0.05) { seen = $0 }
         .haptic(.selection, trigger: side)
+        .lookFor(id, isPresented: $looksFor)
         #if DEBUG
         // -swaps YES swaps slowly and again and again, so that a still picture shows the way between.
         .task {
@@ -72,6 +84,27 @@ struct HomeHero: View {
     }
 }
 
+/// What the duck does now and how it is, or the picked tags in their place: further up they would lie over the next tag
+/// to pick. A view of its own, because it looks at every letter of the draft.
+private struct HomeFoot: View {
+    var id: String
+    /// The duck's, while its camera is the large picture.
+    var name: String?
+    var side: Alignment
+    var beside: CGFloat
+    @Binding var row: CGFloat
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        if let name, !model.chat.picked.isEmpty { TagBar(name: name).dynamicTypeSize(...DynamicTypeSize.xxLarge).frame(maxWidth: beside, alignment: side) }
+        else {
+            VStack(alignment: side.horizontal, spacing: 12) {
+                HomeNow(id: id).frame(maxWidth: beside, alignment: side)
+                HomeFacts(id: id).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { row = $0 }
+            }
+        }
+    }
+}
+
 /// Where the small picture lies. It is remembered.
 enum HomeCorner: String, CaseIterable {
     case topLeading, topTrailing, bottomLeading, bottomTrailing
@@ -87,8 +120,16 @@ enum HomeCorner: String, CaseIterable {
         let left = self == .topLeading || self == .bottomLeading, up = self == .topLeading || self == .topTrailing
         return CGPoint(x: left ? 20 + size.width / 2 : room.width - 20 - size.width / 2, y: up ? Self.top + 22 + size.height / 2 : room.height - 20 - size.height / 2)
     }
+    func place(_ size: CGSize, in room: CGSize) -> CGRect {
+        let middle = middle(size, in: room)
+        return CGRect(x: middle.x - size.width / 2, y: middle.y - size.height / 2, width: size.width, height: size.height)
+    }
     /// Keeps the camera's own button clear of the toolbar and of the small picture.
-    func insets(_ small: CGSize) -> EdgeInsets { EdgeInsets(top: Self.top + 12, leading: self == .topLeading ? small.width + 20 : 0, bottom: 0, trailing: 0) }
+    /// A picture that is too low for the room stands on its floor, with what is left over above it, under the bar.
+    func insets(_ small: CGSize, in size: CGSize) -> EdgeInsets {
+        let bar = Self.top + 12, left = size.height - size.width * 0.75, stands = size.width / size.height < 0.97 && left > bar
+        return EdgeInsets(top: stands ? left : bar, leading: self == .topLeading ? small.width + 20 : 0, bottom: 0, trailing: 0)
+    }
     static func nearest(_ point: CGPoint, _ size: CGSize, in room: CGSize) -> HomeCorner {
         allCases.min { a, b in
             let p = a.middle(size, in: room), q = b.middle(size, in: room)
@@ -103,6 +144,8 @@ private struct HomePane<Content: View>: View {
     var small: CGSize
     @Binding var corner: HomeCorner
     var room: CGSize
+    /// The part of it whose corners the small picture has.
+    var corners: CGSize
     var label: String
     var tap: () -> Void
     @ViewBuilder var content: Content
@@ -111,7 +154,7 @@ private struct HomePane<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        let size = big ? room : small, middle = big ? CGPoint(x: room.width / 2, y: room.height / 2) : corner.middle(small, in: room)
+        let size = big ? room : small, middle = big ? CGPoint(x: room.width / 2, y: room.height / 2) : corner.middle(small, in: corners)
         let shape = RoundedRectangle(cornerRadius: big ? 0 : 20, style: .continuous)
         content
             // The small picture cannot grow with the text; VoiceOver has its own words for it.
@@ -138,11 +181,12 @@ private struct HomePane<Content: View>: View {
             .zIndex(big ? 0 : 2)
     }
     private var drag: some Gesture {
-        DragGesture(minimumDistance: 8)
+        // Measured on the screen: in its own space the picture would move away under the finger and follow only half the way.
+        DragGesture(minimumDistance: 8, coordinateSpace: .global)
             .onChanged { moved = $0.translation; if !held { withAnimation(.snappy) { held = true } } }
             .onEnded { end in
-                let from = corner.middle(small, in: room), to = CGPoint(x: from.x + end.predictedEndTranslation.width, y: from.y + end.predictedEndTranslation.height)
-                withAnimation(.snappy) { corner = .nearest(to, small, in: room); moved = .zero; held = false }
+                let from = corner.middle(small, in: corners), to = CGPoint(x: from.x + end.predictedEndTranslation.width, y: from.y + end.predictedEndTranslation.height)
+                withAnimation(.snappy) { corner = .nearest(to, small, in: corners); moved = .zero; held = false }
             }
     }
 }
@@ -199,7 +243,8 @@ private struct HomeNow: View {
     private func pills(_ duck: Duck?) -> [Doing] {
         var all = duck?.doings(calls: flock.calls, working: flock.working) ?? []
         if model.voice.isOn { all.removeAll { $0.kind == .call }; all.insert(Doing(.call, "On a call with you"), at: 0) }
-        return Array(all.prefix(3))
+        // What it sees stands on the camera picture, and would cover the duck here.
+        return Array(all.filter { $0.kind != .sees }.prefix(2))
     }
 }
 private struct HomePills: View, Equatable {
@@ -272,50 +317,71 @@ private struct HomePills: View, Equatable {
     }
 }
 
-// MARK: Headline
+// MARK: How it is
 
-/// How the duck is, in one word, and what kind of duck it is.
-struct HomeHeadline: View {
+/// How the duck is, what kind of duck it is and its colour, as chips on its picture. The first one switches motion.
+private struct HomeFacts: View {
     var id: String
     @Environment(Flock.self) private var flock
     var body: some View {
-        let _ = meter("headline")
+        let _ = meter("facts")
         if let duck = flock.calm.duck(id) {
-            Words(name: duck.name, mood: duck.mood.text, warn: duck.mood.warn, online: duck.live.online, real: duck.isReal, color: duck.about.color).equatable()
+            let connecting = flock.connection == .off || flock.connection == .connecting
+            Chips(id: id, name: duck.name, mood: connecting ? "Connecting…" : duck.mood.text, warn: !connecting && duck.mood.warn, real: duck.isReal, color: duck.about.color,
+                  motion: duck.canEnable ? .off : duck.live.control.holding ? .on : nil).equatable()
         }
     }
-    private struct Words: View, Equatable {
-        var name, mood: String
-        var warn, online, real: Bool
+    private enum Motion { case on, off }
+    private struct Chips: View, Equatable {
+        var id, name, mood: String
+        var warn, real: Bool
         var color: Shell
+        /// Nil where there is nothing to switch.
+        var motion: Motion?
+        @Environment(AppModel.self) private var model
+        @State private var asks = false
+        static func == (a: Self, b: Self) -> Bool {
+            a.id == b.id && a.name == b.name && a.mood == b.mood && a.warn == b.warn && a.real == b.real && a.color == b.color && a.motion == b.motion
+        }
         var body: some View {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(mood).font(.largeTitle.weight(.bold)).fontDesign(.rounded)
-                    .foregroundStyle(warn ? online ? Theme.amberText : Theme.sub : Theme.ink)
-                    .contentTransition(.opacity).animation(.snappy, value: mood)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { facts }
-                    VStack(alignment: .leading, spacing: 8) { facts }
+            HomeFlow(spacing: 5) {
+                switch motion {
+                case .off:
+                    // A real duck may walk off a table, so a sheet asks first.
+                    Button { if real { model.drive?.release(); asks = true } else { model.enable([id]) } } label: {
+                        Label("Switch motion on", systemImage: "power").font(.footnote.weight(.semibold)).foregroundStyle(Theme.onGreen)
+                            .padding(.horizontal, 13).frame(minHeight: 36).background(Theme.green, in: .capsule).contentShape(.capsule.inset(by: -5))
+                    }
+                    .buttonStyle(.plain)
+                case .on:
+                    Menu {
+                        Button("Switch motion off", systemImage: "power") {
+                            let id = id
+                            model.attempt { await model.flock?.halt([id], release: true) ?? "" }
+                        }
+                    } label: { chip { HStack(spacing: 5) { state; Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Theme.sub) } }.contentShape(.capsule.inset(by: -6)) }
+                        .buttonStyle(.plain).accessibilityLabel("\(name): \(mood)").accessibilityHint("Switches motion off")
+                case nil: chip { state }
+                }
+                chip { Label(real ? "Real duck" : "Simulated", systemImage: real ? "bird.fill" : "cube.transparent") }.accessibilityLabel(real ? "A real duck" : "A simulated duck")
+                chip {
+                    HStack(spacing: 6) {
+                        Circle().fill(color.color).stroke(Theme.ink.opacity(0.25), lineWidth: 0.5).frame(width: 12, height: 12)
+                        Text(color.name)
+                    }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(name): \(mood). \(real ? "A real duck" : "A simulated duck"), \(color.name).")
-            .accessibilityAddTraits(.isHeader)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .animation(.snappy, value: motion)
+            .sheet(isPresented: $asks) { EnableSheet(ids: [id]) }
         }
-        @ViewBuilder private var facts: some View {
-            fact(Theme.ink, real ? Theme.amber.opacity(0.22) : Theme.mint) {
-                Label(real ? "Real duck" : "Simulated", systemImage: real ? "bird.fill" : "cube.transparent")
-            }
-            fact(Theme.ink, Theme.paper) {
-                HStack(spacing: 6) {
-                    Circle().fill(color.color).stroke(Theme.ink.opacity(0.25), lineWidth: 0.5).frame(width: 13, height: 13)
-                    Text(color.name)
-                }
-            }
+        private var state: some View {
+            Text(mood).fontWeight(.semibold).foregroundStyle(warn ? Theme.amberText : Theme.ink).contentTransition(.opacity).animation(.snappy, value: mood)
         }
-        private func fact(_ ink: Color, _ fill: Color, @ViewBuilder _ text: () -> some View) -> some View {
-            text().font(.footnote.weight(.medium)).foregroundStyle(ink).padding(.horizontal, 11).padding(.vertical, 6).background(fill, in: .capsule)
+        private func chip(@ViewBuilder _ text: () -> some View) -> some View {
+            text().font(.footnote.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(1).padding(.horizontal, 10).frame(minHeight: 32)
+                // The picture behind can be as bright or as dark as it likes.
+                .glassEffect(.regular.tint(Theme.pane), in: .capsule)
         }
     }
 }

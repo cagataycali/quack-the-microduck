@@ -1,7 +1,7 @@
 import Foundation
 
 /// Something held counts only after it was at rest once. A duck must never start because a stick was already
-/// pushed, or a key already down, when the screen opened, the controls came on or a message closed.
+/// pushed, or a key already down, when the screen opened, motion was switched on or a message closed.
 public struct GamepadGate: Sendable {
     private var rested = false
     public init() {}

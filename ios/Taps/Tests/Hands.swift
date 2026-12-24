@@ -23,14 +23,18 @@ extension AppCase {
     /// Moves several fingers at once. The test can look at the dashboard, or press something else, before they lift.
     func fingers(_ ways: Way...) -> Task<Void, Error> { play(ways) }
     func play(_ ways: [Way]) -> Task<Void, Error> {
+        // The test system takes places on the upright screen, however the phone is held.
+        let lies = XCUIDevice.shared.orientation, size = app.frame.size
+        func upright(_ at: CGPoint) -> CGPoint {
+            switch lies { case .landscapeLeft: CGPoint(x: size.height - at.y, y: at.x); case .landscapeRight: CGPoint(x: at.y, y: size.width - at.x); default: at }
+        }
         let fingers = ways.map { way in
             let finger = Finger()
-            finger.points = way.stops.map { NSValue(cgPoint: $0.at) }; finger.times = way.stops.map { NSNumber(value: $0.when) }
+            finger.points = way.stops.map { NSValue(cgPoint: upright($0.at)) }; finger.times = way.stops.map { NSNumber(value: $0.when) }
             return finger
         }
-        let side: UIInterfaceOrientation = switch XCUIDevice.shared.orientation { case .landscapeLeft: .landscapeRight; case .landscapeRight: .landscapeLeft; default: .portrait }
         return Task { try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
-            Fingers.play(fingers, orientation: side) { if let error = $0 { done.resume(throwing: error) } else { done.resume() } }
+            Fingers.play(fingers, orientation: .portrait) { if let error = $0 { done.resume(throwing: error) } else { done.resume() } }
         } }
     }
     func wait(_ seconds: Double) async throws { try await Task.sleep(for: .seconds(seconds)) }
@@ -42,6 +46,11 @@ extension AppCase {
             try await wait(0.1)
         } while ContinuousClock.now < end
         XCTFail("Never happened: \(what)", file: file, line: line); throw Enough()
+    }
+    /// A page is there before the app knows its duck, and changes once more then. The battery comes with the first state.
+    func known(_ name: String = "Duck") async throws {
+        let duck = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS '%'", name + ",")).firstMatch
+        try await eventually("the app knows the duck", within: 15) { duck.exists }
     }
     /// The element, once it is there. Without it the test cannot go on and ends.
     @discardableResult func need(_ element: XCUIElement, _ seconds: Double = 8, file: StaticString = #filePath, line: UInt = #line) throws -> XCUIElement {
@@ -55,10 +64,17 @@ extension AppCase {
     }
     func tap(_ name: String, in kind: XCUIElementQuery? = nil, file: StaticString = #filePath, line: UInt = #line) throws {
         let button = try need((kind ?? app.buttons)[name].firstMatch, file: file, line: line)
-        if !button.isHittable { XCTFail("\(name) cannot be tapped", file: file, line: line); throw Enough() }
+        // A menu that still grows is not ready for a finger.
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: button)
+        if !button.isHittable, XCTWaiter().wait(for: [ready], timeout: 3) != .completed { XCTFail("\(name) cannot be tapped", file: file, line: line); throw Enough() }
         button.tap()
     }
-    func tab(_ name: String, file: StaticString = #filePath, line: UInt = #line) throws { try need(app.tabBars.buttons[name].firstMatch, file: file, line: line).tap() }
+    /// Scrolled down, the tabs fold up into one button.
+    func tab(_ name: String, file: StaticString = #filePath, line: UInt = #line) throws {
+        let button = app.tabBars.buttons[name].firstMatch
+        for _ in 0..<3 where !button.exists { app.swipeDown() }
+        try need(button, file: file, line: line).tap()
+    }
     /// The way back in the navigation bar: always the first button in it.
     func back() { app.navigationBars.buttons["BackButton"].firstMatch.exists ? app.navigationBars.buttons["BackButton"].firstMatch.tap() : app.navigationBars.buttons.firstMatch.tap() }
     /// Buttons whose name starts so.

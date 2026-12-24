@@ -59,14 +59,14 @@ extension Remote {
     private static func late(_ duck: Duck, on flock: Flock) async throws -> Errand {
         let now = flock.duck(duck.id)?.performing ?? ""
         let still = "\(duck.name) is still busy" + (now.isEmpty ? "." : " with step \(now).")
-        // The app's own link goes on holding the controls. A link made for this errand ends now, and the duck with it.
+        // The app's own link stays. A link made for this errand ends now, and the duck with it.
         if flock === shared { return Errand(duck: duck.name, text: still, finished: false) }
         _ = try? await flock.api.stop([duck.id])
         return Errand(duck: duck.name, text: still + " Time ran out, so I stopped it. Open Quack for longer trips.", finished: false)
     }
 
     /// Says something to the agent about one duck, with its camera picture when wanted, and returns the answer.
-    /// `moving` first takes the controls when it can, so that the agent may move a real duck for this phone.
+    /// `moving` makes the duck ready to move when it can. With motion off, the agent still answers.
     public static func ask(_ message: String, duck wanted: String?, picture: Bool = false, moving: Bool = false) async throws -> String {
         if let phone { return try await ask(message, duck: wanted, picture: picture, through: phone) }
         return try await with { flock in

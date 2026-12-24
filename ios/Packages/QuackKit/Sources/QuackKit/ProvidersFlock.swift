@@ -75,6 +75,6 @@ extension Duck {
         guard live.online, let mine = about.clientVersion else { return false }
         return about.version["api_version"].int != mine
     }
-    /// It is held by this phone, or kept on for it: Release lets go.
+    /// Its motion is on and can be switched off from here.
     public var canRelease: Bool { live.control.holding }
 }

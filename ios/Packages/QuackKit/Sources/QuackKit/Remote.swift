@@ -36,8 +36,10 @@ public enum Remote {
         return duck
     }
 
-    /// Makes sure this connection may move the duck. The owner asked, so it takes over from the owner's other screens,
-    /// and the dashboard hands kept controls back to them afterwards.
+    /// Makes sure this connection may move the duck. It never switches a real duck's motion on: that is for everybody and
+    /// for good, so a person does it on the screen that asks them to look at the floor first. An older dashboard gives
+    /// motion to one screen at a time. There the owner asked, so it takes over from the owner's other screens, and the
+    /// dashboard hands kept controls back to them afterwards.
     public static func takeControls(of id: String, on flock: Flock) async throws {
         for _ in 0..<3 {
             guard let duck = flock.duck(id) else { throw QuackError.refused("That duck is gone.") }
@@ -46,6 +48,7 @@ public enum Remote {
             if let blocked = c.blocked, !blocked.isEmpty { throw QuackError.refused("\(duck.name): \(blocked)") }
             if duck.ready { return }
             if c.effect != nil || c.combo != nil, c.armed { try await settle(duck, on: flock, within: 6); continue }
+            if duck.isReal, c.shared, !c.armed { throw QuackError.refused("Motion is off for \(duck.name). Switch motion on in Quack first.") }
             if duck.canEnable { try await flock.enable(ids: [id]); continue }
             _ = try await flock.api.stop([id])
             await flock.nextState()

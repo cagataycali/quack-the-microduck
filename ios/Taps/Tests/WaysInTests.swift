@@ -48,7 +48,7 @@ final class WaysInTests: AppCase {
         do { try await eventually("it says so", within: 20) { self.text("not live").exists || self.text("Out of reach").exists || self.text("Connecting").exists } } catch { try? await pause(false); throw error }
         try await pause(false)
         try await eventually("it is live again", within: 25) { !self.text("not live").exists && !self.text("Out of reach").exists && !self.text("Connecting").exists }
-        try tap("Greet")
+        try tap("Curious")
         XCTAssertFalse(text("Out of reach").exists)
     }
     /// scripts/taps.sh listens here: it can stop and wake the dashboard's process, which a test inside the simulator cannot.

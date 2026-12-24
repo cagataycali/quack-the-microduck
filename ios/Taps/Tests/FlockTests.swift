@@ -37,15 +37,18 @@ final class FlockTests: AppCase {
         try? await cleanUp()
         let id = try await second()
         try await free { try await self.remove(id) } after: {
-            try self.open()
-            self.app.navigationBars.firstMatch.tap()
+            try self.open(); try self.need(self.app.buttons["Choose"].firstMatch, 10)
+            // What was chosen last time is remembered.
+            try self.tap("Choose"); try self.tap("Every duck")
             try self.need(self.text("Commands go to all 2 ducks"), 10)
             try self.tap("Sit")
             try await self.eventually("both sit", within: 10) { let a = try await self.sim.state("duck").bool("seat"), b = try await self.sim.state(id).bool("seat"); return a && b }
             try await self.eventually("they can stand") { self.app.buttons["Stand"].firstMatch.exists }
             try self.tap("Stand")
             try await self.eventually("both stand", within: 10) { let a = try await self.sim.state("duck").bool("seat"), b = try await self.sim.state(id).bool("seat"); return !a && !b }
-            try self.need(self.app.buttons["Commands go to Puddle"].firstMatch).tap()
+            let puddle = self.app.descendants(matching: .any)["Commands go to Puddle"].firstMatch
+            for _ in 0..<4 where !(puddle.exists && puddle.isHittable) { self.app.swipeUp(velocity: .slow) }
+            try self.need(puddle).tap(); self.app.swipeDown(); self.app.swipeDown()
             try self.need(self.text("Commands go to Duck"))
             try self.tap("Expression"); try self.tap("Laugh")
             try await self.eventually("only Duck laughs") { try await self.sim.state("duck").text("control.effect") == "laugh" }
@@ -58,11 +61,14 @@ final class FlockTests: AppCase {
     func testSearchAndOpen() async throws {
         try open()
         let field = app.searchFields.firstMatch; try need(field).tap(); field.typeText("battery")
-        let care = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Care'")).firstMatch; try need(care).tap()
+        // The page behind the search has a tile called Care as well.
+        let care = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Care' AND label CONTAINS 'Health'")).firstMatch; try need(care).tap()
         try need(app.navigationBars["Care"].firstMatch); back()
         try need(field)
         if !field.isHittable { app.swipeDown() }
-        field.tap(); field.typeText("laugh")
+        // The last search is still there, as everywhere on iOS.
+        field.tap(); let clear = app.buttons["Clear text"].firstMatch; if clear.exists { clear.tap() }
+        field.typeText("laugh")
         let laugh = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Laugh'")).firstMatch; try need(laugh).tap()
         try tap("Play now")
         try await eventually("it laughs") { try await self.sim.state().text("control.effect") == "laugh" }
@@ -85,9 +91,9 @@ final class FlockTests: AppCase {
             // Only rows with an arrow, so not the switches, menus and links that leave the app.
             let rows = app.collectionViews.firstMatch.cells.buttons.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.maxY < app.frame.maxY - 150 && $0.frame.minY > 150 }.map(\.label)
             for name in rows where !name.isEmpty && seen.insert(name).inserted {
-                if ["Driving pace", "Appearance", "Opens with", "Guide", "Source code", "Add a duck", "Sounds", "Demo", "Haptics"].contains(where: { name.hasPrefix($0) }) { continue }
+                if ["Driving pace", "Appearance", "Opens with", "Guide", "Source code", "Add a duck", "Sounds", "Demo", "Haptics", "Scan"].contains(where: { name.hasPrefix($0) }) { continue }
                 let row = app.collectionViews.firstMatch.cells.buttons[name].firstMatch
-                guard row.exists, row.isHittable else { continue }
+                guard row.exists, row.isHittable, row.isEnabled else { continue }
                 row.tap(); try await wait(0.9)
                 let away = !app.navigationBars["Settings"].exists || app.navigationBars.count > 1
                 XCTAssertTrue(away, "\(name) opens something")
@@ -113,7 +119,7 @@ final class FlockTests: AppCase {
         try open("settings")
         let demo = app.switches["Demo flock"].firstMatch; try find(demo)
         demo.switches.firstMatch.tap()
-        try await eventually("the demo is on") { self.app.switches["Demo flock"].firstMatch.value as? String == "1" || self.button("All ducks").exists }
+        try await eventually("the demo is on") { self.app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '3 ducks'")).firstMatch.exists }
         try tab("Duck"); try need(app.navigationBars.buttons.firstMatch)
     }
     func testForgetDashboard() async throws {
@@ -122,7 +128,7 @@ final class FlockTests: AppCase {
         let forget = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Forget'")).firstMatch; try find(forget); forget.tap()
         let cancel = app.buttons["Cancel"].firstMatch; if cancel.waitForExistence(timeout: 2) { cancel.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap() }
         try await wait(0.5); try find(forget); forget.tap()
-        let yes = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Forget'")).allElementsBoundByIndex.last; yes?.tap()
+        try tap("Forget")
         try need(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'demo flock'")).firstMatch)
     }
     func testScanScreen() async throws {

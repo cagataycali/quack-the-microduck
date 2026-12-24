@@ -30,7 +30,8 @@ struct TabStack<Content: View>: View {
         NavigationStack(path: $path) { content.navigationDestination(for: Screen.self) { $0.view } }
             .onChange(of: model.asked, initial: true) { _, asked in
                 guard let asked, asked.tab == tab else { return }
-                path = [asked]; model.asked = nil
+                // The tab itself was asked for: what lies over its first page goes.
+                path = asked == tab ? [] : [asked]; model.asked = nil
             }
     }
 }

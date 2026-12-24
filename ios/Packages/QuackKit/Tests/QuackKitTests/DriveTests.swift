@@ -1,8 +1,29 @@
 import Foundation
+import Observation
+import os
 import Testing
 @testable import QuackKit
 
 @MainActor @Suite(.serialized) struct DriveTests {
+    /// A screen that asks for the map just after the link opened got none, because "watch nothing" left after it.
+    @Test func whatIsWatchedLastIsToldLast() async throws {
+        let (api, transport) = scriptedAPI { $0.say(.text((["type": "flock", "ducks": [["id": "duck", "name": "duck", "mode": "sim"]]] as JSON).line)) }
+        let flock = Flock(api); defer { flock.stop() }
+        flock.start()
+        try await until { transport.sockets.first != nil }
+        let socket = transport.sockets[0]
+        socket.onSend = { _, text in
+            guard text.contains("select") else { return }
+            Task { @MainActor in flock.watch("test", .map) }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        socket.say(.text((["type": "state", "peer": "p", "ducks": ["duck": ScriptedFlock.duck()]] as JSON).line))
+        func told() -> [[String]] {
+            socket.sent.compactMap { try? JSONDecoder().decode(JSON.self, from: Data($0.utf8)) }.compactMap { $0["watch"].array?.compactMap(\.string) }
+        }
+        try await until { told().count == 2 }
+        #expect(told() == [[], ["map"]])
+    }
     @Test func walksWhileHeldAndLetsGo() async throws {
         let s = try await ScriptedFlock(); defer { s.stop() }
         let drive = Drive(s.flock, speed: 0.3)
@@ -34,9 +55,22 @@ import Testing
         #expect(!drive.active)
         drive.set(.init(x: 0.9), from: "stick")
         #expect(!drive.active && drive.total.isZero)
+        #expect(drive.ended(for: "stick") && !drive.ended(for: "other"))
         drive.set(.zero, from: "stick")
+        #expect(!drive.ended(for: "stick"))
         drive.set(.init(x: 0.9), from: "stick")
         #expect(drive.active)
+        drive.release()
+    }
+    /// Hands say "nothing" thirty times a second. Nobody who looks at the drive may be drawn again for that.
+    @Test func restIsNoNews() async throws {
+        let s = try await ScriptedFlock(); defer { s.stop() }
+        let drive = Drive(s.flock), news = OSAllocatedUnfairLock(initialState: 0)
+        withObservationTracking { _ = (drive.active, drive.trouble, drive.ended(for: "keys")) } onChange: { news.withLock { $0 += 1 } }
+        for _ in 0..<5 { drive.set(.zero, from: "keys"); drive.set(.zero, from: "gamepad"); drive.release() }
+        #expect(news.withLock { $0 } == 0)
+        drive.set(.init(x: 1), from: "keys")
+        #expect(news.withLock { $0 } == 1)
         drive.release()
     }
     @Test func endsWhenTheControlsChange() async throws {
@@ -62,6 +96,37 @@ import Testing
         try await Task.sleep(for: .milliseconds(60))
         #expect(drive.trouble == "Another tab is driving")
     }
+    /// Right after a touch the phone's picture of the duck may be too old. That must not cost the touch.
+    @Test func triesAgainWhenTheFirstCommandWasTooOld() async throws {
+        let s = try await ScriptedFlock(); defer { s.stop() }
+        let drive = Drive(s.flock), old = #"{"type":"error","id":"","message":"Control packet expired"}"#
+        drive.set(.init(x: 1), from: "stick")
+        try await until { s.socket.packets("drive").count >= 1 }
+        s.socket.say(.text(old))
+        let sent = s.socket.packets("drive").count
+        try await until { s.socket.packets("drive").count > sent + 1 }
+        #expect(drive.active && drive.trouble == nil)
+        // With several ducks it says who.
+        s.socket.say(.text(#"{"type":"error","id":"","message":"Duck, Sky: Control packet expired."}"#))
+        try await Task.sleep(for: .milliseconds(80))
+        #expect(drive.active && drive.trouble == nil)
+        // Once it walks, a slow link ends the drive, and only a new touch starts another.
+        try await Task.sleep(for: .seconds(1.3))
+        s.socket.say(.text(old))
+        try await until { !drive.active }
+        #expect(drive.trouble == "The connection is slow. Let go and try again.")
+        drive.set(.init(x: 1), from: "stick"); #expect(!drive.active)
+        drive.set(.zero, from: "stick"); drive.set(.init(x: 1), from: "stick"); #expect(drive.active && drive.trouble == nil)
+    }
+    @Test func anotherReasonBesideAnOldCommandEndsTheDrive() async throws {
+        let s = try await ScriptedFlock(); defer { s.stop() }
+        let drive = Drive(s.flock)
+        drive.set(.init(x: 1), from: "stick")
+        try await until { s.socket.packets("drive").count >= 1 }
+        s.socket.say(.text(#"{"type":"error","id":"","message":"Duck: Control packet expired. Sky: Motion is off."}"#))
+        try await until { !drive.active }
+        #expect(drive.trouble == "Duck: Control packet expired. Sky: Motion is off.")
+    }
     @Test func endsWhenTheLinkBreaks() async throws {
         let s = try await ScriptedFlock(); defer { s.stop() }
         let drive = Drive(s.flock)
@@ -80,7 +145,7 @@ import Testing
         try await until { s.flock.duck("duck")?.live.control.armed == false }
         drive.set(.zero, from: "stick"); drive.set(.init(x: 1), from: "stick")
         try await until { !drive.active }
-        #expect(drive.trouble == "Enable the controls first." && s.socket.packets("drive").isEmpty)
+        #expect(drive.trouble == "Switch motion on first." && s.socket.packets("drive").isEmpty)
     }
     @Test func onlyTheDucksThatCanWalkAreDriven() async throws {
         let s = try await ScriptedFlock(["a": ScriptedFlock.duck(), "b": ScriptedFlock.duck(seat: true)]); defer { s.stop() }
@@ -260,9 +325,10 @@ import Testing
     @Test func eachReasonHasItsWayOut() {
         #expect(DriveNotice.all([duck { $0.control.armed = true }]).isEmpty)
         let off = only(duck { _ in })
-        #expect(off?.way == .enable && off?.asksFirst == true)
+        #expect(off?.reason == "Motion is off" && off?.way == .enable && off?.asksFirst == true)
+        #expect(only(duck { $0.control.paused = true; $0.control.pauseReason = "Motion is off" })?.detail == "", "said once")
         let paused = only(duck(real: false) { $0.control.paused = true; $0.control.pauseReason = "operator pressed Stop" })
-        #expect(paused?.reason == "Controls paused" && paused?.detail == "operator pressed Stop" && paused?.asksFirst == false)
+        #expect(paused?.reason == "Motion is off" && paused?.detail == "operator pressed Stop" && paused?.asksFirst == false)
         #expect(only(duck { $0.control.busy = true })?.way == .takeOver)
         let friend = only(duck { $0.control.busy = true; $0.control.guest = true; $0.control.holder = "Ada" })
         #expect(friend?.way == .takeBack && friend?.reason == "Ada has control")
@@ -272,6 +338,14 @@ import Testing
         #expect(only(duck { $0.control.blocked = "Wander is running. End it first."; $0.games = [.solo] })?.way == .endGame)
         #expect(only(duck { $0.online = false; $0.control.blocked = "The robot is off"; $0.control.busy = true })?.way == nil)
         #expect(only(duck(motion: false) { $0.control.blocked = "Monitoring only. Motion is off for this duck."; $0.safety?.fallen = true })?.way == nil)
+    }
+    /// A dashboard where motion is one switch for everybody says who else moves the duck, even when nobody does.
+    @Test func onlyOlderDashboardsHaveSomethingToTakeOver() throws {
+        func control(_ text: String) throws -> Control { try JSONDecoder().decode(Control.self, from: Data(text.utf8)) }
+        let now = try control(#"{"armed": true, "paused": false, "holding": true, "keep": true, "busy": false, "holder": null, "by": null}"#)
+        #expect(now.shared && now.armed && now.keep)
+        #expect(try control(#"{"armed": false, "busy": true, "holder": "Ada", "guest": true}"#).shared == false)
+        #expect(duck { $0.control.paused = true }.mood.text == "Motion off")
     }
     @Test func sameReasonIsSaidOnce() {
         let all = DriveNotice.all([duck("a") { _ in }, duck("b") { $0.control.busy = true }, duck("c") { _ in }, duck("d") { $0.control.armed = true }])
@@ -286,7 +360,7 @@ import Testing
         let duck = Duck(about: About(id: "a", name: "A"), live: live)
         #expect(DriveGame.news(duck).map(\.detail) == ["Approach · 5.00 m away · 1 kick", ""])
         #expect(DriveGame.all.filter { $0.runs(on: duck) }.map(\.label) == ["Play ball", "Wander"])
-        #expect(DriveGame.all.allSatisfy { !$0.canStart(on: duck) }, "the controls are off")
+        #expect(DriveGame.all.allSatisfy { !$0.canStart(on: duck) }, "motion is off")
     }
 }
 

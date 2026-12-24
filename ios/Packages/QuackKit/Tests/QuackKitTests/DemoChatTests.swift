@@ -63,10 +63,10 @@ import Testing
         let runs: Runs = try await api.get("/api/runs")
         #expect(runs.runs.first?.source == "chat" && runs.runs.first?.prompt == "Look left and chirp" && runs.runs.first?.reply.contains("looked left") == true, "\(String(describing: runs.runs.first))")
     }
-    /// The real duck moves only after a person has enabled its controls. The answer says so.
-    @Test func asksForTheControls() async throws {
+    /// The real duck moves only after a person has switched its motion on. The answer says so.
+    @Test func asksForMotion() async throws {
         let turn = try await ask("Look left", ["biscuit"])
-        #expect(turn.text.contains("enable the controls first"), "\(turn.text)")
+        #expect(turn.text.contains("switch motion on first"), "\(turn.text)")
         let armed = try await ask("Go to the bookshelf", ["biscuit"], scenes: ["armed"])
         #expect(armed.text.contains("walked to the bookshelf"), "\(armed.text)")
     }

@@ -48,7 +48,7 @@ struct InviteSheet: View {
                 if control { Toggle("Only while I am here", isOn: $supervised) }
                 Picker("For", selection: $hours) { ForEach(Self.lengths, id: \.hours) { Text($0.name).tag($0.hours) } }
             } header: { Text("They may") } footer: {
-                if control { Text(supervised ? "When you close Quack and every dashboard page, their controls pause." : "They can drive even while you are away.") }
+                if control { Text(supervised ? "When you close Quack and every dashboard page, they can only watch." : "They can drive even while you are away.") }
             }
             if !error.isEmpty { Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.amberText) } }
         }

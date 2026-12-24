@@ -132,7 +132,7 @@ private struct LinkNotice: View {
         case .signedOut:
             notice("No longer paired", "The owner removed this phone from \(place). Scan a new code to see your ducks.", symbol: "iphone.slash", scan: true) { EmptyView() }
         case .off, .connecting:
-            notice("Connecting to \(place)", flock.api.dashboard.url.host() ?? "", symbol: "antenna.radiowaves.left.and.right") { ProgressView() }
+            notice("Connecting to \(place)", flock.api.dashboard.isDemo ? "They wake up inside the app." : flock.api.dashboard.url.host() ?? "", symbol: "antenna.radiowaves.left.and.right") { ProgressView() }
         case .lost:
             notice("\(place) is out of reach", "The app keeps trying. Check this phone's connection and that the dashboard runs.", symbol: "wifi.exclamationmark", scan: true) { ProgressView() }
         }

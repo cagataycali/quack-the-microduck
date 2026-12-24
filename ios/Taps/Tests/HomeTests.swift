@@ -4,7 +4,6 @@ import XCTest
 final class HomeTests: AppCase {
     private func open(_ more: String...) throws {
         start(at: "duck", more)
-        try need(app.staticTexts["Favourites"].firstMatch)
         try need(app.buttons["Edit favourites"].firstMatch)
     }
 
@@ -18,21 +17,28 @@ final class HomeTests: AppCase {
         try tap("Done")
         try await eventually("the page shows the change") { self.app.buttons["Laugh"].firstMatch.exists != had }
         if had { return }
-        try tap("Laugh")
+        // The row scrolls sideways, and the newest one is at its end.
+        let row = app.scrollViews["Favourites"].firstMatch, mine = row.buttons["Laugh"].firstMatch
+        for _ in 0..<6 where !mine.isHittable { row.swipeLeft() }
+        mine.tap()
         try await eventually("it laughs") { try await self.sim.state().text("control.effect") == "laugh" }
         try tap("Stop all ducks")
         try tab("Drive"); try need(app.scrollViews["Favourites"].firstMatch.buttons["Laugh"].firstMatch)
         try tab("Duck"); try tap("Edit favourites"); try tap("Laugh"); try tap("Done")
         try await eventually("it is gone again") { !self.app.buttons["Laugh"].firstMatch.exists }
     }
+    /// An agent's suggestions from another test would take the place of the usual ones.
+    override func setUp() async throws { try await super.setUp(); try? await sim.call("DELETE", "chips?duck=duck") }
     /// The small picture goes where it is dragged, and stays there after a new start.
     func testDragTheSmallPicture() async throws {
-        try open()
+        try open(); try await known(); try await wait(0.7)
         let small = app.buttons["Camera"].firstMatch; try need(small)
         let page = app.frame
         for (name, to) in [("top left", CGPoint(x: 60, y: 160)), ("bottom right", CGPoint(x: page.width - 60, y: 430))] {
             try await fingers(.push(middle(small), to: to, for: 0.6)).value
             try await eventually("it is at the \(name)") { abs(small.frame.midX - to.x) < 40 }
+            // It still swings into its corner then, and a finger would miss it.
+            try await wait(0.8)
         }
         try await fingers(.push(middle(small), to: CGPoint(x: 60, y: 160), for: 0.6)).value
         try await wait(1); start(at: "duck")
@@ -46,7 +52,7 @@ final class HomeTests: AppCase {
         try tap("Camera"); try need(text("A simulated duck has no camera"))
     }
     func testSwapCameraAndTwin() async throws {
-        start(on: robot, at: "duck")
+        start(on: robot, at: "duck", ["-lastDuck", "duck", "-homeSide", "twin"])
         let camera = app.buttons["Show the camera large"].firstMatch; try need(camera, 15)
         try await wait(1); camera.tap()
         let twin = app.buttons["Show Duck in 3D large"].firstMatch; try need(twin)
@@ -66,7 +72,8 @@ final class HomeTests: AppCase {
     func testChooseADuckAndAllDucks() async throws {
         let id = try await second()
         try await free { try await self.remove(id) } after: {
-            try self.open()
+            // With two ducks the page opens with all of them, unless one was looked at last.
+            try self.open("-lastDuck", "duck")
             self.button("Duck,").tap(); try self.tap("All ducks")
             try self.need(self.app.buttons["Duck takes part"].firstMatch)
             self.app.buttons["Duck takes part"].firstMatch.tap()
@@ -74,7 +81,7 @@ final class HomeTests: AppCase {
             try self.need(self.app.buttons["Duck takes part"].firstMatch)
             self.button("All ducks").tap()
             self.app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Puddle'")).firstMatch.tap()
-            try self.need(self.app.staticTexts["Favourites"].firstMatch)
+            try self.need(self.app.buttons["Edit favourites"].firstMatch)
             try await self.eventually("Puddle is shown") { self.button("Puddle,").exists }
         }
     }
@@ -91,6 +98,24 @@ final class HomeTests: AppCase {
         try await eventually("the duck looks left") { try await self.sim.state().looksAside > 5 }
         let answer = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'look'")).firstMatch
         try need(answer)
+    }
+    /// Motion is switched on the picture itself. A real duck asks before it may move.
+    func testMotionOnThePicture() async throws {
+        demo(at: "duck", ["-lastDuck", "biscuit", "-homeSide", "twin"])
+        try need(app.buttons["Switch motion on"].firstMatch, 15).tap()
+        try need(app.navigationBars["Switch motion on?"].firstMatch)
+        app.buttons["Cancel"].firstMatch.tap()
+        try await wait(1); XCTAssertTrue(app.buttons["Switch motion on"].firstMatch.exists, "Cancel leaves it off")
+        demo(at: "duck", ["-lastDuck", "biscuit", "-homeSide", "twin", "-demoScene", "armed"])
+        let mood = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Biscuit: '")).firstMatch
+        try need(mood, 15).tap(); try need(app.buttons["Switch motion off"].firstMatch).tap()
+        try need(app.buttons["Switch motion on"].firstMatch)
+    }
+    /// Picture, favourites and agents fit on one screen, above the ask bar.
+    func testEverythingFitsOnOneScreen() async throws {
+        try open()
+        let thinker = app.switches["Thinker"].firstMatch; try need(thinker)
+        XCTAssertTrue(thinker.isHittable); XCTAssertLessThan(thinker.frame.maxY, app.buttons["Battery?"].firstMatch.frame.minY)
     }
     func testWaysOut() async throws {
         try open()

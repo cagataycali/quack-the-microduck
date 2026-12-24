@@ -41,7 +41,7 @@ public final class DriveDial<Value: Equatable & Sendable> {
             if !Task.isCancelled { self?.pump = nil }
         }
     }
-    /// Forgets what was asked, for example when the controls are switched off.
+    /// Forgets what was asked, for example when motion is switched off.
     public func drop() {
         pump?.cancel(); pump = nil
         rest?.cancel(); rest = nil

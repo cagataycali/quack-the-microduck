@@ -38,11 +38,14 @@ export function LookFor({
   duck,
   found,
   close,
+  started,
   notify,
 }: {
   duck: Duck
   found: Found
   close: () => void
+  /** It looks for something now, and nobody wants to miss what it finds. */
+  started: () => void
   notify: (text: string) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
@@ -55,6 +58,7 @@ export function LookFor({
       .map(word => word.trim())
       .filter(Boolean)
     try {
+      if (words.length) started()
       await api('look/' + duck.id, { words }, 'PUT')
       type(null)
     } catch (error) {

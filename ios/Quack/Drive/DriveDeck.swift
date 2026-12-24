@@ -23,6 +23,10 @@ import SwiftUI
     var pace: Pace { didSet { store.set(pace.rawValue, forKey: "drivePace") } }
     /// The drawer that is open under the picture.
     private(set) var tray: DriveTray?
+    /// Where the controls over the picture begin, in the window. What can be pressed on the picture stays above.
+    var floor: CGFloat?
+    /// Where the small picture lies, in the window.
+    var cover: CGRect?
     /// Asked before something that needs a look at the real duck first.
     var question: DriveQuestion?
     /// The combo being put together.

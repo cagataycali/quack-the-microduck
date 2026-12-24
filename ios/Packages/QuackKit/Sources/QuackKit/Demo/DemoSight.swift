@@ -31,7 +31,7 @@ extension DemoShot {
             let score = min(0.94, 0.52 + 0.6 * (wide * tall).squareRoot() + 0.25 * Double(found) / Double(asked) + 0.015 * sin(t * 0.8 + Double(n)))
             out.append((Seen(label: thing.label, box: [box.x0, box.y0, box.x1, box.y1].map { (($0 * 1000).rounded()) / 1000 }, score: (score * 100).rounded() / 100), thing.x, thing.y))
         }
-        return out.sorted { $0.0.score > $1.0.score }.prefix(6).map { (seen: $0.0, x: $0.1, y: $0.2) }
+        return out.sorted { ($0.0.score ?? 0) > ($1.0.score ?? 0) }.prefix(6).map { (seen: $0.0, x: $0.1, y: $0.2) }
     }
     /// Points spread over the outside of a thing.
     private func points(of s: DemoSolid) -> [(Double, Double, Double)] {
@@ -58,7 +58,7 @@ extension DemoShot {
 }
 
 extension DemoWorld {
-    func shot(_ d: DemoDuck) -> DemoShot { DemoShot(eye: DemoEye(d), room: d.room, ball: d.ball, dot: d.games[.laser] == nil ? nil : d.dot) }
+    func shot(_ d: DemoDuck) -> DemoShot { DemoShot(eye: DemoEye(d), room: d.room, ball: d.ball, dot: d.games[.laser] == nil ? nil : d.dot, tagged: true) }
 
     /// Recognises things a few times a second, and remembers where they are, as the dashboard does.
     func lookAround() {
@@ -67,7 +67,7 @@ extension DemoWorld {
             d.sees = found.map(\.seen)
             guard preferences.camera, beats % 15 == 0 else { continue }
             let wall = Date().timeIntervalSince1970
-            for one in found where one.seen.score > 0.6 {
+            for one in found where (one.seen.score ?? 0) > 0.6 {
                 // The same kind of thing close by is the same thing, seen once more.
                 if let at = d.sightings.firstIndex(where: { $0.label == one.seen.label && hypot($0.x - one.x, $0.y - one.y) < 0.7 }) { d.sightings[at].last = wall }
                 else { d.sightings.append(Sighting(label: one.seen.label, x: one.x, y: one.y, last: wall)) }
@@ -100,12 +100,15 @@ extension DemoWorld {
         guard let d = duck(id) ?? (id.isEmpty ? ducks.first : nil) else { return line.end(1013) }
         var last = -1.0
         while let frame = await line.inbox.next(within: 5) {
-            guard frame == .text("next") else { return line.end(1008) }
+            guard frame == .text("next") || frame == .text("tags") else { return line.end(1008) }
+            let asked = now
             // The server closes with 1013 when there is no picture.
             guard d.isReal, d.online, ducks.contains(where: { $0 === d }) else { try? await Task.sleep(for: .seconds(1.5)); return line.end(1013) }
             while now - last < 0.095 { guard await nextBeat() else { return } }
             last = now
-            line.tell(await Self.draw(shot(d), 640))
+            let picture = await Self.draw(shot(d), 640)
+            if frame == .text("tags") { line.tell(DemoTags.header(at: last, waited: last - asked)) }
+            line.tell(picture)
         }
         line.end(1013)
     }

@@ -78,7 +78,7 @@ struct ProvidersLiveTests {
         let move = try #require(flock.duck(id)?.about.moves.first?.name)
         #expect(try await flock.send("move", ["name": .string(move)]) { d in d.ready && d.about.moves.contains { $0.name == move } }.contains("Waddles"))
 
-        // Release lets go of everything at once, and Enable brings everyone back.
+        // Motion off stops everything at once, and motion on brings everyone back.
         _ = await flock.halt(["duck", id], release: true)
         try await until { flock.ducks.allSatisfy { !$0.canRelease && $0.live.control.paused } }
         try await until { flock.ducks.allSatisfy(\.canEnable) }

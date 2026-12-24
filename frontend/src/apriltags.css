@@ -158,7 +158,12 @@
   background: var(--mint);
   color: var(--green);
 }
+.tag-row .find {
+  /* The one that gives way when the row is too long. */
+  min-width: 0;
+}
 .tag-row .find span {
+  display: block;
   max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -235,9 +240,9 @@
 .tag-data tr > :last-child {
   text-align: right;
 }
-@container picture (min-width: 820px) {
+@container picture (min-width: 1090px) {
   .tag-panel {
-    /* Beside the views, in their row. */
+    /* Beside the views, in their row, also with a long search in it. */
     top: 5px;
   }
 }
@@ -248,6 +253,9 @@
     right: 8px;
     max-width: calc(100% - 16px);
     max-height: calc(100% - 94px);
+  }
+  .tag-row button {
+    padding: 0 7px;
   }
   /* A phone zooms in on smaller writing when somebody types. */
   .look-for input {

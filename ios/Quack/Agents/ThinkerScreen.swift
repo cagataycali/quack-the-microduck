@@ -10,7 +10,7 @@ struct ThinkerScreen: View {
     @State private var chosen: String?
     /// A change that waits for a yes.
     @State private var asked: (text: String, new: ThinkerSettings)?
-    @State private var askingControls = false
+    @State private var askingMotion = false
     /// What was just switched, so the switch does not jump back while the dashboard answers.
     @State private var sent: ThinkerSettings?
 
@@ -35,8 +35,8 @@ struct ThinkerScreen: View {
             Button("Turn on") { save(asked.new) }
             Button("Cancel", role: .cancel) {}
         } message: { Text($0.text) }
-        .confirmationDialog("Keep the controls on?", isPresented: $askingControls, titleVisibility: .visible) {
-            Button("Keep controls on", action: keepControls)
+        .confirmationDialog("Switch motion on?", isPresented: $askingMotion, titleVisibility: .visible) {
+            Button("Switch motion on", action: allowMotion)
             Button("Cancel", role: .cancel) {}
         } message: { Text("\(duck?.name ?? "The duck") can then move at any time, also when no phone or browser is connected. Clear the floor and stay near.") }
     }
@@ -106,7 +106,7 @@ struct ThinkerScreen: View {
         let now = sent ?? thinker.settings
         return Section("\(rules.duck.name) may") {
             Toggle("Gesture and move", isOn: value(rules, now, \.gestures))
-            if let hint = rules.gestures { HintRow(hint: hint, action: hint.fix == .controls ? "Keep controls on" : nil) { askingControls = true } }
+            if let hint = rules.gestures { HintRow(hint: hint, action: hint.fix == .controls ? "Switch motion on" : nil) { askingMotion = true } }
             Toggle("Speak out loud", isOn: value(rules, now, \.speak))
             if let hint = rules.speak { HintRow(hint: hint, action: hint.fix == .voice ? "Open Voice" : nil) { open(.voice) } }
             Toggle("Message me on Telegram", isOn: value(rules, now, \.telegram))
@@ -177,9 +177,9 @@ struct ThinkerScreen: View {
         sent = new
         Task { await agents.change { try await flock.api.set(thinker: new, for: id) }; sent = nil }
     }
-    private func keepControls() {
+    private func allowMotion() {
         guard let id = duck?.id else { return }
-        // `enable` leaves out ducks whose controls are on already, and those need this too.
+        // `enable` leaves out ducks whose motion is on already. With an older dashboard it must also stay on.
         model.attempt { try await flock.send("arm", ["keep": true], to: { $0.live.online }, ids: [id]) }
     }
 }

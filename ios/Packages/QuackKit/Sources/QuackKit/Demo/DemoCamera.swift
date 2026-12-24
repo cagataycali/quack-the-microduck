@@ -7,6 +7,8 @@ struct DemoShot: Sendable {
     var eye: DemoEye, room: DemoRoom
     var ball: (x: Double, y: Double)?
     var dot: (x: Double, y: Double)?
+    /// With the two pretend AprilTags in it. Pictures of the demo's past have none.
+    var tagged = false
 
     func jpeg(wide: Int = 640) -> Data {
         guard let image = image(wide: wide) else { return Data() }
@@ -20,6 +22,7 @@ struct DemoShot: Sendable {
         guard let page = CGContext(data: nil, width: wide, height: tall, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
         var brush = DemoBrush(page: page, eye: eye, wide: Double(wide), tall: Double(tall))
         brush.paint(room, ball: ball, dot: dot)
+        if tagged { DemoTags.paint(on: page, wide: Double(wide), tall: Double(tall)) }
         return page.makeImage()
     }
 }

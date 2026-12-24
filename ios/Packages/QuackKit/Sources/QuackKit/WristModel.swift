@@ -314,7 +314,7 @@ public final class WristModel {
         guard let id = duck?.id else { return }
         await attempt("game") { try await self.ask(.act(duck: id, action: "play", params: ["on": false])) }
     }
-    /// Lets go of controls that stay on when nobody is connected.
+    /// Switches motion off, for everybody. That also stops the duck.
     public func release() async {
         guard let id = duck?.id, let api else { return }
         await attempt("release") { try await api.stop([id], release: true).message }

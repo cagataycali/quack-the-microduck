@@ -65,6 +65,7 @@ final class AppModel {
         if save { Vault.save(dashboard) }
         let flock = Flock(API(dashboard), open: Vault.defaults.string(forKey: "lastDuck"))
         self.dashboard = dashboard; self.flock = flock; drive = Drive(flock, speed: AppPreferences.speed); settings = nil
+        chat.restart(flock)
         Remote.shared = flock
         flock.start()
         Task { await loadSettings() }
@@ -110,7 +111,17 @@ final class AppModel {
 
     // MARK: Getting around
 
-    func go(_ screen: Screen) { tab = screen.tab; asked = screen == screen.tab ? nil : screen }
+    func go(_ screen: Screen) {
+        if screen == .pair { scansFrom = tab }
+        tab = screen.tab; asked = screen == screen.tab ? nil : screen
+    }
+    /// A link means the page itself, also when the tab still shows one that was opened from it.
+    private func land(_ screen: Screen) { go(screen); asked = screen }
+    /// The scanner lives in the first tab. Closed without a code, it leads back to where somebody opened it.
+    func leaveScanner() { if let scansFrom { tab = scansFrom }; scansFrom = nil }
+    @ObservationIgnored private var scansFrom: Screen?
+    /// Opens the conversation itself, with the keyboard up to go on with the draft.
+    func write() { tab = .talk; asked = .talk; chat.writing = true }
     func show(duck id: String?) {
         flock?.show(id)
         if let id { Vault.defaults.set(id, forKey: "lastDuck") }
@@ -121,10 +132,10 @@ final class AppModel {
         guard url.scheme == "quack" else { return }
         let parts = url.pathComponents.filter { $0 != "/" }
         switch url.host {
-        case "open": parts.first.flatMap(Screen.init(rawValue:)).map(go)
+        case "open": parts.first.flatMap(Screen.init(rawValue:)).map(land)
         case "duck":
             if let id = parts.first { show(duck: id) }
-            go(parts.dropFirst().first.flatMap(Screen.init(rawValue:)) ?? .duck)
+            land(parts.dropFirst().first.flatMap(Screen.init(rawValue:)) ?? .duck)
         default: break
         }
     }

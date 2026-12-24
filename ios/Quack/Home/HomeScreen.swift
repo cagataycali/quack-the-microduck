@@ -46,12 +46,12 @@ private struct HomeDuck: View {
     @Environment(\.dynamicTypeSize) private var type
     var body: some View {
         ScrollView {
-            HomeStack(spacing: 22) {
+            HomeStack(spacing: 18) {
                 HomeHero(id: id)
+                HomeActions(id: id)
                 Group {
-                    HomeHeadline(id: id)
-                    ControlsNotice()
-                    HomeActions(id: id)
+                    // Motion has its chip on the picture. What else keeps the duck from moving needs more words.
+                    ControlsNotice(onDuckPage: true)
                     if type.isAccessibilitySize { AskBar().padding(.horizontal, -12) }
                     HomeAgents(id: id)
                 }

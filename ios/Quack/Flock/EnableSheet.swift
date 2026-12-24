@@ -1,7 +1,7 @@
 import QuackKit
 import SwiftUI
 
-/// A real duck needs a person's yes before it may move: where it stands, its battery, and whether the controls stay on.
+/// A real duck needs a person's yes before it may move: where it stands, and its battery.
 struct EnableSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(Flock.self) private var flock
@@ -11,6 +11,8 @@ struct EnableSheet: View {
 
     var body: some View {
         let ducks = flock.facts.filter { ids.contains($0.id) }, real = ducks.filter(\.isReal)
+        // With an older dashboard motion ends with this connection, unless the person wants it to stay.
+        let asksToKeep = ids.contains { flock.calm.duck($0)?.live.control.shared == false }
         NavigationStack {
             Form {
                 Section {
@@ -34,10 +36,10 @@ struct EnableSheet: View {
                          + (real.count > 1 ? " They all move at the same time, so leave room between them." : ""))
                 }
                 Section {
-                    Toggle("Keep controls on until I release them", isOn: $keep)
+                    if asksToKeep { Toggle("Keep motion on until I switch it off", isOn: $keep) }
                 } footer: {
-                    Text((keep ? "You and the agents keep control through Stop, a closed app, a short loss of signal or a fall. Commands wait while the duck is unsafe or out of touch."
-                          : "Stop, a closed app, a fall or a lost link turns the controls off until you enable them again.")
+                    Text((asksToKeep && !keep ? "Stop, a closed app, a fall or a lost link switches motion off again."
+                          : "Motion is one switch for everybody who is signed in, and for agents. It stays on until somebody switches it off.")
                          + " Stop ends walking. It cannot cut the motors' power or interrupt a move that already runs.")
                 }
             }
@@ -45,11 +47,11 @@ struct EnableSheet: View {
             .safeAreaBar(edge: .bottom) {
                 Button {
                     model.enable(ids, keep: keep); dismiss()
-                } label: { Text("Enable controls").font(.headline).frame(maxWidth: .infinity, minHeight: 34) }
+                } label: { Text("Switch motion on").font(.headline).frame(maxWidth: .infinity, minHeight: 34) }
                     .buttonStyle(.glassProminent)
                     .padding(.horizontal, 20).padding(.bottom, 8)
             }
-            .navigationTitle(ducks.count == 1 ? "Enable \(ducks[0].name)?" : "Enable \(ducks.count) ducks?")
+            .navigationTitle("Switch motion on?")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() } } }
         }
@@ -58,7 +60,7 @@ struct EnableSheet: View {
 }
 
 extension AppModel {
-    /// Switches the controls on, and takes them over politely where another of the owner's screens holds them.
+    /// Switches motion on. With an older dashboard it first takes over politely where another of the owner's screens holds the duck.
     func enable(_ ids: [String], keep: Bool? = nil) {
         guard let flock else { return }
         attempt {

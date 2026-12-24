@@ -21,21 +21,29 @@ private struct HomeActionRow: View, Equatable {
     var able: Set<String>
     var playing: String?
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var type
     @State private var editing = false
     @State private var asked: DrivePin?
     static func == (a: Self, b: Self) -> Bool { a.duck == b.duck && a.pins == b.pins && a.able == b.able && a.playing == b.playing }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HomeTitle("Favourites") {
-                Button("Edit") { editing = true }.font(.subheadline.weight(.medium)).tint(Theme.green)
-                    .accessibilityLabel("Edit favourites")
-            }
+        HStack(alignment: .top, spacing: 8) {
             if pins.isEmpty {
-                Text("Choose a few expressions, sounds and moves to have them here.").font(.subheadline).foregroundStyle(Theme.sub)
+                Text("Choose a few expressions, sounds and moves to have them here.").font(.subheadline).foregroundStyle(Theme.sub).padding(.leading, 20)
+                Spacer(minLength: 0)
+            } else if type.isAccessibilitySize {
+                HomeFlow(spacing: 8) { ForEach(pins) { button($0) } }.padding(.leading, 20)
             } else {
-                HomeFlow(spacing: 8) { ForEach(pins) { button($0) } }
+                ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(pins) { button($0) } } }
+                    .scrollIndicators(.hidden).contentMargins(.leading, 20, for: .scrollContent).contentMargins(.trailing, 14, for: .scrollContent)
+                    .mask { HStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 14) } }
+                    .accessibilityLabel("Favourites")
             }
+            Button { editing = true } label: {
+                Image(systemName: "pencil").font(.body.weight(.medium)).foregroundStyle(Theme.green).frame(width: 44, height: 44).background(Theme.mint, in: .circle).contentShape(.circle)
+            }
+            .buttonStyle(.plain).padding(.trailing, 20)
+            .accessibilityLabel("Edit favourites")
         }
         #if DEBUG
         .onAppear { if UserDefaults.standard.bool(forKey: "editing") { editing = true } }
@@ -47,7 +55,11 @@ private struct HomeActionRow: View, Equatable {
     }
     private func button(_ pin: DrivePin) -> some View {
         let on = playing == pin.name
-        return Button { if warning(pin) == nil { play(pin) } else { asked = pin } } label: {
+        let can = able.contains(pin.id)
+        return Button {
+            // It says why it cannot, instead of doing nothing.
+            if !can { model.say(model.flock?.whyNot ?? "\(duck.name) cannot do that now.", bad: true) } else if warning(pin) == nil { play(pin) } else { asked = pin }
+        } label: {
             Label { Text(pin.label(on: duck)) } icon: { Image(systemName: pin.symbol).foregroundStyle(on ? Theme.onGreen : pin.tint) }
                 .font(.subheadline.weight(.medium)).lineLimit(1)
                 .foregroundStyle(on ? Theme.onGreen : Theme.ink)
@@ -56,8 +68,8 @@ private struct HomeActionRow: View, Equatable {
                 .overlay { Capsule().strokeBorder(Theme.line.opacity(on ? 0 : 0.7), lineWidth: 1) }
         }
         .buttonStyle(.plain)
-        .disabled(!able.contains(pin.id))
-        .accessibilityHint(pin.kindName)
+        .opacity(can ? 1 : 0.45)
+        .accessibilityHint(can ? pin.kindName : "Not possible now")
     }
     private func warning(_ pin: DrivePin) -> String? { pin.warning(on: duck, sitting: model.settings?.withPosture ?? []) }
     private func play(_ pin: DrivePin) {

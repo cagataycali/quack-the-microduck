@@ -11,6 +11,13 @@ struct TagsPage: View {
         let tags = care.links?.tags ?? [:], text = kind.isEmpty ? own.trimmingCharacters(in: .whitespacesAndNewlines) : kind
         CarePage(topic: .tags) {
             Section { Text("Touch the duck with an NFC sticker and it does what the sticker says. Any blank NTAG sticker works.").foregroundStyle(Theme.sub) }
+            if let scan = care.duck.live.scanned {
+                Section {
+                    TimelineView(.periodic(from: .now, by: 5)) { now in
+                        FactRow("Last tag", scan.words(known: tags) + ", " + MapAge.words(now.date.timeIntervalSince1970 - scan.at))
+                    }
+                }
+            }
             if care.desk.job(care.id, .tags)?.doing == TagsPage.waiting {
                 Section {
                     VStack(spacing: 12) {

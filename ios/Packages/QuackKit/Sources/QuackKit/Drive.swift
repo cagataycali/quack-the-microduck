@@ -28,15 +28,29 @@ public final class Drive {
     @ObservationIgnored private var inputs: [String: Input] = [:]
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var epochs: [String: Int] = [:]
-    /// Sources that must return to the centre before they count again.
-    @ObservationIgnored private var tired: Set<String> = []
+    @ObservationIgnored private var began: ContinuousClock.Instant?
+    /// What the dashboard says about a command that was made from an old state, and how long that is fine after a touch.
+    private static let old = "Control packet expired", patience = Duration.seconds(1.2)
+    /// With several ducks the dashboard says who: “Duck, Sky: Control packet expired.” Another reason beside it counts as that reason.
+    private static func onlyOld(_ why: String) -> Bool {
+        if why == old { return true }
+        let parts = why.components(separatedBy: ": \(old).")
+        return parts.count == 2 && !parts[0].contains(":") && parts[1].isEmpty
+    }
+    /// Sources that must return to the centre before they count again. A gamepad and the keys say thirty times a second that
+    /// nothing is held, and whoever looks at this is drawn again with every change, so it is only written when it differs.
+    private var tired: Set<String> = []
 
     public init(_ flock: Flock, speed: Double = 0.4) {
         self.flock = flock; self.speed = speed
         flock.onHalt["drive"] = { [weak self] in self?.release() }
         flock.onRefused["drive"] = { [weak self] why in
             guard let self, self.active else { return }
-            self.trouble = why; self.release()
+            guard Self.onlyOld(why) else { self.trouble = why; self.release(); return }
+            // The state this phone had was too old, and nothing moved. Right after a touch that is only a slow first moment,
+            // so the next one tries again while the finger still holds. Later the duck was walking, and a new touch decides.
+            if let began = self.began, ContinuousClock.now - began < Self.patience { return }
+            self.trouble = "The connection is slow. Let go and try again."; self.release()
         }
     }
 
@@ -44,16 +58,18 @@ public final class Drive {
     public var total: Input {
         inputs.values.reduce(.zero) { Input(x: $0.x + $1.x, y: $0.y + $1.y, turn: $0.turn + $1.turn) }
     }
+    /// The drive ended while this source still holds, by Stop or by itself. It counts again after it let go.
+    public func ended(for source: String) -> Bool { tired.contains(source) }
     /// Sets what one source asks for. Zero lets go of it.
     public func set(_ input: Input, from source: String) {
-        if input.isZero { inputs[source] = nil; tired.remove(source); if inputs.isEmpty { release() }; return }
+        if input.isZero { inputs[source] = nil; if tired.contains(source) { tired.remove(source) }; if inputs.isEmpty { release() }; return }
         guard !tired.contains(source) else { return }
         guard !isBlind else { trouble = Self.blind; tired.insert(source); return }
         inputs[source] = input
         guard loop == nil else { return }
         trouble = nil
         epochs = Dictionary(uniqueKeysWithValues: flock.targets.map { ($0.id, $0.live.control.epoch) })
-        active = true
+        active = true; began = .now
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.tick() else { return }
@@ -63,7 +79,7 @@ public final class Drive {
     }
     /// Lets go of everything. What is still held counts again only after it returned to the centre.
     public func release() {
-        tired.formUnion(inputs.keys)
+        if !tired.isSuperset(of: inputs.keys) { tired.formUnion(inputs.keys) }
         inputs = [:]
         guard loop != nil else { return }
         loop?.cancel(); loop = nil

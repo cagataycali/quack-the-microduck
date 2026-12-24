@@ -85,7 +85,7 @@ struct OnboardingScreen: View {
     }
     private func start(_ link: PairingLink) { flow.pair(link, in: model) }
     private func cancel() {
-        if inside { dismiss(); return }
+        if inside { dismiss(); model.leaveScanner(); return }
         flow.show(.welcome)
         // With a dashboard this leads back to the app.
         model.pairing = nil

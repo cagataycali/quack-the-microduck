@@ -154,20 +154,20 @@ struct WatchThinker: View {
     }
 }
 
-/// Whose controls are on, and letting go of them. Only a real duck has an owner.
+/// Says that a real duck's motion is on, and switches it off.
 struct WatchControls: View {
     @Environment(WristModel.self) private var model
     @State private var asking = false
     var body: some View {
         if let duck = model.duck, duck.bird.isReal, duck.holding || duck.keep {
             Button { asking = true } label: {
-                WatchRow(title: "Controls on", detail: duck.keep ? "Until you release them" : "While your iPhone is connected", symbol: "hand.raised.fill") {
+                WatchRow(title: "Motion on", detail: duck.keep ? "Until somebody switches it off" : "While your iPhone is connected", symbol: "power") {
                     if model.busy.contains("release") { ProgressView().controlSize(.small) }
                 }
             }
             .buttonStyle(WatchPress())
-            .confirmationDialog("Release the controls of \(duck.name)? It also stops.", isPresented: $asking, titleVisibility: .visible) {
-                Button("Release") { Task { await model.release() } }
+            .confirmationDialog("Switch motion off for \(duck.name)? It also stops.", isPresented: $asking, titleVisibility: .visible) {
+                Button("Switch motion off") { Task { await model.release() } }
             }
         }
     }

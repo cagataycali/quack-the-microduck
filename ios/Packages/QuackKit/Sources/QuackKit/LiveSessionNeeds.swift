@@ -38,7 +38,7 @@ public struct LiveSessionNeed: Sendable, Hashable, Identifiable {
             if !duck.live.camera { need("picture", "Waiting for a picture from \(duck.name)'s camera.", .none) }
         }
         if !duck.free || duck.live.control.driving || duck.live.control.busy {
-            need("controls", duck.live.games.isEmpty && !duck.live.control.driving ? (whyNot ?? "\(duck.name) must stand idle with its controls on.") : "\(duck.name) is playing or being driven. End that first.", .controls)
+            need("controls", duck.live.games.isEmpty && !duck.live.control.driving ? (whyNot ?? "\(duck.name) must stand idle with motion on.") : "\(duck.name) is playing or being driven. End that first.", .controls)
         } else if duck.expressions.allSatisfy({ settings.withPosture.contains($0) }) {
             need("expressions", "\(duck.name) has no expression it can answer with.", .none)
         }

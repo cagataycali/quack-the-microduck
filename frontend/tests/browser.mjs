@@ -1516,6 +1516,24 @@ async function lab({
   await page.setViewportSize({ width: 1440, height: 900 })
   await wanted.press('Escape')
   assert.equal(await wanted.count(), 0)
+  const objects = page.locator('.tag-row').getByRole('button', { name: 'Objects' })
+  assert.equal(await objects.getAttribute('aria-pressed'), 'true')
+  await objects.click()
+  await page.locator('.sights .thing').first().waitFor({ state: 'detached' })
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem('duck-objects')),
+    'false',
+    'This screen remembers it',
+  )
+  assert((await page.locator('.tag-overlay .tag-id').count()) > 0, 'The tags stay')
+  await button('Find').click()
+  await wanted.fill('duck')
+  await wanted.press('Enter')
+  await page.locator('.sights .thing text:has-text("duck")').waitFor()
+  assert.equal(await objects.getAttribute('aria-pressed'), 'true', 'A search nobody sees is useless')
+  await click('Clear')
+  await page.locator('.sights .thing text:has-text("cup")').waitFor()
+  await wanted.press('Escape')
   const depth = page.locator('.tag-row').getByRole('button', { name: 'Depth' })
   const marks = page.locator('.depth-marks')
   assert.equal(await marks.count(), 0, 'The distances are only there when somebody wants them')

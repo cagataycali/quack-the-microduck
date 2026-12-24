@@ -166,18 +166,10 @@ struct DriveFavourites: View {
     @Environment(AppModel.self) private var model
     @Environment(Flock.self) private var flock
     var body: some View {
-        let pins = deck.shown, held = flock.calm.targets.filter { $0.isReal && $0.live.control.holding }
+        let pins = deck.shown
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 if let duck = flock.calm.focus { CameraClipChip(feed: VideoFeed.shared(duck.id, on: flock.api)) }
-                if !held.isEmpty {
-                    Button { model.attempt { await flock.halt(held.map(\.id), release: true) } } label: {
-                        Label("Release", systemImage: "hand.raised.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.amberText).padding(.horizontal, 13).frame(height: 44)
-                            .glassEffect(.regular, in: .capsule).contentShape(.capsule)
-                    }
-                    .buttonStyle(DrivePress())
-                    .accessibilityHint("This phone lets go of the controls")
-                }
                 ForEach(pins) { pin in
                     let playing = flock.calm.targets.contains { $0.control.effect == pin.name }
                     Button { deck.play(pin) } label: {

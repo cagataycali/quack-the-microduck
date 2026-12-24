@@ -49,6 +49,7 @@ final class DemoDuck {
     var target: (x: Double, y: Double)?, restUntil = 0.0
     var walked = 0.0, turned = 0.0, walkedFor = 0.0, stoodFor = 0.0, satFor = 0.0
     var sees: [Seen] = []
+    var look = DemoLook()
     var sightings: [Sighting] = []
     /// Where somebody it follows walks around.
     var friend = (x: 1.0, y: 0.0)
@@ -186,16 +187,20 @@ final class DemoDuck {
                  cos(a) * sin(b) * cos(c) + sin(a) * cos(b) * sin(c), cos(a) * cos(b) * sin(c) - sin(a) * sin(b) * cos(c)]
         return .array([hop > 0.001 ? .reading(hop) : .null] + q.map(JSON.reading))
     }
-    func depth(_ noise: Bool = true) -> [Double?] {
-        let view = DemoMap.view
-        var out: [Double?] = []
+    func depth() -> [Double?] { zones().map(\.mm) }
+    /// What each zone of the distance sensor hits: how far away it is, and where in the camera picture.
+    func zones() -> [(mm: Double?, at: (x: Double, y: Double)?)] {
+        let view = DemoMap.view, eye = DemoEye(self)
+        var out: [(Double?, (x: Double, y: Double)?)] = []
         for row in 0..<8 {
             let down = head.nod + head.neck + ((Double(row) + 0.5) / 8 - 0.5) * view
             for col in 0..<8 {
                 let side = yaw + head.look - ((Double(col) + 0.5) / 8 - 0.5) * view, dz = -sin(down)
                 var (far, _) = room.hit(x, y, Self.lens, cos(down) * cos(side), cos(down) * sin(side), dz, far: DemoMap.reach)
                 if dz < -1e-6 { far = min(far, -Self.lens / dz) }
-                out.append(far >= DemoMap.reach ? nil : (far * 1000 * (1 + Double.random(in: -0.01...0.01, using: &random))).rounded())
+                guard far < DemoMap.reach else { out.append((nil, nil)); continue }
+                let spot = eye.spot(x + far * cos(down) * cos(side), y + far * cos(down) * sin(side), Self.lens + far * dz, size: 0)
+                out.append(((far * 1000 * (1 + Double.random(in: -0.01...0.01, using: &random))).rounded(), spot.map { ($0.x, $0.y) }))
             }
         }
         return out

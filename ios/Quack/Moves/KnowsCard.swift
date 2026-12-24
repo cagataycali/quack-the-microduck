@@ -75,7 +75,7 @@ private struct KnowsRow: View {
         case .blocked(let why): return why
         case .stand: return "It sits, and this move starts standing."
         case .sit: return "This move starts sitting."
-        case .enable: return "Its controls are off."
+        case .enable: return "Its motion is off."
         default:
             if duck.live.control.effect == move.name { return "Running now" }
             if !move.trusted { return "Fell in its rehearsal" }
@@ -119,7 +119,7 @@ struct DuckHelp: View {
     }
     private func name(_ way: DriveNotice.Way) -> LocalizedStringKey {
         switch way {
-        case .enable: duck.isReal ? "Enable" : "Resume"
+        case .enable: "Motion on"
         case .takeBack: "Take back"
         case .takeOver: "Take over"
         case .endGame: "End game"
@@ -144,7 +144,7 @@ struct DuckHelp: View {
     }
 }
 extension MoveLesson {
-    /// What helps a duck that cannot learn now. Learning needs no controls, so enabling them is not among it.
+    /// What helps a duck that cannot learn now. Learning needs no motion, so switching that on is not among it.
     func way(_ duck: Duck) -> DriveNotice.Way? {
         switch self {
         case .asleep: .openCare

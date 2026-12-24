@@ -118,7 +118,7 @@ final class LiveSession {
     private func look(_ flock: Flock, _ peer: String) {
         guard isOn, let link else { return }
         guard flock.connection == .open, flock.peer == peer else { return finish("The connection broke off. Start the live session again.") }
-        guard let bird = flock.duck(duck), bird.live.control.armed else { return finish("The controls changed or expired.") }
+        guard let bird = flock.duck(duck), bird.live.control.armed else { return finish("Motion was switched off.") }
         if link.state == .on, state != .on { state = .on; started = .now; duckListens = link.duckListens == true }
         if doing != link.doing { doing = link.doing }
         if turn != link.turn { turn = link.turn }

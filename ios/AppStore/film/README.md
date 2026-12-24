@@ -46,7 +46,7 @@ A scene has a `take` (`iphone/drive`), `from` and `to` (marks, with `+0.5` for l
 | --- | --- |
 | `review` | App Review. Not in git, because it is big. Its QR code is put in front by hand and never committed. |
 | `preview-iphone` | The App Store's preview. Not in git either. |
-| `ios-app` | The docs and the README: `scripts/cut.sh ios-app AppStore/film/docs/ios-app.mp4` |
+| `ios-app` | The docs and the README: `scripts/cut.sh ios-app` |
 
 ## Rules
 

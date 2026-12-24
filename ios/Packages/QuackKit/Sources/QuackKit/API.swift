@@ -89,7 +89,7 @@ extension API {
 
 extension API {
     public struct Stopped: Decodable, Sendable { public var ok: Bool; public var message: String; public var results: [Outcome] }
-    /// Stops ducks at once; an empty list stops them all. `release` also lets go of kept controls.
+    /// Stops ducks at once; an empty list stops them all. `release` also switches their motion off.
     @discardableResult
     public func stop(_ ducks: [String] = [], release: Bool = false) async throws -> Stopped {
         let api = transport is NetworkTransport ? API(dashboard, transport: API.brake, consent: consent) : self
@@ -100,6 +100,9 @@ extension API {
         return Duck(about: try JSONDecoder().decode(About.self, from: raw), live: try JSONDecoder().decode(Live.self, from: raw))
     }
     public func snapshot(_ duck: String = "") async throws -> Data { try await data("/api/camera/snapshot", query: duck.isEmpty ? [:] : ["duck": duck]) }
+    /// What to look for in this duck's picture. No words mean everything.
+    @discardableResult
+    public func look(_ duck: String, for words: [String]) async throws -> Found { try await call("PUT", "/api/look/\(duck)", ["words": words]) }
 }
 
 // MARK: - Agents and chat

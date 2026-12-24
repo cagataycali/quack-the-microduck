@@ -4,9 +4,9 @@ import Foundation
 public struct DriveNotice: Identifiable, Equatable, Sendable {
     public enum Way: Equatable, Sendable {
         case enable
-        /// A friend holds it. The owner may take it back at any time.
+        /// Only older dashboards give the controls to one screen: a friend holds it, and the owner may take it back at any time.
         case takeBack
-        /// Another of the owner's own screens holds it.
+        /// The same with another of the owner's own screens.
         case takeOver
         case endGame, getUp, start, openCare
     }
@@ -44,7 +44,7 @@ public struct DriveNotice: Identifiable, Equatable, Sendable {
                 else if !free.isEmpty { (free.contains { $0.live.control.busy } ? .takeBack : .enable, free) }
                 else if !elsewhere.isEmpty { (.takeOver, elsewhere) }
                 else { (nil, []) }
-            if notice.way == .enable { notice.detail = stuck.lazy.map(\.live.control.pauseReason).first { !$0.isEmpty } ?? "" }
+            if notice.way == .enable { notice.detail = stuck.lazy.map(\.live.control.pauseReason).first { !$0.isEmpty && $0 != reason } ?? "" }
             return notice
         }
     }
@@ -54,6 +54,6 @@ public struct DriveNotice: Identifiable, Equatable, Sendable {
         if let why = c.blocked, !why.isEmpty { return why }
         if c.armed { return nil }
         if c.busy { return c.guest ? "\(c.holder ?? "A friend") has control" : "Another of your screens has control" }
-        return c.paused ? "Controls paused" : "Controls are off"
+        return "Motion is off"
     }
 }

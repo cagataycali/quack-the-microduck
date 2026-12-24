@@ -116,7 +116,9 @@ final class ReviewTests: AppCase {
         var found: [String] = []
         func walk(_ one: XCUIElementSnapshot) {
             let words = "\(one.elementType.rawValue) \(one.label) \(one.value.map { "\($0)" } ?? "") \(one.isSelected) \(one.isEnabled)"
-            found.append(words.filter { !$0.isNumber }); one.children.forEach(walk)
+            // Numbers change by themselves. A switch tells on and off with one, though.
+            let turned = one.elementType == .switch ? (one.value as? String == "1" ? " on" : " off") : ""
+            found.append(words.filter { !$0.isNumber } + turned); one.children.forEach(walk)
         }
         walk(all); return found.sorted()
     }

@@ -1,11 +1,11 @@
 import QuackKit
 import SwiftUI
 
-/// Why the chosen ducks cannot move, and the one button that helps: enable, take over, get up, end the game or open Care.
-/// When this phone holds a real duck it offers to release it. Otherwise it is empty.
+/// Why the chosen ducks cannot move, and the one button that helps: switch motion on, take over, get up, end the game or open Care.
+/// Otherwise it is empty.
 struct ControlsNotice: View {
-    /// Also say that this phone has the controls, with a way to let go of them.
-    var showsRelease = true
+    /// The Duck page says by itself that motion is off, with a button on the picture, and that the connection is gone.
+    var onDuckPage = false
     @Environment(AppModel.self) private var model
     @Environment(Flock.self) private var flock
     @State private var asking: Asking?
@@ -13,27 +13,24 @@ struct ControlsNotice: View {
     private struct Asking: Identifiable { let id = UUID(); var ids: [String] }
 
     var body: some View {
-        let targets = flock.calm.targets, held = targets.filter(\.live.control.holding)
+        let targets = flock.calm.targets, connecting = flock.connection == .off || flock.connection == .connecting || onDuckPage && flock.connection != .open
+        // While the app connects, the bar with Stop says so, and that is no reason to warn anybody.
+        let notices = connecting ? [] : DriveNotice.all(targets).filter { !onDuckPage || $0.way != .enable }
         VStack(spacing: 8) {
-            if targets.isEmpty {
+            if targets.isEmpty, !connecting {
                 row(flock.about.isEmpty ? "Waiting for the dashboard" : "Choose a duck first", symbol: "bird")
             }
-            ForEach(DriveNotice.all(targets)) { notice in
+            ForEach(notices) { notice in
                 row(notice.reason, detail: detail(notice, among: targets.count), symbol: symbol(notice.way)) {
                     if let way = notice.way {
                         Button { help(notice, way) } label: { Text(name(notice, way)).font(.subheadline.weight(.semibold)).lineLimit(1) }
-                            .buttonStyle(.glassProminent).disabled(busy)
+                            // The reason beside it can take a second line, the button cannot.
+                            .buttonStyle(.glassProminent).disabled(busy).layoutPriority(1)
                     }
                 }
             }
-            if showsRelease, !held.isEmpty {
-                row(targets.count > 1 ? "You control \(held.map(\.name).formatted(.list(type: .and)))" : "You have the controls",
-                    detail: held.allSatisfy(\.live.control.keep) ? "They stay on until you release them." : nil, symbol: "hand.raised.fill") {
-                    Button("Release") { release(held.map(\.id)) }.font(.subheadline.weight(.semibold)).buttonStyle(.glass).disabled(busy)
-                }
-            }
         }
-        .animation(.snappy, value: DriveNotice.all(targets).map(\.id))
+        .animation(.snappy, value: notices.map(\.id))
         .sheet(item: $asking) { EnableSheet(ids: $0.ids) }
     }
 
@@ -68,7 +65,7 @@ struct ControlsNotice: View {
     }
     private func name(_ notice: DriveNotice, _ way: DriveNotice.Way) -> LocalizedStringKey {
         switch way {
-        case .enable: notice.asksFirst ? "Enable" : "Resume"
+        case .enable: "Switch motion on"
         case .takeBack: "Take back"
         case .takeOver: "Take over"
         case .endGame: "End game"
@@ -93,7 +90,6 @@ struct ControlsNotice: View {
         case .openCare: model.show(duck: ids[0]); model.go(.care)
         }
     }
-    private func release(_ ids: [String]) { run { await flock.halt(ids, release: true) } }
     private func run(_ job: @escaping @MainActor () async throws -> String) {
         busy = true
         model.attempt { defer { busy = false }; return try await job() }

@@ -26,7 +26,7 @@ extension Live {
         one.t = 0; one.loop = nil; one.move = nil; one.safety?.gravity = nil
         one.health.cpuTempC = nil; one.health.motors = nil
         one.health.battery = health.battery.map { Health.Battery(percent: $0.percent.rounded(), volts: nil) }
-        one.play = .null; one.sees = []; one.nearby = []; one.stance = Stance(); one.recording = recording.map { _ in 0 }; one.cue = nil
+        one.play = .null; one.sees = []; one.found = found.map { Found(words: $0.words) }; one.nearby = []; one.stance = Stance(); one.recording = recording.map { _ in 0 }; one.cue = nil
         one.control.stamp = 0
         one.map = nil; one.depth = nil; one.pad = nil; one.updates = nil; one.diagnostics = nil; one.imu = nil
         return one

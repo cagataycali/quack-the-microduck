@@ -17,7 +17,7 @@ struct AskBar: View {
     var body: some View {
         @Bindable var chat = model.chat
         VStack(spacing: 8) {
-            if !inTalk, let latest = chat.latest { AnswerPeek(answer: latest) }
+            if !inTalk, let latest = chat.latest { AnswerPeek(answer: latest, asked: chat.asked) }
             if !dictation.problem.isEmpty { trouble }
             if chat.picture { PictureNote() }
             if isEmpty, !chat.answering, !dictation.isOn { Suggestions { typing = true } }
@@ -42,6 +42,18 @@ struct AskBar: View {
         .onChange(of: model.voice.isOn || model.session.isOn) { _, on in if on { dictation.stop() } }
         .onChange(of: flock.lastChat) { if !inTalk { chat.settle() } }
         .onDisappear { dictation.stop() }
+        .task(id: chat.writing) {
+            guard inTalk, chat.writing else { return }
+            // A field that is still on its way in loses the keyboard again, so this asks until it stays.
+            for _ in 0..<12 {
+                try? await Task.sleep(for: .milliseconds(350))
+                // Built once more, the bar tries again by itself.
+                if Task.isCancelled { return }
+                if typing { break }
+                typing = true
+            }
+            chat.writing = false
+        }
         #if DEBUG
         .task {
             let args = UserDefaults.standard
@@ -120,33 +132,6 @@ struct AskBar: View {
     }
 }
 
-/// What can be asked. A tap sends it; holding it down lets you change it first.
-private struct Suggestions: View {
-    @Environment(AppModel.self) private var model
-    @Environment(Flock.self) private var flock
-    var edit: () -> Void
-    var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(list, id: \.self) { text in
-                    Button(text) { model.chat.send(text) }
-                        .font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink).buttonStyle(.plain)
-                        .padding(.horizontal, 14).frame(minHeight: 36).contentShape(.capsule).glassEffect(.regular.interactive(), in: .capsule)
-                        .contextMenu { Button("Edit first", systemImage: "pencil") { model.chat.draft = text; edit() } }
-                }
-            }
-        }
-        .scrollIndicators(.hidden).scrollClipDisabled()
-        .disabled(flock.connection == .signedOut)
-    }
-    private var list: [String] {
-        var all = ["Battery?", "Look left, then chirp", "What do you remember?", "Find moves hop"]
-        if model.chat.canSee(flock) { all.insert("What do you see?", at: 1) }
-        if flock.calm.targets.contains(where: \.fallen) { all.insert("Get up", at: 0) }
-        return all
-    }
-}
-
 /// The next message takes a picture along. Says where it goes.
 private struct PictureNote: View {
     @Environment(AppModel.self) private var model
@@ -176,12 +161,18 @@ private struct PictureNote: View {
 private struct AnswerPeek: View {
     @Environment(AppModel.self) private var model
     var answer: Conversation.Answer
+    /// What was sent, when the suggestion that was tapped said it in fewer words.
+    var asked = ""
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Button { model.go(.talk) } label: {
                 HStack(alignment: .top, spacing: 10) {
                     symbol.frame(width: 22, height: 22)
-                    Text(line).font(.subheadline).lineLimit(4).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !asked.isEmpty { Text("“\(asked)”").font(.footnote).foregroundStyle(Theme.sub).lineLimit(3).accessibilityLabel("You asked: \(asked)") }
+                        Text(line).font(.subheadline).lineLimit(4)
+                    }
+                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .contentShape(.rect)
             }

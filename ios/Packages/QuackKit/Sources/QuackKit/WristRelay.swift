@@ -124,7 +124,7 @@ public final class WristRelay {
             let flock = try await connected(), duck = try find(id, in: flock)
             if let keep, duck.canEnable { return .done(try await flock.enable(keep: keep, ids: [id])) }
             try await Remote.takeControls(of: id, on: flock)
-            return .done("Controls enabled")
+            return .done("Motion is on")
         case .look(let id, let yaw, let pitch): return .done(try await look(id, yaw: yaw, pitch: pitch))
         case .aim(let id, let x, let y, let aspect):
             gaze = nil

@@ -61,6 +61,7 @@ extension DemoWorld {
             guard (try? await answer(talk, ask)) != nil else { return }
             answered(turn, talk.text)
             await speak(call, talk.text)
+            try? await suggest(talk, after: ask)
         }
         await pause(call, 1)
         await speak(call, script["goodbye"].string ?? "")

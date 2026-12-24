@@ -65,7 +65,7 @@ public struct ThinkerRules: Sendable {
         /// The model, or what agents may do: Settings.
         case settings
         case voice, telegram
-        /// Keep this duck's controls on.
+        /// Switch this duck's motion on.
         case controls
     }
     public struct Hint: Hashable, Sendable {
@@ -92,7 +92,7 @@ public struct ThinkerRules: Sendable {
     public var gestures: Hint? {
         guard duck.isReal, thinker?.gestures == true else { return nil }
         if let settings, !settings.agentGestures { return Hint(text: "Gestures by agents are off for the whole dashboard.", fix: .settings) }
-        if !duck.live.control.keep { return Hint(text: "\(duck.name) only moves by itself while its controls are kept on. They are not.", fix: .controls) }
+        if !duck.live.control.keep { return Hint(text: "\(duck.name) moves by itself only while motion is on.", fix: .controls) }
         if let settings, !settings.agentMoves { return Hint(text: "It makes faces and gestures. Learned moves and walks by agents are off.", fix: .settings) }
         return nil
     }
@@ -124,7 +124,7 @@ public struct ThinkerRules: Sendable {
             parts.append("\(duck.name) will think all the time: up to \(ThinkerSettings.turnsADay(0).formatted()) turns a day, also while Quack is closed. Your provider bills each one.")
         }
         if duck.isReal, new.gestures, !old.on || !old.gestures {
-            parts.append("\(duck.name) will move and walk by itself while its controls are kept on. Clear the floor and stay near.")
+            parts.append("\(duck.name) will move and walk by itself while motion is on. Clear the floor and stay near.")
         }
         return parts.isEmpty ? nil : parts.joined(separator: "\n\n")
     }

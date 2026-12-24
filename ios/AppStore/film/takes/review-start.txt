@@ -1,11 +1,11 @@
-# From the first start: the welcome page, the demo flock, one duck, its controls, and an expression.
+# From the first start: the welcome page, the demo flock, one duck, its motion, and an expression.
 open fresh
 find demo button Try the demo flock
 point pick 0.2 0.0878
 point biscuit 0.3 0.19
-point enable 0.85 0.5955
+point motion 0.2 0.468
 point yes 0.5 0.925
-point face 0.4 0.703
+point face 0.406 0.539
 wait 3
 take review-start
 mark start
@@ -18,8 +18,8 @@ press pick
 wait 1.6
 press biscuit
 wait 2.4
-mark enable
-press enable
+mark motion
+press motion
 wait 2.2
 press yes
 wait 1.8
@@ -28,5 +28,6 @@ press face
 wait 3.4
 mark end
 cut
-find held button Release
+gone Switch motion on
 never Try again
+never try again

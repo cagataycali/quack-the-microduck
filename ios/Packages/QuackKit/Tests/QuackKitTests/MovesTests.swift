@@ -25,7 +25,7 @@ let movesOne = Move(name: "one", label: "One", source: "ada/one#policy.onnx@v1")
         #expect(MoveLesson(movesDuck(real: true) { $0.control.blocked = "Hot" }) == .blocked("Hot"))
         #expect(MoveLesson(movesDuck(real: true) { $0.games = [.ball] }) == .playing)
         #expect(MoveLesson(movesDuck { $0.control.effect = "one" }) == .busy("One"))
-        #expect(MoveLesson(movesDuck(real: true) { $0.control.armed = false; $0.control.busy = true }) == .ready, "learning needs no controls")
+        #expect(MoveLesson(movesDuck(real: true) { $0.control.armed = false; $0.control.busy = true }) == .ready, "learning needs no motion")
     }
     @Test func whoCanRun() {
         #expect(MoveCheck(movesDuck(), move: nil, seated: false) == .unknown)

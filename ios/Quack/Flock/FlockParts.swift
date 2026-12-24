@@ -51,12 +51,14 @@ struct DuckFacts: Equatable, Identifiable {
     /// What it performs or plays now, or "".
     var doing: String
     var battery: Int?
-    /// Who holds the controls, in words. Nil when nothing is worth saying.
+    /// Whether its motion is on, or who has the controls of an older dashboard. Nil when nothing is worth saying.
     var controls: String?
     var controlsTone = FactChip.Tone.plain
     /// Why it is offline or cannot move.
     var trouble: String
     var canEnable, canTake, canRelease, versionsDiffer: Bool
+    /// It walks, performs or plays now.
+    var moves: Bool
     /// A command goes to it now.
     var meant: Bool
 
@@ -70,6 +72,7 @@ struct DuckFacts: Equatable, Identifiable {
         canTake = duck.live.online && !c.armed && (c.blocked ?? "").isEmpty
         canRelease = duck.canRelease
         versionsDiffer = duck.versionsDiffer
+        moves = duck.live.online && (c.driving || c.effect != nil || c.combo != nil || !duck.live.games.isEmpty)
         self.meant = meant
         trouble = online ? (c.blocked ?? "") : duck.live.error
         if !online {
@@ -77,13 +80,9 @@ struct DuckFacts: Equatable, Identifiable {
         } else if c.busy {
             controls = c.guest ? "\(c.holder ?? "A friend") has the controls" : "Another screen has the controls"
             controlsTone = .warn
-        } else if c.holding {
-            controls = c.keep ? "Controls on until you release" : "You have the controls"
-            controlsTone = .good
-        } else if !c.armed, trouble.isEmpty {
-            controls = c.paused ? "Controls paused" : "Controls off"
-        } else if c.keep, isReal {
-            controls = "Controls kept on"
+        } else if !c.armed, trouble.isEmpty, mood != "Motion off" {
+            // Motion on is the usual case, and needs no words.
+            controls = "Motion off"
         }
     }
     /// The line under the name.
@@ -106,10 +105,17 @@ struct Moving<Content: View>: View {
 extension Flock {
     var facts: [DuckFacts] {
         let meant = Set(calm.targets.map(\.id))
-        return calm.ducks.map { DuckFacts($0, meant: meant.contains($0.id)) }
+        return calm.ducks.map { known(DuckFacts($0, meant: meant.contains($0.id))) }
     }
     func facts(_ id: String) -> DuckFacts? {
-        calm.duck(id).map { duck in DuckFacts(duck, meant: calm.targets.contains { $0.id == id }) }
+        calm.duck(id).map { duck in known(DuckFacts(duck, meant: calm.targets.contains { $0.id == id })) }
+    }
+    /// Before the first word from the dashboard nobody knows that a duck is offline.
+    private func known(_ facts: DuckFacts) -> DuckFacts {
+        guard connection == .off || connection == .connecting else { return facts }
+        var facts = facts
+        facts.mood = "Connecting…"; facts.warn = false; facts.trouble = ""
+        return facts
     }
 }
 

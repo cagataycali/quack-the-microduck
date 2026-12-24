@@ -9,7 +9,11 @@ struct WifiPage: View {
     var body: some View {
         let net = care.desk.last(care.id, "net.status").map { CareNet($0.json) }
         let found = care.desk.last(care.id, "net.scan").map { CareNetwork.list($0.json) }
+        let away = care.duck.live.away
         CarePage(topic: .wifi) {
+            if away {
+                Section { Label("On another Wi-Fi. You reach it over the internet, so it answers a little later.", systemImage: "globe").foregroundStyle(Theme.ink) }
+            }
             Reading(care: care, call: "net.status") { _ in
                 if let net {
                     Section("Now") {
@@ -17,7 +21,8 @@ struct WifiPage: View {
                         FactRow("Signal", net.signal.map { "\(Int(near: $0))%" })
                         FactRow("Address", net.address)
                         if !net.mac.isEmpty { FactRow("Hardware address", net.mac) }
-                        if let ip = net.ip4, let links = care.links, !links.locked, links.host != ip { Button("Use \(ip) for this duck") { move(to: ip, from: links.host) }.disabled(care.isBusy(.wifi)) }
+                        // Its address on another network leads nowhere from the dashboard's.
+                        if !away, let ip = net.ip4, let links = care.links, !links.locked, links.host != ip { Button("Use \(ip) for this duck") { move(to: ip, from: links.host) }.disabled(care.isBusy(.wifi)) }
                     }
                 }
             }

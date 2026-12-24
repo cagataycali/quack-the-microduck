@@ -108,7 +108,7 @@ struct DuckForms: View {
         }
         Section {
             Toggle("Allow movement", isOn: $form.allow_motion)
-        } footer: { Text("Switch it off for a duck you only watch. Even when on, it moves only after you enable its controls.") }
+        } footer: { Text("Switch it off for a duck you only watch. Even when on, it stays still until you switch motion on.") }
     }
     private func locked(_ old: DuckRecord) -> some View {
         Section {

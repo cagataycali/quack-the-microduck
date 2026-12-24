@@ -45,7 +45,7 @@ struct FriendsScreen: View {
         .sheet(isPresented: $inviting, onDismiss: { Task { await load() } }) { InviteSheet() }
         .confirmationDialog(leaving.map { $0.joined ? "End \($0.name)'s visit?" : "Take back \($0.name)'s invitation?" } ?? "", isPresented: .init { leaving != nil } set: { if !$0 { leaving = nil } }, titleVisibility: .visible, presenting: leaving) { friend in
             Button(friend.joined ? "End visit" : "Take back", role: .destructive) { end(friend) }
-        } message: { Text($0.joined ? "Their controls stop at once and the link no longer works." : "The link stops working.") }
+        } message: { Text($0.joined ? "What they do stops at once, and the link no longer works." : "The link stops working.") }
         .task(id: flock.connection == .open) {
             while !Task.isCancelled { await load(); try? await Task.sleep(for: .seconds(4)) }
         }

@@ -1,4 +1,4 @@
 open duck
-until Sees
+until A real duck
 wait 3
 photo duck

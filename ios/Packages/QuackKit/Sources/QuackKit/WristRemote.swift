@@ -16,7 +16,7 @@ extension Remote {
     }
     static func act(_ action: String, _ params: [String: JSON], duck: String?, through phone: any WristPipe) async throws -> String {
         guard let id = duck ?? Vault.defaults.string(forKey: "lastDuck") ?? Glance.saved()?.birds.first?.id else { throw QuackError.refused("Choose a duck first.") }
-        // The person asked for it by voice, so it may take the controls, as on the phone.
+        // The phone says whether the duck may move, as for its own Siri. A real duck's motion stays as it is.
         if action != "play" || params["on"] != false { _ = try await phone.words(.enable(duck: id, keep: nil), within: 12) }
         return try await phone.words(.act(duck: id, action: action, params: params))
     }

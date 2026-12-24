@@ -84,7 +84,7 @@ struct TelegramScreen: View {
             }
             .disabled(info.state != "on")
         } header: { Text("People") } footer: {
-            Text(info.people.isEmpty ? "Nobody is connected yet. The bot ignores strangers." : "Everyone here can use the same tools as you, also to move a duck whose controls are kept on. The Thinker writes to the first person.")
+            Text(info.people.isEmpty ? "Nobody is connected yet. The bot ignores strangers." : "Everyone here can use the same tools as you, also to move a duck whose motion is on. The Thinker writes to the first person.")
         }
     }
     private var remove: some View { Section { Button("Remove bot", role: .destructive) { removing = true } } }

@@ -38,9 +38,9 @@ struct ControlsStep: View {
 
     var body: some View {
         StepCard {
-            CardText(title: "Who may move a real duck", text: "A real duck moves only while its controls are on. They switch off when you leave, unless you keep them on.")
+            CardText(title: "Who may move a real duck", text: "A real duck moves only while its motion is on. That is one switch for everybody who is signed in, and it stays on until somebody switches it off.")
             VStack(alignment: .leading, spacing: 14) {
-                line("sparkles", "Keep them on, and **Siri, widgets and agents** can move the duck while this app is closed.")
+                line("sparkles", "With motion on, **Siri, widgets and agents** can move the duck while this app is closed.")
                 line("square.dashed", "Leave it on a **clear, level floor**, away from stairs, and keep people and pets in mind.")
                 line("hand.raised.fill", "**Stop** ends walking, games and combos. A move that already runs plays to its end, and the motors stay on. It needs a connection.")
             }
@@ -50,17 +50,17 @@ struct ControlsStep: View {
                     .font(.subheadline.weight(.medium)).foregroundStyle(answer.bad ? Theme.amberText : Theme.green)
             }
             if kept || ready.isEmpty {
-                Text(kept ? "The controls are on and stay on." : "You can switch the controls on under Drive when the duck is ready.")
+                Text(kept ? "Motion is on." : "You can switch motion on under Drive when the duck is ready.")
                     .font(.footnote).foregroundStyle(Theme.sub).multilineTextAlignment(.center)
             }
         } buttons: {
             if kept || ready.isEmpty { NextButton(title: "Done", icon: nil, action: next) } else {
-                NextButton(title: busy ? "Switching on…" : "Keep the controls on", icon: nil) { asks = true }.disabled(busy)
+                NextButton(title: busy ? "Switching on…" : "Switch motion on", icon: nil) { asks = true }.disabled(busy)
                 OtherButton(title: "Not now", action: next)
             }
         }
         .confirmationDialog(question, isPresented: $asks, titleVisibility: .visible) {
-            Button("Yes, keep the controls on", action: enable)
+            Button("Yes, switch motion on", action: enable)
         } message: { Text("The duck may stand up. Check that it is in sight on a clear, level floor, with people and pets away.") }
     }
     private var question: String { ready.count == 1 ? "Is \(ready[0].name) ready to move?" : "Are \(ready.count) ducks ready to move?" }

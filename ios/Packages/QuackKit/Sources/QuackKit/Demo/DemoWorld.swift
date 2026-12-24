@@ -8,6 +8,8 @@ actor DemoWorld {
         /// Its motion is switched on.
         case armed
         case offline, fallen, held, asleep, low, sitting
+        /// On another Wi-Fi, so that the dashboard reaches it over the internet.
+        case away
         /// It plays with the ball, or walks around by itself. `driving` is about the simulated ducks.
         case playing, wandering, driving
         /// Nothing has been said yet, no agent is on.
@@ -25,6 +27,8 @@ actor DemoWorld {
     var nextStroke = ProcessInfo.processInfo.systemUptime + 70
     var preferences = DemoPreferences()
     var agents = DemoAgents()
+    /// What the agents suggest, by duck and under "" for the whole flock, and since when.
+    var chips: [String: (since: Double, all: [Chip])] = [:]
     var takes = DemoTakes()
     var firmware: [String: DemoFirmware] = [:]
     var friends: [Friend] = []
@@ -155,6 +159,8 @@ actor DemoWorld {
         guard let line = peer.line, line.isOpen else { return }
         let flock = JSON.array(ducks.map(aboutJSON))
         if flock != peer.shownFlock { peer.shownFlock = flock; line.tell(["type": "flock", "ducks": flock]) }
+        let chips = chipsJSON()
+        if chips != peer.shownChips { peer.shownChips = chips; line.tell(chips) }
         let alone = peer.selected.count == 1
         if alone, peer.views.contains(.map), let duck = duck(peer.selected[0]) {
             let version = "\(duck.id) \(duck.map.version)"

@@ -11,11 +11,16 @@ public struct VideoFrame: @unchecked Sendable {
     public let jpeg: Data
     public let number: Int
     public let date: Date
+    /// The AprilTags in exactly this picture, while somebody wants them. See `VideoFeed.readTags`.
+    public let tags: TagReading?
+    /// The dashboard was asked for tags and cannot read them now.
+    let isBlindToTags: Bool
     /// Width divided by height.
     public var aspect: Double { Double(image.width) / Double(max(1, image.height)) }
 
-    /// Decodes off the main actor: a picture is only drawn once it is ready.
-    nonisolated static func decode(_ jpeg: Data, number: Int, largest: Int? = nil) async -> VideoFrame? {
+    /// Decodes off the main actor: a picture is only drawn once it is ready. `header` is what the dashboard said about it,
+    /// and `last` the tags of the picture before.
+    nonisolated static func decode(_ jpeg: Data, number: Int, largest: Int? = nil, header: String? = nil, last: TagReading? = nil) async -> VideoFrame? {
         guard let source = CGImageSourceCreateWithData(jpeg as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
         let image = if let largest {
             CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceShouldCacheImmediately: true,
@@ -24,7 +29,11 @@ public struct VideoFrame: @unchecked Sendable {
             CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
         }
         guard let image, image.width > 0, image.height > 0 else { return nil }
-        return VideoFrame(image: image, glow: soften(image), jpeg: jpeg, number: number, date: Date())
+        let said = header.flatMap { try? JSONDecoder().decode(TagHeader.self, from: Data($0.utf8)) }
+        // A reading of another size belongs to another picture.
+        let fits = said?.reading?.size == CGSize(width: image.width, height: image.height)
+        let tags = header == nil ? nil : TagReading.steady(last, fits ? said?.reading : nil, now: ProcessInfo.processInfo.systemUptime)
+        return VideoFrame(image: image, glow: soften(image), jpeg: jpeg, number: number, date: Date(), tags: tags, isBlindToTags: said?.unavailable ?? false)
     }
     /// Down to a few pixels and up again: a blur that costs next to nothing.
     private nonisolated static func soften(_ image: CGImage) -> CGImage? {
@@ -58,8 +67,9 @@ public final class VideoFeed {
     /// Seconds.
     struct Timing: Sendable {
         var stale = 1.0, gone = 10.0
-        /// The dashboard closes after 1.5 s without a new picture. Longer silence means a dead link.
-        var answer = 2.5
+        /// The dashboard waits 5 s for a new picture before it closes, because a duck may be reached over a phone's hotspot.
+        /// Connecting again sooner costs more time than it saves. Longer silence means a dead link.
+        var answer = 6.5
         var retry = 0.4, slowest = 5.0
         /// Swapping two views must not reconnect.
         var linger = 0.6
@@ -68,12 +78,17 @@ public final class VideoFeed {
     public let duck: String
     public private(set) var state = State.waiting
     public private(set) var frame: VideoFrame?
+    /// An older dashboard, which knows nothing of tags. It hung up when it was asked for them.
+    public private(set) var refusesTags = false
+    /// The dashboard cannot read tags now. By itself, so that an open menu does not change with every picture.
+    public private(set) var isBlindToTags = false
     /// The longest side in pixels a view needs, for a watch or a widget. Nil keeps the camera's own size.
     @ObservationIgnored public var largest: Int?
 
     @ObservationIgnored let api: API
     @ObservationIgnored var timing: Timing
     @ObservationIgnored private(set) var viewers = 0
+    @ObservationIgnored private(set) var tagReaders = 0
     @ObservationIgnored private var runner: Task<Void, Never>?
     @ObservationIgnored private var clock: Task<Void, Never>?
     @ObservationIgnored private var ending: Task<Void, Never>?
@@ -108,6 +123,12 @@ public final class VideoFeed {
             if !Task.isCancelled, viewers == 0 { stop() }
         }
     }
+    /// Asks for the AprilTags of each picture until the calling task is cancelled. For views that also `hold` the feed.
+    public func readTags() async {
+        tagReaders += 1
+        while !Task.isCancelled { try? await Task.sleep(for: .seconds(3600)) }
+        tagReaders -= 1
+    }
     private func start() {
         state = .waiting; frame = nil; last = .now
         runner = Task { [weak self] in await self?.run() }
@@ -140,18 +161,23 @@ public final class VideoFeed {
         while !Task.isCancelled {
             let socket = api.socket("/ws/video", query: ["duck": duck])
             self.socket = socket
-            var code = 1006
+            var code = 1006, withTags = false
             do {
                 while !Task.isCancelled {
                     // Asking only after the last picture is shown keeps the feed at the speed of the link, never behind it.
                     asked = .now
-                    try await socket.send(.text("next"))
-                    guard case .data(let jpeg) = try await socket.receive() else { continue }
+                    withTags = tagReaders > 0 && !refusesTags
+                    try await socket.send(.text(withTags ? "tags" : "next"))
+                    var answer = try await socket.receive(), header: String?
+                    // With tags the dashboard first says what it read in the picture that follows.
+                    if withTags, case .text(let said) = answer { header = said; answer = try await socket.receive() }
+                    guard case .data(let jpeg) = answer else { continue }
                     asked = nil
-                    guard let next = await VideoFrame.decode(jpeg, number: count + 1, largest: largest) else { break }
+                    guard let next = await VideoFrame.decode(jpeg, number: count + 1, largest: largest, header: header, last: frame?.tags) else { break }
                     guard !Task.isCancelled, self.socket === socket else { return }
                     count += 1
                     last = .now; frame = next
+                    if isBlindToTags != next.isBlindToTags { isBlindToTags = next.isBlindToTags }
                     if state != .fresh { state = .fresh }
                     delay = timing.retry
                 }
@@ -159,6 +185,7 @@ public final class VideoFeed {
             socket.close()
             guard !Task.isCancelled, self.socket === socket else { return }
             asked = nil
+            if code == 1008, withTags { refusesTags = true; continue }
             // The phone was removed: the live link says so and the app returns to pairing.
             if code == 4401 { return }
             try? await Task.sleep(for: .seconds(delay))

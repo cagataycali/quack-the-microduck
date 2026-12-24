@@ -44,6 +44,7 @@ private struct DriveRoom: View {
         .environment(\.colorScheme, onCamera ? .dark : scheme)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { DuckPicker() }
+            ToolbarItem(placement: .topBarTrailing) { DriveMotion(ducks: flock.calm.targets) }
             if let duck = flock.calm.focus {
                 ToolbarItem(placement: .topBarTrailing) { DriveSceneButton(deck: deck, duck: duck) }
             }
@@ -103,6 +104,7 @@ private struct DriveControls: View {
     var deck: DriveDeck
     var wide, low: Bool
     var size: CGSize
+    @Environment(AppModel.self) private var model
     @Environment(Flock.self) private var flock
     @Environment(Drive.self) private var drive
 
@@ -118,7 +120,7 @@ private struct DriveControls: View {
                 if wide {
                     // The drawers' names need more room than an upright iPad mini or an open iPhone Duo has between the sticks.
                     let between = size.width > 760
-                    chips
+                    row { chips }
                     HStack(alignment: .bottom, spacing: 16) {
                         walk(180)
                         VStack(spacing: 12) { HStack(spacing: 10) { DrivePace(deck: deck, across: true); eye }; if between { DriveTrayBar(deck: deck) } }.frame(maxWidth: .infinity)
@@ -129,7 +131,7 @@ private struct DriveControls: View {
                     if let tray = deck.tray {
                         DriveTrayPanel(deck: deck, tray: tray).frame(height: min(340, size.height * 0.46)).transition(.move(edge: .bottom).combined(with: .opacity))
                     } else {
-                        chips.padding(.horizontal, -20)
+                        row { chips.padding(.horizontal, -20) }
                         let pad = min(166, (size.width - 40 - 64) / 2)
                         HStack(alignment: .bottom, spacing: 0) {
                             walk(pad)
@@ -156,6 +158,7 @@ private struct DriveControls: View {
             Spacer(minLength: 0)
             StatusBar().frame(maxWidth: 400).frame(height: 48).glassEffect(.regular.tint(Theme.pane), in: .capsule)
             Spacer(minLength: 0)
+            DriveMotion(ducks: targets).buttonStyle(.glass)
             if let duck = flock.calm.focus { DriveSceneButton(deck: deck, duck: duck).buttonStyle(.glass) }
         }
         HStack(alignment: .bottom, spacing: 8) {
@@ -167,7 +170,7 @@ private struct DriveControls: View {
             VStack(spacing: 8) {
                 if isWall { DriveWall(ducks: targets) }
                 notices
-                chips.mask { HStack(spacing: 0) { fade(.leading); Color.black; fade(.trailing) } }
+                row { chips.mask { HStack(spacing: 0) { fade(.leading); Color.black; fade(.trailing) } } }
                 DriveTrayBar(deck: deck, small: true)
             }
             .frame(maxWidth: .infinity)
@@ -185,13 +188,19 @@ private struct DriveControls: View {
     /// Several ducks are driven at once.
     private var isWall: Bool { flock.calm.focus == nil && !targets.isEmpty }
     private func walk(_ size: CGFloat) -> some View {
-        DriveStickView(kind: .walk, size: size, enabled: !isBlind && targets.contains(where: \.canWalk), real: { $0.walks(drive.speed) }, moved: deck.left, step: deck.step)
+        DriveStickView(kind: .walk, size: size, enabled: !isBlind && targets.contains(where: \.canWalk), ended: drive.ended(for: "walk"), real: { $0.walks(drive.speed) }, moved: deck.left, step: deck.step)
     }
     private func turn(_ size: CGFloat) -> some View {
-        DriveStickView(kind: deck.looking ? .look : .turn, size: size, enabled: targets.contains { deck.looking ? $0.free : $0.canWalk && !isBlind }, real: { [looking = deck.looking] in looking ? nil : $0.turns },
+        DriveStickView(kind: deck.looking ? .look : .turn, size: size, enabled: targets.contains { deck.looking ? $0.free : $0.canWalk && !isBlind }, ended: !deck.looking && drive.ended(for: "turn"), real: { [looking = deck.looking] in looking ? nil : $0.turns },
                        moved: deck.right, step: deck.step).id(deck.looking)
     }
-    @ViewBuilder private func corner(_ width: CGFloat) -> some View { Moving(id: flock.calm.focus?.id) { DriveCorner(deck: deck, duck: $0, width: width) } }
+    @ViewBuilder private func corner(_ width: CGFloat) -> some View { if let duck = flock.calm.focus { DriveCorner(deck: deck, duck: duck, width: width) } }
+    /// The picked tags take the place of the favourites: anywhere on the picture they would lie over the next tag to pick.
+    @ViewBuilder private func row(_ usual: () -> some View) -> some View {
+        ZStack { if let duck = flock.calm.focus, deck.main(for: duck) == .camera, !model.chat.picked.isEmpty { TagBar(name: duck.name) } else { usual() } }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { deck.floor = $0 }
+            .onDisappear { deck.floor = nil }
+    }
     /// The favourites. While it walks, how fast it really goes is what matters.
     @ViewBuilder private var chips: some View {
         if let duck = flock.calm.focus, drive.active || duck.control.driving {
@@ -210,7 +219,7 @@ private struct DriveControls: View {
         .accessibilityLabel("Look around with the right stick").accessibilityAddTraits(deck.looking ? .isSelected : [])
     }
     @ViewBuilder private var notices: some View {
-        ControlsNotice(showsRelease: false)
+        ControlsNotice()
         if !targets.isEmpty, targets.allSatisfy({ $0.ready && $0.live.seat == true }) {
             DriveSeated()
         } else if isBlind, targets.contains(where: \.canWalk) { DriveBlind(deck: deck) }

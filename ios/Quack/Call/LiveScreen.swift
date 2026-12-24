@@ -133,7 +133,7 @@ private struct LiveStart: View {
     }
 
     private func missing(_ needs: [LiveSessionNeed]) -> some View {
-        // The notice about the controls is a card of its own, with its own button.
+        // The notice about motion is a card of its own, with its own button.
         let notice = flock.whyNot != nil && needs.contains { $0.way == .controls }
         let rest = needs.filter { !notice || $0.way != .controls }
         return VStack(alignment: .leading, spacing: 8) {

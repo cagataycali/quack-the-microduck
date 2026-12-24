@@ -8,5 +8,6 @@ wait 3.2
 photo wide
 never cannot walk
 never Try again
+never try again
 finish
 turn upright
