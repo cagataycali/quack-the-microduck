@@ -142,7 +142,7 @@ async def test_quicker_boxes_do_not_count_the_same_thing_more_often(
     memory = sightings.Sightings(brain_of(ctl).fleet, hardware_config.folder, Spotter())
     seeing(ctl)
     began = time.monotonic()
-    for at in (0, 0.4, 0.8, 1.2, 1.6):
+    for at in (0, 0.4, 0.85, 1.3, 1.7):
         monkeypatch.setattr(time, "monotonic", lambda at=at: began + at)
         robot.frame_time = robot.last_state = robot.samples["map"] = began + at
         await memory.look(ctl)

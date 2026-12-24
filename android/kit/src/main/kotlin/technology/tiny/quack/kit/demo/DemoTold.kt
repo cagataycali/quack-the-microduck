@@ -22,6 +22,7 @@ internal fun DemoWorld.liveJSON(d: DemoDuck, peer: DemoPeer?, detailed: Boolean)
     val mover = c.driver ?: c.show?.peer
     val data = mutableMapOf<String, Any?>(
         "online" to online, "error" to if (online) "" else blocked(d), "locomotion" to if (online) "walk" else null, "petted" to (now < d.pettedUntil), "camera" to (online && d.isReal),
+        "glances" to if (d.isReal) true else null,
         "collecting" to (d.id in captures), "capture_error" to false, "recording" to takes.under[d.id]?.let { floor(now - it.since) },
         "stance" to json("height" to c.stance.height, "roll" to c.stance.roll, "pitch" to c.stance.pitch, "open" to c.stance.open),
         "games" to if (online) d.games.keys else emptyList(), "play" to if (online) d.playJSON(t) else json(),

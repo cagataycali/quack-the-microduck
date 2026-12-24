@@ -331,6 +331,7 @@ extension DemoWorld {
         let c = d.control, online = d.online, t = now - began
         var data: [String: JSON] = [
             "online": .bool(online), "error": online ? "" : .maybe(blocked(d)), "locomotion": online ? "walk" : .null, "petted": .bool(now < d.pettedUntil), "camera": .bool(online && d.isReal),
+            "glances": d.isReal ? true : .null,
             "collecting": .bool(captures[d.id] != nil), "capture_error": false, "recording": takes.recording[d.id].map { .number((now - $0).rounded(.down)) } ?? .null,
             "stance": ["height": .number(c.stance.height), "roll": .number(c.stance.roll), "pitch": .number(c.stance.pitch), "open": .number(c.stance.open)],
             "games": .strings(online ? d.games.keys.map(\.rawValue) : []), "play": online ? d.playJSON(t) : [:],
