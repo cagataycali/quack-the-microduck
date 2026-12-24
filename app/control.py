@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import facing, navigate, sightings, steps
+from . import beak, facing, navigate, sightings, steps
 from .config import Config
 from .protocol import (
     API_VERSION,
@@ -110,6 +110,8 @@ class Command(BaseModel):
     neck: float = 0
     height: float = 0
     level: float = Field(default=1, ge=0, le=1)
+    # A beak motion instead of one opening: [seconds from its start, opening] for each point.
+    points: list[list[float]] = []
     on: bool = False
     alone: bool = False
     keep: bool = False
@@ -175,6 +177,8 @@ class Show:
     said: list = field(default_factory=list)
     # A trip walks in many short legs. The log says once that it walks.
     walked: bool = False
+    # Follows the tip of the beak while a learned move plays.
+    dip: object = None
 
 
 # Steps that walk on the duck's own map: see navigate.py.
@@ -268,6 +272,8 @@ class Controller:
         self.winding = None
         self.stance = {"height": 0.0, "roll": 0.0, "pitch": 0.0, "open": 0.0}
         self.leaning = False
+        # The beak motion under way, and whether the shut beak holds something.
+        self.beak, self.grip = None, beak.Grip()
         self.ride = -math.inf
         self.lamp = {"color": "white", "level": 1.0}
         self.attended = lambda: True
@@ -322,7 +328,7 @@ class Controller:
             self.release(peer)
         if not self.peers:
             self.leaning = self.leaning or any(self.stance.values())
-            self.level()
+            self.at_ease()
             if not self.roaming:
                 self.ending |= self.games.keys()
                 self.games = {}
@@ -604,11 +610,13 @@ class Controller:
         return said + ("." if self.device.online() else ", from when it is back online.")
 
     def keep_still(self, now):
-        device = self.device
-        if self.lively or self.sim or now < self.hold_at:
+        """A duck that glances around also opens its beak now and then. So with something in it, it stays still too."""
+        device, holds = self.device, self.grip.holds
+        if self.lively and not holds or self.sim or now < self.hold_at:
             return
         self.hold_at = now + HOLD
-        if not device.online() or not device.idle() or self.occupied() or device.games():
+        waits = holds and self.show and self.show.steps[self.show.at].kind == "wait"
+        if not device.online() or not device.idle() or self.occupied() and not waits or device.games():
             # The head belongs to that now. Glancing starts two seconds after it at the earliest.
             self.sure_until = now + SETTLED + HOLD
             return
@@ -785,6 +793,8 @@ class Controller:
             **({"found": self.finder.packet(self)} if self.finder and not self.sim else {}),
             "nearby": d.nearby() if online else [],
             "stance": self.stance,
+            # How far open the beak really is, and whether it is shut on something. Null when nobody can tell.
+            "beak": {"open": beak.reading(state), "holds": self.grip.holds} if online else None,
             "light": {"on": bool(d.switches.get("flashlight")), **self.lamp} if recent else None,
             "volume": d.loudness if recent else None,
             "glances": None if self.sim else self.lively,
@@ -852,7 +862,7 @@ class Controller:
         if self.capture:
             self.capture.end("disarmed" if self.device.online() else "offline")
         self.leaning = self.leaning or any(self.stance.values())
-        self.level()
+        self.at_ease()
         self.ending |= self.games.keys()
         self.games = {}
         if self.sim:
@@ -863,12 +873,40 @@ class Controller:
             self.note("system", "control", why)
 
     def level(self):
-        with contextlib.suppress(Refused):
-            if any(self.stance[key] for key in ("height", "roll", "pitch")):
+        """Stand upright again, as walking and every move need it. The beak is not part of that: the duck may be about to
+        take hold of something, or hold it already."""
+        lean = ("height", "roll", "pitch")
+        if any(self.stance[key] for key in lean):
+            with contextlib.suppress(Refused):
                 self.device.tell("robot.pose", {**LEVEL, "active": False})
-            if self.stance["open"]:
+        self.stance |= dict.fromkeys(lean, 0.0)
+
+    def at_ease(self):
+        """Upright, and the beak shut."""
+        self.level()
+        self.end_beak()
+        if self.stance["open"]:
+            with contextlib.suppress(Refused):
                 self.device.tell("robot.mouth", {"open": 0})
-        self.stance = dict.fromkeys(self.stance, 0.0)
+        self.stance["open"] = 0.0
+
+    def end_beak(self):
+        motion, self.beak = self.beak, None
+        if motion:
+            motion.cancel()
+
+    async def move_beak(self, way, began):
+        """The rest of a beak motion, beside everything else the duck does. Whatever ends it cancels this."""
+        while (at := time.monotonic() - began) < way[-1][0]:
+            await asyncio.sleep(min(beak.PACE, way[-1][0] - at))
+            wide = beak.opening(way, time.monotonic() - began)
+            if wide != self.stance["open"]:
+                try:
+                    self.device.tell("robot.mouth", {"open": round(wide, 3)})
+                except Refused:
+                    # Without a connection nothing arrives. If it stays away, everything ends, this too.
+                    continue
+                self.stance["open"] = wide
 
     async def wind_down(self):
         if self.leaning:
@@ -909,6 +947,7 @@ class Controller:
     def watch(self):
         now = time.monotonic()
         self.rest_link()
+        self.grip.see(self.device.state)
         self.look_after_games(now)
         self.keep_still(now)
         if self.roaming and not (self.agent_moves() and (self.sim or self.store.allows("agent_gestures"))):
@@ -1131,13 +1170,15 @@ class Controller:
             self.driving_by_camera = cmd.camera and not self.sim
             peer.last_write[self.cfg.slug, action] = now
             return "Sent"
+        # The beak moves during a move too: the robot leaves it to whoever steers it, unless the move has it for itself.
+        playing = self.effect_until > now or self.sim and not self.device.idle()
         if (
             self.busy
+            and not (action == "mouth" and (self.show or playing))
             or self.driver
             and not beside
-            or self.effect_until > now
-            or self.sim
-            and not self.device.idle()
+            or playing
+            and action != "mouth"
         ):
             raise Refused("Wait for the current action to finish")
         riding = action == "sound" and cmd.name == "wheee"
@@ -1245,10 +1286,15 @@ class Controller:
 
             return pose, "Pose", 0
         if action == "mouth":
+            way = beak.course(cmd.points) if cmd.points else ((0, cmd.level),)
 
             async def mouth():
-                self.stance["open"] = cmd.level
-                await self.accepted("robot.mouth", {"open": cmd.level})
+                self.end_beak()
+                began, first = time.monotonic(), way if way[0][0] == 0 else ((0, self.stance["open"]), *way)
+                self.stance["open"] = first[0][1]
+                if len(first) > 1:
+                    self.beak = asyncio.create_task(self.move_beak(first, began))
+                await self.accepted("robot.mouth", {"open": first[0][1]})
 
             return mouth, "Beak", 0
         if action == "sound":
@@ -1343,7 +1389,7 @@ class Controller:
             self.games.pop(other, None)
             self.ending.add(other)
         await self.wind_down()
-        self.level()
+        self.at_ease()
         self.games[name] = time.monotonic()
         self.keep_games()
         try:
@@ -1382,7 +1428,7 @@ class Controller:
             or not (repair or self.device.idle())
         ):
             raise Refused("Wait for the duck to be idle")
-        self.level()
+        self.at_ease()
         self.busy, self.loading = True, homing
         try:
             yield
@@ -1557,7 +1603,7 @@ class Controller:
         finally:
             if self.show is show:
                 self.show = None
-            if any(step.kind in ("pose", "mouth") for step in show.steps):
+            if any(step.kind == "pose" for step in show.steps):
                 self.level()
 
     async def stride(self, show, actor, speed=steps.WALK_SPEED, **way):
@@ -1623,6 +1669,7 @@ class Controller:
                     roll=step.roll,
                     height=step.height,
                     level=step.level,
+                    points=[list(point) for point in step.points],
                     on=step.on,
                     **more,
                 ),
@@ -1636,12 +1683,27 @@ class Controller:
                 await run()
                 await self.rest(show, 0.15)
             return
+        show.dip = beak.Dip() if step.kind == "move" else None
         await run()
+        if step.points:
+            # It goes on beside the next steps. Only another word to the beak needs this moment.
+            return await self.rest(show, PACE["mouth"])
         await self.rest(show, step.seconds + 0.1)
+        if step.kind == "mouth" and not step.level and self.grip.holds is not None:
+            show.said.append(self.held())
         if step.kind in ("seat", "move", "express"):
             await self.settle(
                 show, {"sit": True, "stand": False}.get(step.name) if step.kind == "seat" else None
             )
+        if show.dip and (said := show.dip.told()):
+            show.said.append(f"{step.label.capitalize()}: {said[0].lower()}{said[1:]}")
+            if self.grip.holds is not None:
+                show.said.append(self.held())
+
+    def held(self):
+        return (
+            "The beak closed on something and holds it" if self.grip.holds else "The beak is shut and empty"
+        )
 
     async def trip(self, show, step, actor):
         """Walk somewhere on the duck's own map, explore it, or look all around to grow it."""
@@ -1685,6 +1747,8 @@ class Controller:
         until = time.monotonic() + seconds
         while (left := until - time.monotonic()) > 0:
             await asyncio.sleep(min(0.04, left))
+            if show.dip:
+                show.dip.see(self.device.state, self.device.model)
             if show.over:
                 raise Refused(show.over)
             if self.epoch != show.epoch:

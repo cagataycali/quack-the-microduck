@@ -20,7 +20,7 @@ The source of truth is `../app` (server) and `../frontend/src` (how the web clie
 | `head` | `yaw pitch roll neck` degrees | `free` | ranges in `settings.reach.head`. +yaw left, +pitch down |
 | `aim` | `x y` −1…1 in the camera picture, `aspect` width/height | `free` | looks at a point of the picture; at most one per 0.15 s |
 | `pose` | `height` mm, `roll pitch` degrees | `free` | `settings.reach.body` |
-| `mouth` | `level` 0…1 | `free` | |
+| `mouth` | `level` 0…1, or `points` `[[seconds, 0…1], …]` | `free` | with `points` a motion that runs beside everything else and stays at its last point. Goes during a move too. Once open, the beak stays open until something shuts it, or Stop |
 | `express` | `name` from `duck.expressions` | `free` | `settings.withPosture` ones also sit it down: ask first |
 | `sound` | `name` from `settings.sounds`, `on` for a held `wheee` | `ready` | |
 | `light` | `on`, `name` colour from `settings.lights`, `level` 0…1 | `ready` | |
@@ -44,8 +44,9 @@ The source of truth is `../app` (server) and `../frontend/src` (how the web clie
 ## HTTP
 See `API.swift`; every endpoint is there: control, chat (`ask` streams), agents, notes, settings, ducks, friends, moves, runs, recordings and care (`firmware` calls the robot's own software by name; the list is `CALLS` in `app/firmware.py`, and `frontend/src/care/*.tsx` shows how each is used).
 
-A duck's state has two more parts that older dashboards do not send:
+A duck's state has more parts that older dashboards do not send:
 - `found`: `{words, state: looking|ok|unavailable, boxes: [{label, box: [x0, y0, x1, y1]}], age_ms, moved}` while Locate Anything looks through its camera. Boxes are shares of the picture. `moved` means that the duck has walked since, so they no longer fit. `PUT /api/look/<duck>` with `{words: [...]}` says what to look for, an empty list means everything.
+- `beak`: `{open, holds}`, how far open it really is (0…1), and whether the shut beak has something between its halves: null while it is not shut. The whole of it is null for a duck that is offline.
 - `away`: the duck is on another Wi-Fi and is reached over the internet. Its answers take longer, and its local address is of no use.
 
 A message to the agents names a tag as `Sock basket (tag 198)`, or `tag 7` without a name. Both apps and the web page write it that way.

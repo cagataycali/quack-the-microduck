@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import beak
 from .protocol import LIGHTS, SOUNDS, TRACKS, Refused
 from .tags import called, number_of
 
@@ -94,12 +95,18 @@ class Step:
     roll: float = 0
     height: float = 0
     level: float = 1
+    # The motion of the beak that starts here, as (seconds, opening). The next step does not wait for its end.
+    points: tuple = ()
     on: bool = True
     # A trip ends this far from its goal: a polite distance from a person or an animal.
     short: float = 0
 
 
 def parse(text):
+    if match := re.fullmatch(
+        r"(?:move )?(?:the |your )?beak((?: +[\d.]+:[\d.]+)+)", text.lower().strip(" .!")
+    ):
+        return Step("mouth", "move beak", points=beak.course(at.split(":") for at in match[1].split()))
     words = " ".join(re.sub(r"[^\w.°-]", " ", text.lower()).split())
     words = LEADING.sub("", words)
     if not words or len(words) > 60:

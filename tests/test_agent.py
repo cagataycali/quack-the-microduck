@@ -190,6 +190,7 @@ async def test_delayed_model_actions_cannot_cross_stop(monkeypatch, ctl, robot):
         "duck_status",
         "duck_look",
         "duck_look_at",
+        "duck_beak",
         "duck_expression",
         "duck_sound",
         "duck_stop",

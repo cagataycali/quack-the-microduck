@@ -27,6 +27,7 @@ const words: Record<string, Words> = {
   forget: ['Deleting a note', 'Deleted a note', 'delete that note'],
   map: ['Looking at its map', 'Looked at its map', 'look at its map'],
   look_at: ['Turning to a tag', 'Turned to a tag', 'turn to that tag'],
+  beak: ['Moving its beak', 'Moved its beak', 'move its beak'],
   go_to: ['Walking there', 'Walked there', 'walk there'],
   explore: ['Exploring', 'Explored', 'explore'],
   place: ['Changing its places', 'Changed its places', 'change its places'],

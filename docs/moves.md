@@ -71,6 +71,7 @@ A combo is any list of steps, with no limit on their number or length. Press the
 | Walk and turn | `walk forward 2`, `walk left 1`, `turn right 90 degrees` |
 | Look | `look left`, `look up` |
 | Body and light | `lean right`, `crouch`, `stretch`, `open beak`, `red light` |
+| The beak over time | `beak 0:1 1.4:1 1.6:0`: seconds and how far open, from 0 to 1. The next step starts with it |
 | Posture and pauses | `sit`, `stand`, `wait 1` |
 | Expressions and sounds | `curious`, `chirp` |
 | Go somewhere | `go to kitchen`, `explore` |
@@ -80,6 +81,24 @@ A combo is any list of steps, with no limit on their number or length. Press the
     The whole list is checked before the first step, and sitting down or standing up is added where a step needs it. Stop, a fall, a lost link or something newer that a person asks for ends it. A learned move in it plays to its end first.
 
     On a real duck, `turn left 90 degrees` turns on the spot, stops when the duck's own heading has turned that far, and reports the angle it reached. A walk or turn whose legs never stepped fails with “Its legs never stepped” instead of reporting success. When walking starts, the head returns to the centre if a look or a camera tap had turned it.
+
+## Take hold of something
+
+The beak has a motion of its own, beside whatever the rest of the duck does. Give it as points: the seconds from its start, and how far open the beak is then, from 0 (shut) to 1.
+
+```text
+beak 0:1 1.4:1 1.6:0, ground pick
+```
+
+The beak opens as Ground Pick begins, stays open on the way down, and shuts while it is down there. It then stays shut, also while the duck walks.
+
+Agents have this as a tool, so you can ask for it in your own words: “Pick up the sock. Keep your beak open until you are down there.” They also design other motions with it, such as a beak that moves like speech. After each dip the duck tells them three things from its own sensors:
+
+- **When** the beak was down, to choose the moment for shutting it.
+- **Where**: how far above the floor, and how far ahead of its toes. For things in the camera picture the duck tells the same distance, so an agent can see that it stood too far away.
+- **Whether it holds something.** A beak with cloth between its halves does not shut all the way. As long as it holds something, a real duck does not glance around by itself, because it would open its beak.
+
+An open beak stays open until something shuts it: `close beak`, the next motion, or Stop.
 
 ## Share a move
 

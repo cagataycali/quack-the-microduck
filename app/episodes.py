@@ -27,7 +27,7 @@ FIELDS = {
     "head": "yaw pitch roll neck alpha",
     "aim": "x y aspect",
     "pose": "height roll pitch",
-    "mouth": "level",
+    "mouth": "level points",
     "express": "name",
     "sound": "name on",
     "light": "name level on",

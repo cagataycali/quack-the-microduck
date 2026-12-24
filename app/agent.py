@@ -25,6 +25,7 @@ from . import (
     suggest,
     voice_bridge,
 )
+from .beak import course
 from .control import OFF, Command, seats
 from .conversation import Turn
 from .firmware import TOPICS, Firmware
@@ -46,7 +47,7 @@ PLAY_WORDS = {
     "follow": r"(?:follow|shadow|walk with|come with) (?:me|us)",
 }
 # What goes along with a game. Anything else ends the one that the duck's own Thinker began.
-BESIDE = ("sound", "light", "volume", "look")
+BESIDE = ("sound", "light", "volume", "look", "beak")
 MANNERS = {
     "chat": "You are in the dashboard chat.",
     "voice": "You are speaking out loud with someone in the dashboard. Answer in one or two short spoken "
@@ -219,6 +220,12 @@ def status_text(controller):
         )
     elif controller.driver:
         parts.append("Somebody drives it by hand.")
+    if (wide := (state["beak"] or {}).get("open")) is not None:
+        parts.append(
+            f"{controller.held()}."
+            if state["beak"]["holds"] is not None
+            else f"Beak {wide:.0%} open, told to be {state['stance']['open']:.0%}."
+        )
     if waiting := state["control"]["next"]:
         parts.append(f"In line: {'; '.join(waiting)}.")
     return " ".join(parts)
@@ -343,10 +350,11 @@ def make_tools(
             app.check(control)
         return (epochs() if epochs else started).get(control.cfg.slug, -1)
 
-    async def on_ducks(tool_name, name, job, *, acting=True, when="next", label=""):
+    async def on_ducks(tool_name, name, job, *, acting=True, when="next", label="", beside=None):
         """Run `job` on every duck that is meant. What takes the duck's body waits for its turn, or ends what goes on
         when it is wanted "now". Sounds, light and looks go beside it."""
         own = channel == "thinker"
+        beside = tool_name in BESIDE if beside is None else beside
 
         def checked(control, actor):
             epoch = permit(control)
@@ -365,12 +373,12 @@ def make_tools(
             checked(control, actor)
             async with (
                 locks.setdefault(control.cfg.slug, asyncio.Lock())
-                if tool_name in BESIDE
+                if beside
                 else control.turn(actor, label or tool_name.capitalize(), now=when == "now", own=own)
             ):
                 # Every check counts after the wait, also for a Stop.
                 epoch = checked(control, actor)
-                if tool_name not in ((*BESIDE, "play", "wander") if own else BESIDE):
+                if not beside and not (own and tool_name in ("play", "wander")):
                     await control.stop_roaming()
                 with episodes.action_source(channel, "duck_" + tool_name, request()) as call:
                     try:
@@ -391,7 +399,7 @@ def make_tools(
         tell(tool_name, all(ok), text, results[0]["name"] if len(results) == 1 else "")
         return answer(any(ok), text)
 
-    async def perform(tool_name, name, wanted, when="next"):
+    async def perform(tool_name, name, wanted, when="next", beside=None):
         if when not in ("next", "now"):
             return report(tool_name, False, "`when` is next or now")
         return await on_ducks(
@@ -402,6 +410,7 @@ def make_tools(
             ),
             when=when,
             label=", ".join(wanted),
+            beside=beside,
         )
 
     @tool
@@ -426,8 +435,9 @@ def make_tools(
         "turn left|right DEGREES", "look at TAG", "turn to TAG", "go to X Y" or "go to PLACE" on the duck's map, "explore",
         "look all around", "sit", "stand", "lean left|right|forward|back", "crouch", "stretch",
         "straighten", "open beak", "close beak", "COLOR light", "light off", "wheee SECONDS", "wait SECONDS".
-        Body poses end when the duck walks and at the end of the combination. The duck stands up or sits down
-        by itself when a step needs that.
+        Body poses end when the duck walks and at the end of the combination. An open beak stays open through moves
+        and walks, also after the combination, until something closes it. To move it during a step, use duck_beak.
+        The duck stands up or sits down by itself when a step needs that.
 
         Args:
             steps: For example ["curious", "chirp", "walk forward 2", "turn left 90 degrees", "sit"].
@@ -458,6 +468,38 @@ def make_tools(
         # A moment at each of them, so that it can be seen which one it means.
         wanted = [step for tag in tags for step in (f"{way} tag {number_of(tag)}", "wait 1")][:-1]
         return await perform("look at", name, wanted, when)
+
+    @tool
+    async def duck_beak(
+        points: list[list[float]], steps: list[str] | None = None, name: str = "", when: str = "next"
+    ) -> dict:
+        """Move the beak over time, in a motion that you design: hold it open for a while, close it at the right moment
+        of a move, or let it go up and down as in speech.
+
+        Without steps it starts at once, beside whatever the duck does, and you go on without waiting for its end. With
+        steps it starts together with the first of them and goes on beside them. That is how to take hold of something:
+        the beak is open on the way down, and shuts while it is down. The beak moves evenly from point to point and
+        needs up to 0.3 seconds to follow. After the last point it stays that way, also while the duck walks, until the
+        next beak motion, "open beak", "close beak" or Stop.
+
+        After a move that brings the beak down, the answer says from when to when it was down, how far above the floor
+        and ahead of the toes, and whether the shut beak holds something. Use that for the times, and for where to
+        stand on the next try. When you see a thing with duck_camera, its place is told from the toes too.
+
+        Args:
+            points: [seconds from the start, how far open from 0 (shut) to 1], for example [[0, 1], [1.4, 1], [1.6, 0]].
+            steps: What the duck does meanwhile, in order, with the same steps as duck_perform.
+            name: A duck's name, several names separated by commas, or "all".
+            when: With steps: "next" lines it up after what the duck is at, "now" ends that. See duck_perform.
+        """
+        try:
+            way = course(points)
+        except Refused as exc:
+            return report("beak", False, str(exc))
+        if not steps:
+            return await on_ducks("beak", name, act(action="mouth", points=[list(point) for point in way]))
+        motion = "beak " + " ".join(f"{at:g}:{wide:g}" for at, wide in way)
+        return await perform("beak", name, [motion, *steps], when, beside=False)
 
     @tool
     async def duck_expression(expression: str, name: str = "") -> dict:
@@ -1070,6 +1112,7 @@ def make_tools(
         duck_report,
         duck_look,
         duck_look_at,
+        duck_beak,
         duck_expression,
         duck_sound,
         duck_light,

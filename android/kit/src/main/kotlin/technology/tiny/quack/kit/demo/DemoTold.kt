@@ -25,6 +25,7 @@ internal fun DemoWorld.liveJSON(d: DemoDuck, peer: DemoPeer?, detailed: Boolean)
         "glances" to if (d.isReal) true else null,
         "collecting" to (d.id in captures), "capture_error" to false, "recording" to takes.under[d.id]?.let { floor(now - it.since) },
         "stance" to json("height" to c.stance.height, "roll" to c.stance.roll, "pitch" to c.stance.pitch, "open" to c.stance.open),
+        "beak" to if (online) json("open" to c.stance.open, "holds" to if (d.isReal && c.stance.open == 0.0) false else null) else null,
         "games" to if (online) d.games.keys else emptyList(), "play" to if (online) d.playJSON(t) else json(),
         "sees" to if (online) d.sees.map { json("label" to it.label, "box" to it.box, "score" to it.score) } else emptyList(),
         "nearby" to if (online && d.isReal) listOf(json("id" to 41822, "rssi" to (-68 + 4 * sin(t / 9)).rounded(), "age" to 240, "singing" to false)) else emptyList(),

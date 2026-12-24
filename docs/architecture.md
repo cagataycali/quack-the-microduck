@@ -126,6 +126,7 @@ Each provider keeps its own model and key. The Anthropic, OpenAI and Gemini addr
 | `duck_volume` | How loud the duck is. |
 | `duck_idle` | Whether a real duck glances around while idle, or keeps its head still. |
 | `duck_report` | Health, lifetime, software, gamepad, policies or map in the robot's own words. |
+| `duck_beak` | Move the beak along points in time, beside whatever else the duck does or together with steps. After a move that went down to the floor it reports when and where the beak was, and whether it holds something. |
 | `duck_perform` | A combo: a list of steps such as `walk forward 1`, `curious`, `go to kitchen`, `explore` or any learned move. |
 | `duck_map` | The duck's own map as a picture with a metre grid and as text with coordinates, with where the duck stands and its named places. |
 | `duck_go_to` | Walk to x, y on the map, or to a named place, around what the map shows and what the ToF sees on the way. |

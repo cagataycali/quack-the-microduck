@@ -12,6 +12,8 @@ from typing import NamedTuple
 
 from PIL import Image, ImageDraw, ImageFont
 
+from . import sightings
+from .beak import TOES
 from .hardware import read_tags
 from .tags import TAGS
 
@@ -21,6 +23,8 @@ log = logging.getLogger(__name__)
 INK, SHELL, YELLOW = "#222322", "#fff5d8", "#ffd23e"
 AXES = {"X": "#ff5a4e", "Y": "#45e08a", "Z": "#5cb0ff"}
 SIDES = ("on the left", "in the middle", "on the right")
+# Nearer than this (metres) it is told where on the floor a thing is.
+BEFORE = 1.0
 # For whoever looks at a picture with something drawn on it.
 LEGEND = (
     "The dashboard drew on the picture: outlines with number and name around AprilTags, their arrows X, Y and Z, "
@@ -40,7 +44,27 @@ def side(share):
     return SIDES[min(2, max(0, int(share * 3)))]
 
 
-def words(reading, boxes):
+def standing(control):
+    """Tells where on the floor a box of the newest picture is, by where the camera points now."""
+    device = control.device
+    state, camera, turned, model = device.state, dict(device.video), device.rotation, device.model
+
+    def place(box):
+        at = sightings.floor(state, camera, turned, (box["label"], box["score"], *box["box"]), model)
+        if at is None or at[0] - TOES > BEFORE:
+            return ""
+        ahead, left = at[0] - TOES, at[1]
+        aside = (
+            ""
+            if abs(left) < 0.005
+            else f", {abs(left) * 100:.0f} cm to its {'left' if left > 0 else 'right'}"
+        )
+        return f", if it is on the floor {ahead * 100:.0f} cm ahead of the duck's toes{aside}"
+
+    return place
+
+
+def words(reading, boxes, place=None):
     """`reading` and `boxes` are None when nothing could look for them. That is not the same as finding nothing."""
     said, tags = [], (reading or {}).get("tags")
     if tags:
@@ -54,7 +78,10 @@ def words(reading, boxes):
     elif reading:
         said.append("No AprilTags.")
     if boxes:
-        rows = [f"{b['label']} ({b['score']:.0%}) {side((b['box'][0] + b['box'][2]) / 2)}" for b in boxes]
+        rows = [
+            f"{b['label']} ({b['score']:.0%}) {side((b['box'][0] + b['box'][2]) / 2)}{place(b) if place else ''}"
+            for b in boxes
+        ]
         # It takes the sign on a basket for a television. A tag is read, not guessed.
         doubt = "that can be wrong, so trust a tag at the same place" if tags else "that can be wrong"
         said.append(f"Recognised by a detector {doubt}: {', '.join(rows)}.")
@@ -110,7 +137,7 @@ def drawn(picture, reading, boxes):
     return out.getvalue()
 
 
-def view(caption, picture, camera, detector=None, others=()):
+def view(caption, picture, camera, detector=None, others=(), place=None):
     """Look at one picture. It runs in a thread. A picture that cannot be read is passed on as it is."""
     reading, boxes = read_tags(picture, camera, {}, True), None
     if detector:
@@ -125,7 +152,7 @@ def view(caption, picture, camera, detector=None, others=()):
             picture = drawn(picture, reading, boxes)
         except (OSError, ValueError):
             log.warning("Could not draw on a picture for an agent")
-    return View(caption, picture, words(reading, boxes), names(reading, boxes))
+    return View(caption, picture, words(reading, boxes, place), names(reading, boxes))
 
 
 async def look(watch, control, seconds=0):
@@ -144,8 +171,9 @@ async def look(watch, control, seconds=0):
     views = []
     for i, frame in enumerate(frames, 1):
         caption = f"{control.cfg.name}, frame {i} of {len(frames)}"
-        others = own if i == len(frames) else ()
-        views.append(await asyncio.to_thread(view, caption, frame, camera, detector, others))
+        # Where the camera pointed is known for the newest one.
+        others, place = (own, standing(control)) if i == len(frames) else ((), None)
+        views.append(await asyncio.to_thread(view, caption, frame, camera, detector, others, place))
     return views
 
 
@@ -153,4 +181,4 @@ async def glance(control, picture):
     """In words what a picture of right now shows, with the boxes that the live view has already."""
     device = control.device
     reading = await asyncio.to_thread(read_tags, picture, dict(device.video), {}, True)
-    return words(reading, device.boxes() or None)
+    return words(reading, device.boxes() or None, standing(control))

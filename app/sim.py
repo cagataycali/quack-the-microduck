@@ -351,6 +351,9 @@ class Simulator(Device):
         joints[7:10] = [gaze[2], gaze[3], math.radians(30) * mouth]
         if moving:
             joints = list(moving[7:])
+            # As on the robot, the beak goes where it is told during a move.
+            if self.beak:
+                joints[9] = max(joints[9], math.radians(30) * self.beak)
         self.targets = (
             joints if moving else [a + (b - a) * min(1, dt * 21) for a, b in zip(self.targets, joints)]
         )
