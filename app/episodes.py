@@ -8,6 +8,7 @@ import secrets
 import shutil
 import sqlite3
 import time
+from collections import deque
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
@@ -264,6 +265,8 @@ class Capture:
         # The Record button's take, and the group its dataset runs share.
         self.take, self.take_group = None, ""
         self.footage = self.heard = None
+        # The last pictures, also of the run before, and the one that Locate Anything answered about last.
+        self.pictures, self.found_time = deque(maxlen=20 * FPS), None
         self.chores = set()
 
     def begin(self, now, source, group, task, turn, title="", prompt=""):
@@ -272,8 +275,6 @@ class Capture:
         self.title, self.prompt = title or task, prompt
         self.began = self.last = self.due = now
         self.image_time, self.image_index = None, None
-        # The picture that Locate Anything answered about last.
-        self.found_time = now
         self.count = 0
         self.calls = set()
         self.thought_at = 0
@@ -379,20 +380,26 @@ class Capture:
             self.event("tool_result", call=call, ok=ok, result=public_text(text))
 
     def found(self):
-        """A new answer of Locate Anything, once. It is about a picture from a second or so before."""
-        finder, device = self.control.finder, self.control.device
-        if not finder or self.control.sim:
-            return None
-        device.watch("camera")
+        """Writes a new answer of Locate Anything to the picture it is about. That picture is a second or so old, and
+        the run it belongs to may be over already."""
+        finder = self.control.finder
+        if not finder or not self.pictures:
+            return
         look = finder.at(self.control.cfg.slug)
-        if look.state != "ok" or look.taken <= self.found_time:
-            return None
+        if look.state != "ok" or look.taken == self.found_time:
+            return
         self.found_time = look.taken
-        return {
-            "image_t": round(look.taken - self.began, 6),
+        stamp, key, i, began = min(self.pictures, key=lambda picture: abs(picture[0] - look.taken))
+        if abs(stamp - look.taken) > 1 / FPS:
+            return
+        answer = {
+            "image_t": round(look.taken - began, 6),
             "words": [word for word in look.words if public_text(word)],
             "boxes": look.boxes,
         }
+        self.dataset.queue(
+            "UPDATE samples SET data=json_set(data,'$.found',json(?)) WHERE run=? AND i=?", answer, key, i
+        )
 
     def sample(self, now):
         c = self.control
@@ -435,7 +442,7 @@ class Capture:
             "safety": {k: safety.get(k) for k in ("fallen", "picked_up", "limp", "gravity")},
             "games": list(c.games),
             "detections": d.boxes(),
-            "found": self.found(),
+            "found": None,
             "step": c.show.at if c.show else None,
             "stance": dict(c.stance),
             "api_version": d.version.get("api_version"),
@@ -452,10 +459,13 @@ class Capture:
         jpeg = None
         if not c.sim:
             d.watch("apriltags")
+            if c.finder:
+                d.watch("camera")
             stamp, shot, tags = d.observation(now, self.image_time)
             if shot and now - stamp <= 0.25:
                 if stamp != self.image_time and len(shot) <= 1 << 20:
                     self.image_time, self.image_index = stamp, self.count
+                    self.pictures.append((stamp, self.key, self.count, self.began))
                     jpeg = shot
                 if self.image_time == stamp:
                     frame["image"] = self.image_index
@@ -512,6 +522,7 @@ class Capture:
             now = time.monotonic()
             c = self.control
             try:
+                self.found()
                 if not self.key and self.recording_wanted():
                     if c.recording != self.take:
                         self.take, self.take_group = c.recording, identifier()

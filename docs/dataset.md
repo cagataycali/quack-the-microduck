@@ -23,7 +23,7 @@ In `frames.jsonl`, `apriltags` refers to the JPEG at `image_t`, which can preced
 ## Match readings with pictures
 
 - `head_imu` is the newest reading of the sensor in the head, at most half a second old. `t_ns` is the robot's own clock. The program on the duck that keeps [its Wi-Fi networks](microduck-setup.md#several-wi-fi-networks) brings it. Without that program it is null.
-- `found` stands in the frame where an answer of Locate Anything arrived, once for each answer. It is about the picture at its own `image_t`, about a second earlier, so draw it on that one: `camera/`, or `camera.mp4` at that second. `words` is what somebody had asked for. When it is empty, the answer is about its list of things at home. Boxes are shares of the picture, without a score.
+- `found` stands once for each answer of Locate Anything, in the frame whose picture it is about. The answer itself came about a second later, sometimes after the end of the run. Its own `image_t` is the exact moment it saw, at most 0.1 s from the picture of that frame. `words` is what somebody had asked for. When it is empty, the answer is about its list of things at home. Boxes are shares of the picture, without a score.
 - Both `found` and `apriltags` belong to the camera. An export without the camera leaves them out.
 
 ## What is recorded

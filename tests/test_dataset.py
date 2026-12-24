@@ -187,7 +187,10 @@ async def test_runs_keep_the_camera_odometry_imu_map_and_depth(hardware_config, 
         }
     )
     look = Look(
-        words=["sock"], state="ok", boxes=[{"label": "cup", "box": [0, 0, 1, 1]}], taken=time.monotonic()
+        words=["sock"],
+        state="ok",
+        boxes=[{"label": "cup", "box": [0, 0, 1, 1]}],
+        taken=time.monotonic() - 5,
     )
     ctl.finder = SimpleNamespace(at=lambda slug: look, packet=lambda control: None)
     robot.sensors["imu"] = {"sensor": "LSM6DSV16X", "hz": 60}
@@ -204,16 +207,18 @@ async def test_runs_keep_the_camera_odometry_imu_map_and_depth(hardware_config, 
         for action in ("arm", "head"):
             await ctl.perform(peer, Command(action=action, epoch=ctl.epoch, stamp=time.monotonic(), yaw=5))
         ctl.effect_until = time.monotonic() + 5
-        await asyncio.sleep(0.2)
-        # The answer about a picture of this run arrives. The one before was about a picture from before it.
-        look.taken, look.boxes = time.monotonic() - 0.1, [{"label": "sock", "box": [0.1, 0.2, 0.3, 0.4]}]
-        await asyncio.sleep(0.3)
+        await asyncio.sleep(0.5)
         key = ctl.capture.key
         assert robot.watched("camera"), "Locate Anything looks during a run also when nobody watches"
         assert ctl.read_until > time.monotonic(), (
             "Recording the camera keeps the video coming while it plays"
         )
         assert robot.watched("map") and robot.watched("depth"), "A run keeps the map and depth streams on"
+        # Most runs are over before the answer about their pictures is there. The one so far was about an older picture.
+        ctl.capture.end("idle")
+        look.taken = robot.frame_time + 0.03
+        look.boxes = [{"label": "sock", "box": [0.1, 0.2, 0.3, 0.4]}]
+        await asyncio.sleep(0.1)
     finally:
         await fleet.close()
     with ZipFile(io.BytesIO(b"".join(archive(fleet.dataset.path, [key])))) as z:
@@ -226,8 +231,8 @@ async def test_runs_keep_the_camera_odometry_imu_map_and_depth(hardware_config, 
     assert {frame["found"] for frame in frames} == {None}, (
         "What was found in a picture is shared with the pictures"
     )
-    [(at, found)] = [(frame["t"], frame["found"]) for frame in whole if frame["found"]]
-    assert found["words"] == ["sock"] and found["boxes"] == look.boxes and at - 0.3 < found["image_t"] < at
+    [(at, found)] = [(frame["image_t"], frame["found"]) for frame in whole if frame["found"]]
+    assert found == {"words": ["sock"], "boxes": look.boxes, "image_t": pytest.approx(at + 0.03, abs=1e-5)}
     assert json.loads(talk["messages"][2]["content"])["observation"]["found"] == found
     assert run["setup"]["head_imu"]["sensor"] == "LSM6DSV16X"
     assert frames[-1]["head_imu"] == {k: robot.imu[k] for k in ("t_ns", "gyro", "accel", "quat")}

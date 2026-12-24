@@ -40,7 +40,7 @@ SCHEMA = {
     "depth": "Time-of-flight grid: rows, cols and mm row by row, null for invalid zones. run.json setup.model.tof_beams holds each zone's direction.",
     "sensor_frames": "Camera, ToF and head IMU poses on the body: pos [x, y, z] in metres and quat [w, x, y, z].",
     "detections": "Boxes seen in the camera image from the robot's detectors and YOLOX: label, score and box [x0, y0, x1, y1] from 0 to 1.",
-    "found": "Boxes from Locate Anything: label and box [x0, y0, x1, y1] from 0 to 1, no score. Each answer stands once, in the frame where it arrived. It is about the picture at its own image_t, a second or so earlier. words is what somebody had asked for, empty for its list of things at home. Null without a new answer.",
+    "found": "Boxes from Locate Anything: label and box [x0, y0, x1, y1] from 0 to 1, no score. Each answer stands once, in the frame whose picture it is about. image_t says exactly which moment it saw, at most 0.1 s away. It came about a second later, sometimes after the end of the run. words is what somebody had asked for, empty for its list of things at home. Null without a new answer.",
     "apriltags": "36h11 IDs, corners_px and the arrow tips axes_px (X right, Y up, Z out of the tag), name and distance_m from the camera for tags of the printed set, in the JPEG at image_t, or null without a fresh reading. Lane bar_camera_mm is an estimate from the camera (right, down, forward). image_to_lane maps lens-corrected pixels, when calibrated, to mm towards the basket and left.",
     "setup": "run.json setup: camera size, rotation and calibrated intrinsics, robot model geometry and ToF sensor info.",
 }
