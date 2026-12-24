@@ -82,6 +82,28 @@ import Testing
         try await until { !drive.active }
         #expect(drive.trouble?.contains("changed") == true)
     }
+    /// Somebody removes the duck that is driven. The screen then shows the others, and none of them may walk off.
+    @Test func endsWhenOtherDucksTakeItsPlace() async throws {
+        let s = try await ScriptedFlock(["a": ScriptedFlock.duck(), "b": ScriptedFlock.duck()]); defer { s.stop() }
+        let drive = Drive(s.flock)
+        s.flock.show("a")
+        drive.set(.init(x: 1), from: "stick")
+        try await until { s.socket.packets("drive").count >= 1 }
+        s.ducks["a"] = nil
+        try await until { !drive.active }
+        #expect(drive.trouble?.contains("changed") == true)
+        try await until { !s.socket.packets("release").isEmpty }
+        #expect(s.socket.packets("drive").allSatisfy { $0["to"].object?.keys.sorted() == ["a"] })
+    }
+    @Test func aDuckThatJoinsDoesNotWalkOff() async throws {
+        let s = try await ScriptedFlock(); defer { s.stop() }
+        let drive = Drive(s.flock)
+        drive.set(.init(x: 1), from: "stick")
+        try await until { s.socket.packets("drive").count >= 1 }
+        s.ducks["new"] = ScriptedFlock.duck()
+        try await until { !drive.active }
+        #expect(s.socket.packets("drive").allSatisfy { $0["to"].object?["new"] == nil })
+    }
     @Test func endsWhenTheDashboardRefuses() async throws {
         let s = try await ScriptedFlock(); defer { s.stop() }
         let drive = Drive(s.flock)

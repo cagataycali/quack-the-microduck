@@ -34,7 +34,7 @@ SwiftUI app for iPhone, iPad and Apple Watch that controls robot ducks through t
 ### Driving and Stop
 
 - A packet goes out every 100 ms while something is held, or not at all. `release` goes to all ducks.
-- After Stop, a refusal, a lost link or a changed epoch the stick has to be at rest before it counts again. Without that, a thumb that still holds walks on.
+- After Stop, a refusal, a lost link, a changed epoch or a duck that newly appears among the driven ones the stick has to be at rest before it counts again. Without that, a thumb that still holds walks on.
 - Finger up, covered view, another tab, a changed window, an app in the background: each ends driving. The pads use their own touch handling (`DrivePad`), because gesture recognisers do not promise an end.
 - Stop goes over the open link, and over HTTP after 0.3 s or at once if the link fails. **Not both at once:** two Stops raise the epoch twice, and the late one undoes what a person did in between. It has a connection of its own, so that nothing slow is ahead of it.
 - Stop asks nothing, needs no unlocked phone and no consent. A typed or spoken "stop" passes the question about AI services.

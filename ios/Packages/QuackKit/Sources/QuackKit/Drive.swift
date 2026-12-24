@@ -90,8 +90,9 @@ public final class Drive {
     private var isBlind: Bool { camera && feeds.contains { $0.state != .fresh } }
     private func tick() -> Bool {
         if isBlind { trouble = Self.blind; release(); return false }
-        let now = flock.targets
-        if now.contains(where: { epochs[$0.id] != nil && epochs[$0.id] != $0.live.control.epoch }) {
+        // A duck that was not there at the start counts too. When the one that is driven goes, the others take its place on
+        // the screen, and the stick was not meant for them.
+        if flock.targets.contains(where: { epochs[$0.id] != $0.live.control.epoch }) {
             trouble = "The controls changed. Let go and try again."; release(); return false
         }
         let i = total

@@ -55,6 +55,26 @@ class DriveTests {
         until("the drive ends") { !drive.active }
         assertTrue("changed" in drive.trouble!!)
     }
+    /** Somebody removes the duck that is driven. The screen then shows the others, and none of them may walk off. */
+    @Test fun endsWhenOtherDucksTakeItsPlace() = scripted(mapOf("a" to ScriptedFlock.duck(), "b" to ScriptedFlock.duck())) { s ->
+        val drive = Drive(s.flock)
+        s.flock.show("a")
+        drive.set(forward, "stick")
+        s.drives()
+        s.ducks -= "a"
+        until("the drive ends") { !drive.active }
+        assertTrue("changed" in drive.trouble!!)
+        until("the release left") { s.socket.packets("release").isNotEmpty() }
+        assertTrue(s.socket.packets("drive").all { it["to"].fields!!.keys == setOf("a") })
+    }
+    @Test fun aDuckThatJoinsDoesNotWalkOff() = scripted { s ->
+        val drive = Drive(s.flock)
+        drive.set(forward, "stick")
+        s.drives()
+        s.ducks += "new" to ScriptedFlock.duck()
+        until("the drive ends") { !drive.active }
+        assertTrue(s.socket.packets("drive").none { "new" in it["to"].fields!! })
+    }
     @Test fun endsWhenTheDashboardRefuses() = scripted { s ->
         val drive = Drive(s.flock)
         drive.set(forward, "stick")

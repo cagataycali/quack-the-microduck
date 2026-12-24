@@ -105,23 +105,23 @@ fun scriptedAPI(onOpen: (ScriptedSocket) -> Unit): Pair<API, ScriptedTransport> 
 }
 
 /** A flock whose state the test decides. It repeats the state as a dashboard does. */
-class ScriptedFlock private constructor(scope: CoroutineScope, ducks: Map<String, JSON>, real: Boolean) {
+class ScriptedFlock private constructor(scope: CoroutineScope, ducks: Map<String, JSON>, private val real: Boolean) {
     val transport: ScriptedTransport
     val flock: Flock
     var ducks: Map<String, JSON> = ducks
-        set(value) { field = value; tell() }
+        set(value) { val others = value.keys != field.keys; field = value; if (others) socket.say(about()); tell() }
     val socket: ScriptedSocket get() = transport.sockets.last { it.path == "/ws" }
     private val beat: Job
     private var beats = 0
 
     init {
-        val about = json("type" to "flock", "ducks" to ducks.keys.sorted().map { mapOf("id" to it, "name" to it, "mode" to if (real) "robot" else "sim") })
-        val (api, transport) = scriptedAPI { it.say(about) }
+        val (api, transport) = scriptedAPI { it.say(about()) }
         this.transport = transport
         flock = Flock(api, scope)
         flock.start()
         beat = scope.launch { while (true) { tell(); beats += 1; delay(50) } }
     }
+    private fun about() = json("type" to "flock", "ducks" to ducks.keys.sorted().map { mapOf("id" to it, "name" to it, "mode" to if (real) "robot" else "sim") })
     private fun tell() { transport.sockets.lastOrNull { it.path == "/ws" }?.say(json("type" to "state", "peer" to "p", "ducks" to ducks)) }
     fun stop() { beat.cancel(); flock.stop() }
     /** Lets some time pass, to see that nothing happens: as much as the dashboard needs for so many messages. */

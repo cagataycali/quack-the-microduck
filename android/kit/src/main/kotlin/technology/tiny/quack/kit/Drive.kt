@@ -75,7 +75,9 @@ class Drive(val flock: Flock, speed: Double = 0.4) {
     private val isBlind: Boolean get() = camera && feeds.any { it.state != VideoFeed.State.fresh }
     private fun tick(): Boolean {
         if (isBlind) { trouble = blind; release(); return false }
-        if (flock.targets.any { duck -> epochs[duck.id].let { it != null && it != duck.live.control.epoch } }) {
+        // A duck that was not there at the start counts too. When the one that is driven goes, the others take its place on
+        // the screen, and the stick was not meant for them.
+        if (flock.targets.any { epochs[it.id] != it.live.control.epoch }) {
             trouble = "The controls changed. Let go and try again."; release(); return false
         }
         val i = total

@@ -74,7 +74,8 @@ func scriptedAPI(_ onOpen: @escaping @Sendable (ScriptedSocket) -> Void) -> (API
 /// A flock whose state the test decides. It repeats the state as a dashboard does.
 @MainActor final class ScriptedFlock {
     let flock: Flock, transport: ScriptedTransport
-    var ducks: [String: JSON] { didSet { tell() } }
+    private let real: Bool
+    var ducks: [String: JSON] { didSet { if ducks.keys != oldValue.keys { socket.say(.text(Self.about(ducks, real))) }; tell() } }
     private var beat: Task<Void, Never>?
     var socket: ScriptedSocket { transport.sockets.last { $0.path == "/ws" }! }
 
@@ -83,14 +84,16 @@ func scriptedAPI(_ onOpen: @escaping @Sendable (ScriptedSocket) -> Void) -> (API
          "control": ["epoch": .number(Double(epoch)), "stamp": 1, "armed": .bool(armed), "blocked": blocked.map(JSON.string) ?? .null]]
     }
     init(_ ducks: [String: JSON] = ["duck": ScriptedFlock.duck()], real: Bool = false) async throws {
-        self.ducks = ducks
-        let about: JSON = ["type": "flock", "ducks": .array(ducks.keys.sorted().map { ["id": .string($0), "name": .string($0), "mode": real ? "robot" : "sim"] })]
-        let (api, transport) = scriptedAPI { $0.say(.text(about.line)) }
+        self.ducks = ducks; self.real = real
+        let about = Self.about(ducks, real), (api, transport) = scriptedAPI { $0.say(.text(about)) }
         self.transport = transport
         flock = Flock(api)
         flock.start()
         beat = Task { [weak self] in while !Task.isCancelled { self?.tell(); try? await Task.sleep(for: .milliseconds(50)) } }
         try await until { self.flock.connection == .open && !self.flock.targets.isEmpty }
+    }
+    private static func about(_ ducks: [String: JSON], _ real: Bool) -> String {
+        (["type": "flock", "ducks": .array(ducks.keys.sorted().map { ["id": .string($0), "name": .string($0), "mode": real ? "robot" : "sim"] })] as JSON).line
     }
     func tell() { transport.sockets.last { $0.path == "/ws" }?.say(.text((["type": "state", "peer": "p", "ducks": .object(ducks)] as JSON).line)) }
     func stop() { beat?.cancel(); flock.stop() }
