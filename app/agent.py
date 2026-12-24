@@ -197,6 +197,10 @@ def status_text(controller):
     board = health.get("cpu_temp_c")
     hot = (health.get("motors") or {}).get("max_c")
     parts = ["Simulation." if controller.sim else "Connected.", f"Policy {state['policy']}."]
+    if state["away"]:
+        parts.append(
+            "On another network, reached over the internet: pictures and moves come a little later."
+        )
     if state.get("locomotion") == "roller":
         parts.append("Roller mode. No sitting down or autonomous wandering.")
     parts.append(f"Battery {percent:.0f}%." if percent is not None else "Battery unavailable.")

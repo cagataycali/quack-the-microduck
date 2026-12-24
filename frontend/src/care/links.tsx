@@ -33,10 +33,12 @@ export function WifiTopic({ care }: { care: Care }) {
           </Line>
           <Line label="Signal">{data.signal != null && data.signal + '%'}</Line>
           <Line label="Address">{data.ip4 || data.ip6}</Line>
+          <Line label="Reached">{care.duck.away && 'Over the internet, from another network'}</Line>
           <Details>
             <Line label="Hardware address">{data.mac}</Line>
           </Details>
-          {data.ip4 && !care.locked && data.ip4 !== care.host && (
+          {/* Away from home it has another address for a while. The one at home stays the right one. */}
+          {data.ip4 && !care.locked && !care.duck.away && data.ip4 !== care.host && (
             <button
               class="text-btn"
               disabled={busy}
@@ -71,6 +73,7 @@ export function WifiTopic({ care }: { care: Care }) {
               void run('Looking for networks', async () => {
                 const { networks } = await care.ask<{ networks: Network[] }>('net.scan')
                 setFound(networks.sort((a, b) => b.signal - a.signal))
+                setLooked(n => n + 1)
                 return networks.length ? '' : 'It sees no networks'
               })
             }

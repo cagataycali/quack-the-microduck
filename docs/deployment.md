@@ -198,7 +198,9 @@ Use the release and setup instructions that come with the robot. Give it a fixed
     The original robot ID in the printed code persists across display-name changes. Pollen's [setup-code documentation](https://github.com/pollen-robotics/microduck/blob/7cc3999/docs/robot/duckctl.md) and [parser](https://github.com/pollen-robotics/microduck/blob/7cc3999/duckctl/src/setup_code.rs) describe this identity. Use the real address and ID in place of the examples.
 
 ??? note "How the dashboard reaches the robot"
-    It expects a secure LAN gateway on TCP 9443 and direct WebRTC media connectivity between the Linux host and the board. The dashboard host terminates ICE and DTLS. The tunnel only reaches the dashboard.
+    It expects a secure LAN gateway on TCP 9443 and direct WebRTC media connectivity between the Linux host and the board. The dashboard host terminates ICE and DTLS.
+
+    A duck on another network can come to the dashboard's own address instead, through the tunnel. That needs [a small program on the duck](microduck-setup.md#several-wi-fi-networks). The local network is always tried first, and no port opens anywhere for it.
 
 ## Bluetooth
 

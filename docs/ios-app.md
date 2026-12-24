@@ -13,8 +13,6 @@ Your flock in your pocket: see what a duck sees, drive it with two sticks, talk 
 - **App Store:** *Quack: MicroDuck Control* is with Apple for review. The link will be here.
 - You can build it from [its source](https://github.com/cagataycali/quack-the-microduck/tree/main/ios) today. See [Build it yourself](#build-it-yourself).
 
-Apple looks at a first test version too. If the TestFlight page says that Quack takes no testers yet, try again a day later.
-
 You need an iPhone or iPad with iOS 26 or iPadOS 26, and for the watch app watchOS 26. The app is in English.
 
 **No robot yet?** Choose **Try the demo flock** on the first screen. Pretend ducks then live inside the app, with a camera, a map and agents that answer. They need no dashboard, account or network. **Settings → Demo flock** brings them back at any time, and your dashboard stays paired.

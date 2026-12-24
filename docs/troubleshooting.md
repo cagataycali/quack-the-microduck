@@ -16,9 +16,10 @@ Find what you see, and what to do about it. Most of it is about real ducks.
 | A trip stops short, saying something stands there | The goal is inside furniture, or something the distance sensor saw is next to it. The duck stops on the nearest open floor. |
 | Agents never mention what the duck saw | Switch on **Use the camera** in **Settings → What agents may do**. Only real ducks recognise things. |
 | The agent says gestures or moves are off | Turn the two switches back on in **Settings → What agents may do**, and look that **Motion** is on in **Drive**. |
-| The duck shows as offline | Check that it is on the same network and that its address has not changed. A DHCP reservation for the duck helps. [Bluetooth](deployment.md#bluetooth) is the fallback. |
+| The duck shows as offline | Check that it is on the same network and that its address has not changed. A DHCP reservation for the duck helps. With [a small program on the duck](microduck-setup.md#several-wi-fi-networks) the dashboard also finds it under a new address and on another network. [Bluetooth](deployment.md#bluetooth) is the fallback. |
 | The duck is not **Connected** under **Agents → Voice** | On the duck, run `journalctl -u duck-audio -n 50 --no-pager`. Check the hostname and slug in the service. Pair again if the key was replaced, and repeat [step 5](microduck-setup.md#speech-to-speech-on-the-duck) after an OS update. |
-| **Care → Wi-Fi** shows no **Saved networks** | The program that keeps them is not [set up](microduck-setup.md#several-wi-fi-networks), or its connection is gone. On the duck, run `journalctl -u duck-wifi -n 50 --no-pager`. Until it is back, the duck still joins the networks it knows. |
+| **Care → Wi-Fi** shows no **Saved networks** | The program that keeps them is not [set up](microduck-setup.md#several-wi-fi-networks), or its connection is gone. On the duck, run `journalctl -u duck-wifi -n 50 --no-pager`. Until it is back, the duck still joins the networks it knows, but you cannot reach it on another one. |
+| “This duck’s Wi-Fi program is older than the dashboard” | Copy the new one to the duck, as [the guide](microduck-setup.md#several-wi-fi-networks) says under “To update the program”. |
 
 Trouble with the app on your phone, such as installing, pairing, widgets or the watch? See the help for [iPhone](ios-support.md) or [Android](android-support.md).
 

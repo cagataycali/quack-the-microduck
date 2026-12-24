@@ -987,6 +987,12 @@ async function monitor({ page, service, click, button, save, checkA11y, until, h
   assert.match(await vitals.innerText(), /^Motors\s+3\d °C\s+Board\s+4\d °C\s+Loop\s+50 Hz$/)
   await about('Details')
   await readings.getByText('50.0 Hz').waitFor()
+  await service.networks(false, true)
+  await readings.getByText('On another Wi-Fi').waitFor()
+  await save('monitor-away')
+  await checkA11y('monitor away')
+  await service.networks(false)
+  await readings.getByText('On another Wi-Fi').waitFor({ state: 'detached' })
   await click('Close panel')
   await readings.waitFor({ state: 'detached' })
   assert(await panel.isHidden())
@@ -2727,11 +2733,9 @@ async function care({
   await press('Refresh')
   await says('Ada’s phone')
   assert(await sheet.getByRole('button', { name: 'Move Pond up' }).isDisabled())
-  assert.equal(
-    await sheet.getByRole('button', { name: 'Use Ada’s phone now' }).count(),
-    0,
-    'It is not in reach',
-  )
+  // A hotspot may have been switched on after the last search. The duck searches again before it changes.
+  await says('Not seen in the last search')
+  await sheet.getByRole('button', { name: 'Use Ada’s phone now' }).waitFor()
   await press('Move Ada’s phone up')
   await asked('wifi.order', { order: ['Ada’s phone', 'Pond'] })
   await sheet.locator('.saved-networks li').first().getByText('Ada’s phone').waitFor()
@@ -2763,6 +2767,10 @@ async function care({
   await save('care-networks-phone')
   await checkA11y('care networks phone')
   await page.setViewportSize({ width: 1440, height: 900 })
+  await service.networks(true, true)
+  await says('Over the internet, from another network')
+  await save('care-away')
+  await service.networks(true)
   await open('Lifetime')
   await sheet.getByLabel('New diary note').fill('Waxed the wheels')
   await press('Add note')

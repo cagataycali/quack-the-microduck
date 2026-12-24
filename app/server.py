@@ -123,7 +123,7 @@ def create_app(config: Config | None = None, device=None, hub=None, finder=None)
     def build(own):
         if device is not None and own.slug == cfg.slug:
             return device
-        return Simulator() if own.mode == "sim" else Hardware(own)
+        return Simulator() if own.mode == "sim" else Hardware(own, lambda: firmware.networks)
 
     @asynccontextmanager
     async def lifespan(app):

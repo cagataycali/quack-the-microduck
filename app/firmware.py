@@ -445,7 +445,9 @@ class Firmware:
     def radio(self, control):
         device = control.device
         if device not in self.radios:
-            self.radios[device] = Management(control.cfg, self.scanning, device.update_progress)
+            self.radios[device] = Management(
+                control.cfg, self.scanning, device.update_progress, self.networks
+            )
         return self.radios[device]
 
     async def disconnect(self, control):

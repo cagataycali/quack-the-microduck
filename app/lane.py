@@ -4,7 +4,7 @@ import json
 import time
 
 from . import bluetooth
-from .gateway import authenticate, read_record, write_record
+from .gateway import Unproven, reach, read_record, write_record
 from .protocol import Gone, Refused
 
 PORT = 9444
@@ -13,33 +13,29 @@ MAX_RESPONSE = 2 * 1024 * 1024
 
 
 class Lane:
-    def __init__(self, cfg, notify):
-        self.cfg, self.notify = cfg, notify
+    def __init__(self, cfg, notify, roads=None):
+        self.cfg, self.notify, self.roads = cfg, notify, roads
+        # Whether it goes over the internet, because the duck is on another network.
+        self.away = False
         self.reader = self.writer = self.noise = None
         self.buffer = bytearray()
         self.count = 0
         self.idle = None
 
     async def connect(self):
-        if not self.cfg.host:
+        if not self.cfg.host and not (self.roads and self.roads.reaches(self.cfg.slug)):
             return False
         if self.writer and not self.reader.at_eof() and not self.writer.is_closing():
             return True
         await self.close()
         try:
-            async with asyncio.timeout(3):
-                self.reader, self.writer = await asyncio.open_connection(self.cfg.host, PORT)
-        except (OSError, TimeoutError):
-            return False
-        try:
-            async with asyncio.timeout(6):
-                self.noise = await authenticate(self.reader, self.writer, self.cfg)
-        except asyncio.CancelledError:
-            await self.close()
-            raise
-        except Exception:
-            await self.close()
+            self.reader, self.writer, self.noise, self.away = await reach(
+                self.cfg, PORT, "care", 3, self.roads
+            )
+        except Unproven:
             raise Refused("Cannot authenticate the Wi-Fi link. Check the address and setup code.") from None
+        except (OSError, TimeoutError, Refused):
+            return False
         return True
 
     async def say(self, method, params):
@@ -92,6 +88,7 @@ class Lane:
             writer.close()
         self.buffer.clear()
         self.reader = self.noise = None
+        self.away = False
         return writer
 
     async def close(self):
@@ -103,9 +100,9 @@ class Lane:
 
 
 class Management:
-    def __init__(self, cfg, scanning, notify):
+    def __init__(self, cfg, scanning, notify, roads=None):
         self.cfg = cfg
-        self.lane = Lane(cfg, notify)
+        self.lane = Lane(cfg, notify, roads)
         self.ble = bluetooth.Link(cfg, scanning)
         self.ble.notify = notify
         self.lock = asyncio.Lock()

@@ -23,6 +23,9 @@ STALE = 0.85
 # How long a real duck may be silent before its link is given up and made anew, which takes seconds. Wi-Fi pauses for a
 # second or two now and then. Driving stops after STALE all the same.
 PAUSE = 5.0
+# How long an answer may take from a duck that is reached over the internet. A phone's network stands still for a few
+# seconds now and then, and connecting again takes longer than that.
+PATIENCE = 8.0
 
 
 @dataclass(frozen=True)
@@ -196,6 +199,8 @@ class Device:
         self.video, self.rotation = {}, 0
         self.tagged = None
         self.tag_error = False
+        # Whether it is on another network, and reached over the internet.
+        self.away = False
 
     async def read_skills(self):
         try:
@@ -499,6 +504,8 @@ class Rpc:
 
     async def call(self, method, params=None, timeout=2, shape=dict):
         key = next(self.ids)
+        if self.device.away:
+            timeout = max(timeout, PATIENCE)
         future = asyncio.get_running_loop().create_future()
         self.pending[key] = future
         try:

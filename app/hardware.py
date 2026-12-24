@@ -5,13 +5,16 @@ import logging
 import math
 import time
 
-from .gateway import gateway
+from .gateway import at_home, gateway
+from .pace import Arrivals, agreed, in_order, keep_pace
 from .protocol import API_VERSION, Device, Refused, Rpc, beacon_id, part, rotate, vector
 
 log = logging.getLogger(__name__)
 LENS = math.radians(62)
 STREAMS = {"map": "map.stream", "depth": "tof.stream", "pad": "pad.input"}
 MAX_CELLS = 160_000
+# How often a duck that is reached over the internet is looked for on the local network, in seconds.
+HOME = 30
 
 
 def jpeg(frame, rotation):
@@ -50,7 +53,25 @@ def ray(video, rotation, x, y):
     return [right, down, 1.0]
 
 
-async def negotiate(signal, pc, description, candidate_from_sdp):
+def apart(sdp):
+    """A description without the addresses in it, and those addresses the way they come one by one."""
+    kept, found, line, mid = [], [], -1, None
+    parts = sdp.splitlines()
+    for at, text in enumerate(parts):
+        if text.startswith("m="):
+            line += 1
+            until = next((i for i in range(at + 1, len(parts)) if parts[i].startswith("m=")), len(parts))
+            mid = next((t[6:] for t in parts[at:until] if t.startswith("a=mid:")), None)
+        if text.startswith("a=candidate:"):
+            found.append({"candidate": text[2:], "sdpMLineIndex": line, "sdpMid": mid})
+        elif text == "a=end-of-candidates":
+            found.append({})
+        else:
+            kept.append(text)
+    return "\r\n".join([*kept, ""]), found
+
+
+async def negotiate(signal, pc, description, candidate_from_sdp, run):
     requested = False
     session = None
     early_ice = []
@@ -60,6 +81,14 @@ async def negotiate(signal, pc, description, candidate_from_sdp):
             await pc.addIceCandidate(None)
             return
         candidate = candidate_from_sdp(ice["candidate"].removeprefix("candidate:"))
+        if signal.packets:
+            # An address of a duck on another network means nothing here. Something on this computer stands in for it.
+            if candidate.type != "host" or candidate.protocol.lower() != "udp":
+                return
+            here = await signal.packets.stand_in(candidate.ip, candidate.port)
+            if here is None:
+                return
+            candidate.ip, candidate.port = here
         candidate.sdpMLineIndex = ice["sdpMLineIndex"]
         candidate.sdpMid = ice.get("sdpMid")
         await pc.addIceCandidate(candidate)
@@ -82,18 +111,26 @@ async def negotiate(signal, pc, description, candidate_from_sdp):
                 offer = msg["sdp"]
                 if offer["type"] != "offer":
                     raise Refused("Unexpected WebRTC description")
+                if signal.packets:
+                    text, named = apart(offer["sdp"])
+                    offer, early_ice = {**offer, "sdp": text}, [*named, *early_ice]
                 await pc.setRemoteDescription(description(**offer))
                 for ice in early_ice:
                     await add_ice(ice)
                 early_ice.clear()
                 await pc.setLocalDescription(await pc.createAnswer())
-
+                answer = pc.localDescription.sdp
+                if signal.packets:
+                    answer, _ = apart(answer)
+                    answer, extension = agreed(offer["sdp"], answer)
+                    for receiver in pc.getReceivers():
+                        if receiver.track.kind == "video":
+                            in_order(receiver)
+                            if extension:
+                                signal.packets.arrivals = Arrivals(extension)
+                                run(keep_pace(signal.packets.arrivals, receiver))
                 await signal.send(
-                    {
-                        "type": "peer",
-                        "sessionId": session,
-                        "sdp": {"type": "answer", "sdp": pc.localDescription.sdp},
-                    }
+                    {"type": "peer", "sessionId": session, "sdp": {"type": "answer", "sdp": answer}}
                 )
             if "ice" in msg:
                 if pc.remoteDescription is None:
@@ -107,9 +144,11 @@ async def negotiate(signal, pc, description, candidate_from_sdp):
 
 
 class Hardware(Device):
-    def __init__(self, config):
+    def __init__(self, config, roads=lambda: None):
         super().__init__()
         self.config = config
+        # Gives the way to a duck that is on another network.
+        self.roads = roads
         self.rpc: Rpc | None = None
         self.rotation = 0
         self.wanted = asyncio.Event()
@@ -286,6 +325,18 @@ class Hardware(Device):
                 self.imu = None
                 self.samples.pop("imu", None)
 
+    async def _return(self):
+        """Back to the local network, which is quicker, once the duck answers there and nothing is lost by it."""
+        while True:
+            await asyncio.sleep(HOME)
+            moving = any((part(self.state, "move") or {}).get("requested") or [])
+            if not self.idle() or moving or self.games() or self.recorders:
+                continue
+            with contextlib.suppress(Exception):
+                _, writer, _ = await at_home(self.config, 9443, 3, self.roads())
+                writer.close()
+                return
+
     async def connect(self, imu=False):
         from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription
         from aiortc.sdp import candidate_from_sdp
@@ -293,7 +344,7 @@ class Hardware(Device):
         rpc = None
         if not imu:
             self.error = "Connecting to the robot"
-        async with gateway(self.config) as signal:
+        async with gateway(self.config, self.roads()) as signal:
             ready, ended = asyncio.Event(), asyncio.Event()
             pc = RTCPeerConnection(configuration=RTCConfiguration(iceServers=[]))
             tasks = set()
@@ -328,7 +379,7 @@ class Hardware(Device):
                     ended.set()
 
             try:
-                run(negotiate(signal, pc, RTCSessionDescription, candidate_from_sdp))
+                run(negotiate(signal, pc, RTCSessionDescription, candidate_from_sdp, run))
                 async with asyncio.timeout(16):
                     while not ready.is_set() and not ended.is_set():
                         await asyncio.sleep(0.05)
@@ -338,10 +389,13 @@ class Hardware(Device):
                         self.sensors["imu"] = status
                         self.trouble["imu"] = status.get("unavailable")
                     else:
+                        self.away = signal.packets is not None
                         self.error = "Waiting for robot telemetry"
                         run(self._poll(rpc))
                         run(self._senses(rpc))
                         run(self._head_sensor())
+                        if self.away:
+                            run(self._return())
                     await ended.wait()
                 for task in tasks:
                     if task.done() and not task.cancelled():
@@ -363,7 +417,8 @@ class Hardware(Device):
         delay = 1
         while True:
             await self.wanted.wait()
-            if not self.config.host:
+            roads = self.roads()
+            if not self.config.host and not (roads and roads.reaches(self.config.slug)):
                 self.error = "Set up Wi-Fi in Care, then save the network address."
                 await asyncio.sleep(1)
                 continue
@@ -375,7 +430,9 @@ class Hardware(Device):
                 if task.done():
                     task.result()
             except Exception as exc:
-                log.warning("Robot link interrupted (%s)", type(exc).__name__)
+                log.warning(
+                    "Robot link interrupted (%s)", exc if isinstance(exc, Refused) else type(exc).__name__
+                )
                 self.error = str(exc) if isinstance(exc, Refused) else "Check the robot, LAN and setup code"
             finally:
                 task.cancel()

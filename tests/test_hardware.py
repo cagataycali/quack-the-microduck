@@ -18,6 +18,8 @@ from tests.conftest import run_async
 
 
 class Signal:
+    packets = None
+
     def __init__(self, *messages):
         self.inbound = asyncio.Queue()
         self.outbound = []
@@ -194,7 +196,7 @@ async def test_signal_transcript_discards_foreign_session_and_buffers_ice():
         {"type": "endSession", "sessionId": "one"},
     )
     with pytest.raises(Refused, match="ended"):
-        await negotiate(signal, pc, SimpleNamespace, lambda s: SimpleNamespace(parsed=s))
+        await negotiate(signal, pc, SimpleNamespace, lambda s: SimpleNamespace(parsed=s), None)
     assert pc.remoteDescription.sdp == "robot"
     assert pc.ice[0].sdpMLineIndex == 1 and pc.ice[0].parsed == "host"
     assert pc.ice[1] is None
@@ -209,7 +211,9 @@ async def test_signal_transcript_discards_foreign_session_and_buffers_ice():
 @run_async
 async def test_ambiguous_media_sources_fail_closed(producers):
     with pytest.raises(Refused, match="one camera"):
-        await negotiate(Signal({"type": "list", "producers": producers}), PeerConnection(), None, None)
+        await negotiate(
+            Signal({"type": "list", "producers": producers}), PeerConnection(), None, None, None
+        )
 
 
 def test_real_video_frame_rotation_and_bounding():
@@ -231,7 +235,7 @@ async def test_one_on_demand_control_channel_with_real_rpc(monkeypatch, hardware
     signal = Signal(*welcome(), {"type": "peer", "sessionId": "one", "sdp": offer})
 
     @asynccontextmanager
-    async def fake_gateway(config):
+    async def fake_gateway(config, roads):
         assert config == hardware_config
         yield signal
 
@@ -577,7 +581,7 @@ async def test_head_channel_does_not_replace_motion_or_depth(hardware_config, mo
     )
 
     @asynccontextmanager
-    async def gateway(config):
+    async def gateway(config, roads):
         yield signal
 
     monkeypatch.setattr(hardware, "gateway", gateway)

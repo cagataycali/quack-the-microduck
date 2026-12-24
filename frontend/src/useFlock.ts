@@ -36,6 +36,7 @@ const unknown: Live = {
   safety: null,
   health: {},
   seat: null,
+  away: false,
   games: [],
   play: {},
   sees: [],

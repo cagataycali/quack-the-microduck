@@ -1,18 +1,26 @@
-"""Keeps the duck's Wi-Fi networks in the order its owner chose. Runs on the duck, as root.
+"""Keeps the duck's Wi-Fi networks in the order its owner chose, and the way to its dashboard open from each of them.
+Runs on the duck, as root.
 
 The networks and their order are kept by the duck's own network service, which joins the first one in reach. So the
 duck finds its way without this program and without a dashboard. This one lets the dashboard change the list, and it
-brings the duck back to a network further up once that is in reach again, which the network service does not do."""
+brings the duck back to a network further up once that is in reach again, which the network service does not do.
+
+On another network than its own, the dashboard cannot reach the duck. The duck can still reach the dashboard. So when
+the dashboard asks, this program opens connections to it and passes on what they carry to the robot's own gateway, on
+this duck and nowhere else. The gateway lets nobody in without the duck's setup code, which this program does not know."""
 
 import argparse
 import asyncio
 import contextlib
 import getpass
+import ipaddress
 import json
 import os
 import re
+import socket
 import stat
 import sys
+from collections import deque
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -27,6 +35,15 @@ LOOK, SEARCH, GOOD, AGAIN = 60, 180, 40, 1800
 SETTLE = 120
 # An answer goes out before the network under it changes.
 AFTER = 0.5
+# What the dashboard may reach on this duck: the two ports of the robot's gateway, and its picture and commands, which
+# travel as packets to ports the robot picks anew each time.
+PORTS = {"picture": 9443, "care": 9444}
+PACKETS = "packets"
+# How many connections it opens at most. The gateway takes eight.
+ROADS = 12
+# A packet of the picture stays behind while others have been on their way for this many seconds longer than the quickest
+# one. How many packets may be on their way at all, and how soon the other side hears which have arrived.
+LATE, MANY, TELL = 0.2, 3000, 0.02
 
 
 class Refused(Exception):
@@ -278,11 +295,202 @@ class Networks:
             await asyncio.sleep(LOOK)
 
 
-async def serve(ws, networks):
+def of_the_picture(data):
+    """Whether a packet carries a piece of the picture. Commands, telemetry and the talk about the connection do not."""
+    return len(data) > 1 and 127 < data[0] < 192 and not 191 < data[1] < 224
+
+
+class Packets:
+    """Carries packets over a connection that delivers all of them in order, however late that is.
+
+    On a slow network the picture would fall further and further behind, and the commands with it. So its packets stay
+    behind while earlier ones are still on their way. Everything else is little, and all of it goes. Both ends use this,
+    the one on the duck and the one in the dashboard."""
+
+    def __init__(self, send):
+        self.send = send
+        self.clock = asyncio.get_running_loop()
+        self.queue, self.going = deque(), deque()
+        self.wake = asyncio.Event()
+        self.got = self.arrived = 0
+        # The shortest time until the other side said that a packet had arrived.
+        self.quickest = 1
+        self.telling = None
+
+    def put(self, flow, data):
+        now = self.clock.time()
+        late = bool(self.going) and now - self.going[0] > self.quickest + LATE
+        if late and of_the_picture(data) or len(self.going) >= MANY:
+            return
+        self.going.append(now)
+        self.say(bytes([flow]) + data)
+
+    def say(self, frame, first=False):
+        (self.queue.appendleft if first else self.queue.append)(frame)
+        self.wake.set()
+
+    def tell(self):
+        self.telling = None
+        self.say(b"\0" + self.got.to_bytes(8, "big"), first=True)
+
+    def take(self, frame):
+        """The flow and the packet of what arrived. Nothing when it only says what has arrived on the other side."""
+        if frame[0]:
+            self.got += 1
+            if self.telling is None:
+                self.telling = self.clock.call_later(TELL, self.tell)
+            return frame[0], frame[1:]
+        count = int.from_bytes(frame[1:], "big")
+        sent = None
+        while self.going and self.arrived < count:
+            sent = self.going.popleft()
+            self.arrived += 1
+        if sent is not None:
+            self.quickest = min(self.quickest, self.clock.time() - sent)
+        return None
+
+    async def run(self):
+        try:
+            while True:
+                await self.wake.wait()
+                self.wake.clear()
+                while self.queue:
+                    await self.send(self.queue.popleft())
+        finally:
+            if self.telling:
+                self.telling.cancel()
+
+
+class Door(asyncio.DatagramProtocol):
+    """One of the robot's ports, as the dashboard sees it."""
+
+    def __init__(self, packets, flow):
+        self.packets, self.flow = packets, flow
+
+    def datagram_received(self, data, addr):
+        self.packets.put(self.flow, data)
+
+
+async def open_door(packets, flow, host, port):
+    address = ipaddress.ip_address(host)
+    if address.is_loopback or address.is_unspecified or address.is_multicast or not 1024 <= port <= 65535:
+        raise ValueError("Not a port of the robot's picture")
+    # Only an address of this duck can be the sender's. So nothing else on its network can be reached this way.
+    transport, _ = await asyncio.get_running_loop().create_datagram_endpoint(
+        lambda: Door(packets, flow), local_addr=(host, 0), remote_addr=(host, port)
+    )
+    return transport
+
+
+async def carry_packets(ws):
+    packets, doors = Packets(ws.send), {}
+    sending = asyncio.create_task(packets.run())
+    try:
+        async for frame in ws:
+            if isinstance(frame, str):
+                asked = json.loads(frame)
+                flow, (host, port) = asked["flow"], asked["to"]
+                if flow in doors or not 0 < flow < 256:
+                    raise ValueError("Not a new way")
+                try:
+                    doors[flow] = await open_door(packets, flow, host, port)
+                except (OSError, ValueError):
+                    # The robot names every address it has. One may be gone meanwhile, or lead nowhere.
+                    doors[flow] = None
+            elif came := packets.take(frame):
+                if door := doors.get(came[0]):
+                    door.sendto(came[1])
+    finally:
+        sending.cancel()
+        await asyncio.gather(sending, return_exceptions=True)
+        for door in filter(None, doors.values()):
+            door.close()
+
+
+async def carry_stream(ws, port):
+    reader, writer = await asyncio.open_connection("127.0.0.1", port)
+
+    async def back():
+        while data := await reader.read(16384):
+            await ws.send(data)
+        await ws.close()
+
+    going = asyncio.create_task(back())
+    try:
+        async for data in ws:
+            writer.write(data)
+            await writer.drain()
+    finally:
+        going.cancel()
+        writer.close()
+        await asyncio.gather(going, writer.wait_closed(), return_exceptions=True)
+
+
+def dial(url, key, **more):
+    return connect(
+        url,
+        additional_headers={"Authorization": "Bearer " + key, **more},
+        proxy=None,
+        compression=None,
+        max_size=65536,
+        ping_interval=8,
+        ping_timeout=15,
+    )
+
+
+class Roads:
+    """The connections that stand in for the local network while the duck is away from it."""
+
+    def __init__(self, url, key):
+        self.url, self.key = url.replace("/ws/duck-wifi/", "/ws/duck-road/"), key
+        self.open = set()
+
+    def start(self, to, ticket):
+        if to != PACKETS and to not in PORTS:
+            raise Refused("This duck’s Wi-Fi program is older than the dashboard. Update it.")
+        if len(self.open) >= ROADS:
+            raise Refused("The duck has too many connections open.")
+        task = asyncio.create_task(self.carry(to, ticket))
+        self.open.add(task)
+        task.add_done_callback(self.open.discard)
+
+    async def carry(self, to, ticket):
+        try:
+            async with dial(self.url, self.key, **{"X-Duck-Road": ticket}) as ws:
+                await (carry_packets(ws) if to == PACKETS else carry_stream(ws, PORTS[to]))
+        except (
+            OSError,
+            TimeoutError,
+            ConnectionClosed,
+            InvalidStatus,
+            ValueError,
+            KeyError,
+            TypeError,
+        ) as exc:
+            print("A connection for the dashboard ended.", type(exc).__name__, file=sys.stderr, flush=True)
+
+    async def close(self):
+        for task in self.open:
+            task.cancel()
+        await asyncio.gather(*self.open, return_exceptions=True)
+
+
+def own_address():
+    """This duck's address on the network it is on. Nothing is sent for it: only the way out is looked up."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as way:
+        way.connect(("192.0.2.1", 9))
+        return way.getsockname()[0]
+
+
+async def serve(ws, networks, roads=None):
     async for packet in ws:
         asked = json.loads(packet)
         try:
-            answer = await networks.answer(asked)
+            if roads and asked.get("do") == "road":
+                roads.start(asked["to"], asked["ticket"])
+                answer = {"started": True}
+            else:
+                answer = await networks.answer(asked)
         except Refused as exc:
             answer = {"error": str(exc)}
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
@@ -293,24 +501,18 @@ async def serve(ws, networks):
 
 
 async def run(url, key):
-    networks = Networks()
+    networks, roads = Networks(), Roads(url, key)
     watching = asyncio.create_task(networks.watch())
     delay = 1
     try:
         while True:
             try:
-                async with connect(
-                    url,
-                    additional_headers={"Authorization": "Bearer " + key},
-                    proxy=None,
-                    compression=None,
-                    max_size=32768,
-                    ping_interval=8,
-                    ping_timeout=15,
-                ) as ws:
+                async with dial(url, key) as ws:
                     print("Connected to the dashboard.", flush=True)
                     delay = 1
-                    await serve(ws, networks)
+                    # At home the dashboard then finds the duck directly, also when it has got another address there.
+                    await ws.send(json.dumps({"address": own_address()}))
+                    await serve(ws, networks, roads)
             except InvalidStatus as exc:
                 # It goes on: the order of the networks is worth keeping without a dashboard too.
                 if exc.response.status_code in (401, 403):
@@ -326,7 +528,7 @@ async def run(url, key):
             delay = min(30, delay * 2)
     finally:
         watching.cancel()
-        await asyncio.gather(watching, return_exceptions=True)
+        await asyncio.gather(watching, roads.close(), return_exceptions=True)
 
 
 def main():

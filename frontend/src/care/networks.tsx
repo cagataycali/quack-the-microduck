@@ -45,11 +45,16 @@ export function SavedNetworks({
             <span>
               {n.ssid}
               <small>
-                {n.connected ? 'Connected' : n.signal == null ? 'Not in reach' : `In reach · ${n.signal}%`}
+                {n.connected
+                  ? 'Connected'
+                  : n.signal == null
+                    ? 'Not seen in the last search'
+                    : `In reach · ${n.signal}%`}
               </small>
             </span>
             <span class="section-actions">
-              {!n.connected && n.signal != null && (
+              {/* The duck searches again before it changes, so a hotspot that was just switched on works too. */}
+              {!n.connected && (
                 <button
                   type="button"
                   class="text-btn"
@@ -64,7 +69,7 @@ export function SavedNetworks({
                         return `${name} changes to ${n.ssid}. This takes up to a minute.`
                       },
                       [
-                        `On a network without this dashboard you cannot drive ${name} or see through its camera. Change to ${n.ssid}?`,
+                        `${name} is offline for up to a minute. If this dashboard is not on ${n.ssid}, you then reach it over the internet, and it answers a little later. Change to ${n.ssid}?`,
                         'Change',
                       ],
                     )

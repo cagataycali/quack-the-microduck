@@ -15,7 +15,8 @@ function state(duck: Duck) {
   if (mismatch(duck)) return 'Its software does not match this dashboard'
   if (duck.mode === 'sim') return 'Simulated'
   if (!duck.online) return 'Offline'
-  return duck.allow_motion ? 'Online' : 'Online, movement is off'
+  const where = duck.away ? 'Online over the internet' : 'Online'
+  return duck.allow_motion ? where : where + ', movement is off'
 }
 const amount = (n: number | undefined) => (n ? String(n) : '')
 

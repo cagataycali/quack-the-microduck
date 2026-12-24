@@ -123,7 +123,7 @@ export function advise(
       add({
         level: 'idea',
         title: 'It is switched on',
-        text: 'Only this dashboard does not reach it. It may be on another Wi-Fi network.',
+        text: 'It tells its Wi-Fi networks, but its controls and camera do not answer. Give it a minute, then check again.',
         button: 'Look at its networks',
         go: 'wifi',
       })

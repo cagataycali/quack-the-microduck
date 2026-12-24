@@ -154,6 +154,11 @@ export function DuckPanel({
             <Doing {...mood(focus)} />
             {focus.online && <Battery value={focus.health.battery?.percent} />}
           </div>
+          {focus.away && (
+            <p class="flock-note">
+              On another Wi-Fi. You reach it over the internet, so it answers a little later.
+            </p>
+          )}
           {problem && (
             <div class="notice">
               <span>{problem}</span>

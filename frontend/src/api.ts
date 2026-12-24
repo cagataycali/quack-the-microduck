@@ -207,6 +207,8 @@ export type Live = {
     battery?: { percent: number; volts: number }
   }
   seat: boolean | null
+  /** Whether a real duck is on another network, so that the dashboard reaches it over the internet. */
+  away: boolean
   games: GameName[]
   play: Playing
 

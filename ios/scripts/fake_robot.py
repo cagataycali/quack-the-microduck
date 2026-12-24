@@ -320,7 +320,7 @@ def serve(port, flags):
     class Manager:
         """The robot's management link. The real one opens Wi-Fi or Bluetooth; this one stays in memory."""
 
-        def __init__(self, cfg, scanning, notify):
+        def __init__(self, cfg, scanning, notify, roads):
             self.notify = notify
             self.lock = asyncio.Lock()
 
@@ -412,7 +412,7 @@ def serve(port, flags):
     firmware.Management = Manager
     dataset = DatasetHub()
     hub_sync.client = lambda token: dataset
-    server.Hardware = lambda own: robot
+    server.Hardware = lambda own, roads: robot
     models.BedrockModel = lambda **kwargs: LocalCommands(app.state.fleet)
     origin = f"http://127.0.0.1:{port}"
     cfg = Config("duck", "Duck", origin, home / "data", mode="robot", robot_id="test", setup="md1:test:" + secrets.token_hex(32),

@@ -16,6 +16,7 @@ FastAPI process ────── SQLite history, ducks, moves, invitations and
           │                   ├─ authenticated signalling via TCP 9443
           │                   ├─ WebRTC H.264 and ordered control data channel
           │                   ├─ authenticated management via TCP 9444
+          │                   ├─ the same over the internet, for a duck on another network
           │                   └─ optional Bluetooth fallback
           └─ …one per duck you add
 
@@ -79,6 +80,12 @@ The watchdog runs every 40 ms. These are dashboard thresholds. Network delays, C
 ## Device and media
 
 `app/gateway.py` implements the initiator side of the pinned [duck-auth protocol](https://github.com/pollen-robotics/microduck/tree/7cc3999/duck-auth/src) with the Noise library. The factory ID is part of the handshake. It sends no WebSocket bytes until mutual confirmation succeeds. Signalling is an inner WebSocket framed inside authenticated records. An unexpected session or ambiguous producer is refused.
+
+**A duck on another network** cannot be reached, but it can reach the dashboard. The program on the duck says which address it has, over the connection that also keeps the list of networks. `at_home` in `app/gateway.py` tries that one if it is on a network of the dashboard's computer, so a new address from the router needs no change here, and then the saved one. When neither answers, `reach` asks the program to open one more WebSocket to `/ws/duck-road/{slug}` with a ticket that counts once. `app/duck_wifi.py` joins that to a port of the robot's gateway on the duck itself. The same handshake follows, so the program and the tunnel only see what the setup code has encrypted. Another device that has the duck's old address fails that handshake too, and the duck is asked instead.
+
+Picture and commands are WebRTC packets, on a second such connection. For each address the robot names, `app/roads.py` listens on loopback and passes on what aiortc sends there. The answer to the robot names no address of the dashboard's network. The connection delivers everything in order, so a slow one would fall behind. Each side therefore says every 20 ms what has arrived, and packets of the picture are dropped while an earlier one has been on its way for 0.2 seconds longer than the quickest. Commands and telemetry always go. On the duck, packets go only to an address of its own that is not loopback. Every 30 seconds an idle duck is looked for at home again.
+
+The robot's camera adapts to that network, as it does for a browser: `app/pace.py` reports ten times a second when each packet of the picture arrived (transport-wide congestion control), and the robot's own estimator sets the rate. So little has to stay behind. What does is not asked for again, and an answer may take up to `PATIENCE` seconds, because a phone's network stands still now and then and connecting again takes longer.
 
 `app/hardware.py` answers the board's offer using aiortc, accepts its control data channel and consumes the H.264 track. `app/protocol.py` correlates JSON-RPC responses, treats `accepted: false` as refusal and discards malformed state. The app asks for a 15 Hz subscription and polls health and policy information every 1.5 seconds. A browser socket holds the link open. A machine read requests it for twelve seconds, so the first read can return offline while negotiation proceeds.
 
@@ -257,7 +264,8 @@ The browser uses session cookies. A trusted local integration may use an `Author
 | `/api/recordings` | List and start recordings. Add `/stop` to finish, or an ID to read or delete one. |
 | `WS /ws/thinker` | Start a live interaction with a tab ID, duck, control generation and turn interval. Send microphone packets with optional simulation video and confirm each pending expression. |
 | `/api/agents/device` | Owners can download `/bridge`, pair a duck, start and end a call or revoke a pairing. |
-| `WS /ws/duck-wifi/{slug}` | Outbound connection of the program that keeps a duck's Wi-Fi networks, with the same pairing key. It carries network names, their order and new passwords. The dashboard stores none of them. |
+| `WS /ws/duck-wifi/{slug}` | Outbound connection of the program that keeps a duck's Wi-Fi networks, with the same pairing key. It carries network names, their order and new passwords. The dashboard stores none of them. It is also where the dashboard asks a duck on another network to come. |
+| `WS /ws/duck-road/{slug}` | One connection that such a duck opened when it was asked, with the pairing key and the ticket of that request. It carries one port of the robot's gateway, or the packets of picture and commands. |
 | `WS /ws/duck-audio/{slug}` | Outbound duck bridge connection using a device-specific pairing key. The dashboard opens the audio path after an owner starts a call. |
 | `WS /ws/voice` | Send the tab identity, then microphone samples. Returns speech as binary and events as JSON. |
 | `WS /ws` | State of every visible duck at 15 Hz, and commands. `to` maps each duck to the generation and stamp last seen. `{"watch": ["map"]}` adds a sense. A command over 4 KiB, such as a combo of 200 steps, is refused with a reason. The socket closes for more than 64 KiB, or for more than five of those within 10 seconds. The owner also gets the [suggestion chips](#suggestion-chips). |

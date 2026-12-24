@@ -225,7 +225,7 @@ async def test_another_robot_from_the_environment_starts_with_nothing_too(hardwa
 
 
 def test_a_friend_of_the_simulated_duck_cannot_drive_the_real_one(config, monkeypatch):
-    monkeypatch.setattr(server, "Hardware", lambda own: RecordingDuck())
+    monkeypatch.setattr(server, "Hardware", lambda own, roads: RecordingDuck())
     with browser(config) as client:
         sign_in(client, config)
         client.post("/api/ducks", json={"name": "Sky"})

@@ -273,7 +273,7 @@ async def roll(self, job):
 def serve(cfg, telegram=None, lab=False):
     sockets = {}
     device = LabDuck() if cfg.mode == "robot" else Simulator()
-    server.Hardware = lambda own: NoDuck() if own.host in NoDuck.hosts else LabDuck()
+    server.Hardware = lambda own, roads: NoDuck() if own.host in NoDuck.hosts else LabDuck()
     lane.Lane.connect = reach
     hub = FakeHub()
     Library.run = roll
@@ -422,6 +422,7 @@ def serve(cfg, telegram=None, lab=False):
                     emit(id=req["id"])
                 elif action == "networks":
                     LabNetworks.on = req["on"]
+                    device.away = req["away"]
                     emit(id=req["id"])
                 elif action == "asked":
                     emit(id=req["id"], calls=device.asked)

@@ -776,6 +776,7 @@ class Controller:
             **data,
             "locomotion": d.locomotion() if online else None,
             "online": online,
+            "away": online and d.away,
             "error": "" if online else self.blocked(),
             "health": d.health if recent else {},
             "games": d.games() if online else [],

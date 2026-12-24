@@ -60,7 +60,7 @@ Press the duck's name at the top left and choose **Care**. Only the owner sees *
 | Tags | | Write and read NFC tags that start something |
 | Recognition | Install the duck and person detectors | |
 | Name and looks | The robot's own name, shell and stickers | |
-| Wi-Fi | Status, networks in reach | Join or forget a network. With [a small program on the duck](microduck-setup.md#several-wi-fi-networks): add networks ahead, put them in order, change between them |
+| Wi-Fi | Status, networks in reach | Join or forget a network. With [a small program on the duck](microduck-setup.md#several-wi-fi-networks): add networks ahead, put them in order, change between them, and reach the duck while it is on another one |
 | Account and privacy | Sign the robot in to Hugging Face, share usage data with Pollen or not | |
 | Software updates | Check, versions, history with every step | Update, go back, pick a version |
 | Operating system | Check, update, use the other copy, automatic updates, early versions | |

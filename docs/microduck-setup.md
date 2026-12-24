@@ -158,11 +158,13 @@ The bridge keeps the microphone closed until a call or the Thinker asks for soun
 
 A duck can know several networks, for example your home and the hotspot of your phone. It joins the first one in reach by itself, also after a restart and without a dashboard. A small [program](../app/duck_wifi.py) on the duck lets you change that list under **Care → Wi-Fi**: add a network before you need it, move it up or down, use another one now, or forget it. When a network further up is in reach again, the program brings the duck back to it within a few minutes.
 
-The duck opens the connection to the dashboard, so the list also answers while the duck is on your phone's hotspot.
+The same program keeps the way to your dashboard open. At home the two talk over your own network. When the dashboard does not find the duck there, the duck comes to the dashboard's address by itself, over whatever network it is on. You drive it, see through its camera and open Care as always, and its card says that it is **on another Wi-Fi**.
 
-!!! note "What works away from home"
+!!! note "What is different away from home"
 
-    To drive the duck and see through its camera, the dashboard's computer has to be on the same network as the duck. On another one the duck stays switched on, but the dashboard shows it as offline until it is back.
+    - **A little later.** What you press and what you see travels over the internet. On a slow connection the picture gets coarser and shows fewer frames, so that your commands still get through. When the connection stands still, the duck stops its legs after half a second.
+    - **Mobile data.** The camera takes 1 to 2 GB an hour on a fast connection and less on a slow one, while somebody has the dashboard open.
+    - **Private.** Everything goes through your own tunnel. The robot's gateway still asks for the setup code, and controls and care stay encrypted between the duck and your dashboard.
 
 The program needs the pairing key and the Python of [its voice](#speech-to-speech-on-the-duck), steps 1 to 4.
 
@@ -221,5 +223,6 @@ Open **Care → Wi-Fi**. The page now shows **Saved networks**.
 
 - **Passwords** stay on the duck, in `/var/lib/robot/network`, where only root can read them. The dashboard passes a new one on and does not store it.
 - **After an OS update,** repeat step 3. The networks and their order stay.
+- **To update the program,** repeat step 1 and the line with `duck_wifi.py` in step 2, then run `sudo systemctl restart duck-wifi`.
 - **After pairing again,** repeat the line with `key` in step 2, then run `sudo systemctl restart duck-wifi`.
 - **To remove it,** run `sudo systemctl disable --now duck-wifi`, delete the service file the same way it was written, and remove `/var/lib/robot/duck-wifi`. The duck keeps its networks and their order.
