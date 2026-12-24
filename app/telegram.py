@@ -228,11 +228,9 @@ class Telegram:
             elif time.time() - msg.get("date", 0) > STALE_SECONDS:
                 await self.say(chat["id"], "I was offline when you sent that. Please send it again.")
             elif command:
-                await self.command(chat["id"], command, person["name"])
+                self.begin(self.command, chat["id"], command, person["name"])
             elif text or msg.get("photo"):
-                job = asyncio.create_task(self.answer(chat["id"], person["name"], text, msg.get("photo")))
-                self.jobs.add(job)
-                job.add_done_callback(self.jobs.discard)
+                self.begin(self.answer, chat["id"], person["name"], text, msg.get("photo"))
             else:
                 await self.say(chat["id"], "I can read text and photos here.")
         except BotError as exc:
@@ -241,6 +239,19 @@ class Telegram:
                 raise
         except Refused as exc:
             await self.say(chat["id"], str(exc))
+
+    def begin(self, work, *args):
+        """What may take a while goes on beside the messages, so that a Stop never waits in line behind it."""
+
+        async def run():
+            try:
+                await work(*args)
+            except BotError as exc:
+                self.store.add("system", "warning", str(exc), "telegram")
+
+        job = asyncio.create_task(run())
+        self.jobs.add(job)
+        job.add_done_callback(self.jobs.discard)
 
     async def join(self, sender, text):
         parts = text.split()
@@ -360,7 +371,4 @@ class Telegram:
         finally:
             typing.cancel()
             await asyncio.gather(typing, return_exceptions=True)
-        try:
-            await self.say(chat, reply)
-        except BotError as exc:
-            self.store.add("system", "warning", str(exc), "telegram")
+        await self.say(chat, reply)

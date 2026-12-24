@@ -254,6 +254,37 @@ async def test_telegram_pairing_conversation_and_stop(sim, store, monkeypatch):
 
 
 @run_async
+async def test_telegram_stop_never_waits_for_a_command(sim, store, monkeypatch):
+    api = FakeTelegram(monkeypatch.setattr)
+    agents = agents_of(sim)
+    bot, awake = agents.telegram, asyncio.Event()
+
+    async def asleep(controls, camera=False):
+        await awake.wait()
+
+    monkeypatch.setattr(bot.fleet, "wake", asleep)
+    bot.change_token(TOKEN)
+    bot.keep([{"id": 5, "name": "Ada"}])
+    epoch = sim.epoch
+    api.message(5, "/status")
+    api.message(5, "/stop")
+    task = asyncio.create_task(bot.run(lambda: None))
+    try:
+        await until(lambda: api.texts(5))
+        assert sim.epoch == epoch + 1 and "%" not in api.texts(5)[0], "The duck still wakes up for /status"
+        awake.set()
+        await until(lambda: len(api.texts(5)) == 2)
+        assert "%" in api.texts(5)[1]
+        api.fail["sendMessage"] = 403
+        api.message(5, "/help")
+        await until(lambda: any("blocked the bot" in r["text"] for r in store.recent()))
+        assert not task.done(), "One person who blocked the bot does not end it for the others"
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+
+@run_async
 async def test_people_are_allowed_on_telegram_by_their_number(sim, store, monkeypatch):
     api = FakeTelegram(monkeypatch.setattr)
     agents = agents_of(sim)
