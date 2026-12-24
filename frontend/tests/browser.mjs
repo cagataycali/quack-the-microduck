@@ -1042,6 +1042,15 @@ async function monitor({ page, service, click, button, save, checkA11y, until, h
     await page.keyboard.press('ArrowDown')
     await button('Forward').focus()
   })
+  // macOS does not tell that W goes up while Cmd is down, and with Option it tells of another key.
+  for (const key of ['Meta', 'Alt', 'Control']) {
+    await page.keyboard.down('w')
+    await until(s => s.control.driving, 'Drive before ' + key)
+    await page.keyboard.down(key)
+    await stopped()
+    await noDrive(() => page.keyboard.up(key))
+    await page.keyboard.up('w')
+  }
   await page.keyboard.down('ArrowUp')
   await until(s => s.control.driving, 'The pad responds after editing')
   await click('Close panel')

@@ -34,7 +34,7 @@ Four places in a fixed order: **Drive, Talk, Teach, Roam**. They have no address
 
 ### Driving and Stop
 
-Driving ends when the key or finger goes up, the window loses focus, the page is hidden, a text field gets the focus, a dialog opens, the camera picture is old, or the epoch changes. A stick counts only after it was seen at rest. Keep all of these. Keys drive only while Drive is open, where its buttons are in sight: elsewhere people press an arrow to scroll.
+Driving ends when the key or finger goes up, Cmd, Ctrl or Option is pressed (macOS then hides that the driving key goes up), the window loses focus, the page is hidden, a text field gets the focus, a dialog opens, the camera picture is old, or the epoch changes. A stick counts only after it was seen at rest. Keep all of these. Keys drive only while Drive is open, where its buttons are in sight: elsewhere people press an arrow to scroll.
 
 The second press of a double-click does nothing on a button that has only just come up under the pointer (`doublePress.ts`), so no button may count on it. Stop, what ends something and the header of the page are free of that.
 

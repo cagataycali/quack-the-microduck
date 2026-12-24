@@ -17,7 +17,7 @@ Hold the controls, take your MicroDuck for a walk, and see what it sees.
 | <kbd>/</kbd> | Open **Talk**. <kbd>Enter</kbd> sends and <kbd>Shift Enter</kbd> starts a new line. |
 | <kbd>Esc</kbd> | Close the panel or the menu. In a page inside a dialog it goes back one step. |
 
-The duck also stops walking when you type in a field, open Talk or hide the panel, when a second finger touches the screen, and when the connection or the page goes away. Turn a phone on its side to drive with the whole picture in view.
+The duck also stops walking when you press <kbd>⌘</kbd>, <kbd>Ctrl</kbd> or <kbd>Alt</kbd>, type in a field, open Talk or hide the panel, when a second finger touches the screen, and when the connection or the page goes away. Turn a phone on its side to drive with the whole picture in view.
 
 ## What you look at
 

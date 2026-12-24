@@ -138,7 +138,10 @@ export function useDrive(robot: Flock, enabled: boolean, keys: boolean, speed: n
         return
       }
       if (event.isComposing || event.keyCode === 229 || editing(event)) return release()
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+      // A shortcut lets go. While Cmd is down macOS reports no key that goes up, and with Option it reports another one.
+      if (event.metaKey || event.ctrlKey || event.altKey || event.getModifierState('AltGraph'))
+        return release()
+      if (event.defaultPrevented || event.shiftKey) return
       if (!enabled || !keys || event.repeat || !directions.some(([name]) => (alias[k] || k) === name))
         return
       event.preventDefault()
