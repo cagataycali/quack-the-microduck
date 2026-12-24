@@ -487,7 +487,31 @@ def test_the_prompt_is_for_a_life_and_not_for_a_report(ctl, store):
     from app.agent import instructions
 
     asked = instructions(brain.fleet)
-    assert "Only act on an unambiguous request" in asked and "Only answer the current input" in asked
+    assert "Nothing else is a request." in asked and "Only answer the current input" in asked
+
+
+def test_the_thinker_the_voice_and_the_chat_are_one_character(ctl, store):
+    from app.agent import SOUL, instructions
+
+    store.put("thinker:duck.gestures", "on")
+    store.put("personality", "calm and formal")
+    providers.save(store, CHOICE)
+    brain = brain_of(ctl)
+    thinker = Agents(brain.fleet, brain).thinker
+    prompts = [
+        thinker.hands(CHOICE).instructions,
+        instructions(brain.fleet, None, "voice", speaker="Duck"),
+        instructions(brain.fleet, None, "chat"),
+    ]
+    for prompt in prompts:
+        assert prompt.count(SOUL) == 1
+        # What people say, and what the owner wrote in Settings, comes after it and counts more.
+        assert prompt.index(SOUL) < prompt.index("style preference: calm and formal")
+    assert "stop, stay or quiet" in SOUL and "Never walk where you could fall off" in SOUL
+    written = instructions(brain.fleet, None, "telegram")
+    assert SOUL not in written and "Only act on an unambiguous request" in written, (
+        "Nobody may be near the duck"
+    )
 
 
 @run_async

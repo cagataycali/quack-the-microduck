@@ -10,6 +10,7 @@ from strands import Agent
 
 from . import astra, episodes, marks, memory, names, providers, voice_bridge
 from .agent import (
+    ASIDES,
     QUIET,
     ago,
     can_look,
@@ -114,6 +115,9 @@ def build(provider, model, voice, key, region):
             super().__init__(**config)
             # The calls that need no answer: they set the suggestion chips or saved a note.
             self.quiet = set()
+            # The gestures that came beside words. Only one that failed needs an answer.
+            self.asides = set()
+            self.worded = False
             # Called when a new connection took over. It knows what was said, but not what was shown.
             self.renewed = lambda: None
 
@@ -141,9 +145,12 @@ def build(provider, model, voice, key, region):
             """Report that the chips are set, or a note is saved, without asking for another reply, which would be
             paid for, and spoken, for nothing. A response that had no words yet asks for one itself. See
             _convert_openai_event."""
-            if result.tool_use_id not in self.quiet:
+            key = result.tool_use_id
+            quiet = key in self.quiet or key in self.asides and result.status == "success"
+            self.quiet.discard(key)
+            self.asides.discard(key)
+            if not quiet:
                 return await super()._send_tool_result(result)
-            self.quiet.discard(result.tool_use_id)
             state = self._session_state
             item = {"type": "function_call_output", "call_id": result.tool_use_id}
             item["output"] = json.dumps(result.content)
@@ -188,8 +195,16 @@ def build(provider, model, voice, key, region):
                 error = (event["response"].get("status_details") or {}).get("error") or {}
             if error is not None:
                 raise SpeechError(CODES.get(error.get("code"), 400))
+            if kind == "response.created":
+                self.worded = False
+            elif kind == "response.output_audio.delta":
+                self.worded = True
             if kind == "response.output_item.done" and event["item"].get("name") in QUIET:
                 self.quiet.add(event["item"]["call_id"])
+            elif (
+                kind == "response.output_item.done" and self.worded and event["item"].get("name") in ASIDES
+            ):
+                self.asides.add(event["item"]["call_id"])
             elif kind == "response.done":
                 output = event["response"].get("output") or []
                 called = {item.get("name") for item in output if item.get("type") == "function_call"}

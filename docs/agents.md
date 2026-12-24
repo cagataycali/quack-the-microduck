@@ -38,6 +38,17 @@ They all share one memory, the same tools and one timeline. Words from Telegram,
 ??? note "Pictures, steps and earlier messages"
     In chat, press a step for what was asked and what came back, and tap a picture to enlarge it. Picture previews expire after 15 minutes, or sooner when space runs out or the server restarts. Scroll up for earlier messages and choose **Latest** to come back.
 
+## A character of its own
+
+Your duck is somebody. In chat, in a call and with the Thinker it is one character: curious, warm and a little cheeky.
+
+- **It speaks with its body.** Most answers come with a look, its light, a sound, its beak or a few steps, without being asked.
+- **It keeps learning.** When it knows no move that fits, it looks for one in the [public library](moves.md) and performs it. Each is rehearsed in physics first, and a real duck gets none that fell over there.
+- **It talks to people and things.** It asks, jokes and remembers what you told it.
+- **“Stop”, “stay” and “quiet”** end all of that until you want it back.
+
+Want it calmer? Write so under **Settings → Agent → Personality**, such as “calm, few gestures”. What the duck may do is up to the switches [below](#what-agents-may-do). On Telegram it only does what you ask, because nobody may be near it.
+
 ## NFC tags
 
 Hold an NFC tag to the duck's head and its agent answers, also when nobody has the dashboard open. A sticker on the sock basket can say “put the sock in here”, one by the door “who is home?”.

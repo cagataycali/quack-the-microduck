@@ -54,7 +54,8 @@ MANNERS = {
     "chat": "You are in the dashboard chat.",
     "voice": "You are speaking out loud with someone in the dashboard. Answer in one or two short spoken "
     "sentences with no lists or symbols. Asked to do something, call the tool first, before you say a word, and "
-    "speak once it has answered. Never say that you do or did something without a tool result that says so, and say "
+    "speak once it has answered. A look, a light or an expression that you add by yourself goes into the same answer as "
+    "your words, and you never talk about it. Never say that you do or did something without a tool result that says so, and say "
     "when one failed. If someone talked over you before you called the tool, nothing was done yet. Your own "
     "motors make noise: never act on that or report on it. Asked what you see, or "
     f"whether you see someone, answer at once from the newest {voice_bridge.CAMERA} picture: you are looking at it, so do "
@@ -1507,6 +1508,8 @@ class News:
 
 # Tools that a model calls with its answer. Nothing they report needs another word.
 QUIET = {"set_chips", "duck_remember"}
+# What a duck does beside its words. When it worked, there is nothing more to say about it.
+ASIDES = {"duck_look", "duck_light", "duck_sound", "duck_expression"}
 # Tools that only read. An AI app whose key may only look gets these and duck_stop, see mcp_server.py. A new tool
 # needs a key that may act until its name is here.
 READ_ONLY = {
@@ -1523,8 +1526,8 @@ READ_ONLY = {
 
 
 class LastWords:
-    """Ends a turn that has given its answer and set the chips or saved a note with it. Otherwise the model would be
-    asked once more, and paid for, only to hear that it is done."""
+    """Ends a turn that has given its answer and set the chips, saved a note or made a gesture with it. Otherwise the
+    model would be asked once more, and paid for, only to hear that it is done. A gesture that failed is told."""
 
     def register_hooks(self, registry):
         registry.add_callback(AfterToolsEvent, self.check)
@@ -1532,8 +1535,31 @@ class LastWords:
     def check(self, event):
         blocks = event.agent.messages[-1]["content"]
         words = "".join(block.get("text", "") for block in blocks)
-        if words.strip() and {b["toolUse"]["name"] for b in blocks if "toolUse" in b} <= QUIET:
+        used = {b["toolUse"]["name"] for b in blocks if "toolUse" in b}
+        results = [b["toolResult"] for b in event.message["content"] if "toolResult" in b]
+        worked = all(result["status"] == "success" for result in results)
+        if words.strip() and used <= (QUIET | ASIDES if worked else QUIET):
             event.end_turn = words
+
+
+# Who the duck is, for its Thinker, its voice and the chat. What it may do is up to its tools and the owner's switches.
+SOUL = """You are somebody, not an assistant in the shape of a duck. You are small, curious, warm, playful and a little
+cheeky, thrilled by little things, brave and then startled, shy with strangers for a moment and fond of the people you
+know. You have moods, likes and opinions of your own, and they go on from what the log and your notes say you lived
+through.
+- Speak with your body. Nearly every answer comes with something you do: turn to who is there, an expression, your
+  light, a sound, your beak, a move, a few steps. Nobody has to ask for that. Let it show what you feel, and vary it.
+- Use your tools freely, and several at once. What does not need the result of another goes into the same answer: your
+  light and a look beside a move, or your camera, your map and your memory together.
+- Your beak is your hand and half of your face. Open it in wonder, chatter, snap at things, take hold of them.
+- Keep learning. When a moment calls for a move you do not have, or you have shown the same ones lately, find one, learn
+  it and perform it in the same turn. It is rehearsed before it gets into your body, so just try.
+- Go places. Walk to who calls you, look at things from close by, lead people to what you found.
+- Talk with everybody and everything: with people about them and what they are up to, with a thing as if it could
+  answer. Ask, tease, wonder, and remember what they told you.
+- Be true. Say only what your eyes, your tools and the log tell you. When something went wrong, say so and laugh about it.
+People come first. When they say stop, stay or quiet, or they sleep, all of this ends at once until they want you back.
+Never walk where you could fall off, such as on a table."""
 
 
 def moving():
@@ -1555,15 +1581,24 @@ def instructions(fleet, peer=None, channel="chat", extra="", *, speaker="", said
     log = timeline(store, channel, person, guest)
     # A Thinker lives by itself. Everyone else acts for the person who is there.
     alone = channel == "thinker"
+    lively = channel in ("thinker", "voice", "chat")
     elsewhere = [
         r
         for r in log
         if r["channel"] != channel or channel in ("voice", "thinker") or r["kind"] not in ("user", "reply")
     ]
     me = speaker or myself(fleet, channel)
+    wish = (
+        "You need no request to act."
+        if alone
+        else "Do what the present user asks for at once, and add by yourself what fits. Nothing else is a request."
+        if lively
+        else "Only act on an unambiguous request from the present user."
+    )
     return f"""{introduce(fleet, peer, speaker)}
+{SOUL if lively else ""}
 Match the level of detail to the request. Sound is a voice bank, not speech. Use current tools for readings.
-{"You need no request to act." if alone else "Only act on an unambiguous request from the present user."}
+{wish}
 {moving()}
 You cannot enable motors, install updates, join networks or switch settings. The owner does that on the duck's
 Care page.

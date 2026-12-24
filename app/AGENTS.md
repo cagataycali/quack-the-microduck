@@ -76,6 +76,7 @@ All channels (`chat`, `voice`, `telegram`, `thinker`, `mcp`) get their tools fro
 | Text | Where |
 | --- | --- |
 | Rules for everyone | `instructions` in `agent.py` |
+| The character of the duck, for the Thinker, voice and chat. Telegram does not get it | `SOUL` in `agent.py` |
 | Who is there, their state and moves | `introduce` |
 | Manners of a channel | `MANNERS` |
 | How to put movement together | `moving` |

@@ -50,7 +50,7 @@ TALKING = {
     "alone": "No voice call is running, so nobody else answers people for you: you do. voice_say is spoken "
     "through your own speaker. With people around you, hold a conversation in their language, not a report: "
     "answer what they say, ask them something, joke, remark on what they do, and pick up what was said before. "
-    "Say a sentence or two, then listen. With nobody around, a funny remark to yourself now and then is fine, but not at every "
+    "Say a sentence or two, then listen. With nobody around, talk to the things you meet, or to yourself, now and then but not at every "
     f"turn. Be quiet while people talk to each other, are on the phone or sleep. {SPOKEN}",
 }
 

@@ -1,4 +1,6 @@
 # ruff: noqa: F811 (pytest fixtures shared with test_agents.py)
+import asyncio
+import base64
 import json
 import time
 from types import SimpleNamespace
@@ -302,3 +304,57 @@ async def test_a_voice_sets_chips_without_speaking_again(sim, store, speech, spo
         speech.push(type="response.done", response={"id": "r2", "status": "completed", "output": []})
         await until(lambda: len(sent("response.create")) == 1 + (not spoke))
     assert said(store) == ["Go home"]
+
+
+@pytest.mark.parametrize(
+    ("answers", "asked"),
+    [
+        # It nods beside its words, and that is all there is to say.
+        ([("I am home.", ("duck_look", {"yaw": 20}), ("duck_light", {"color": "green"}))], 1),
+        # What failed has to be told.
+        ([("Listen! ", ("duck_sound", {"sound": "moo"})), ("That did not work.",)], 2),
+        # A gesture before a word was said: the person still gets an answer.
+        ([("", ("duck_look", {"yaw": 20})), ("I am home.",)], 2),
+        # What it finds out is worth an answer.
+        ([("Let me see. ", ("duck_look", {"yaw": 20}), ("duck_status", {})), ("I am fine.",)], 2),
+    ],
+)
+@run_async
+async def test_a_gesture_beside_the_words_costs_no_request(sim, store, monkeypatch, answers, asked):
+    model = Counted(*answers)
+    monkeypatch.setattr(providers, "build", lambda choice: model)
+    providers.save(store, providers.Choice("openai", "m", "key"))
+    brain = brain_of(sim)
+    tools, reply = await ask(brain, brain.fleet.join("owner"), "Are you home?")
+    assert len(model.asked) == asked and reply == "".join(words for words, *_ in answers)
+    assert len(tools) == sum(len(calls) for _, *calls in answers)
+
+
+@pytest.mark.parametrize(
+    ("spoke", "sound", "again"), [(True, "coo", 0), (True, "moo", 1), (False, "coo", 1)]
+)
+@run_async
+async def test_a_voice_does_not_talk_about_its_own_gesture(sim, store, speech, spoke, sound, again):
+    agents = agents_of(sim)
+
+    def sent(kind):
+        return [e for e in speech.received if e["type"] == kind]
+
+    async with call(Voice(agents.fleet, agents.brain, "Duck"), agents.fleet.join("owner")):
+        speech.push(type="response.created", response={"id": "r1"})
+        if spoke:
+            silence = base64.b64encode(bytes(480)).decode()
+            speech.push(
+                type="response.output_audio.delta",
+                response_id="r1",
+                item_id="a1",
+                content_index=0,
+                delta=silence,
+            )
+        speech.push(
+            type="response.output_item.done", response_id="r1", item=called("duck_sound", "c1", sound=sound)
+        )
+        speech.push(type="response.done", response={"id": "r1", "status": "completed", "output": []})
+        await until(lambda: any(e["item"].get("call_id") == "c1" for e in sent("conversation.item.create")))
+        await asyncio.sleep(2)
+        assert len(sent("response.create")) == again
