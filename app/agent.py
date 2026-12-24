@@ -5,6 +5,7 @@ import math
 import re
 import secrets
 import time
+from collections import Counter
 
 from strands import Agent
 from strands.hooks import AfterToolsEvent, BeforeModelCallEvent
@@ -14,6 +15,7 @@ from . import (
     astra,
     episodes,
     mapview,
+    marks,
     memory,
     names,
     navigate,
@@ -23,16 +25,18 @@ from . import (
     suggest,
     voice_bridge,
 )
-from .control import Command, seats
+from .control import OFF, Command, seats
 from .conversation import Turn
 from .firmware import TOPICS, Firmware
 from .fleet import REMOTE, Fleet, summary
 from .live_thinker import convert
 from .moves import Lesson, Moves
-from .protocol import GAMES, LIGHTS, SOUNDS, TRACKS, Refused
+from .protocol import GAMES, LIGHTS, SOUNDS, TRACKS, Refused, Unsent
 from .tools import tool
 
 IDLE_SECONDS = providers.TIMEOUT
+# How many messages of the chat may be in the works at once.
+OVERLAP = 4
 PLAY_WORDS = {
     "ball": r"(?:play|chase|follow|kick)(?: with)?(?: the| some)? (?:ball|soccer|football)",
     "laser": r"(?:play|chase|follow|track)(?: with)?(?: the)? (?:laser|laser dot|dot)",
@@ -41,7 +45,7 @@ PLAY_WORDS = {
     "follow": r"(?:follow|shadow|walk with|come with) (?:me|us)",
 }
 # What goes along with a game. Anything else ends the one that the duck's own Thinker began.
-BESIDE = ("sound", "light", "volume")
+BESIDE = ("sound", "light", "volume", "look")
 MANNERS = {
     "chat": "You are in the dashboard chat.",
     "voice": "You are speaking out loud with someone in the dashboard. Answer in one or two short spoken "
@@ -202,6 +206,16 @@ def status_text(controller):
         parts.append(f"Hottest motor {hot:.1f} °C.")
     if state["control"]["blocked"]:
         parts.append(state["control"]["blocked"])
+    if controller.off:
+        parts.append(OFF)
+    if combo := state["control"]["combo"]:
+        parts.append(
+            f"Now at: {combo['steps'][combo['at']]}, step {combo['at'] + 1} of {len(combo['steps'])}."
+        )
+    elif controller.driver:
+        parts.append("Somebody drives it by hand.")
+    if waiting := state["control"]["next"]:
+        parts.append(f"In line: {'; '.join(waiting)}.")
     return " ".join(parts)
 
 
@@ -324,30 +338,34 @@ def make_tools(
             app.check(control)
         return (epochs() if epochs else started).get(control.cfg.slug, -1)
 
-    async def on_ducks(tool_name, name, job, *, acting=True):
+    async def on_ducks(tool_name, name, job, *, acting=True, when="next", label=""):
+        """Run `job` on every duck that is meant. What takes the duck's body waits for its turn, or ends what goes on
+        when it is wanted "now". Sounds, light and looks go beside it."""
+        own = channel == "thinker"
+
+        def checked(control, actor):
+            epoch = permit(control)
+            if epoch != control.epoch:
+                raise Refused("Somebody pressed Stop. Ask again.")
+            if why := OFF if control.off else control.guest_limit(actor):
+                raise Refused(why)
+            return epoch
+
         async def one(control):
             if not acting:
                 return await job(control, None, 0)
-            async with locks.setdefault(control.cfg.slug, asyncio.Lock()):
-                # Making the tools for a turn can hold up the app. Every check comes after this wait, also for a Stop.
-                await control.catch_up()
-                epoch = permit(control)
-                actor = control.owner if channel in REMOTE and not control.sim else peer
-                if actor is None:
-                    raise Refused("Someone must enable controls in the dashboard first.")
-                if epoch != control.epoch:
-                    raise Refused("Controls changed. Ask again.")
-                if peer and peer.guest:
-                    # Before anything the duck does by itself is ended for them.
-                    if why := control.guest_limit(peer):
-                        raise Refused(why)
-                    if not control.armed(peer):
-                        raise Refused(
-                            f"{peer.guest.name} does not have the controls. Press Take over in Drive first."
-                        )
-                if channel != "thinker":
-                    await control.take_over(games=tool_name not in BESIDE)
-                elif tool_name not in (*BESIDE, "play", "wander"):
+            # Making the tools for a turn can hold up the app.
+            await control.catch_up()
+            actor = peer or control.house
+            checked(control, actor)
+            async with (
+                locks.setdefault(control.cfg.slug, asyncio.Lock())
+                if tool_name in BESIDE
+                else control.turn(actor, label or tool_name.capitalize(), now=when == "now", own=own)
+            ):
+                # Every check counts after the wait, also for a Stop.
+                epoch = checked(control, actor)
+                if tool_name not in ((*BESIDE, "play", "wander") if own else BESIDE):
                     await control.stop_roaming()
                 with episodes.action_source(channel, "duck_" + tool_name, request()) as call:
                     try:
@@ -368,13 +386,17 @@ def make_tools(
         tell(tool_name, all(ok), text, results[0]["name"] if len(results) == 1 else "")
         return answer(any(ok), text)
 
-    async def perform(tool_name, name, wanted):
+    async def perform(tool_name, name, wanted, when="next"):
+        if when not in ("next", "now"):
+            return report(tool_name, False, "`when` is next or now")
         return await on_ducks(
             tool_name,
             name,
             lambda control, actor, epoch: control.combo(
                 actor, wanted, epoch=epoch, actor="agent", own=channel == "thinker", app=app
             ),
+            when=when,
+            label=", ".join(wanted),
         )
 
     @tool
@@ -391,7 +413,7 @@ def make_tools(
         return await on_ducks("status", name or "all", lambda control, *_: read(control), acting=False)
 
     @tool
-    async def duck_perform(steps: list[str], name: str = "") -> dict:
+    async def duck_perform(steps: list[str], name: str = "", when: str = "next") -> dict:
         """Do one step or a whole combination, in order, and wait until it ends.
 
         Steps are short texts. They can be any expression, any sound, any move the duck has learned by its
@@ -405,8 +427,11 @@ def make_tools(
         Args:
             steps: For example ["curious", "chirp", "walk forward 2", "turn left 90 degrees", "sit"].
             name: A duck's name, several names separated by commas, or "all". They do it at the same time.
+            when: What to do while the duck is still at something. "next" lines this up after it. "now" ends it and
+                everything in line, and does this instead: use it when somebody changes their mind or corrects you,
+                as in "no, turn left". A learned move that plays goes on to its end either way.
         """
-        return await perform("perform", name, steps)
+        return await perform("perform", name, steps, when)
 
     @tool
     async def duck_expression(expression: str, name: str = "") -> dict:
@@ -500,6 +525,23 @@ def make_tools(
         """
         return await on_ducks("volume", name, act(action="volume", level=max(0, min(100, percent)) / 100))
 
+    @tool
+    async def duck_idle(glances: bool, name: str = "") -> dict:
+        """Let a real duck glance around by itself while it is idle, or keep its head still. It stays that way until
+        somebody changes it. Keep it still for a steady camera picture or when the person asks for it. Looks, moves
+        and expressions still work.
+
+        Args:
+            glances: True lets it glance around, False keeps its head still.
+            name: A duck's name, several names separated by commas, or "all".
+        """
+
+        async def switch(control, *_):
+            permit(control)
+            return control.look_around(glances, "agent")
+
+        return await on_ducks("idle", name, switch, acting=False)
+
     def begin(game):
         """Start a game, and keep in mind when the duck's own Thinker began it. See Controller.roaming."""
 
@@ -583,7 +625,9 @@ def make_tools(
 
     @tool
     async def duck_stop(name: str = "") -> dict:
-        """Zero drive intent, end any combination or game and pause the controls. Does not cut servo power.
+        """End walking, combinations, games and everything in line. Does not cut servo power, and a learned move that
+        plays goes on to its end. After it nothing you do in this turn moves the duck. To do something else instead
+        of what it is at, use duck_perform with when="now".
 
         Args:
             name: Whom to stop. Leave it empty to stop every duck.
@@ -609,12 +653,13 @@ def make_tools(
         """
 
         async def up(control, *_):
-            # Not `acting`, because a fall takes the controls away from whoever held them and starts a new
-            # generation. A person who keeps them on has said yes to this, see Controller.get_up.
+            # Not `acting`, because a duck on the floor can take no turn.
             async with locks.setdefault(control.cfg.slug, asyncio.Lock()):
-                if permit(control) < control.decided:
-                    raise Refused("Controls changed. Ask again.")
-                return (await firmware.get_up(control, control.owner, actor="agent"))["reason"]
+                if permit(control) != control.epoch:
+                    raise Refused("Somebody pressed Stop. Ask again.")
+                if peer and (why := control.guest_limit(peer)):
+                    raise Refused(why)
+                return (await firmware.get_up(control, actor="agent"))["reason"]
 
         return await on_ducks("get_up", name, up, acting=False)
 
@@ -846,7 +891,11 @@ def make_tools(
 
     @tool
     async def duck_go_to(
-        x: float | None = None, y: float | None = None, place: str = "", name: str = ""
+        x: float | None = None,
+        y: float | None = None,
+        place: str = "",
+        name: str = "",
+        when: str = "next",
     ) -> dict:
         """Walk a duck to a spot on its own map and stop there. It plans a path around the walls and furniture
         on the map, keeps clear of what its distance sensor sees on the way, and finds its place again if it
@@ -857,12 +906,13 @@ def make_tools(
             y: Metres on the duck's map, y up.
             place: A saved place's name instead of x and y.
             name: A duck's name, several names separated by commas, or "all".
+            when: "next" lines it up after what the duck is at, "now" ends that. See duck_perform.
         """
         if place.strip():
-            return await perform("go to", name, [f"go to {place.strip()}"])
+            return await perform("go to", name, [f"go to {place.strip()}"], when)
         if x is None or y is None:
             return report("go to", False, "Give x and y, or a place")
-        return await perform("go to", name, [f"go to {x:.3f} {y:.3f}"])
+        return await perform("go to", name, [f"go to {x:.3f} {y:.3f}"], when)
 
     @tool
     async def duck_explore(name: str = "", places: int = 1) -> dict:
@@ -1009,6 +1059,7 @@ def make_tools(
         duck_play,
         duck_photo,
         duck_volume,
+        duck_idle,
         duck_find_moves,
         duck_learn_move,
         duck_forget_move,
@@ -1017,32 +1068,32 @@ def make_tools(
     ]
 
 
-def looking(fleet, name, peer, seconds):
-    chosen, pairs = fleet.pick(name, peer), []
-    for control in chosen:
-        frames = control.frames(max(0, seconds))
-        pairs += [
-            (f"{control.cfg.name}, frame {i} of {len(frames)}", frame) for i, frame in enumerate(frames, 1)
-        ]
-    if not pairs:
+async def looking(fleet, name, peer, seconds):
+    chosen = fleet.pick(name, peer)
+    views = [view for c in chosen for view in await marks.look(fleet.sightings, c, seconds)]
+    if not views:
         raise Refused(
             "A simulated duck has no camera" if all(c.sim for c in chosen) else "No fresh camera frame"
         )
-    return pairs
+    return views
 
 
-def pictures(pairs):
-    return [
-        part
-        for caption, frame in pairs
-        for part in ({"text": caption}, {"image": {"format": "jpeg", "source": {"bytes": frame}}})
-    ]
+def pictures(views):
+    """Each picture with what is in it, for a model."""
+    parts = [{"text": marks.LEGEND}] if any(view.names for view in views) else []
+    for view in views:
+        if view.words:
+            parts.append({"text": f"In {view.caption}: {view.words}"})
+        parts += [{"text": view.caption}, {"image": {"format": "jpeg", "source": {"bytes": view.picture}}}]
+    return parts
 
 
 def camera_tool(fleet, peer, events, channel, app=None, person=""):
     @tool
     async def duck_camera(name: str = "", seconds: int = 0) -> dict:
-        """See through a duck's camera.
+        """See through a duck's camera. With the picture come the AprilTags in it, each with its name, what it
+        stands for and how far away it is, and the people and things a detector recognised. They are marked on the
+        picture too. When someone asks what you see, tell them about these as well, by name.
 
         Args:
             name: A duck's name, several names separated by commas, or "all".
@@ -1050,8 +1101,11 @@ def camera_tool(fleet, peer, events, channel, app=None, person=""):
         """
         content = []
         try:
-            pairs = looking(fleet, name, peer, seconds)
-            content, ok, text = pictures(pairs), True, f"{len(pairs)} frames, oldest first"
+            views = await looking(fleet, name, peer, seconds)
+            content, ok = pictures(views), True
+            text = f"{len(views)} frames, oldest first" if len(views) > 1 else "1 picture"
+            if found := dict.fromkeys(name for view in views for name in view.names):
+                text += " · " + ", ".join(found)
         except Refused as exc:
             ok, text = False, str(exc)
         fleet.store.add(
@@ -1123,8 +1177,8 @@ def video_tool(fleet, peer, events, channel, choice, devices=None, app=None, per
                 "status": "success",
                 "content": [{"text": video["about"] + " It is still recording or being watched."}],
             }
-        ok, text, pairs = video["task"].result()
-        return {"status": "success" if ok else "error", "content": [{"text": text}, *pictures(pairs)]}
+        ok, text, views = video["task"].result()
+        return {"status": "success" if ok else "error", "content": [{"text": text}, *pictures(views)]}
 
     async def film(control, who, length, question, link):
         try:
@@ -1132,17 +1186,16 @@ def video_tool(fleet, peer, events, channel, choice, devices=None, app=None, per
             answer, seen = await astra.watch(choice, clip, question, who)
         except Exception as exc:  # noqa: BLE001 - nobody waits on this task to hear it fail
             reason = str(exc) if isinstance(exc, Refused) else providers.explain("OpenAI", exc)
-            ok, text, pairs, summary = False, f"Video of {who}: {reason}", [], reason
+            ok, text, views, summary = False, f"Video of {who}: {reason}", [], reason
         else:
-            middle = clip.frames[len(clip.frames) // 2]
-            pairs = [(f"{who}, first frame", clip.frames[0]), (f"{who}, middle frame", middle)]
-            pairs.append((f"{who}, last frame", clip.frames[-1]))
+            shown = {"first": 0, "middle": len(clip.frames) // 2, "last": -1}
+            views = [marks.View(f"{who}, {at} frame", clip.frames[i]) for at, i in shown.items()]
             sound = "with sound" if clip.has_audio else "without sound"
             ok = True
             text = f"{who} recorded {length:g} s {sound}. Astra watched {seen} frames: {answer}"
             summary = f"{length:g} s {sound} · {seen} frames watched"
         fleet.store.add("agent", "tool", signed(f"video · {summary}", app), channel, who, person=person)
-        return ok, text, pairs
+        return ok, text, views
 
     @tool
     async def duck_record_video(
@@ -1291,8 +1344,10 @@ class News:
     def own(self, row):
         if row["channel"] != self.channel or self.me and row["duck"] != self.me:
             return False
-        # The Thinker that keeps watching beside a busy one writes down what it hears for it.
-        return row["kind"] == "tool" or self.channel != "thinker" and row["kind"] in ("user", "reply")
+        # The Thinker that keeps watching beside a busy one writes down what it hears for it. In the chat, somebody
+        # may have written again.
+        beside = self.channel in ("thinker", "chat")
+        return row["kind"] == "tool" or not beside and row["kind"] in ("user", "reply")
 
     def take(self):
         if self.seen == self.store.last_shared:
@@ -1527,7 +1582,7 @@ def guest_of(fleet):
 
 
 # Tools that go with something the owner can switch on for a friend, see FEATURES in guests.py. All others come with
-# the conversation, and whatever moves a duck needs the controls in the friend's own page.
+# the conversation, and what moves a duck also asks Controller.guest_limit.
 NEEDS = {
     "duck_find_moves": "teach",
     "duck_learn_move": "teach",
@@ -1539,6 +1594,7 @@ NEEDS = {
     "duck_sightings": "map",
     "duck_photo": "photos",
     "duck_volume": "photos",
+    "duck_idle": "photos",
     # Taking knowledge away from the agent is on its Memory page.
     "duck_forget": "agents",
 }
@@ -1560,8 +1616,7 @@ def company(log, guest):
     if guest:
         lines.append(
             f"You are talking to {guest.name} now, a friend the owner invited. Treat them as a guest in the house: be "
-            "as helpful and playful as always, with what your tools allow here. When a tool says that they do not "
-            "have the controls, they get them in Drive with Take over or Enable controls."
+            "as helpful and playful as always, with what your tools allow here."
         )
     return "\n" + "\n".join(lines) if lines else ""
 
@@ -1617,14 +1672,10 @@ class Hands:
         return "; ".join(self.running.values())
 
     async def borrow(self):
-        """With no dashboard open, take the controls someone chose to keep on, as a check-in does."""
-        control = self.control
-        await control.catch_up()
-        free = control.owner is None or control.lodger
-        if self.visitor is None and free and control.epoch == self.epoch:
+        """Hold the duck's link open while the turn works, also with no dashboard open."""
+        await self.control.catch_up()
+        if self.visitor is None:
             self.visitor = self.scope.join("thinker")
-            control.adopt()
-            self.epoch = control.epoch
 
     def close(self):
         if self.visitor:
@@ -1680,13 +1731,16 @@ class Search(Hands):
         self.kit = {"duck_recall": self.kit["duck_recall"]}
 
     async def borrow(self):
-        """Looking something up needs no controls."""
+        """Looking something up needs no duck."""
 
 
 class Brain:
     def __init__(self, fleet: Fleet, moves: Moves, firmware: Firmware):
         self.fleet, self.moves, self.firmware = fleet, moves, firmware
-        self.busy = set()
+        # How many turns run, by channel, and for a Thinker by its duck too.
+        self.busy = Counter()
+        # The messages that are being answered now, and which one a reply belongs to, by their rows in the log.
+        self.asked, self.answers = set(), {}
         # The duck microphones paired in Voice, set by Agents once it starts.
         self.devices = None
         # The voice calls that are up, by the duck that speaks. "" is the dashboard's own call.
@@ -1696,6 +1750,21 @@ class Brain:
         """The voice call that says a duck's lines: its own, otherwise the dashboard's."""
         return self.calls.get(duck) or self.calls.get("")
 
+    def exchanges(self, rows):
+        """What was said before, as messages with their answers. Somebody may write again before the first answer."""
+        waiting, pairs = {}, []
+        for row in rows:
+            if row["kind"] == "user":
+                waiting[row["id"]] = row
+            elif waiting:
+                known = self.answers.get(row["id"])
+                if user := waiting.pop(known or next(reversed(waiting)), None):
+                    pairs.append((user, row["text"]))
+                if not known:
+                    # From before a restart. What failed there gets no answer any more.
+                    waiting = {key: row for key, row in waiting.items() if key in self.asked}
+        return pairs + [(row, "I am still at this.") for key, row in waiting.items() if key in self.asked]
+
     async def halt(self, text, channel, speaker="operator", person="", peer=None):
         fleet = scope(self.fleet, peer)
         target = names.stop_target(text, fleet.names)
@@ -1703,8 +1772,8 @@ class Brain:
             return None
         controls = [c for c in fleet.controls if not target or c.cfg.name in target]
         reply = summary(await fleet.stop(controls, speaker))
-        self.fleet.store.add(speaker, "user", text, channel, person=person)
-        self.fleet.store.add("agent", "reply", reply, channel, person=person)
+        asked = self.fleet.store.add(speaker, "user", text, channel, person=person)
+        self.answers[self.fleet.store.add("agent", "reply", reply, channel, person=person)] = asked
         return reply
 
     async def turn(
@@ -1716,6 +1785,7 @@ class Brain:
         channel="chat",
         speaker="operator",
         images=(),
+        views=(),
         subject=None,
         person="",
         **options,
@@ -1728,21 +1798,27 @@ class Brain:
             return
         label = subject.cfg.name if subject else ""
         slot = (channel, subject.cfg.slug) if subject else channel
-        if slot in self.busy:
-            raise Refused("A turn is already running. Try again shortly.")
+        if self.busy[slot] >= (OVERLAP if channel == "chat" else 1):
+            raise Unsent("Earlier messages are still being answered. Try again shortly.")
         fleet = DuckScope(self.fleet, subject) if subject else scope(self.fleet, peer)
         store, guest = fleet.store, guest_of(fleet)
         choice = providers.saved(fleet.cfg, store)
         images = [{"image": {"format": "jpeg", "source": {"bytes": image}}} for image in images]
+        images += pictures(views)
         if images and not choice.cloud:
-            raise Refused("Short commands cannot see pictures. Connect a model in Settings.")
+            raise Unsent("Short commands cannot see pictures. Connect a model in Settings.")
         if picture:
             if not choice.cloud:
-                raise Refused("A fresh camera frame and a vision-capable model are required")
-            images += pictures(looking(fleet, "", peer, 0))
-        self.busy.add(slot)
+                raise Unsent("A fresh camera frame and a vision-capable model are required")
+        self.busy[slot] += 1
+        if picture:
+            try:
+                images += pictures(await looking(fleet, "", peer, 0))
+            except BaseException:
+                self.busy[slot] -= 1
+                raise
         events = asyncio.Queue()
-        recorded = False
+        recorded, message = False, None
         turn = Turn(store.frames if not check_in else None)
         visitor = None
         try:
@@ -1751,26 +1827,21 @@ class Brain:
             if check_in and subject:
                 # Before the tools note the control generation they may act in.
                 await subject.catch_up()
-                subject.adopt()
             log = [] if check_in else timeline(store, channel, person, guest)
-            recent = [row for row in talk(log) if row["channel"] == channel]
             history = []
-
-            for user, answer in zip(recent, recent[1:]):
-                if user["kind"] == "user" and answer["kind"] == "reply":
-                    history.extend(
-                        [
-                            {"role": "user", "content": [{"text": named(user)}]},
-                            {"role": "assistant", "content": [{"text": answer["text"]}]},
-                        ]
-                    )
+            for user, answer in self.exchanges(row for row in talk(log) if row["channel"] == channel):
+                history += [
+                    {"role": "user", "content": [{"text": named(user)}]},
+                    {"role": "assistant", "content": [{"text": answer}]},
+                ]
             if channel == "chat":
                 store.use_chip(text.strip())
             if not check_in:
                 frames = []
                 turn.content(images, frames)
                 parts = [{"type": "frames", "images": frames}] if frames else None
-                store.add(speaker, "user", text, channel, parts=parts, person=person)
+                message = store.add(speaker, "user", text, channel, parts=parts, person=person)
+                self.asked.add(message)
                 if frames:
                     yield parts[0]
             run = episodes.Turn("" if check_in else text, choice.model or "local-commands")
@@ -1810,9 +1881,12 @@ class Brain:
                 if not answer.strip().lower().startswith("nothing new"):
                     store.add("thinker", "thought", answer.strip(), channel, label, parts=turn.parts)
             else:
-                store.add("agent", "reply", answer, channel, parts=turn.parts, person=person)
+                reply = store.add("agent", "reply", answer, channel, parts=turn.parts, person=person)
                 recorded = True
+                self.answers[reply] = message
                 run.finish(answer)
+                yield {"type": "done", "id": reply}
+                return
             yield {"type": "done"}
         except Refused:
             raise
@@ -1833,4 +1907,5 @@ class Brain:
                 )
             if visitor:
                 fleet.leave(visitor)
-            self.busy.discard(slot)
+            self.asked.discard(message)
+            self.busy -= Counter([slot])

@@ -48,9 +48,7 @@ export function Drive({
   const preset = shares.map(share => Math.round(share * cfg.reach.speed * 100) / 100)
   const { targets, focus } = robot
   const able = targets.filter(ready)
-  const still = !targets.some(free)
   const shown = focus ?? able[0] ?? null
-  const driving = targets.some(d => d.control.driving)
   const armed = targets.some(d => d.control.armed)
   const driveDisabled = !targets.some(canWalk) || cameraStale || !open
   const hold = useDrive(robot, !driveDisabled, keys, preset[speed], usingCamera)
@@ -64,7 +62,7 @@ export function Drive({
         ...available.filter(key => !favorites.includes(key)),
       ]
     : favorites
-  const shows = (name: string) => (d: Duck) => free(d) && d.expressions.includes(name)
+  const shows = (name: string) => (d: Duck) => ready(d) && d.expressions.includes(name)
   const canSit = (d: Duck) => d.seat === false && d.locomotion !== 'roller'
   const down = targets.some(canSit) || !targets.some(d => d.seat === true)
   function express(name: string) {
@@ -91,12 +89,12 @@ export function Drive({
   const seat = targets.some(d => d.seat != null) && (
     <button
       class={'pad-button seat' + (down ? '' : ' next')}
-      disabled={still || driving || (down && !targets.some(canSit))}
+      disabled={!able.length || (down && !targets.some(canSit))}
       onClick={() =>
         void command(
           'seat',
           { name: down ? 'sit' : 'stand' },
-          d => free(d) && (down ? canSit(d) : d.seat === true),
+          d => ready(d) && (down ? canSit(d) : d.seat === true),
         )
       }
     >
@@ -152,7 +150,7 @@ export function Drive({
             <button
               key={name}
               class={targets.some(d => d.control.effect === name) ? 'playing' : ''}
-              disabled={driving || !targets.some(shows(name))}
+              disabled={!targets.some(shows(name))}
               onClick={() => express(name)}
             >
               <Face name={name} />
@@ -161,12 +159,19 @@ export function Drive({
           ))}
         </div>
       </section>
-      <Pose duck={shown} reach={cfg.reach} disabled={still} walking={driving} act={act} />
+      <Pose
+        duck={shown}
+        reach={cfg.reach}
+        disabled={!targets.some(free)}
+        walking={targets.some(d => d.control.driving)}
+        act={act}
+        fail={e => notify(err(e))}
+      />
       <Sounds
         robot={robot}
         cfg={cfg}
         duck={shown}
-        locked={!able.length}
+        locked={!able.some(d => !d.control.effect)}
         act={act}
         fail={e => notify(err(e))}
       />

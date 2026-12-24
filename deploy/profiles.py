@@ -27,10 +27,11 @@ FIELDS = (
     "AWS_SECRET_ACCESS_KEY",
     "AWS_SESSION_TOKEN",
     "DUCK_BLUETOOTH",
+    "DUCK_VISION",
     "DUCK_FRAME_RECEIVER",
     "TZ",
 )
-LATER = {"DUCK_BLUETOOTH": "0", "DUCK_FRAME_RECEIVER": "", "TZ": ""}
+LATER = {"DUCK_BLUETOOTH": "0", "DUCK_VISION": "yolox", "DUCK_FRAME_RECEIVER": "", "TZ": ""}
 DOMAIN = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
 
 
@@ -151,7 +152,7 @@ def save(env):
     private_file(folder(slug) / ".env", "".join(f"{k}={env[k]}\n" for k in FIELDS))
 
 
-def init(slug, *, name=None, port=None, domain="example.com", color="cream"):
+def init(slug, *, name=None, port=None, domain="example.com", color="cream", vision="yolox"):
     directory = folder(slug)
     if directory.exists():
         raise ValueError(f"{slug} already exists. Existing credentials were preserved.")
@@ -169,6 +170,7 @@ def init(slug, *, name=None, port=None, domain="example.com", color="cream"):
         DUCK_COLOR=color,
         DUCK_ALLOW_MOTION="0",
         DUCK_BLUETOOTH="0",
+        DUCK_VISION=vision,
         DUCK_OWNER_TOKEN=secrets.token_urlsafe(40),
         AWS_REGION="us-east-1",
     )
@@ -200,6 +202,12 @@ def motion(env, robot_id, enabled):
     if env["DUCK_MODE"] != "robot" or robot_id != env["DUCK_ROBOT_ID"]:
         raise ValueError("Specify the factory ID of this instance's attached duck")
     updated = {**env, "DUCK_ALLOW_MOTION": "1" if enabled else "0"}
+    save(updated)
+    return updated
+
+
+def vision(env, choice):
+    updated = {**env, "DUCK_VISION": choice}
     save(updated)
     return updated
 

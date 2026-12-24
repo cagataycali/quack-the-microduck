@@ -10,11 +10,17 @@ extension DemoWorld {
         agents.chatting += 1; defer { agents.chatting -= 1 }
         let turn = DemoTurn(source: "chat", model: preferences.model, prompt: text, group: random.key("group"))
         let talk = DemoTalk("chat", peers[request.body["peer"].string ?? ""], turn) { tell(DemoStore.json($0)) }
-        defer { if !talk.parts.isEmpty { store.add("agent", "reply", talk.text.isEmpty ? "Stopped" : talk.text, parts: talk.parts); answered(turn, talk.text) } }
+        var row: Int?
+        /// Also what was said before the person took the question back.
+        func kept() -> JSON {
+            if row == nil, !talk.parts.isEmpty { row = store.add("agent", "reply", talk.text.isEmpty ? "Stopped" : talk.text, parts: talk.parts).id; answered(turn, talk.text) }
+            return row.map { .number(Double($0)) } ?? .null
+        }
+        defer { _ = kept() }
         if request.body["picture"] == true, let d = eyes(talk).duck { talk.show(.pictures([await keep(d)])) }
         try await Task.sleep(for: .milliseconds(450))
         try await answer(talk, text)
-        tell(["type": "done"])
+        tell(["type": "done", "id": kept()])
     }
 
     /// The ducks a message is about: the ones it names, or the ones on the person's screen.
@@ -142,7 +148,7 @@ extension DemoWorld {
     /// An answer without a tool, from demo.json.
     private func small(_ talk: DemoTalk, _ about: String, _ who: [DemoDuck]) async throws {
         if about == "hello", preferences.gestures, talk.channel != "voice" {
-            let free = who.filter { armed($0, talk.peer) && $0.control.show == nil && $0.games.isEmpty }
+            let free = who.filter { !$0.control.off && $0.control.show == nil && $0.games.isEmpty }
             if !free.isEmpty { try await use(talk, "sound", ["sound": "greet"], on: free) { [self] d in try command(talk, d) { $0.action = "sound"; $0.name = "greet"; $0.on = true } } }
         }
         let options = content.json["talk"][about].array?.compactMap(\.string) ?? []
@@ -150,7 +156,7 @@ extension DemoWorld {
     }
     /// What worked in the agent's words, and what did not in the dashboard's.
     private func outcome(_ talk: DemoTalk, _ all: Outcomes, _ good: String) async throws {
-        let off = all.filter { !$0.ok && $0.text == "Enable controls first" }.map(\.duck.name), other = all.filter { !$0.ok && $0.text != "Enable controls first" }
+        let off = all.filter { !$0.ok && $0.text == Self.motionOff }.map(\.duck.name), other = all.filter { !$0.ok && $0.text != Self.motionOff }
         var said = all.contains(where: \.ok) ? [good] : []
         if !off.isEmpty { said.append("\(DemoMind.list(off)) \(off.count == 1 ? "waits" : "wait"): enable the controls first, then I can move \(off.count == 1 ? "it" : "them") too.") }
         said += other.map { $0.text.contains($0.duck.name) || all.count == 1 ? $0.text : "\($0.duck.name): \($0.text)" }.map { $0.hasSuffix(".") ? $0 : $0 + "." }

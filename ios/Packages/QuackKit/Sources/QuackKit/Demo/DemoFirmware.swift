@@ -95,8 +95,6 @@ extension DemoWorld {
     private func mayMove(_ d: DemoDuck, _ peer: DemoPeer?) throws {
         guard d.isReal else { throw DemoRefused("Only a real duck has this") }
         if !d.online || !d.allowMotion { throw DemoRefused(blocked(d) ?? "") }
-        if let other = d.control.stranger { throw DemoRefused("\(other.name) has control of this duck") }
-        if let owner = d.control.owner, owner !== peer { throw DemoRefused("Another tab has control of this duck") }
         if d.control.driver != nil || d.control.show != nil { throw DemoRefused("Stop the duck first") }
     }
     func getUp(_ d: DemoDuck, _ peer: DemoPeer?) throws -> String {
@@ -111,7 +109,7 @@ extension DemoWorld {
     private func rise(_ d: DemoDuck) { d.fallen = false; d.limp = false; d.started = true; d.sitting = false; d.falls = false }
     /// It goes away, and comes back by itself: nobody can press a power button in a demo.
     private func leaveNetwork(_ d: DemoDuck, for seconds: Double) {
-        disarm(d, "Connection lost"); d.finish(); d.pace = DemoTwist(); d.online = false; d.sees = []
+        halt(d, "Connection lost"); d.finish(); d.pace = DemoTwist(); d.online = false; d.sees = []
         Task { try? await Task.sleep(for: .seconds(seconds)); d.online = true; self.rise(d) }
     }
 
@@ -142,7 +140,7 @@ extension DemoWorld {
         case "robot.enable": if params["on"].bool ?? true { rise(d) } else { d.started = false }
         case "robot.init": rise(d)
         case "robot.rest": d.sitting = true; try await Task.sleep(for: .seconds(1.6)); d.started = false
-        case "robot.relax": d.limp = true; disarm(d, "The motors are off")
+        case "robot.relax": d.limp = true; halt(d, "The motors are off")
         case "robot.rebootMotors": try await Task.sleep(for: .seconds(1.2))
         case "robot.shutdown": d.sitting = true; try await Task.sleep(for: .seconds(1.6)); leaveNetwork(d, for: 25)
         default: leaveNetwork(d, for: 12)

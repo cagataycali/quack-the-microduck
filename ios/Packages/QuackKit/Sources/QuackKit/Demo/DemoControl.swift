@@ -20,17 +20,21 @@ final class DemoShow {
     var route: [(x: Double, y: Double)] = []
     init(_ peer: DemoPeer, _ steps: [DemoStep], epoch: Int, actor: String) { self.peer = peer; self.steps = steps; self.epoch = epoch; self.actor = actor }
 }
+/// A drive button that somebody holds, from its first packet until they let go. `over` says why it counts no more.
+struct DemoPress { var at: Double, over = "", told = false }
 struct DemoControlState {
+    /// How often somebody pressed Stop. What was asked for before the last one moves nothing any more.
     var epoch = 0
-    var paused = false, reason = "", keep = false
-    var owner: DemoPeer?, driver: DemoPeer?
+    /// The one switch for everybody. A real duck starts with it off.
+    var off = false
+    /// Whether it could move when the dashboard last looked.
+    var fit = false
+    var driver: DemoPeer?, presses: [String: DemoPress] = [:]
     var deadline = 0.0, byCamera = false
     var effect: String?, until = 0.0
     var show: DemoShow?
     var stance = Stance()
     var cue: (peer: String, n: Int, path: String)?
-    /// Somebody else who has the controls, for the scenes that show it.
-    var stranger: (name: String, guest: Bool)?
     var explored: [(x: Double, y: Double)] = []
 }
 struct DemoCommand {
@@ -84,6 +88,11 @@ struct DemoCommand {
 extension DemoWorld {
     static let small: Set<String> = ["head", "aim", "pose", "mouth", "express", "sound", "light", "volume"]
     static let alongside: Set<String> = ["head", "aim", "mouth", "sound", "light", "volume"]
+    /// What takes the duck's whole body. A person's press ends the one before.
+    static let body: Set<String> = ["combo", "move", "seat", "express", "photo", "play", "pose"]
+    static let motionOff = "Motion is switched off. The owner can switch it on under Drive.", newer = "Something newer came first."
+    /// A drive button counts as let go when nothing came from it for this long.
+    static let letGo = 1.5
     static let pacing = ["head": 0.05, "pose": 0.05, "mouth": 0.05, "light": 0.05, "volume": 0.05, "aim": 0.15, "wheee": 0.1]
     static let gameNames: [GameName: String] = [.ball: "Ball game", .laser: "Laser chase", .solo: "Wander", .theremin: "Theremin", .follow: "Follow me"]
 
@@ -97,10 +106,6 @@ extension DemoWorld {
         if !d.started { return "The duck has not started. Press Start." }
         return nil
     }
-    func armed(_ d: DemoDuck, _ peer: DemoPeer?) -> Bool {
-        if d.control.stranger != nil { return false }
-        return !d.isReal && !d.control.paused || peer != nil && d.control.owner === peer
-    }
     func note(_ actor: String, _ kind: String, _ text: String, _ d: DemoDuck, _ channel: String = "chat") { store.add(actor, kind, text, channel, d.name) }
 
     func release(_ d: DemoDuck, _ peer: DemoPeer?) {
@@ -110,83 +115,107 @@ extension DemoWorld {
         event(d, "release", ["step": d.control.show.map { .number(Double($0.at)) } ?? .null])
         note("operator", "drive", "Released drive", d)
     }
-    func disarm(_ d: DemoDuck, _ why: String) {
+    /// Ends everything at once: driving, the combo and games.
+    func halt(_ d: DemoDuck, _ why: String) {
+        if let show = d.control.show, show.over.isEmpty { show.over = why }
+        for id in d.control.presses.keys { d.control.presses[id]!.over = "The duck was stopped. Let go and press again." }
         release(d, d.control.driver)
         level(d)
         endGames(d)
-        d.control.owner = nil; d.control.epoch += 1
-        d.control.paused = !d.control.keep; d.control.reason = why
         if !d.isReal { d.control.effect = nil }
         note("system", "control", why, d)
         endRun(d, d.online ? "disarmed" : "offline")
-        adopt(d)
     }
     private func endGames(_ d: DemoDuck) { if !d.games.isEmpty { d.games = [:]; d.gaze = DemoPose(); d.target = nil } }
     func level(_ d: DemoDuck) { d.height = 0; d.roll = 0; d.pitch = 0; d.beak = 0; d.control.stance = Stance() }
-    /// Kept controls come back by themselves to whoever is there.
-    private func adopt(_ d: DemoDuck) {
-        guard d.isReal, d.control.keep, d.control.owner == nil, d.control.stranger == nil, blocked(d) == nil, let peer = peers.values.filter({ $0.line != nil }).max(by: { $0.id < $1.id }) else { return }
-        d.control.owner = peer; d.control.epoch += 1; d.control.paused = false; d.control.reason = ""
-        note("system", "control", "Controls back on", d)
+    /// Ends what goes on, for something newer.
+    private func giveWay(_ d: DemoDuck) {
+        for (id, press) in d.control.presses where press.over.isEmpty { d.control.presses[id]!.over = Self.newer }
+        if let show = d.control.show, show.over.isEmpty { show.over = Self.newer }
+        release(d, d.control.driver)
+    }
+    /// A packet from somebody who holds a drive button. The newest press has the duck, whoever makes it.
+    private func steer(_ d: DemoDuck, _ peer: DemoPeer) throws {
+        let old = d.control.presses[peer.id], brokeOff = old.map { real - $0.at > Self.letGo } ?? false
+        var press = old ?? DemoPress(at: real)
+        if old == nil || brokeOff && press.told { giveWay(d); press = DemoPress(at: real) }
+        // Nobody let go, so this is no new press: the connection hung, and meanwhile somebody else may have the duck.
+        else if brokeOff, press.over.isEmpty { press.over = "The connection was gone for a moment. Let go and press again." }
+        press.at = real; press.told = !press.over.isEmpty
+        d.control.presses[peer.id] = press
+        if press.told { throw DemoRefused(press.over) }
     }
     /// What the dashboard checks all the time.
     func supervise(_ d: DemoDuck) {
-        if d.control.owner != nil, let why = blocked(d) { disarm(d, why) }
-        if let driver = d.control.driver, now >= d.control.deadline || !d.standing { release(d, driver); d.control.epoch += 1 }
+        let problem = blocked(d)
+        if let problem, d.control.fit { halt(d, problem) }
+        d.control.fit = problem == nil
+        // Nothing came from the button for a moment: it stands still until the next packet of the same hold.
+        if let driver = d.control.driver, now >= d.control.deadline || !d.standing { release(d, driver) }
         if d.control.effect != nil, now >= d.control.until { d.control.effect = nil }
-        adopt(d)
     }
     func leave(_ peer: DemoPeer) {
         peers[peer.id] = nil
         // A call through the duck's own microphone ends with the screen that began it.
         for (id, call) in agents.lines where call.peer === peer { endDeviceCall(id) }
+        // What they hold, asked for or walk ends. A game goes on while anybody is here.
+        let alone = !peers.values.contains { $0.line != nil }
         for d in ducks {
-            if d.control.owner === peer { disarm(d, "Controller disconnected") } else if d.control.show?.peer === peer { d.control.epoch += 1 }
-            if d.control.driver === peer { release(d, peer) }
+            d.control.presses[peer.id] = nil
+            if let show = d.control.show, show.peer === peer, show.over.isEmpty { show.over = "Whoever asked for it left." }
+            release(d, peer)
+            if alone { level(d); endGames(d) }
         }
     }
 
     func stop(_ d: DemoDuck, _ actor: String, source: String = "", release: Bool = false) -> String {
         let playing = !d.games.isEmpty
         event(d, "stop"); endRun(d, "stopped")
-        d.control.stranger = nil
-        if release { d.control.keep = false }
-        disarm(d, "\(actor) pressed \(release ? "Release" : "Stop")" + (source.isEmpty ? "" : " · \(source)"))
+        d.control.epoch += 1
+        if release { d.control.off = true }
+        halt(d, "\(actor) \(release ? "switched motion off" : "pressed Stop")" + (source.isEmpty ? "" : " · \(source)"))
         d.falls = false; d.finish(); d.pace = DemoTwist(); d.control.effect = nil
         note(actor, "stop", "Zero velocity acknowledged", d)
-        return "\(playing ? "Drive and games stopped." : "Drive stopped.") \(d.control.keep ? "Controls stay on." : "Controls paused.")"
+        return (playing ? "Drive and games stopped." : "Drive stopped.") + (d.control.off ? " Motion is off." : "")
     }
 
     func perform(_ d: DemoDuck, _ peer: DemoPeer?, _ cmd: DemoCommand, actor: String = "operator", show: DemoShow? = nil) throws -> String {
         if cmd.action == "stop" { return stop(d, actor) }
         guard let peer, peers[peer.id] != nil else { throw DemoRefused("Open the dashboard to control this duck") }
-        if cmd.action == "release" { if d.control.show == nil { release(d, peer) }; return "Released" }
+        if cmd.action == "release" { d.control.presses[peer.id] = nil; if d.control.show == nil { release(d, peer) }; return "Released" }
         if cmd.action == "play", !cmd.on { endGames(d); event(d, "end_game"); note(actor, "play", "Ended the game", d); return "Game ended" }
         supervise(d)
         guard cmd.epoch == d.control.epoch else { throw DemoRefused("Controls changed. Try again.") }
         guard (-0.2...(cmd.action == "drive" ? 0.45 : 1.5)).contains(real - cmd.stamp) else { throw DemoRefused("Control packet expired") }
-        if let why = blocked(d) { throw DemoRefused(why) }
         if cmd.action == "arm" {
-            guard actor == "operator" else { throw DemoRefused("Only a person can enable the controls") }
-            if let other = d.control.stranger { guard other.guest else { throw DemoRefused("Another controller has this duck") }; d.control.stranger = nil }
-            if let owner = d.control.owner, owner !== peer { throw DemoRefused("Another controller has this duck") }
-            if d.isReal { d.control.owner = peer; d.control.keep = cmd.keep }
-            d.control.epoch += 1; d.control.paused = false; d.control.reason = ""
-            note(actor, "control", "Controls enabled", d)
-            return "Controls enabled"
+            guard actor == "operator" else { throw DemoRefused("Only a person can switch motion on") }
+            if d.isReal, !d.allowMotion { throw DemoRefused(blocked(d) ?? "") }
+            if d.control.off { d.control.off = false; note(actor, "control", "Motion is on", d) }
+            return "Motion is on"
         }
-        guard armed(d, peer) else { throw DemoRefused("Enable controls first") }
-        if let running = d.control.show, running !== show { throw DemoRefused("A combo is running. Press Stop to end it.") }
+        if d.control.off { throw DemoRefused(Self.motionOff) }
+        if let why = blocked(d) { throw DemoRefused(why) }
         if let show, !show.over.isEmpty { throw DemoRefused(show.over) }
-        if let driver = d.control.driver, driver !== peer { throw DemoRefused("Another tab is driving") }
-        if actor != "operator", !(Self.small.contains(cmd.action) || cmd.action == "combo" || (show != nil || cmd.action == "play" || cmd.action == "photo") && preferences.moves) { throw DemoRefused("This control is manual") }
-        if let game = d.games.keys.first, !["sound", "light", "volume", "play", "drive"].contains(cmd.action), !(cmd.action == "move" && game != .solo) {
-            throw DemoRefused("\(Self.gameNames[game]!) is running. End it first.")
+        let beside = Self.alongside.contains(cmd.action)
+        /// Whether a game that runs does not go together with this.
+        var inTheWay: Bool { !d.games.isEmpty && !["sound", "light", "volume", "play", "drive"].contains(cmd.action) && !(cmd.action == "move" && d.games[.solo] == nil) }
+        if show == nil, actor == "operator" {
+            if cmd.action == "drive" {
+                try steer(d, peer)
+                if d.control.show != nil { return "Waiting" }
+            } else if Self.body.contains(cmd.action) {
+                // The combo that ends here finds out at its next step. It lets the duck go at once.
+                if d.control.show != nil || d.control.driver != nil { giveWay(d); d.control.show = nil }
+                if inTheWay { endGames(d) }
+            }
         }
+        if let running = d.control.show, running !== show, !beside { throw DemoRefused("A combo is running. Press Stop to end it.") }
+        if cmd.action == "drive", let driver = d.control.driver, driver !== peer { throw DemoRefused("Wait for the duck to be standing and idle") }
+        if actor != "operator", !(Self.small.contains(cmd.action) || cmd.action == "combo" || (show != nil || cmd.action == "play" || cmd.action == "photo") && preferences.moves) { throw DemoRefused("This control is manual") }
+        if inTheWay { throw DemoRefused("\(Self.gameNames[d.games.keys.first!]!) is running. End it first.") }
         let effect = d.control.effect != nil
         if cmd.action == "drive" { return try drive(d, peer, cmd, actor: actor, show: show, busy: effect) }
 
-        let beside = Self.alongside.contains(cmd.action)
         if d.control.driver != nil && !beside || effect || !d.isReal && d.playing != nil { throw DemoRefused("Wait for the current action to finish") }
         let riding = cmd.action == "sound" && cmd.name == "wheee", pace = riding ? "wheee" : cmd.action
         if real - (peer.lastWrite[d.id + pace] ?? -.infinity) < Self.pacing[pace] ?? 0.35, !(riding && !cmd.on) { throw DemoRefused("Wait a moment between commands") }
@@ -309,10 +338,11 @@ extension DemoWorld {
             "nearby": online && d.isReal ? [["id": 41822, "rssi": .number((-68 + 4 * sin(t / 9)).rounded()), "age": 240, "singing": false]] : [],
             "cue": c.cue.flatMap { $0.peer == peer?.id ? [.number(Double($0.n)), .string($0.path)] : nil } ?? .null,
         ]
-        let holder: (name: String, guest: Bool)? = c.stranger ?? (c.owner != nil && c.owner !== peer ? ("Another tab", false) : nil)
+        let mover = c.driver ?? c.show?.peer, other = mover?.line != nil && mover !== peer
         data["control"] = [
-            "epoch": .number(Double(c.epoch)), "stamp": .number(real), "armed": .bool(armed(d, peer)), "paused": .bool(c.paused), "pause_reason": .string(c.reason),
-            "holding": .bool(peer != nil && c.owner === peer), "keep": .bool(c.keep), "busy": .bool(holder != nil), "holder": .maybe(holder?.name), "guest": .bool(holder?.guest ?? false),
+            "epoch": .number(Double(c.epoch)), "stamp": .number(real), "armed": .bool(!c.off), "paused": .bool(c.off), "pause_reason": .string(c.off ? "Motion is off" : ""),
+            "holding": .bool(peer != nil && d.isReal && !c.off), "keep": .bool(!c.off), "busy": false, "holder": .null, "guest": false,
+            "by": .maybe(other ? "Another screen" : nil), "next": .strings([]),
             "blocked": .maybe(blocked(d)), "driving": .bool(c.driver != nil), "effect": .maybe(c.effect),
             "combo": c.show.map { ["steps": .strings($0.steps.map(\.label)), "at": .number(Double($0.at))] } ?? .null,
         ]

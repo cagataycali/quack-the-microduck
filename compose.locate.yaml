@@ -1,0 +1,30 @@
+# Locate Anything: names whatever you ask for in the camera picture. It needs an NVIDIA GPU, see locate/README.md.
+# A container of its own has the GPU and no network. It meets the dashboard at a socket in this volume.
+services:
+  dashboard:
+    volumes: ["locate:/run/locate:ro"]
+  locate:
+    build: ./locate
+    restart: unless-stopped
+    init: true
+    runtime: nvidia
+    network_mode: none
+    read_only: true
+    # Who may open the GPU of a Jetson. scripts/duck.py looks the numbers up.
+    group_add: ["${VIDEO_GROUP:-44}", "${RENDER_GROUP:-993}"]
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 2
+    mem_limit: 16g
+    pids_limit: 256
+    volumes:
+      - ./locate/weights:/weights:ro
+      - locate:/run/locate
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+volumes:
+  locate:

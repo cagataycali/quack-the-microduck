@@ -74,18 +74,13 @@ export function Thinker({
     </div>
   )
   const waiting = gestures && (
-    <Waiting
-      robot={robot}
-      ducks={robot.targets.filter(d => d.id === duck.id)}
-      show={(name, about) => go(name as DialogName, about)}
-      notify={report}
-    />
+    <Waiting robot={robot} ducks={robot.targets.filter(d => d.id === duck.id)} notify={report} />
   )
   const may = (
     <Toggle
       icon="gamepad"
       title="May gesture"
-      about="It moves, walks and makes faces by itself, once the controls are on. What you do comes first."
+      about="It moves, walks and makes faces by itself, while motion is on. What people do comes first."
       on={gestures}
       disabled={busy}
       change={value => set({ gestures: value })}

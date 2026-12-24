@@ -43,6 +43,9 @@
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
+.feed.paused .video {
+  opacity: 0.35;
+}
 .viewer-status > span {
   max-width: 340px;
   text-wrap: balance;
@@ -353,6 +356,17 @@
   stroke: #ffd23e;
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
+}
+.thing,
+.thing .sight {
+  transition:
+    transform 0.25s linear,
+    width 0.25s linear,
+    height 0.25s linear;
+}
+.thing.late {
+  opacity: 0;
+  transition: opacity 1.2s ease-in;
 }
 .sight.ball {
   stroke: #d79bff;

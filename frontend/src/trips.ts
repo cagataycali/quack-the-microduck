@@ -1,7 +1,7 @@
 import { err, type Duck } from './api'
 import { explore, lookAround, stepTo, type Goal } from './map'
 import { sure } from './sheet'
-import { free, type Flock } from './useFlock'
+import { ready, type Flock } from './useFlock'
 
 /** Asks before real ducks walk by themselves. A simulated one has no floor to clear. */
 export async function floorIsClear(ducks: Duck[], does: string) {
@@ -27,7 +27,7 @@ export function trips(duck: Duck, robot: Flock, notify: (text: string) => void) 
   async function walk(step: string, does: string) {
     if (!(await floorIsClear([duck], does))) return
     try {
-      await robot.send('combo', { steps: [step] }, d => mine(d) && free(d))
+      await robot.send('combo', { steps: [step] }, d => mine(d) && ready(d))
       robot.aim(null)
     } catch (e) {
       notify(err(e))

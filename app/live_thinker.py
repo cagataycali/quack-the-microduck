@@ -105,7 +105,7 @@ class LiveThinker:
         if (
             self.fleet.get(self.start.duck) is not control
             or control.epoch != self.start.epoch
-            or not control.armed(self.peer)
+            or control.off
         ):
             raise Refused("Controls changed or expired. Start again when ready.")
         if control.driver or control.games or control.stopping:
@@ -275,7 +275,7 @@ class LiveThinker:
                 if reaction.expression == "stop":
                     await self.control.stop("Thinker")
                     self.thinker.learn(reaction)
-                    await ws.send_json({"type": "end", "text": "Interaction stopped. Controls paused."})
+                    await ws.send_json({"type": "end", "text": "Interaction stopped."})
                     return
                 self.thinker.learn(reaction)
                 if number > latest:

@@ -36,10 +36,10 @@ SMALL = ("head", "aim", "pose", "mouth", "express", "sound", "light", "volume")
 ALONGSIDE = ("head", "aim", "mouth", "sound", "light", "volume")
 PLAYFUL = ("sound", "light", "volume", "play", "drive")
 LASTING = {"photo": "Only the owner takes photos", "volume": "Only the owner changes the volume"}
-# Agents that work without a dashboard. They borrow the controls that a person kept on.
+# Agents that work without a dashboard.
 REMOTE = ("telegram", "thinker", "mcp")
-# What a person does by hand that ends whatever the duck's Thinker began by itself.
-TAKES_OVER = ("drive", "combo", "move", "seat", "express", "photo", "play")
+# What takes the duck's whole body, so only one of them goes on at a time. A person's press ends the one before.
+BODY = ("combo", "move", "seat", "express", "photo", "play", "pose")
 PACE = {
     "head": 0.05,
     "pose": 0.05,
@@ -52,8 +52,22 @@ PACE = {
 }
 SETTLE = 1.5
 PHOTO = 8
-# How long telemetry may stall before an armed owner loses control. Driving stops at once either way.
+# How long telemetry may stall before a combination and a game end too. Driving stops at once.
 STALL_GRACE = 5.0
+# A drive button counts as let go when nothing came from it for this long. Pages say so themselves, with "release".
+LET_GO = 1.5
+# Somebody who drives by tapping lets go many times. What waits in line begins only after a pause of this length.
+TAPPING = 1.0
+# How long a press may take until whoever pressed is told that it comes next, and how long anything waits in line.
+SOON = 1.2
+PATIENCE = 120
+OFF = "Motion is switched off. The owner can switch it on under Drive."
+STOPPED = "Somebody pressed Stop."
+FIRST = "A person asked for something else, which comes first."
+# A real duck glances around by itself once nobody has steered its head for two seconds. That is `[idle]` in its
+# robotd.toml, which counts only when the robot starts. Telling it every HOLD seconds where its head is keeps it still.
+# A look that was asked for needs SETTLED seconds to arrive, and the glancing 1.5 to fade out.
+HOLD, SETTLED, ASTRAY = 0.8, 1.2, 4.0
 # The watchdog looks every 0.04 seconds. When it comes this late, the app itself stood still.
 LATE = 0.3
 
@@ -123,6 +137,29 @@ class Peer:
 
 
 @dataclass(eq=False)
+class Press:
+    """A drive button that somebody holds, from its first packet until they let go. `over` says why it counts no more."""
+
+    at: float = 0.0
+    over: str = ""
+    told: bool = False
+
+
+@dataclass(eq=False)
+class Turn:
+    """A place in line for the duck's body."""
+
+    label: str
+    peer: Peer
+    # Whether the duck's own Thinker wants it, which gives way to everyone.
+    own: bool = False
+    over: str = ""
+    # Whether it is this one's turn now, and whether nobody waits for its answer any more.
+    going: bool = False
+    told: bool = False
+
+
+@dataclass(eq=False)
 class Show:
     peer: Peer
     steps: list
@@ -148,6 +185,17 @@ def seats(name):
     return any(k.get("skill") for k in TRACKS.get(name, ()))
 
 
+def newer(by, to=None):
+    """Why something ends: `by` began something else. Said to `to`, or in the log."""
+    if by.guest and by is not to:
+        return f"{by.guest.name} took over."
+    return (
+        "The owner took over."
+        if to is not None and to.guest and by is not to
+        else "Something newer came first."
+    )
+
+
 def switch(game, on, alone=False):
     if game == "ball":
         return {"active": on, "autonomous": on and alone}
@@ -165,13 +213,21 @@ class Controller:
         self.cfg, self.device, self.store = cfg, device, store
         self.device.unverified.update(json.loads(store.get(f"tuned:{cfg.slug}", "[]")))
         self.sim = cfg.mode == "sim"
-        # Controls the owner chose to keep on: Stop, a stall or a closed tab never needs Enable again.
-        self.keep = not self.sim and store.get(f"keep_controls:{cfg.slug}", "off") == "on"
+        # The one switch for everybody. A real duck starts with it off, until a person switched motion on once. Older
+        # versions kept that choice under another name.
+        before = "on" if self.sim else store.get(f"keep_controls:{cfg.slug}", "off")
+        self.off = store.get(f"motion:{cfg.slug}", before) != "on"
         self.peers = {}
-        self.owner = self.driver = None
+        # Who drives by hand or walks in a combination at this moment, every button that is held, and what waits.
+        self.driver = None
+        self.presses = {}
+        self.line = []
+        self.jobs = set()
+        self.let_go = -math.inf
         self.driving_by_camera = False
-        self.pause_reason = ""
         self.deadline = 0
+        # Whether the duck was fine when the watchdog last looked. Only a change is worth a line in the log.
+        self.fit = False
         self.stalled_since = 0.0
         # Leg readings while driving a real duck, to nudge a walking policy that keeps standing.
         self.legs, self.swung_at, self.moved_at, self.moving_since = None, 0.0, 0.0, 0.0
@@ -181,11 +237,13 @@ class Controller:
         # robotd keeps the last head command, including a clamped camera tap, and shows it again as soon as
         # the duck moves. Unknown after a restart, so the first walk re-centres it.
         self.head_held = not self.sim
+        # Whether a real duck may glance around by itself. Else `gaze` is where its head stays, and None while a look that
+        # somebody asked for is on its way.
+        self.lively = store.get(f"idle:{cfg.slug}", "on") == "on"
+        self.gaze, self.hold_at, self.sure_until, self.astray = list(NEUTRAL.values()), 0.0, 0.0, None
+        # How often somebody pressed Stop. What was asked for before the last one moves nothing any more.
         self.epoch = 0
-        # The generation in which a person last enabled the controls or anyone pressed Stop. A fall only adds to
-        # `epoch`, so an answer from before it may still get the duck up.
-        self.decided = 0
-        self.paused = self.stopping = self.busy = False
+        self.stopping = self.busy = False
         self.loading = False
         self.revision = device.revision
         # Whether this duck answered since it last went away. Trying to reach it is not news, coming and going is.
@@ -196,6 +254,7 @@ class Controller:
         self.film = deque(maxlen=20)
         self.recording = None
         self.capture = None
+        self.finder = None
         self.show = None
         self.cue = ("", 0, "")
         # Edges of the map explored already, so exploring moves on to new ones, and the trip under way.
@@ -203,10 +262,8 @@ class Controller:
         self.journey = None
         self.games = {}
         self.ended = {}
-        # The game that the duck's own Thinker began last, and who holds the controls while it goes on between
-        # two turns of the Thinker with no dashboard open.
-        self.begun, self.lodger = "", None
-
+        # The game that the duck's own Thinker began last, and who began the last game of all.
+        self.begun, self.player = "", None
         self.ending = set(store.get(f"games:{cfg.slug}").split()) & GAMES.keys()
         self.winding = None
         self.stance = {"height": 0.0, "roll": 0.0, "pitch": 0.0, "open": 0.0}
@@ -246,41 +303,29 @@ class Controller:
         if not isinstance(peer, Peer):
             peer = Peer(peer)
         self.peers[peer.id] = peer
-        self.hand_over(peer)
         if not self.sim:
             self.device.wanted.set()
         return peer
 
-    def hand_over(self, peer):
-        """Give a person who opens the dashboard the controls an agent borrowed while nobody was there, or the
-        next agent those that only a game between two turns still holds. What goes on is not interrupted."""
-        held = self.owner
-        if peer.guest or held is None or held.identity not in REMOTE:
-            return
-        if held is not self.lodger and peer.identity in REMOTE:
-            return
-        self.owner = peer
-        if self.driver is held:
-            self.driver = peer
-        if self.show and self.show.peer is held:
-            self.show.peer = peer
-        if held is self.lodger:
-            self.lodger = None
-            self.peers.pop(held.id, None)
-
     def leave(self, peer):
-        if self.owner is peer and peer.identity in REMOTE and self.roaming:
-            self.lodger = peer
-            return
+        """Somebody closes the page. What they hold, asked for or walk ends. A game or a pose stays while anybody is
+        here."""
         self.peers.pop(peer.id, None)
-        if self.owner is peer:
-            self.disarm("Controller disconnected")
-        elif self.show and self.show.peer is peer:
-            self.epoch += 1
+        self.presses.pop(peer, None)
+        gone = "Whoever asked for it left."
+        for turn in self.line:
+            if turn.peer is peer:
+                turn.over = turn.over or gone
+        if self.show and self.show.peer is peer:
+            self.show.over = self.show.over or gone
         if self.driver is peer:
             self.release(peer)
-        if not self.peers and self.sim and not self.roaming:
-            self.ending |= self.games.keys()
+        if not self.peers:
+            self.leaning = self.leaning or any(self.stance.values())
+            self.level()
+            if not self.roaming:
+                self.ending |= self.games.keys()
+                self.games = {}
         self.rest_link()
 
     def rest_link(self):
@@ -288,8 +333,13 @@ class Controller:
             return
         if self.ending or self.leaning:
             self.device.wanted.set()
-        elif not self.peers and time.monotonic() >= self.read_until:
+        elif not self.peers and not self.roaming and time.monotonic() >= self.read_until:
             self.device.wanted.clear()
+
+    @property
+    def house(self):
+        """The duck itself, for its agents. They need no dashboard to be open."""
+        return Peer("house")
 
     @property
     def roaming(self):
@@ -379,31 +429,158 @@ class Controller:
             self.sim or self.device.state.get("policy") in ("stand", "walk")
         )
 
-    def armed(self, peer):
-        return self.sim and not self.paused or (peer is not None and self.owner is peer)
-
     def stalled(self):
         d = self.device
         return not d.online() or time.monotonic() - d.last_health > 4
 
-    def keep_on(self, keep):
-        if self.sim or keep == self.keep:
-            return
-        self.keep = keep
-        self.store.put(f"keep_controls:{self.cfg.slug}", "on" if keep else "off")
+    def switch(self, on):
+        """Motion on or off, for everybody and until somebody changes it."""
+        if self.off is on:
+            self.off = not on
+            self.store.put(f"motion:{self.cfg.slug}", "on" if on else "off")
 
-    def adopt(self):
-        if self.sim or not self.keep or self.owner or self.stopping or self.blocked(gentle=True):
-            return
-        tabs = [peer for peer in self.peers.values() if peer.guest is None]
-        if not tabs:
-            return
-        # A person who is there comes before an agent that only visits.
-        self.owner = next((peer for peer in reversed(tabs) if peer.identity not in REMOTE), tabs[-1])
-        self.epoch += 1
-        self.paused = False
-        self.pause_reason = ""
-        self.note("system", "control", "Controls back on")
+    def occupied(self, peer=None):
+        """Whether the duck's body is at something. A walk of `peer` itself does not count."""
+        now = time.monotonic()
+        return bool(
+            self.show
+            or self.driver
+            and self.driver is not peer
+            or self.busy
+            or self.stopping
+            or self.effect_until > now
+            or (self.sim or now < self.effect_until + SETTLE)
+            and not self.device.idle()
+        )
+
+    def give_way(self, by):
+        """End what goes on and everything in line, for something newer that `by` wants. A move that a real duck
+        plays goes on to its end, because nothing can cut it short there."""
+        for turn in self.line:
+            turn.over = turn.over or (FIRST if turn.own else newer(by, turn.peer))
+        for peer, press in self.presses.items():
+            press.over = press.over or newer(by, peer)
+        if self.show:
+            self.show.over = self.show.over or (FIRST if self.show.own else newer(by, self.show.peer))
+        self.release(self.driver)
+
+    def steer(self, peer):
+        """A packet from somebody who holds a drive button. The newest press has the duck, whoever makes it. Returns
+        what to answer while the duck is not ready to walk for them, or "" when it is."""
+        now = time.monotonic()
+        press = self.presses.get(peer)
+        broke_off = press and now - press.at > LET_GO
+        if press is None or broke_off and press.told:
+            self.end_roaming()
+            self.give_way(peer)
+            press = self.presses[peer] = Press()
+        elif broke_off:
+            # Nobody let go, so this is no new press: the connection hung, and meanwhile somebody else may have the duck.
+            press.over = press.over or "The connection was gone for a moment. Let go and press again."
+        press.at = now
+        if press.over:
+            press.told = True
+            raise Refused(press.over)
+        return "Waiting" if self.occupied(peer) else ""
+
+    async def clear_way(self, turn, pause=0.0):
+        """Wait in line until the duck's body is free for this turn."""
+        since = time.monotonic()
+        while True:
+            now = time.monotonic()
+            if turn.over:
+                raise Refused(turn.over)
+            if self.line[0] is turn:
+                if not self.occupied() and now - self.let_go >= pause:
+                    turn.going = True
+                    return
+                under_way = self.show or self.driver or self.busy or self.stopping
+                if not under_way and (problem := self.blocked()):
+                    raise Refused(problem)
+            if now - since > PATIENCE:
+                raise Refused(f"{self.cfg.name} was busy for two minutes. Ask again.")
+            await asyncio.sleep(0.04)
+
+    @contextlib.asynccontextmanager
+    async def turn(self, peer, label, *, now=False, own=False):
+        """An agent's turn with the duck's body: after what goes on, or instead of it. The duck's own Thinker never
+        takes it from a person, and gives it to everyone who asks."""
+        if own:
+            if self.driver or self.show and not self.show.own or any(not turn.own for turn in self.line):
+                raise Refused(f"{self.cfg.name} is doing what somebody asked for. Let it finish.")
+        else:
+            if self.show and self.show.own:
+                self.show.over = self.show.over or FIRST
+            for turn in self.line:
+                if turn.own:
+                    turn.over = turn.over or FIRST
+        if now:
+            self.give_way(peer)
+        turn = Turn(label, peer, own)
+        self.line.append(turn)
+        try:
+            await self.clear_way(turn, 0.0 if now or own else TAPPING)
+            if now and self.games:
+                await self.end_and_stand(list(self.games), "agent")
+            yield
+        finally:
+            self.line.remove(turn)
+
+    async def insist(self, peer, cmd, who):
+        """A press on a button while the duck is at something else. It ends that and comes next. When a move has to
+        play to its end first, whoever pressed is told so and need not wait."""
+        self.give_way(peer)
+        turn = Turn(self.title(cmd), peer)
+        self.line.append(turn)
+        job = asyncio.create_task(self.take_turn(turn, cmd, who))
+        self.jobs.add(job)
+        job.add_done_callback(self.jobs.discard)
+        job.add_done_callback(lambda done: done.cancelled() or done.exception())
+        done, _ = await asyncio.wait({job}, timeout=SOON)
+        if done:
+            return job.result()
+        turn.told = True
+        return f"Next · {turn.label}"
+
+    async def take_turn(self, turn, cmd, who):
+        try:
+            await self.clear_way(turn)
+            if self.roaming or self.in_the_way(cmd):
+                await self.end_and_stand(list(self.games), who)
+            cmd = cmd.model_copy(update={"stamp": time.monotonic()})
+            return await self.perform(turn.peer, cmd, turn=turn)
+        except Refused as exc:
+            if turn.told and not turn.over:
+                self.note(who, "warning", f"{turn.label}: {exc}")
+            raise
+        finally:
+            self.line.remove(turn)
+
+    def in_the_way(self, cmd):
+        """Whether a game that runs does not go together with this."""
+        return bool(
+            self.games
+            and cmd.action not in PLAYFUL
+            and not (cmd.action == "move" and "solo" not in self.games)
+        )
+
+    def title(self, cmd):
+        if cmd.action == "combo":
+            return ", ".join(cmd.steps)
+        if cmd.action == "move" and (move := self.device.moves().get(cmd.name)):
+            return move.label
+        if cmd.action == "play" and cmd.name in GAMES:
+            return GAMES[cmd.name].label
+        return (cmd.name or cmd.action).replace("_", " ").capitalize()
+
+    def whose(self, peer):
+        """Who else moves the duck at this moment, as `peer` should read it."""
+        busy = self.driver or self.show and self.show.peer
+        if not busy or busy is peer or busy.identity in ("house", *REMOTE):
+            return None
+        if busy.guest:
+            return busy.guest.name
+        return "The owner" if peer and peer.guest else "Another screen"
 
     def centre_head(self):
         """Walking starts with the head ahead, so a look held from before cannot pull it aside mid-walk."""
@@ -411,6 +588,48 @@ class Controller:
             with contextlib.suppress(Refused):
                 self.device.tell("robot.head", dict(NEUTRAL))
                 self.head_held = False
+                self.gaze = list(NEUTRAL.values())
+
+    def look_around(self, on, actor):
+        """Let a real duck glance around while it is idle, or keep its head still, until somebody changes it. It holds
+        while the dashboard is connected to the duck, and also with motion off, because it only ends a movement."""
+        if self.sim:
+            raise Refused("Only a real duck glances around by itself")
+        self.lively = on
+        self.store.put(f"idle:{self.cfg.slug}", "on" if on else "off")
+        self.gaze, self.hold_at, self.astray = list(NEUTRAL.values()), 0.0, None
+        self.sure_until = time.monotonic() + SETTLED + HOLD
+        said = "Glances around while idle" if on else "Keeps its head still while idle"
+        self.note(actor, "head", said)
+        return said + ("." if self.device.online() else ", from when it is back online.")
+
+    def keep_still(self, now):
+        device = self.device
+        if self.lively or self.sim or now < self.hold_at:
+            return
+        self.hold_at = now + HOLD
+        if not device.online() or not device.idle() or self.occupied() or device.games():
+            # The head belongs to that now. Glancing starts two seconds after it at the earliest.
+            self.sure_until = now + SETTLED + HOLD
+            return
+        head = device.state["head"]
+
+        def far(there, limit):
+            return any(abs(a - b) > limit for a, b in zip(head, there))
+
+        if self.gaze is None:
+            self.gaze = list(head)
+        elif now > self.sure_until and far(self.gaze, 0.06):
+            # Somebody else steers it, such as a gamepad. Where they leave it, it stays.
+            since, before = self.astray or (now, head)
+            self.astray = since, head
+            if since == now or far(before, 0.02) and now - since < ASTRAY:
+                return
+            if not far(before, 0.02):
+                self.gaze = list(head)
+        self.astray = None
+        with contextlib.suppress(Refused):
+            device.tell("robot.head", dict(zip(NEUTRAL, self.gaze)))
 
     def gait(self, twist, now):
         """Add a short sideways nudge while a moving command leaves a real duck's legs still.
@@ -446,11 +665,6 @@ class Controller:
         yaw = (self.device.state.get("odom") or {}).get("yaw")
         return float(yaw) if isinstance(yaw, (int, float)) and math.isfinite(yaw) else None
 
-    def halt_drive(self):
-        if self.driver:
-            self.release(self.driver)
-            self.epoch += 1
-
     def agent_moves(self):
         return self.sim or self.store.allows("agent_moves")
 
@@ -461,7 +675,7 @@ class Controller:
         fallen = self.device.state.get("safety", {}).get("fallen") is not False
         return fallen or self.device.policies.get("homed") is not True
 
-    async def get_up(self, peer, actor="operator"):
+    async def get_up(self, actor="operator"):
         """Stand a fallen duck back up, or start one that has not started.
 
         robotd never refuses Start for a robot lying on the floor. It powers the joints, ramps them
@@ -474,12 +688,11 @@ class Controller:
         if problem := self.forbidden():
             raise Refused(problem)
         if actor != "operator":
+            if self.off:
+                raise Refused(OFF)
             if not self.agent_moves():
                 raise Refused("Agent walking and moves are off. Turn them on in Settings.")
-            # A fall pauses even kept controls, so keeping them on is the person's standing yes.
-            if not self.keep and not self.armed(peer):
-                raise Refused("Press Get up in the dashboard, or keep the controls on so agents can.")
-        decided = self.decided
+        epoch = self.epoch
         self.device.policies = await self.device.ask("robot.policies", {})
         if not self.down():
             return f"{self.cfg.name} is already up"
@@ -490,7 +703,7 @@ class Controller:
         if started:
             await self.device.ask("robot.enable", {"on": False, "toggle": False})
             await self.device.ticked()
-        if self.decided != decided:
+        if self.epoch != epoch:
             raise Refused("Somebody pressed Stop, so it stays down.")
         await self.device.ask("robot.enable", {"on": True, "toggle": False})
         return f"{self.cfg.name} is getting up" if fallen else f"{self.cfg.name} is starting"
@@ -538,7 +751,6 @@ class Controller:
             values = state.get(measurement)
             data[measurement] = rounded(values) if vector(values, 15) else None
         recent = online and now - d.last_health < 4
-        holder = self.owner if self.owner is not peer else None
         for view in peer.views if peer and detailed else ():
             if view == "updates":
                 data["updates"] = {"progress": d.progress, "error": d.trouble.get(view)}
@@ -569,10 +781,12 @@ class Controller:
             "games": d.games() if online else [],
             "play": d.play() if online else {},
             "sees": d.boxes() if online else [],
+            **({"found": self.finder.packet(self)} if self.finder and not self.sim else {}),
             "nearby": d.nearby() if online else [],
             "stance": self.stance,
             "light": {"on": bool(d.switches.get("flashlight")), **self.lamp} if recent else None,
             "volume": d.loudness if recent else None,
+            "glances": None if self.sim else self.lively,
             "petted": bool((state.get("hearing") or {}).get("petting")),
             "readiness": {
                 key: d.policies.get(key) if recent else None for key in ("enabled", "homed", "sitting")
@@ -584,16 +798,20 @@ class Controller:
             "recording": None if self.recording is None else int(now - self.recording),
             "cue": self.cue[1:] if peer and self.cue[0] == peer.id else None,
             "control": {
-                "pause_reason": self.pause_reason,
-                "armed": self.armed(peer) and not self.guest_limit(peer),
-                "paused": self.paused,
+                "pause_reason": "Motion is off" if self.off else "",
+                "armed": not self.off and not self.guest_limit(peer),
+                "paused": self.off,
                 "epoch": self.epoch,
                 "stamp": now,
-                "holding": bool(peer and self.owner is peer),
-                "keep": self.keep,
-                "busy": holder is not None,
-                "holder": holder.name if holder else None,
-                "guest": bool(holder and holder.guest),
+                # The apps show their button that lets a real duck go for "holding", and know "busy" and "holder" from
+                # when one screen had the controls. Now nobody has them for themselves.
+                "holding": bool(peer and not peer.guest and not self.sim and not self.off),
+                "keep": not self.off,
+                "busy": False,
+                "holder": None,
+                "guest": False,
+                "by": self.whose(peer),
+                "next": [turn.label for turn in self.line if not turn.going],
                 "blocked": self.blocked() or self.guest_limit(peer),
                 "driving": self.driver is not None,
                 "effect": self.effect if self.effect_until > now else None,
@@ -612,17 +830,23 @@ class Controller:
         self.driver = None
         self.driving_by_camera = False
         self.deadline = 0
+        if not self.show:
+            self.let_go = time.monotonic()
         try:
             self.device.drive(ZERO.copy())
             if self.capture:
                 self.capture.event("release", step=self.show.at if self.show else None)
             if not self.show:
-                self.note("operator", "drive", "Released drive")
+                self.note(peer.guest.name if peer.guest else "operator", "drive", "Released drive")
         except Refused as exc:
             self.note("system", "warning", f"Zero velocity unconfirmed. {exc}")
 
-    def disarm(self, why, log=True, kept=True):
-        """Take the controls away. When they are kept, a tab of the owner has them again at once."""
+    def halt(self, why, log=True):
+        """End everything at once: driving, the combination, what waits in line and games."""
+        for one in (*self.line, *([self.show] if self.show else [])):
+            one.over = one.over or why
+        for press in self.presses.values():
+            press.over = "The duck was stopped. Let go and press again."
         self.release(self.driver)
         if self.capture:
             self.capture.end("disarmed" if self.device.online() else "offline")
@@ -630,22 +854,12 @@ class Controller:
         self.level()
         self.ending |= self.games.keys()
         self.games = {}
-        self.owner = None
-        if self.lodger:
-            self.peers.pop(self.lodger.id, None)
-            self.lodger = None
-        self.epoch += 1
-        self.paused = not self.keep
-        self.pause_reason = why
-
         if self.sim:
             self.effect = None
             self.effect_until = 0
         self.stalled_since = 0.0
         if log:
             self.note("system", "control", why)
-        if kept:
-            self.adopt()
 
     def level(self):
         with contextlib.suppress(Refused):
@@ -695,42 +909,46 @@ class Controller:
         now = time.monotonic()
         self.rest_link()
         self.look_after_games(now)
+        self.keep_still(now)
         if self.roaming and not (self.agent_moves() and (self.sim or self.store.allows("agent_gestures"))):
             self.end_roaming()
-        if self.lodger and not self.roaming:
-            self.leave(self.lodger)
         if self.revision != self.device.revision:
             self.revision = self.device.revision
-            self.disarm("Robot link changed", log=self.answered)
+            self.halt("Robot link changed", log=self.answered)
             self.answered = self.sim
+            self.fit = False
         if not self.answered and self.device.online():
             self.answered = True
             self.note("system", "control", "The duck is online")
-        problem = self.blocked(gentle=True) if self.owner else None
+        problem = self.blocked(gentle=True)
         if problem and self.stalled():
-            # A Wi-Fi stall stops driving at once, but the owner keeps control for a few seconds.
+            # A Wi-Fi stall stops driving at once. A combination and a game get a few seconds.
             self.stalled_since = self.stalled_since or now
-            self.halt_drive()
-            if now - self.stalled_since >= STALL_GRACE:
-                self.disarm(problem)
+            self.release(self.driver)
+            if self.fit and now - self.stalled_since >= STALL_GRACE:
+                self.fit = False
+                self.halt(problem)
         elif problem:
-            self.disarm(problem)
-        else:
             self.stalled_since = 0.0
-        if self.owner and self.owner.guest and self.owner.guest.supervised and not self.attended():
-            self.disarm("The owner left")
-        if self.driver and self.driving_by_camera and not self.device.snapshot():
-            self.halt_drive()
-        if self.driver and not self.standing():
-            self.halt_drive()
-        if self.driver and now >= self.deadline:
-            if self.show:
-                # The app walks the duck itself and was slow. Nobody let go of anything: the duck stands still, and
-                # the next step of the walk passes every check again.
-                self.release(self.driver)
-            else:
-                self.halt_drive()
-        self.adopt()
+            if self.fit:
+                self.fit = False
+                self.halt(problem)
+        else:
+            self.stalled_since, self.fit = 0.0, True
+        if not self.attended() and any(
+            peer and peer.guest and peer.guest.supervised
+            for peer in (self.driver, self.show and self.show.peer, self.games and self.player)
+        ):
+            self.halt("The owner left")
+        if self.driver and (
+            self.driving_by_camera
+            and not self.device.snapshot()
+            or not self.standing()
+            # Nothing came from the button for a moment, or the app walks the duck itself and was slow. The duck stands
+            # still, and the next packet of the same hold or walk passes every check again.
+            or now >= self.deadline
+        ):
+            self.release(self.driver)
 
     async def watchdog(self):
         self.looked = time.monotonic()
@@ -753,12 +971,11 @@ class Controller:
         return self.late or time.monotonic() - self.looked > LATE
 
     async def catch_up(self):
-        """Before an agent acts: read what the robot told while the app itself stood still, and arm as the watchdog
-        would. This decides nothing. The checks come after it and see a robot that is silent, or a Stop meanwhile."""
+        """Before an agent acts: read what the robot told while the app itself stood still. This decides nothing. The
+        checks come after it and see a robot that is silent, or a Stop meanwhile."""
         if self.stood_still() and self.stalled():
             with contextlib.suppress(Refused):
                 await self.device.ticked()
-            self.adopt()
 
     async def film_camera(self):
         while not self.sim:
@@ -771,14 +988,13 @@ class Controller:
             self.capture.event("stop")
             self.release(self.driver)
             self.capture.end("stopped")
+        self.epoch += 1
         if release:
-            self.keep_on(False)
-        # A friend who had the controls gives them back to the owner who keeps them on.
-        gone = self.owner.name if self.owner and self.owner.guest else None
-        self.disarm(
-            f"{actor} pressed {'Release' if release else 'Stop'}" + (f" · {source}" if source else "")
+            self.switch(False)
+        self.halt(
+            (f"{actor} switched motion off" if release else f"{actor} pressed Stop")
+            + (f" · {source}" if source else "")
         )
-        self.decided = self.epoch
         if self.stopping:
             raise Refused("Stop already pending")
         self.stopping = True
@@ -794,11 +1010,10 @@ class Controller:
                     None,
                     (
                         "Drive and games stopped." if playing else "Drive stopped.",
-                        "Controls paused."
-                        if not self.keep
-                        else "The owner has the controls again."
-                        if actor == gone
-                        else "Controls stay on.",
+                        "The move it plays goes on to its end."
+                        if not self.sim and self.effect_until > time.monotonic()
+                        else "",
+                        "Motion is off." if self.off else "",
                         still,
                     ),
                 )
@@ -818,14 +1033,16 @@ class Controller:
             return "Wait for the owner to open the dashboard"
         return None
 
-    async def perform(self, peer: Peer | None, cmd: Command, *, actor="operator", show=None):
+    async def perform(self, peer: Peer | None, cmd: Command, *, actor="operator", show=None, turn=None):
+        """Do one thing, for a person, an agent or a step of a combination (`show`). `turn` waited in line for it."""
         action = cmd.action
         who = peer.name if actor == "operator" and peer and peer.guest else actor
         if action == "stop":
             return await self.stop(who)
-        if peer is None or peer.id not in self.peers:
+        if peer is None or peer.identity != "house" and peer.id not in self.peers:
             raise Refused("Open the dashboard to control this duck")
         if action == "release":
+            self.presses.pop(peer, None)
             self.watch()
             if not self.show:
                 self.release(peer)
@@ -837,56 +1054,38 @@ class Controller:
         if action == "play" and not cmd.on:
             return await self.end_games([cmd.name] if cmd.name in GAMES else self.device.games(), who)
         self.watch()
-        if actor == "operator" and action in TAKES_OVER and self.armed(peer):
-            asked = time.monotonic()
-            if action != "drive":
-                await self.take_over()
-                cmd = cmd.model_copy(update={"stamp": cmd.stamp + time.monotonic() - asked})
-            else:
-                # Driving does not wait here, because the same connection carries Stop. Its next packets walk.
-                self.end_roaming()
-                if self.end_own_show():
-                    return "Throttled"
         now = time.monotonic()
-        if cmd.epoch != self.epoch or self.stopping:
+        if cmd.epoch != self.epoch:
             raise Refused("Controls changed. Try again.")
         if not 0 <= now - cmd.stamp <= (0.45 if action == "drive" else 1.5):
             raise Refused("Control packet expired")
-        reason = self.blocked()
-        if reason:
-            raise Refused(reason)
         if action == "arm":
             if actor != "operator":
-                raise Refused("Only a person can enable the controls")
-            if self.owner and self.owner is not peer:
-                # The owner and a friend who may drive can take the controls from each other at any time, and the duck
-                # stops first. Two friends cannot, and another screen of the owner lets go before, see useFlock.ts.
-                if bool(peer.guest) == bool(self.owner.guest):
-                    raise Refused("Another controller has this duck")
-                self.disarm(
-                    f"{peer.name} took over the controls"
-                    if peer.guest
-                    else f"Took the controls back from {self.owner.name}",
-                    kept=False,
-                )
-            if not self.sim:
-                self.owner = peer
-                if peer.guest is None:
-                    self.keep_on(cmd.keep)
-            self.epoch += 1
-            self.decided = self.epoch
-            self.paused = False
-            self.pause_reason = ""
-            self.note(who, "control", "Controls enabled")
-            return "Controls enabled"
-        if not self.armed(peer):
-            raise Refused("Enable controls first")
-        if self.show and show is not self.show:
-            raise Refused("A combo is running. Press Stop to end it.")
+                raise Refused("Only a person can switch motion on")
+            if not self.sim and not self.cfg.allow_motion:
+                raise Refused(self.forbidden())
+            if self.off:
+                if peer.guest:
+                    raise Refused(OFF)
+                self.switch(True)
+                self.note(who, "control", "Motion is on")
+            return "Motion is on"
+        if self.off:
+            raise Refused(OFF)
+        if reason := self.blocked():
+            raise Refused(reason)
         if show and show.over:
             raise Refused(show.over)
-        if self.driver and self.driver is not peer:
-            raise Refused("Another tab is driving")
+        if show is None and turn is None and actor == "operator":
+            if action == "drive":
+                # This never waits, because the same connection carries Stop.
+                if said := self.steer(peer):
+                    return said
+            elif action in BODY and (self.line or self.occupied() or self.roaming or self.in_the_way(cmd)):
+                return await self.insist(peer, cmd, who)
+        beside = action in ALONGSIDE
+        if self.show and show is not self.show and not beside:
+            raise Refused("A combo is running. Press Stop to end it.")
         if actor != "operator" and not (
             action in SMALL
             or action == "combo"
@@ -894,13 +1093,14 @@ class Controller:
             and self.agent_moves()
         ):
             raise Refused("This control is manual")
-        if self.games and action not in PLAYFUL and not (action == "move" and "solo" not in self.games):
+        if self.in_the_way(cmd):
             raise Refused(f"{GAMES[next(iter(self.games))].label} is running. End it first.")
         if action == "drive":
             if cmd.camera and not self.sim and not self.device.snapshot():
                 raise Refused("No fresh camera frames")
             if (
-                self.busy
+                self.driver not in (None, peer)
+                or self.busy
                 or self.effect_until > now
                 or not self.standing()
                 or self.sim
@@ -930,7 +1130,6 @@ class Controller:
             self.driving_by_camera = cmd.camera and not self.sim
             peer.last_write[self.cfg.slug, action] = now
             return "Sent"
-        beside = action in ALONGSIDE
         if (
             self.busy
             or self.driver
@@ -964,6 +1163,8 @@ class Controller:
             said = await send()
             if self.epoch != cmd.epoch:
                 raise Refused("Controls changed during the action. Check the robot.")
+            if action == "play":
+                self.player = peer
             if self.capture:
                 self.capture.accept(peer, cmd, title)
             if action not in ("aim", "pose", "mouth") and cmd.name != "wheee":
@@ -1000,6 +1201,7 @@ class Controller:
 
         if action in ("head", "aim"):
             self.head_held = True
+            self.gaze, self.hold_at = None, time.monotonic() + SETTLED
         if action == "head":
             wanted = {key: getattr(cmd, key) for key in steps.REACH}
             angle = {key: min(high, max(low, wanted[key])) for key, (low, high) in steps.REACH.items()}
@@ -1298,28 +1500,17 @@ class Controller:
         self.show.task = asyncio.create_task(self.run_combo(self.show, actor, who))
         return f"Combo started · {', '.join(s.label for s in plan)}"
 
-    def end_own_show(self):
-        """Tell the walk or combination that the duck's Thinker began by itself to end, because a person wants
-        something. Returns it while it still runs."""
-        if self.show and self.show.own:
-            self.show.over = "A person asked for something else, which comes first."
-            return self.show
-
-    async def take_over(self, games=True):
-        """End what the Thinker began, and wait for it. Controls stay on. Sounds and light go along with a game."""
-        if show := self.end_own_show():
-            await asyncio.wait({show.task}, timeout=5)
-        if games:
-            await self.stop_roaming()
-
     async def stop_roaming(self):
-        """End the game the duck's Thinker began, and let the duck come to a stand before the next thing."""
+        """End the game that the duck's Thinker began, and let the duck come to a stand before the next thing."""
         if self.roaming:
-            await self.end_games([self.begun], "thinker")
-            for _ in range(75):
-                if self.blocked() is None and self.device.idle():
-                    break
-                await asyncio.sleep(0.04)
+            await self.end_and_stand([self.begun], "thinker")
+
+    async def end_and_stand(self, games, actor):
+        await self.end_games(games, actor)
+        for _ in range(75):
+            if self.blocked() is None and self.device.idle():
+                break
+            await asyncio.sleep(0.04)
 
     async def combo(self, peer, texts, *, epoch, actor="operator", own=False, app=None):
         await self.perform(
@@ -1484,7 +1675,7 @@ class Controller:
             if show.over:
                 raise Refused(show.over)
             if self.epoch != show.epoch:
-                raise Refused(self.pause_reason or "Controls changed")
+                raise Refused(STOPPED)
 
     async def settle(self, show, sitting=None):
         for _ in range(125):

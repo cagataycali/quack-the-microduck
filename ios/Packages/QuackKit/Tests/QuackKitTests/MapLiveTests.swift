@@ -19,15 +19,13 @@ struct MapLiveTests {
         try await Remote.takeControls(of: id, on: flock)
         try await until("a map") { flock.grids[id] != nil && flock.duck(id)?.live.map?.seen?.pose != nil && flock.duck(id)?.ready == true }
         try await body(flock, id)
-        _ = await flock.halt()
-        try await until("paused at the end") { flock.duck(id)?.live.control.paused == true }
+        try await stop(flock, id)
     }
-    private func stopAndResume(_ flock: Flock, _ id: String) async throws {
+    private func stop(_ flock: Flock, _ id: String) async throws {
+        let before = flock.duck(id)!.live.control.epoch
         _ = await flock.halt()
         // The answer comes before the next state does; until then the duck still looks ready.
-        try await until("paused") { flock.duck(id)?.live.control.paused == true }
-        try await Remote.takeControls(of: id, on: flock)
-        try await until("ready again") { flock.duck(id)?.ready == true }
+        try await until("ready after Stop") { flock.duck(id).map { $0.live.control.epoch > before && $0.ready } == true }
     }
     private func until(_ what: String, within seconds: Double = 40, _ done: () -> Bool) async throws {
         let end = ContinuousClock.now + .seconds(seconds)
@@ -58,8 +56,14 @@ struct MapLiveTests {
             #expect(said.contains("Combo started") && said.contains("go to"))
             try await until("a route") { MapTrip.length(flock.duck(id)?.live.map?.route ?? []) > 0.1 }
             #expect(flock.duck(id)?.live.control.combo != nil)
-            // Until it is there or stopped, the dashboard takes no second trip.
-            await #expect(throws: QuackError.self) { try await go(MapTrip.step(to: MapSpot(0, 0)), flock, id) }
+            // A second trip takes the place of the first. The way back to the goal is the third.
+            let away = String(format: "%.2f", goal.y + 0.3)
+            @MainActor func goesAway() -> Bool? { flock.duck(id)?.live.control.combo?.steps.first?.contains(away) }
+            for (to, second) in [(MapSpot(goal.x, goal.y + 0.3), true), (goal, false)] {
+                let said = try await go(MapTrip.step(to: to), flock, id)
+                #expect(said.contains("Combo started") || said.contains("Next"))
+                try await until("the newer trip") { goesAway() == second }
+            }
             try await until("the end of the trip", within: 90) { flock.duck(id)?.live.control.combo == nil }
             #expect(pose().distance(to: goal) < 0.25)
         }
@@ -67,9 +71,9 @@ struct MapLiveTests {
     @Test func looksAroundExploresAndWanders() async throws {
         try await ready { flock, id in
             #expect(try await go(MapTrip.lookAround, flock, id).contains("look all around"))
-            try await stopAndResume(flock, id)
+            try await stop(flock, id)
             #expect(try await go(MapTrip.explore, flock, id).contains("explore"))
-            try await stopAndResume(flock, id)
+            try await stop(flock, id)
             _ = try await flock.send("play", ["name": "solo", "on": true, "alone": true], to: { $0.id == id })
             try await until("wandering") { flock.duck(id)?.live.games.contains(.solo) == true }
             _ = try await flock.send("play", ["name": "solo", "on": false, "alone": true], to: { $0.id == id })
@@ -88,7 +92,7 @@ struct MapLiveTests {
             #expect(kitchen.name == "Kitchen door" && kitchen.spot == MapSpot(0.4, 0.3) && cat.label == "cat" && abs(cat.last - now + 30) < 1)
             // Both are found by name, and the dashboard says that name while the duck walks.
             #expect(try await go(MapTrip.step(to: kitchen), flock, id).lowercased().contains("go to kitchen door"))
-            try await stopAndResume(flock, id)
+            try await stop(flock, id)
             #expect(try await go(MapTrip.step(to: cat, among: map.sightings, places: map.places), flock, id).contains("go to the cat"))
             _ = await flock.halt()
 

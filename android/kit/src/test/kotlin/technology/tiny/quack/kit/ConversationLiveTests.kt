@@ -238,7 +238,7 @@ class ConversationLiveTests {
         connected { flock ->
             // The Thinker screen asks for it also when the controls are on already.
             repeat(2) {
-                assertTrue("enabled" in flock.send("arm", mapOf("keep" to true), ids = listOf("duck")) { it.live.online })
+                assertTrue("Motion is on" in flock.send("arm", mapOf("keep" to true), ids = listOf("duck")) { it.live.online })
                 flock.nextState()
             }
         }

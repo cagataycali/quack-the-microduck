@@ -32,7 +32,7 @@ class HomeDuck(Simulator):
 
 
 @asynccontextmanager
-async def home(config, store, keep=True):
+async def home(config, store, motion=True):
     """A duck at home with its Thinker, and with no dashboard open."""
     providers.save(store, CHOICE)
     for key in ("agent_gestures", "agent_moves", "agent_camera"):
@@ -41,7 +41,7 @@ async def home(config, store, keep=True):
         store.put("thinker:duck." + key, "on")
     device = HomeDuck()
     ctl = Controller(config, device, store)
-    ctl.keep_on(keep)
+    ctl.switch(motion)
     brain = brain_of(ctl)
     thinker = Agents(brain.fleet, brain).thinker
     thinker.bridge = lambda: "link"
@@ -167,10 +167,8 @@ async def test_a_person_comes_before_its_own_roaming(hardware_config, store):
             assert ctl.roaming == "solo", told
 
         await roam()
-        assert ctl.lodger and ctl.lodger is ctl.owner, "It borrows the controls that a person kept on"
-        epoch = ctl.epoch
+        assert not ctl.peers, "It needs no dashboard for that"
         person = at.fleet.join("owner")
-        assert ctl.owner is person and ctl.epoch == epoch and not ctl.lodger
         assert ctl.roaming == "solo", "Opening the dashboard changes nothing for the duck"
 
         def drive():
@@ -179,12 +177,16 @@ async def test_a_person_comes_before_its_own_roaming(hardware_config, store):
             )
 
         await drive()
-        assert not ctl.games and ctl.driver is person, "Their hands on the sticks end it at once"
+        assert not ctl.games, "Their hands on the sticks end it at once"
+        async with asyncio.timeout(3):
+            while ctl.driver is not person:
+                await asyncio.sleep(0.06)
+                await drive()
         assert "A person is driving you right now." in thinker.moment()
         hands = thinker.hands(CHOICE)
         refused = await hands.call(called("duck_wander", "again"))
         hands.close()
-        assert "Wait for the current action" in refused["output"][0]["text"] and not ctl.games
+        assert "what somebody asked for" in refused["output"][0]["text"] and not ctl.games
         await until(lambda: not ctl.driver and not ctl.device.games())
 
         await roam()
@@ -233,13 +235,13 @@ async def test_a_person_drives_away_from_its_own_walk(hardware_config, store):
         walk = asyncio.create_task(hands.call(called("duck_go_to", "go", x=1.5, y=1.5)))
         await until(lambda: ctl.driver)
         person = at.fleet.join("owner")
-        assert ctl.owner is person and ctl.show, "The walk goes on under the person's controls"
+        assert ctl.show, "Opening the dashboard changes nothing for the duck"
 
         async def drive():
             sent = Command(action="drive", epoch=ctl.epoch, stamp=time.monotonic(), x=1.0)
             return await ctl.perform(person, sent)
 
-        assert await drive() == "Throttled"
+        assert await drive() == "Waiting"
         told = await walk
         hands.close()
         assert "A person asked for something else" in told["output"][0]["text"]
@@ -310,8 +312,8 @@ def looker(at, who):
     "then, words",
     [
         ("speaks", ("Gaze yaw 20°", "Gaze yaw 20°")),
-        ("is silent", ("Someone must enable controls", "Stale robot telemetry")),
-        ("is stopped", ("Someone must enable controls", "Somebody pressed Stop")),
+        ("is silent", ("Stale robot telemetry", "Stale robot telemetry")),
+        ("is stopped", ("Somebody pressed Stop", "Somebody pressed Stop")),
     ],
 )
 @run_async
@@ -383,11 +385,11 @@ async def test_nothing_it_began_goes_on_without_it(hardware_config, store):
         await roam()
         job.cancel()
         await asyncio.gather(job, return_exceptions=True)
-        await until(lambda: not at.device.games() and ctl.owner is None and not ctl.peers)
+        await until(lambda: not at.device.games() and not ctl.peers)
 
         await roam()
         store.put("agent_moves", "off")
-        await until(lambda: not at.device.games() and ctl.owner is None)
+        await until(lambda: not at.device.games())
         assert "Walking and moves are switched off" in thinker.moment()
 
 
@@ -413,18 +415,18 @@ async def test_check_ins_go_on_with_what_they_began(hardware_config, store, scri
         prompt = scripted.calls[1]["system_prompt"]
         assert "Wander has been running" in prompt and "I am off to find the cat, because it hid." in prompt
         assert wrote(store) == [scripted.reply] and not at.ctl.games
-        await until(lambda: at.ctl.owner is None and not at.ctl.peers)
+        await until(lambda: not at.ctl.peers)
 
 
 @run_async
-async def test_controls_off_low_battery_and_a_fall(hardware_config, store):
-    async with home(hardware_config, store, keep=False) as at:
+async def test_motion_off_low_battery_and_a_fall(hardware_config, store):
+    async with home(hardware_config, store, motion=False) as at:
         ctl, thinker = at.ctl, at.thinker
-        assert "Nobody has enabled your controls" in thinker.moment()
+        assert "Your owner switched motion off" in thinker.moment()
         hands = thinker.hands(CHOICE)
         refused = await hands.call(called("duck_wander", "roam"))
         hands.close()
-        assert "enable controls" in refused["output"][0]["text"] and not ctl.games and ctl.owner is None
+        assert "Motion is switched off" in refused["output"][0]["text"] and not ctl.games
 
         at.device.health["battery"] = {"percent": 12}
         told = thinker.hands(CHOICE).instructions
@@ -432,14 +434,14 @@ async def test_controls_off_low_battery_and_a_fall(hardware_config, store):
         store.put("thinker:duck.gestures", "off")
         still = thinker.hands(CHOICE).instructions
         assert "You may not move or gesture right now." in still and "duck_get_up." not in still
-        assert "Nobody has enabled" not in thinker.moment()
+        assert "switched motion off" not in thinker.moment()
 
 
 @run_async
 async def test_after_a_fall_it_gets_up_before_anything_else(ctl, store, robot, monkeypatch):
     for key in ("agent_gestures", "agent_moves", "thinker:duck.gestures"):
         store.put(key, "on")
-    ctl.keep_on(True)
+    ctl.switch(True)
     providers.save(store, CHOICE)
     robot.last_state = robot.last_health = time.monotonic()
     brain = brain_of(ctl)

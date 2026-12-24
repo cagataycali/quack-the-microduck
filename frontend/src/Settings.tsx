@@ -125,7 +125,7 @@ export function Preferences({
   if (page === 'limits')
     return (
       <Page title="What agents may do" back={back}>
-        <p>This is for real ducks, and only while you have the controls enabled.</p>
+        <p>This is for real ducks, and only while their motion is on.</p>
         <Group>
           <Toggle
             title="Look around and gesture"

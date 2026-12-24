@@ -16,11 +16,11 @@ import Testing
     @Test func theStateAfterStopIsStopped() async throws {
         let api = API(.demo, transport: DemoTransport(scenes: [])), socket = api.socket("/ws")
         defer { socket.close() }
-        #expect(try await next("state", from: socket)["ducks"]["puddle"]["control"]["paused"] == false)
+        #expect(try await next("state", from: socket)["ducks"]["puddle"]["control"]["epoch"] == 0)
         // Nobody reads for a while, as on a busy phone.
         try await Task.sleep(for: .milliseconds(400))
         try await api.stop()
-        #expect(try await next("state", from: socket)["ducks"]["puddle"]["control"]["paused"] == true)
+        #expect(try await next("state", from: socket)["ducks"]["puddle"]["control"]["epoch"] == 1)
     }
     @Test func restsWhenNobodyIsConnected() async throws {
         let transport = DemoTransport(scenes: []), api = API(.demo, transport: transport)

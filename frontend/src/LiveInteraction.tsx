@@ -24,8 +24,7 @@ function unavailable(info: AgentsInfo, duck: Duck, cfg: Settings) {
       return 'First allow agents to use the camera and to gesture, in Settings.'
     if (!duck.camera) return 'Waiting for the duck camera.'
   }
-  if (!free(duck) || duck.control.driving || duck.control.busy)
-    return 'It is busy, or its controls are off.'
+  if (!free(duck) || duck.control.driving || duck.control.combo) return 'It is busy, or its motion is off.'
   if (!duck.expressions.some(x => !cfg.with_posture.includes(x)))
     return 'This duck has no available expressions.'
   return ''
@@ -60,7 +59,7 @@ function useSession(robot: Flock, notify: (message: string) => void) {
   useEffect(() => {
     for (const [id, call] of sessions.current) {
       if (robot.connection !== 'open' || !robot.ducks.find(d => d.id === id)?.control.armed)
-        call.close('Controls changed or expired.')
+        call.close('Its motion was switched off.')
     }
   }, [robot.ducks, robot.connection])
   function start(target: Duck, seconds: number) {

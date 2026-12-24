@@ -121,7 +121,7 @@ extension DemoWorld {
         case ("DELETE", 2):
             let d = try need(r.path[1])
             guard ducks.count > 1 else { throw DemoRefused("Add another duck before you remove this one") }
-            disarm(d, "Removed from the dashboard")
+            halt(d, "Removed from the dashboard")
             ducks.removeAll { $0 === d }; agents.thinkers[d.id] = nil
             for peer in peers.values { peer.selected.removeAll { $0 == d.id } }
             store.add("operator", "flock", "Removed this duck", "chat", d.name)

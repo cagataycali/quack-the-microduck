@@ -29,6 +29,7 @@ def routes(*texts):
 OPEN = routes(
     "GET /api/config",
     "GET /api/camera/snapshot",
+    "PUT /api/look/{duck}",
     "GET /api/sounds/*",
     "GET /api/emotions/*",
     "GET /api/moves/previews",
@@ -55,7 +56,7 @@ FEATURES = {
     # The map and the depth picture, through `/ws`.
     "map": [],
     # What stays behind afterwards, see LASTING in control.py.
-    "photos": [],
+    "photos": routes("PUT /api/idle/{duck}"),
     "care": routes("* /api/firmware/{duck}", "* /api/firmware/{duck}/*"),
     "runs": routes("* /api/runs", "* /api/runs/*", "* /api/recordings", "* /api/recordings/*"),
     # Live interaction goes through `/ws/thinker`.

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { api, ask, can, clever, err, nowLabel, type Access, type Row, type Part } from './api'
+import { api, ask, can, clever, err, nowLabel, Unsent, type Access, type Row, type Part } from './api'
 import { CallBar, DuckCalls, type Hearing } from './CallBar'
 import type { Show } from './Controls'
 import { Fix, Greeting, Waiting } from './Greeting'
@@ -12,12 +12,38 @@ import { LiveBar } from './LiveInteraction'
 import { Call, type Phase } from './voice'
 import { Icon } from './icons'
 import { PanelHead } from './SidePanel'
-import { canEnable, type Flock } from './useFlock'
+import type { Flock } from './useFlock'
 import { editing } from './useDrive'
 import './talk.css'
 
 /** A second press on Send would land on Speak, which takes its place, and start a call that costs money. */
 const APART = 700
+
+/** A chip or Enter that was hit twice is one request. */
+const TWICE = 1500
+
+/** What somebody asked here and what comes back. It stands below the saved rows until they hold it. */
+type Ask = {
+  row: Row
+  /** The newest saved row when it was sent. */
+  after: number
+  parts: Part[]
+  over: boolean
+  /** The saved row of the answer. */
+  reply?: number
+}
+
+const saved = ({ row, after }: Ask, rows: Row[]) =>
+  rows.some(
+    r =>
+      r.id > after &&
+      r.channel === 'chat' &&
+      r.kind === 'user' &&
+      r.actor === row.actor &&
+      r.text === row.text,
+  )
+const settled = (a: Ask, rows: Row[]) =>
+  a.over && (a.reply ? rows.some(r => r.id >= a.reply!) : saved(a, rows))
 
 type Spoken = { id: string; role: 'user' | 'reply'; text: string; final: boolean }
 
@@ -44,11 +70,12 @@ export function Chat({
   const [more, setMore] = useState(false)
   const cursor = useRef(0)
   const [loading, setLoading] = useState(false)
-  const pendingUser = useRef<{ row: Row; after: number } | null>(null)
   const [message, setMessage] = useState('')
-  const [stream, setStream] = useState<Part[]>([])
+  /** Several may run at once, so that a new wish can change what the duck is still at. */
+  const [asks, setAsks] = useState<Ask[]>([])
   const [following, setFollowing] = useState(true)
-  const [busy, setBusy] = useState(false)
+  const running = asks.filter(a => !a.over)
+  const busy = running.length > 0
   const [failure, setFailure] = useState('')
   const [picture, setPicture] = useState(false)
   const entry = useRef<HTMLTextAreaElement>(null)
@@ -66,7 +93,7 @@ export function Chat({
   const level = useRef(() => call.current?.level() ?? 0).current
   const on = voice !== 'off'
   useLayoutEffect(() => onCall(on ? { end: () => call.current?.end() } : null), [on])
-  const sent = useRef(-APART)
+  const sent = useRef({ text: '', at: -TWICE })
   const { info: agents } = useAgents(
     can(cfg, 'agents') && open && !cfg.preview && robot.connection === 'open',
     10_000,
@@ -77,7 +104,6 @@ export function Chat({
   const provider = cfg.guest?.provider ?? agent!.options.find(o => o.id === agent!.provider)!.label
   const me = cfg.guest?.name ?? 'operator'
   const cloud = clever(cfg)
-  const active = useRef(false)
   const shown = useRef(open)
   shown.current = open
   const canAttach = cloud && robot.targets.some(d => d.camera)
@@ -94,36 +120,18 @@ export function Chat({
 
   useEffect(() => {
     let current = true
-    if (!open && !busy) {
+    if (!open && !asks.length) {
       cursor.current = 0
       return
     }
     const after = cursor.current
     void api<{ rows: Row[] }>('chat/history?after=' + after)
-      .then(({ rows: saved }) => {
+      .then(({ rows: fresh }) => {
         if (!current) return
-        const pending = pendingUser.current
-        if (!pending) cursor.current = saved.at(-1)?.id ?? after
-        const reset = !after || saved.length === 40
-        if (reset) setMore(saved.length === 40)
-        setRows(old => {
-          const earlier = reset ? [] : old.filter(r => r.id <= after)
-          if (!pending) return [...earlier, ...saved]
-          const incoming = saved.filter(
-            r => r.id <= pending.after || r.channel !== 'chat' || r.kind === 'user',
-          )
-          if (
-            !incoming.some(
-              r =>
-                r.id > pending.after &&
-                r.channel === 'chat' &&
-                r.kind === 'user' &&
-                r.text === pending.row.text,
-            )
-          )
-            incoming.push(pending.row)
-          return [...earlier, ...incoming]
-        })
+        cursor.current = fresh.at(-1)?.id ?? after
+        const reset = !after || fresh.length === 40
+        if (reset) setMore(fresh.length === 40)
+        setRows(old => (reset ? fresh : [...old.filter(r => r.id <= after), ...fresh]))
         setSpoken(lines => lines.filter(line => !line.final))
       })
       .catch(e => {
@@ -132,7 +140,11 @@ export function Chat({
     return () => {
       current = false
     }
-  }, [open, robot.connection, robot.chat, busy])
+  }, [open, robot.connection, robot.chat, asks.length, running.length])
+  // Before the page is drawn, or an answer would stand there twice.
+  useLayoutEffect(() => {
+    if (asks.some(a => settled(a, rows))) setAsks(old => old.filter(a => !settled(a, rows)))
+  }, [asks, rows])
 
   useEffect(() => {
     if (rows.length > 80 && following && !loading && !busy) {
@@ -173,7 +185,7 @@ export function Chat({
   }, [])
   // A greeting is read from its start, a talk from its end.
   const blank = useRef(true)
-  blank.current = !rows.length && !busy && !spoken.length && !failure
+  blank.current = !rows.length && !asks.length && !spoken.length && !failure
   useLayoutEffect(() => {
     const box = thread.current
     if (!box) {
@@ -194,7 +206,7 @@ export function Chat({
   useLayoutEffect(() => {
     const box = thread.current
     if (box && following) box.scrollTop = blank.current ? 0 : box.scrollHeight
-  }, [open, following, rows, stream, busy, failure, spoken, voice, robot.working])
+  }, [open, following, rows, asks, failure, spoken, voice, robot.working])
 
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -220,7 +232,7 @@ export function Chat({
   }, [setOpen])
 
   function talk() {
-    if (call.current || performance.now() - sent.current < APART) return
+    if (call.current || performance.now() - sent.current.at < APART) return
     setOpen(true)
     shown.current = true
     setFailure('')
@@ -252,16 +264,15 @@ export function Chat({
 
   async function submit(value: string) {
     if (!value.trim()) return
-    if (active.current) return notify(who + ' is still busy. Send it when that is done.')
-    active.current = true
-    sent.current = performance.now()
-    setBusy(true)
+    const now = performance.now()
+    if (value === sent.current.text && now - sent.current.at < TWICE) return
+    sent.current = { text: value, at: now }
     setOpen(true)
-    setMessage('')
+    // A chip leaves alone what somebody is still writing.
+    if (value === message) setMessage('')
     setFailure('')
-    setStream([])
     const stamp = Date.now()
-    const user: Row = {
+    const row: Row = {
       id: stamp,
       actor: me,
       kind: 'user',
@@ -270,19 +281,19 @@ export function Chat({
       channel: 'chat',
       duck: '',
     }
-    pendingUser.current = { row: user, after: robot.chat }
-    setRows(old => [...old, user])
+    const change = (values: Partial<Ask>) =>
+      setAsks(old => old.map(a => (a.row.id === stamp ? { ...a, ...values } : a)))
+    const drop = () => setAsks(old => old.filter(a => a.row.id !== stamp))
+    setAsks(old => [...old, { row, after: robot.chat, parts: [], over: false }])
     setPicture(false)
     setFollowing(true)
     let parts: Part[] = []
     let pending = 0
+    let reply: number | undefined
     try {
-      await ask(user.text, robot.peer.current, attached, event => {
-        if (event.type === 'frames') {
-          user.parts = [event]
-          setRows(old => old.map(r => (r.id === stamp ? { ...r, parts: [event] } : r)))
-          return
-        }
+      await ask(value, robot.peer.current, attached, event => {
+        if (event.type === 'frames') return change({ row: { ...row, parts: [event] } })
+        if (event.type === 'done') reply = event.id
         if (event.type === 'text') {
           const last = parts.at(-1)
           parts =
@@ -296,19 +307,18 @@ export function Chat({
         if (!pending)
           pending = requestAnimationFrame(() => {
             pending = 0
-            setStream(parts)
+            change({ parts })
           })
       })
-      const full = parts.map(part => (part.type === 'text' ? part.text : '')).join('')
-      setRows(old => [...old, { ...user, id: stamp + 1, actor: 'agent', kind: 'reply', text: full, parts }])
-    } catch (e) {
-      setFailure(err(e))
-    } finally {
       cancelAnimationFrame(pending)
-      pendingUser.current = null
-      active.current = false
-      setStream([])
-      setBusy(false)
+      change({ parts, reply, over: true })
+    } catch (e) {
+      cancelAnimationFrame(pending)
+      drop()
+      setFailure(err(e))
+      // Nobody should have to write it again.
+      if (e instanceof Unsent) setMessage(written => written || value)
+    } finally {
       robot.bump()
     }
   }
@@ -316,16 +326,16 @@ export function Chat({
   const empty = blank.current
   // A duck that answers but did not do it: say why, and offer the way.
   const stuck = rows.slice(-3).some(r => r.parts?.some(p => p.type === 'tool' && !p.ok))
-  // After Stop nothing moves until somebody goes on, and that must not come up only when a command fails.
-  const paused = robot.targets.some(d => d.control.paused && canEnable(robot.guest)(d))
   // The short commands did not understand it.
   const lost =
     !cloud &&
-    !busy &&
+    !asks.length &&
     last?.kind === 'reply' &&
     last.channel === 'chat' &&
     !last.parts?.some(p => p.type === 'tool')
-  const marked = marks(rows, undefined, me)
+  const shownRows = [...rows, ...asks.filter(a => !saved(a, rows)).map(a => a.row)]
+  const marked = marks(shownRows, undefined, me)
+  const waits = running.some(a => a.parts.at(-1)?.type !== 'text')
   const others = thinking(robot.working, who, busy)
   const fix = agent && remedy(failure)
   const mic = can(cfg, 'voice') && !cfg.preview && voice === 'off' && !busy && !attached && !message.trim()
@@ -388,7 +398,7 @@ export function Chat({
               </button>
             )}
             {empty && <Greeting robot={robot} cfg={cfg} show={show} calling={voice !== 'off'} />}
-            {rows.map((r, i) => {
+            {shownRows.map((r, i) => {
               const { time, from } = marked[i]
               const mine = r.kind === 'user'
               return (
@@ -431,17 +441,17 @@ export function Chat({
                   <Markdown text={l.text || '…'} streaming={!l.final} />
                 </div>
               ))}
-            {busy && <Parts parts={stream} streaming />}
-            {(others || (busy && !stream.length) || (busy && stream.at(-1)?.type === 'tool')) && (
+            {asks.map(a => (
+              <Parts key={a.row.id} parts={a.parts} streaming={!a.over} />
+            ))}
+            {(others || waits) && (
               <div class="thinking" role="status">
                 <span class="dots" aria-hidden="true">
                   <i />
                   <i />
                   <i />
                 </span>
-                {[busy && stream.at(-1)?.type !== 'text' && who + ' is thinking', others]
-                  .filter(Boolean)
-                  .join('. ')}
+                {[waits && who + ' is thinking', others].filter(Boolean).join('. ')}
               </div>
             )}
             {failure && (
@@ -469,7 +479,7 @@ export function Chat({
                 This demo knows short commands. In your own dashboard, a model understands anything you say.
               </p>
             )}
-            {(empty || stuck || paused) && !busy && <Waiting robot={robot} show={show} notify={notify} />}
+            {(empty || stuck) && !busy && <Waiting robot={robot} notify={notify} />}
           </div>
         </>
       )}
@@ -497,11 +507,11 @@ export function Chat({
         <Suggestions
           robot={robot}
           model={cloud}
-          disabled={busy || off}
+          disabled={off}
           notify={notify}
           send={(text, byKeyboard) => {
             void submit(text)
-            // The chips rest while the answer comes, which would leave the keyboard nowhere.
+            // Other chips may come while it works, which would leave the keyboard nowhere.
             if (byKeyboard) entry.current?.focus()
           }}
         />
@@ -538,7 +548,6 @@ export function Chat({
             aria-label="Include current camera frame"
             title={'Send one frame to ' + provider}
             class="icon attach"
-            disabled={busy}
             onClick={() => {
               setOpen(true)
               setPicture(!picture)
@@ -562,7 +571,7 @@ export function Chat({
           <button
             class="send"
             type="submit"
-            disabled={busy || off || !message.trim()}
+            disabled={off || !message.trim()}
             title="Send"
             aria-label="Send"
           >

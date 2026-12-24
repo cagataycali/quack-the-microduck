@@ -30,7 +30,8 @@ import {
 import { calm } from './Gallery'
 import { shell } from './Settings'
 import { called, trips } from './trips'
-import { canEnable, free, type Flock } from './useFlock'
+import { SwitchOn, whyStill } from './Motion'
+import { ready, still, type Flock } from './useFlock'
 import './map.css'
 
 /** Draws some kinds of cells as one smooth shape: enlarged softly, and filled where they cover more than half. */
@@ -186,12 +187,14 @@ function useLook(whole: Look, box: Box) {
 function useOutcome({ name, control }: Duck, readable: boolean, notify: (text: string) => void) {
   const step = control.combo?.steps[control.combo.at] ?? ''
   const trip = [explore, lookAround].includes(step) || step.startsWith('go to')
-  const under = useRef(false)
+  const under = useRef<number | null>(null)
   useEffect(() => {
-    if (trip) under.current = true
-    else if (under.current) {
-      under.current = false
-      if (control.paused || !readable) return
+    if (trip) under.current ??= control.epoch
+    else if (under.current != null) {
+      // Whoever pressed Stop knows how it ended.
+      const stopped = under.current !== control.epoch
+      under.current = null
+      if (stopped || !readable) return
       void api<{ rows: Row[] }>('log')
         .then(({ rows }) => {
           const last = rows.filter(r => r.duck === name && ['drive', 'warning'].includes(r.kind)).pop()
@@ -224,7 +227,7 @@ export function Now({ duck, robot, notify }: Shared) {
         </button>
       ) : (
         looksFirst(kind) && (
-          <button class="primary" disabled={!free(duck)} onClick={() => void lookAround()}>
+          <button class="primary" disabled={!ready(duck)} onClick={() => void lookAround()}>
             Let it look around
           </button>
         )
@@ -253,7 +256,7 @@ function GoalCard({
   const grid = robot.grids[duck.id]
   const [name, setName] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
-  const { control, name: who, games } = duck
+  const { control, name: who } = duck
   const places = duck.map?.places ?? []
   // Only an agent can name a spot, and the built-in commands of the demo are none.
   const agent = clever(cfg)
@@ -284,18 +287,7 @@ function GoalCard({
     }
   }
   const send = `Send ${who} ${goal.kind === 'spot' ? 'here' : 'there'}`
-  const off = canEnable(robot.guest)(duck)
-  const wait = games.length
-    ? 'End the game first.'
-    : control.combo
-      ? 'It is busy. Send it when it is done.'
-      : control.blocked
-        ? control.blocked + '.'
-        : control.busy
-          ? robot.guest
-            ? 'Somebody else has the controls.'
-            : 'Another of your screens has the controls. Take over first.'
-          : ''
+  const off = duck.online && still(duck) && !control.blocked
   const facts = [goal.last && 'Seen ' + ago(Date.now() / 1000 - goal.last), away(duck, grid, goal)].filter(
     Boolean,
   )
@@ -331,34 +323,17 @@ function GoalCard({
         </form>
       ) : off ? (
         <>
-          {!low && (
-            <p>
-              {control.busy
-                ? (robot.guest ? 'The owner' : control.holder) +
-                  ' has the controls. Take over, and the duck stops first.'
-                : duck.mode === 'robot'
-                  ? 'Controls are off. A real duck moves only after you enable them.'
-                  : 'Controls paused. Nothing moves until you go on.'}
-            </p>
-          )}
-          <button
-            class="primary"
-            onClick={() => {
-              if (duck.mode === 'robot') show('arm')
-              else void robot.send('arm', {}, d => d.id === duck.id).catch(e => notify(err(e)))
-            }}
-          >
-            {control.busy ? 'Take over' : duck.mode === 'robot' ? 'Enable controls' : 'Resume'}
-          </button>
+          {(!low || robot.guest) && <p>Motion is off. {whyStill([duck], robot.guest)}</p>}
+          <SwitchOn robot={robot} ducks={[duck]} notify={notify} large />
         </>
       ) : (
         <>
-          {wait && <p>{wait}</p>}
+          {control.blocked && <p>{control.blocked}.</p>}
           <div class="map-card-acts">
             <button
               class="primary"
               aria-label={send}
-              disabled={!free(duck)}
+              disabled={!ready(duck)}
               onClick={() => void trips(duck, robot, notify).go(goal)}
             >
               {tight ? 'Send' : send}
@@ -418,9 +393,12 @@ export function MapView({ duck, robot, notify, cfg, show }: Shared & { cfg: Acce
   }, [])
   // A Stop, another duck and leaving the map all mean that nobody goes there now.
   useEffect(() => () => aim(null), [duck.id])
+  const { epoch } = duck.control
+  const since = useRef(epoch)
   useEffect(() => {
-    if (duck.control.paused) aim(null)
-  }, [duck.control.paused])
+    if (since.current !== epoch) aim(null)
+    since.current = epoch
+  }, [epoch])
   useEffect(() => {
     if (!goal) return
     // The card may lie over what was chosen.

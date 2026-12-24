@@ -35,6 +35,8 @@ Policies found under **Find moves** are not part of this project. Each belongs t
 
 The dashboard recognises people, animals and everyday things in a duck's camera frames with [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) by Megvii, under Apache 2.0, license in `yolox.txt`. The image build downloads the unmodified `yolox_s.onnx` weights from its [0.1.1rc0 release](https://github.com/Megvii-BaseDetection/YOLOX/releases/tag/0.1.1rc0) and checks their SHA-256. `app/detector.py` reimplements its preprocessing and box decoding.
 
+Whoever chooses Locate Anything instead downloads [LocateAnything-3B](https://huggingface.co/nvidia/LocateAnything-3B/tree/c32291ca5e996f5a7a485845b4f57a233936bba0) by NVIDIA with `locate/fetch.sh`. Its [license](https://huggingface.co/nvidia/LocateAnything-3B/blob/c32291ca5e996f5a7a485845b4f57a233936bba0/LICENSE) allows research and evaluation only. **Do not use it commercially.** Neither the model nor its code is part of this project. The loop in `locate/engine.py` is made after [LocateAnything-3B-batch](https://github.com/liuwang97/LocateAnything-3B-batch), copyright 2026 Akira, under the MIT license in `locateanything-batch.txt`.
+
 ## Fonts
 
 The frontend bundles Inter and JetBrains Mono via Fontsource, and the documentation site serves the same files. Their SIL Open Font Licenses are included here.

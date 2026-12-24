@@ -14,10 +14,8 @@ import kotlinx.coroutines.launch
 /** States that are hard to reach by hand, for screenshots and tests. They are about the real duck unless they say otherwise. */
 @Suppress("EnumEntryName")
 internal enum class DemoScene {
-    /** Its controls are on and stay on, for this screen. */
+    /** Its motion is switched on. */
     armed,
-    /** Another of the owner's screens, or a friend, has its controls. */
-    busy, guest,
     offline, fallen, held, asleep, low, sitting,
     /** It plays with the ball, or walks around by itself. `driving` is about the simulated ducks. */
     playing, wandering, driving,
@@ -150,7 +148,7 @@ internal class DemoWorld(
         // In order of arrival, so the newest screen is the one that gets kept controls back.
         val peer = DemoPeer(String.format(Locale.ROOT, "%06d-", beats) + random.key(), line)
         peers[peer.id] = peer
-        dress(peer)
+        dress()
         report(peer)
         while (true) hear((line.inbox.next() as? SocketFrame.Text ?: break).text, peer)
         leave(peer)

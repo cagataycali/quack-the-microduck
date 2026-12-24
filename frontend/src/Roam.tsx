@@ -174,7 +174,7 @@ export function Roam(props: Props) {
           Every duck draws its own map. Open one to see it and to send it somewhere.
         </p>
       )}
-      <Play robot={robot} cfg={cfg} notify={notify} enable={() => setDialog('arm')} />
+      <Play robot={robot} cfg={cfg} notify={notify} />
       {can(cfg, 'agents') && (
         <p class="hint">
           {cfg.preview ? (

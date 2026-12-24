@@ -63,6 +63,8 @@ class Fleet:
         self.videos: dict[int, dict] = {}
         self.filmed = itertools.count(1)
         self.disconnect = None
+        # Finds what somebody types in the camera picture, when it is set up.
+        self.finder = None
         self.prepare = None
         self.supervise = None
         self.changing = asyncio.Lock()
@@ -194,7 +196,7 @@ class Fleet:
 
     def place(self, cfg, epoch=0):
         control = Controller(cfg, self.build(cfg), self.store)
-        control.epoch = control.decided = epoch
+        control.epoch = epoch
         control.attended = self.attended
         duck = self.ducks[cfg.slug] = Duck(control, Recorder(control))
         for peer in self.tabs.values():
@@ -206,6 +208,7 @@ class Fleet:
     def launch(self, duck):
         control = duck.control
         control.capture = Capture(self.dataset, control)
+        control.finder = self.finder
         duck.workers = [
             asyncio.create_task(job)
             for job in (
@@ -221,7 +224,7 @@ class Fleet:
     async def retire(self, duck, why):
         if duck.control.capture:
             duck.control.capture.end("shutdown" if why == "Server shutting down" else "changed")
-        duck.control.disarm(why)
+        duck.control.halt(why)
         if (duck.control.ending or duck.control.leaning) and duck.control.device.online():
             with contextlib.suppress(Refused, TimeoutError):
                 await asyncio.wait_for(duck.control.wind_down(), 3)
@@ -242,11 +245,13 @@ class Fleet:
             shutil.rmtree(cfg.folder / part, True)
 
     def forget(self, key):
-        """Drop what belongs to a robot and not to the name it has here: the choice to keep its controls on, games
+        """Drop what belongs to a robot and not to the name it has here: whether its motion is on, games
         still to end, its agents' settings, its moves, the places and sightings on its map, and who was invited to
         it. Its runs, the notes and the log stay, because they tell what happened."""
         self.store.forget_robot(key)
         self.sightings.forget(key)
+        if self.finder:
+            self.finder.forget(key)
         if self.uninvite:
             self.uninvite(key)
 
@@ -333,7 +338,7 @@ class Fleet:
             if differs("mode", "host", "robot_id", "setup"):
                 await self.retire(self.ducks[key], "Connection changed")
                 if differs("mode", "robot_id"):
-                    # Another robot. It starts as a duck that was just added, and nobody has enabled its controls.
+                    # Another robot. It starts as a duck that was just added, and nobody has switched its motion on.
                     await asyncio.to_thread(self.clear, old)
                     self.forget(key)
                 self.store.save_duck(row)

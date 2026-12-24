@@ -6,8 +6,8 @@ Find what you see, and what to do about it. Most of it is about real ducks.
 | --- | --- |
 | A real duck is read-only and nothing moves | Open the duck's settings and switch on **Allow movement from this dashboard**. Then open **Care → Power** and press **Start**, which powers the joints and stands the duck up. |
 | “It has fallen over” or “Not started yet” | Press **Get up** (or **Start**) in that notice. The duck’s own standing policy gets it up from its back or side, so give it a flat floor and some room. If it stalls halfway, press it again: that turns the duck off and on, which ends a stand-up that ran out of tries. **Care → Power → Start** does the same. |
-| “Another of your screens has the controls” | One screen at a time moves a real duck. Press **Take over**: the duck stops first, and the other screen lets go. |
-| Controls keep pausing after a Stop or a dropped link | When you enable controls, tick **Keep controls on until I press Release**. Then only **Release** turns them off. |
+| “Motion is off” | Put the duck on a clear, level floor, then press **Switch motion on** in **Drive**. Only the owner can do that. It stays on until the owner switches it off. |
+| The duck does something else than you asked | The newest press counts, and somebody else or an agent may have pressed after you. The top of the panel says who. **Menu → Activity log** has the rest. |
 | “Its legs never stepped. The walking policy kept it standing still.” | Put the duck on the floor, check the battery and try again. The dashboard already nudges the gait to start. If it keeps happening, attach the run from **Runs** to an issue. |
 | The head ends up turned or tipped while walking | The robot keeps the aim from a camera tap or a look. Walking re-centres it, and so does **Center** under **Drive → Head**. |
 | “… is a community policy, and this robot only fetches policies from pollen-robotics” | Run `duck_set policy allow_community true` on the duck. See [Robot settings](microduck-setup.md#robot-settings). |
@@ -15,7 +15,7 @@ Find what you see, and what to do about it. Most of it is about real ducks.
 | A trip says the map is not answering | `mapd` is off or still starting. See the line above. |
 | A trip stops short, saying something stands there | The goal is inside furniture, or something the distance sensor saw is next to it. The duck stops on the nearest open floor. |
 | Agents never mention what the duck saw | Switch on **Use the camera** in **Settings → What agents may do**. Only real ducks recognise things. |
-| The agent says gestures or moves are off | Turn the two switches back on in **Settings → What agents may do**, and enable controls for that duck. |
+| The agent says gestures or moves are off | Turn the two switches back on in **Settings → What agents may do**, and look that **Motion** is on in **Drive**. |
 | The duck shows as offline | Check that it is on the same network and that its address has not changed. A DHCP reservation for the duck helps. [Bluetooth](deployment.md#bluetooth) is the fallback. |
 | The duck is not **Connected** under **Agents → Voice** | On the duck, run `journalctl -u duck-audio -n 50 --no-pager`. Check the hostname and slug in the service. Pair again if the key was replaced, and repeat [step 5](microduck-setup.md#speech-to-speech-on-the-duck) after an OS update. |
 

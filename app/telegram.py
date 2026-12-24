@@ -22,7 +22,7 @@ STRANGERS = 5
 COMMANDS = {
     "status": "Battery, temperatures and connection",
     "photo": "Send a picture from every camera",
-    "stop": "Stop driving and pause controls",
+    "stop": "Stop your ducks",
     "clear": "Start a fresh conversation",
     "help": "What I can do",
 }

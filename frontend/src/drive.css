@@ -297,6 +297,10 @@
   position: absolute;
   inset: -8px;
 }
+.pose .switch {
+  min-height: var(--tap);
+  margin-top: 6px;
+}
 .pose details {
   margin-top: 6px;
 }
@@ -506,7 +510,7 @@
   background: var(--surface);
   pointer-events: auto;
 }
-.panel:has(.over) .release {
+.panel:has(.over) .panel-tools .switch {
   padding-left: 18px;
 }
 .panel:has(.over) .panel-scroll {

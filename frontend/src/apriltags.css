@@ -1,0 +1,179 @@
+.tag-overlay {
+  /* The usual colours of a tag's axes, bright enough for any picture. */
+  --axis-x: #ff5a4e;
+  --axis-y: #45e08a;
+  --axis-z: #5cb0ff;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--face-shell);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tag-overlay polygon,
+.tag-overlay path {
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+.tag-overlay .casing {
+  stroke: var(--face-ink);
+  stroke-width: 5px;
+  stroke-opacity: 0.55;
+}
+.tag-overlay text {
+  font-weight: 700;
+  text-anchor: middle;
+  paint-order: stroke;
+  fill: var(--face-shell);
+  stroke: var(--face-ink);
+  stroke-width: 4px;
+}
+.axis-x {
+  stroke: var(--axis-x);
+}
+.axis-y {
+  stroke: var(--axis-y);
+}
+.axis-z {
+  stroke: var(--axis-z);
+}
+.axis-x text {
+  fill: var(--axis-x);
+}
+.axis-y text {
+  fill: var(--axis-y);
+}
+.axis-z text {
+  fill: var(--axis-z);
+}
+.tag-overlay .late {
+  opacity: 0;
+  transition: opacity 0.4s ease-in;
+}
+.tag-overlay .tag-bar {
+  fill: var(--signal);
+  stroke: var(--signal);
+}
+.tag-bar polygon {
+  fill-opacity: 0.2;
+  stroke-dasharray: 6 3;
+}
+.tag-panel {
+  position: absolute;
+  right: 18px;
+  top: 80px;
+  max-width: calc(100% - 28px);
+  display: flex;
+  flex-direction: column;
+  max-height: max(120px, calc(100% - 164px));
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.tag-panel .tag-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px;
+}
+.tag-row button {
+  padding: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 7px;
+}
+.tag-row button:hover {
+  background: var(--press);
+}
+.tag-row button[aria-pressed='true'],
+.tag-row button[aria-expanded='true'] {
+  background: var(--mint);
+  color: var(--green);
+}
+.tag-row span {
+  color: var(--text);
+  padding-right: 4px;
+}
+.look-for {
+  border-top: 1px solid var(--line);
+}
+.look-for input {
+  flex: 1;
+  min-width: 0;
+  width: 190px;
+  padding: 7px 8px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.look-for > span {
+  display: block;
+  padding: 0 11px 8px;
+  color: var(--text);
+}
+.tag-data {
+  color: var(--text);
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  overflow: auto;
+  font-size: 12px;
+  padding: 12px;
+  max-width: 290px;
+}
+.tag-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.tag-review .tag-data {
+  max-width: none;
+  padding-inline: 0;
+}
+.tag-review .tag-data p {
+  margin: 0;
+}
+.tag-data table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.tag-data tr {
+  border-top: 1px solid var(--line);
+}
+.tag-data th,
+.tag-data td {
+  padding: 3px;
+}
+.tag-data tr > :last-child {
+  text-align: right;
+}
+@container picture (max-width: 560px) {
+  .tag-panel {
+    /* The vitals have a row just below the view switcher on small screens. */
+    top: 84px;
+    right: 8px;
+    max-width: calc(100% - 16px);
+    max-height: calc(100% - 94px);
+    z-index: 2;
+  }
+  .tag-panel .tag-row {
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .tag-data {
+    padding: 8px;
+  }
+  /* There is room for one of them. */
+  .tag-panel:has(.tag-data) .look-for {
+    display: none;
+  }
+}

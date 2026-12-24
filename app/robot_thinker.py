@@ -2,7 +2,7 @@ import asyncio
 import time
 from collections import deque
 
-from . import astra, providers
+from . import astra, marks, providers
 from .control import seats
 from .live_thinker import convert, express
 from .protocol import TRACKS, Refused
@@ -10,18 +10,16 @@ from .protocol import TRACKS, Refused
 __all__ = ["convert", "observe", "react"]
 
 
-def available(thinker, owner):
+def available(thinker):
     c = thinker.control
     if (
-        not owner
-        or owner.guest
-        or c.owner is not owner
-        or not c.armed(owner)
+        c.off
         or not thinker.allowed("gestures")
         or not thinker.store.allows("agent_gestures")
         or c.driver
         or c.games
         or c.show
+        or c.line
         or c.stopping
         or c.busy
         or c.blocked()
@@ -36,8 +34,12 @@ async def react(thinker, choice, clip, sampled, link, hands=None, doing=""):
 
     A turn that runs beside one still busy with its tools gets no hands. `doing` says what the busy one does."""
     c = thinker.control
-    owner, epoch, name = c.owner, c.epoch, c.cfg.name
-    expressions = [] if doing else available(thinker, owner)
+    epoch, name = c.epoch, c.cfg.name
+    expressions = [] if doing else available(thinker)
+    if hands:
+        # The film shows tags too small to read. The names come from its last picture.
+        seen = await marks.glance(c, clip.frames[-1])
+        hands.moment += f"\nIn the last picture: {seen}" if seen else ""
     if hands or not expressions:
         expressions = [*expressions, "observe"]
     try:
@@ -80,14 +82,14 @@ async def react(thinker, choice, clip, sampled, link, hands=None, doing=""):
         thinker.put_chips(result)
         parts = hands.turn.parts if acted else []
         if acted:
-            owner, epoch = c.owner, hands.epoch
+            epoch = hands.epoch
         if (
             epoch == c.epoch
-            and result.expression in available(thinker, owner)
+            and result.expression in available(thinker)
             and result.expression in expressions
             and c.device.snapshot()
         ):
-            await express(c, owner, epoch, choice, result, seen, before=parts)
+            await express(c, c.house, epoch, choice, result, seen, before=parts)
         elif result.message.strip():
             thinker.store.add(
                 "thinker",

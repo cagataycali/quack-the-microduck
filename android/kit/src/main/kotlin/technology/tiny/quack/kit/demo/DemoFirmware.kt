@@ -96,8 +96,6 @@ private suspend fun DemoWorld.wait(f: DemoFirmware, key: String): DemoAnswer {
 private fun mayMove(d: DemoDuck, peer: DemoPeer?) {
     if (!d.isReal) throw DemoRefused("Only a real duck has this")
     if (!d.online || !d.allowMotion) throw DemoRefused(blocked(d) ?: "")
-    d.control.stranger?.let { throw DemoRefused("${it.name} has control of this duck") }
-    if (d.control.owner.let { it != null && it !== peer }) throw DemoRefused("Another tab has control of this duck")
     if (d.control.driver != null || d.control.show != null) throw DemoRefused("Stop the duck first")
 }
 internal fun DemoWorld.getUp(d: DemoDuck, peer: DemoPeer?): String {
@@ -112,7 +110,7 @@ internal fun DemoWorld.getUp(d: DemoDuck, peer: DemoPeer?): String {
 private fun rise(d: DemoDuck) { d.fallen = false; d.limp = false; d.started = true; d.sitting = false; d.falls = false }
 /** It goes away, and comes back by itself: nobody can press a power button in a demo. */
 private fun DemoWorld.leaveNetwork(d: DemoDuck, seconds: Double) {
-    disarm(d, "Connection lost")
+    halt(d, "Connection lost")
     d.finish()
     d.pace = DemoTwist()
     d.online = false
@@ -155,7 +153,7 @@ private suspend fun DemoWorld.move(d: DemoDuck, name: String, params: JSON): JSO
         "robot.enable" -> if (params["on"].bool ?: true) rise(d) else d.started = false
         "robot.init" -> rise(d)
         "robot.rest" -> { d.sitting = true; clock.sleep(1.6); d.started = false }
-        "robot.relax" -> { d.limp = true; disarm(d, "The motors are off") }
+        "robot.relax" -> { d.limp = true; halt(d, "The motors are off") }
         "robot.rebootMotors" -> clock.sleep(1.2)
         "robot.shutdown" -> { d.sitting = true; clock.sleep(1.6); leaveNetwork(d, 25.0) }
         else -> leaveNetwork(d, 12.0)

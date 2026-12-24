@@ -384,7 +384,7 @@ struct WristLiveTests {
         watch.look(yaw: 40)
         try await wait { abs((watch.duck.map { _ in WristDuck(flock.duck("duck")!).yaw } ?? 0) - 40) < 3 }
         await watch.lookAhead()
-        // The agent moves the duck in the phone's name, and cannot without it.
+        // The agent moves the duck for the watch, with the phone and without it.
         // The dashboard wants a moment between two commands.
         try await Task.sleep(for: .seconds(1))
         watch.tell("look left")
@@ -396,12 +396,10 @@ struct WristLiveTests {
         #expect(watch.route == .alone && watch.duck?.id == "duck" && watch.obstacle != nil)
         watch.tell("look right")
         for _ in 0..<1000 where watch.asking { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(watch.talk.last?.text.contains("enable controls") == true)
+        #expect(watch.talk.last?.text.contains("Finished") == true, "\(watch.talk.last?.trouble ?? "") \(watch.talk.last?.text ?? "")")
         await watch.stop()
         #expect(watch.notice?.bad == false)
-        // As it was found.
-        await flock.nextState()
-        try await flock.enable(ids: ["duck"])
+        try await wait { flock.duck("duck")?.ready == true }
     }
 
     /// The relay on the phone's link, and the watch in front of it.
@@ -481,8 +479,8 @@ struct WristLiveTests {
         let told = await words(.tell("look right", duck: "duck"))
         #expect(!told.isEmpty && !told.hasPrefix("failed"), "\(told)")
         #expect(!(await words(.stop)).hasPrefix("failed"))
-        await flock.nextState()
-        try await flock.enable(ids: ["duck"])
+        try await calm()
+        #expect(flock.duck("duck")?.ready == true, "Stop leaves the motion switched on")
     }
 
     /// What Siri and the watch do over HTTPS, with the phone only lending its name.

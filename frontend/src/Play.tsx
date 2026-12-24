@@ -4,7 +4,7 @@ import { Icon, type IconName } from './icons'
 import { doing, explore, lookAround } from './map'
 import { looksFirst } from './MapView'
 import { floorIsClear, trips } from './trips'
-import { canEnable, free, ready, type Flock } from './useFlock'
+import { ready, type Flock } from './useFlock'
 import './play.css'
 
 type Kind = {
@@ -94,29 +94,6 @@ export function gameNews(duck: Duck) {
   return gameDetails(duck).map(({ title, detail }) => (detail ? title + ' · ' + detail : title))
 }
 
-/** After Stop, the way back is where people are, also without a panel. The panels have their own. */
-export function PausedBar({ robot, notify, enable }: GameProps & { enable: () => void }) {
-  const paused = robot.targets.filter(d => d.control.paused && canEnable(robot.guest)(d))
-  if (!paused.length) return null
-  const real = paused.some(d => d.mode === 'robot')
-  const resume = () => robot.send('arm', {}, d => paused.some(p => p.id === d.id)).then(notify)
-  return (
-    <section class="game-bar" aria-label="Paused">
-      <Icon name="pause" size={20} />
-      <div>
-        <b>{robot.targets.length > 1 && paused.map(d => d.name).join(', ') + ' · '}Paused</b>
-        Stays still until you go on
-      </div>
-      <button
-        class="primary small"
-        onClick={() => (real ? enable() : void resume().catch(e => notify(err(e))))}
-      >
-        {real ? 'Enable controls' : 'Resume'}
-      </button>
-    </section>
-  )
-}
-
 type GameProps = { robot: Flock; notify: (text: string) => void }
 
 const inGame = (d: Duck) => d.online && d.games.length > 0
@@ -195,7 +172,7 @@ export function Playing({ robot, notify }: GameProps) {
 }
 
 /** What a duck can do by itself: find its own way, and play. */
-export function Play({ robot, cfg, notify, enable }: GameProps & { cfg: Access; enable: () => void }) {
+export function Play({ robot, cfg, notify }: GameProps & { cfg: Access }) {
   const [pending, setPending] = useState(false)
   async function act(
     action: string,
@@ -214,14 +191,13 @@ export function Play({ robot, cfg, notify, enable }: GameProps & { cfg: Access; 
   }
   const { targets } = robot
   const mapped = can(cfg, 'map') ? robot.focus : null
-  const waiting = targets.some(d => d.mode === 'robot' && canEnable(robot.guest)(d))
   const able = (kind: Kind) => (d: Duck) =>
     ready(d) &&
     d.seat !== true &&
     (!kind.real || d.mode === 'robot') &&
     !(d.locomotion === 'roller' && kind.name === 'solo') &&
     !running(kind)(d)
-  const photographers = (d: Duck) => free(d) && d.mode === 'robot' && d.seat !== true
+  const photographers = (d: Duck) => ready(d) && d.mode === 'robot' && d.seat !== true
   async function start(kind: Kind) {
     if (
       kind.walks &&
@@ -233,7 +209,6 @@ export function Play({ robot, cfg, notify, enable }: GameProps & { cfg: Access; 
       return
     void act('play', { name: kind.name, on: true, alone: !!kind.alone }, able(kind))
   }
-  /** Where the controls are off, a press leads to them. A button that does nothing would look broken. */
   const tile = (
     label: string,
     about: string,
@@ -242,12 +217,7 @@ export function Play({ robot, cfg, notify, enable }: GameProps & { cfg: Access; 
     on: boolean,
     press: () => void,
   ) => (
-    <button
-      key={label}
-      class={'tile' + (on ? ' playing' : '')}
-      disabled={pending || (!can && (on || !waiting))}
-      onClick={can ? press : enable}
-    >
+    <button key={label} class={'tile' + (on ? ' playing' : '')} disabled={pending || !can} onClick={press}>
       <Icon name={icon} size={20} />
       <b>{label}</b>
       <small>{about}</small>
@@ -264,7 +234,7 @@ export function Play({ robot, cfg, notify, enable }: GameProps & { cfg: Access; 
     )
   const step = (name: string) => mapped?.control.combo?.steps[mapped.control.combo.at] === name
   const trip = mapped && trips(mapped, robot, notify)
-  const roams = !!mapped && free(mapped) && !!mapped.map?.seen
+  const roams = !!mapped && ready(mapped) && !!mapped.map?.seen
   // The panel's first button already says “Let it look around”.
   const knows = !!mapped && !looksFirst(doing(mapped, robot.grids[mapped.id]).kind)
   return (
@@ -278,8 +248,8 @@ export function Play({ robot, cfg, notify, enable }: GameProps & { cfg: Access; 
             <p class="hint">A sitting duck cannot walk or play.</p>
             <button
               class="text-btn"
-              disabled={!targets.some(d => free(d) && d.seat)}
-              onClick={() => void act('seat', { name: 'stand' }, d => free(d) && d.seat === true)}
+              disabled={!targets.some(d => ready(d) && d.seat)}
+              onClick={() => void act('seat', { name: 'stand' }, d => ready(d) && d.seat === true)}
             >
               <Icon name="sit" size={15} />
               Stand up

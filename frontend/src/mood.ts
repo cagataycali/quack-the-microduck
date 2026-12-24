@@ -13,12 +13,11 @@ export function mood(duck: Duck): { text: string; warn: boolean } {
   if (safety?.picked_up) return { text: 'In your hands', warn: true }
   if (safety?.limp) return { text: 'Motors off', warn: true }
   if (readiness.enabled === false || readiness.homed === false) return { text: 'Not started', warn: true }
-  if (control.paused) return { text: 'Paused', warn: true }
+  if (control.paused) return { text: 'Motion off', warn: true }
   if (low(duck)) return { text: 'Battery low', warn: true }
   if (health.healthy === false) return { text: 'Needs help', warn: true }
   if (duck.petted) return { text: 'Being petted', warn: false }
   const step = control.combo?.steps[control.combo.at] ?? ''
-  const still = duck.mode === 'robot' && !control.armed && !control.busy ? 'Controls off' : 'Ready'
   const text =
     moves.find(m => m.name === policy)?.label ??
     gameDetails(duck)[0]?.title ??
@@ -28,7 +27,7 @@ export function mood(duck: Duck): { text: string; warn: boolean } {
         ? 'Walking'
         : duck.seat
           ? 'Sitting'
-          : still)
+          : 'Ready')
   return { text, warn: false }
 }
 

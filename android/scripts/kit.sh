@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.." || exit 1
 L=$(mktemp); ports=()
 bye() { for p in "${ports[@]:-}"; do [ -z "$p" ] || { scripts/sim.sh "$p" stop >/dev/null; rm -rf "${TMPDIR:-/tmp}/quack-sim-$p"; }; done; give_slot; rm -f "$L"; }
 take_slot gradle 2; trap bye EXIT
-# Everything runs in three parts side by side, each with a dashboard of its own: two tests on one duck take the controls
+# Everything runs in three parts side by side, each with a dashboard of its own: two tests on one duck take it
 # from each other. A filter needs only one.
 export QUACK_TEST_PARTS=1 QUACK_TEST_URL=; [ $# -gt 0 ] || QUACK_TEST_PARTS=${PARTS:-3}
 if [ -z "${OFFLINE:-}" ]; then

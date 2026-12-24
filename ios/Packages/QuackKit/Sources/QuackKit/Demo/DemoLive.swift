@@ -23,7 +23,7 @@ extension DemoWorld {
             guard let peer, peers[id] === peer else { return "Dashboard reconnected. Start live interaction again." }
             if !watches { return "Select GPT-6.3 Astra in Settings and start again." }
             if agents.thinkers[d.id]?.gestures != true || d.isReal && !preferences.gestures { return "Allow gestures before starting live interaction." }
-            if !ducks.contains(where: { $0 === d }) || d.control.epoch != epoch || !armed(d, peer) { return "Controls changed or expired. Start again when ready." }
+            if !ducks.contains(where: { $0 === d }) || d.control.epoch != epoch || d.control.off { return "Controls changed or expired. Start again when ready." }
             if d.control.driver != nil || !d.games.isEmpty { return "End other actions before starting live interaction." }
             if let why = blocked(d) { return why }
             return d.isReal && (!preferences.camera || !d.online) ? "Allow camera access and wait for a fresh duck camera feed." : nil

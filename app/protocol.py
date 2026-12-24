@@ -20,6 +20,9 @@ ZERO = dict(vx=0, vy=0, vyaw=0)
 LEVEL = dict(z=0, roll=0, pitch=0)
 # Seconds without a state frame before the robot counts as offline
 STALE = 0.85
+# How long a real duck may be silent before its link is given up and made anew, which takes seconds. Wi-Fi pauses for a
+# second or two now and then. Driving stops after STALE all the same.
+PAUSE = 5.0
 
 
 @dataclass(frozen=True)
@@ -62,6 +65,10 @@ class Refused(Exception):
 
 class Gone(Refused):
     pass
+
+
+class Unsent(Refused):
+    """Nothing of the message was kept, so whoever wrote it needs it back."""
 
 
 def vector(values, length):
@@ -186,7 +193,9 @@ class Device:
         self.beams = []
         self.trouble = {}
         self.wants = {}
-        self.video = {}
+        self.video, self.rotation = {}, 0
+        self.tagged = None
+        self.tag_error = False
 
     async def read_skills(self):
         try:
@@ -281,6 +290,10 @@ class Device:
     def online(self):
         return time.monotonic() - self.last_state < STALE
 
+    def silent(self):
+        """It said nothing for so long that waiting any longer is no use."""
+        return time.monotonic() - self.last_state > PAUSE
+
     async def ticked(self, frames=2):
         """Wait for fresh state frames: proof that the robot's own loop has run since this call."""
         for _ in range(frames):
@@ -289,6 +302,15 @@ class Device:
                 await asyncio.wait_for(self.arrived.wait(), STALE)
             except TimeoutError:
                 raise Refused("The robot stopped sending telemetry") from None
+
+    def observation(self, now, since=None):
+        """Keep each reading with its own JPEG. Never roll a stream back to a late detection."""
+        shot = self.snapshot()
+        if shot and self.tagged:
+            stamp, image, tags = self.tagged
+            if (since is None or stamp >= since) and 0 <= now - stamp < 0.25:
+                return stamp, image, tags
+        return self.frame_time, shot, None
 
     def snapshot(self):
         if self.online() and time.monotonic() - self.frame_time < 1.5:

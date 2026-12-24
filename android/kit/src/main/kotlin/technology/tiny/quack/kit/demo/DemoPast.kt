@@ -42,8 +42,7 @@ private suspend fun DemoWorld.actOut(): DemoPast {
         val ts = clock.wall - (spec["ago"].double ?: 0.0) * 60
         val source = spec["source"].string ?: "manual"
         val take = spec["take"].bool == true
-        if (d.isReal) d.control.owner = peer
-        d.control.paused = false
+        d.control.off = false
         // A new duck needs a moment to find its feet.
         repeat(12) { nextBeat() }
         if (take) takes.under[d.id] = DemoTakes.Under(now, floor(ts))

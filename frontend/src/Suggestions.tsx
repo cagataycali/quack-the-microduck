@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { api, err } from './api'
 import { starters, Steady, suggested } from './suggest'
 import { Icon } from './icons'
-import type { Flock } from './useFlock'
+import { ready, type Flock } from './useFlock'
 
 /** What can be asked now. The agents set these while they work. */
 export function Suggestions({
@@ -23,7 +23,7 @@ export function Suggestions({
   const duck = robot.targets.length === 1 ? robot.targets[0].id : undefined
   const offered = suggested(robot.chips, duck)
   // Not by what it is doing this second, or they would change with every move.
-  const moves = robot.targets.some(d => d.online && d.control.armed && !d.control.blocked)
+  const moves = robot.targets.some(ready)
   const own = starters(moves, model)
   const wanted = offered.length ? offered : own
   const [shown, setShown] = useState(wanted)
@@ -36,10 +36,6 @@ export function Suggestions({
   useLayoutEffect(() => {
     if (strip.current) strip.current.scrollLeft = 0
   }, [shown])
-  // Nobody can take one while an answer comes, so then the next ones need not wait for the pointer to leave.
-  useEffect(() => {
-    if (disabled) row.release()
-  }, [disabled])
   useEffect(() => () => row.close(), [])
   const hold = () => {
     if (!disabled) row.hold()
@@ -75,6 +71,8 @@ export function Suggestions({
             onClick={e => {
               if (!row.ready) return
               send(chip.say, e.detail === 0)
+              // It was taken, so the next ones need not wait for the pointer to leave.
+              row.release()
             }}
           >
             <span>{chip.label}</span>

@@ -325,8 +325,8 @@ struct MovesLiveTests {
         await #expect(throws: QuackError.self) { try await flock.send("move", ["name": .string(move.name)], ids: [id]) }
         try await seat("stand", false)
         #expect(MoveCheck(flock.duck(id)!, move: move, seated: false) == .go)
-        await flock.halt([id])
-        await flock.nextState()
+        await flock.halt([id], release: true)
+        for _ in 0..<100 where !flock.duck(id)!.live.control.paused { try await Task.sleep(for: .milliseconds(50)) }
         #expect(MoveCheck(flock.duck(id)!, move: move, seated: false) == .enable)
         try await flock.enable(ids: [id])
         #expect(flock.duck(id)!.ready)

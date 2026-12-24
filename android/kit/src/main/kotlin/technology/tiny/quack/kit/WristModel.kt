@@ -387,7 +387,7 @@ class WristModel(val scope: CoroutineScope, internal val store: Store = Store(),
 
     // Talking
 
-    /** Says something to the agent. With the phone's link it may use every tool; alone it answers, looks and stops, but cannot move a duck. */
+    /** Says something to the agent. It may use every tool, with the phone's link and alone, while the duck's motion is switched on. */
     fun tell(text: String) {
         val words = text.trim()
         if (words.isEmpty() || asking || api == null) return

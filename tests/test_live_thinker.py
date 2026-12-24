@@ -467,7 +467,7 @@ def test_robot_checks_work_without_panel_and_release_the_microphone(hardware_con
 
 
 @run_async
-async def test_robot_thinker_only_moves_with_unchanged_owner_controls(ctl, store, robot, monkeypatch):
+async def test_robot_thinker_only_moves_when_nobody_pressed_stop(ctl, store, robot, monkeypatch):
     from app import providers, robot_thinker
     from app.agents import Agents
     from app.control import Command
@@ -500,9 +500,11 @@ async def test_robot_thinker_only_moves_with_unchanged_owner_controls(ctl, store
 
     monkeypatch.setattr(robot_thinker, "express", express)
     await robot_thinker.react(thinker, CHOICE, clip(), time.monotonic(), link)
-    assert len(changes) == 1 and changes[0][:3] == (ctl, owner, ctl.epoch)
+    assert len(changes) == 1 and changes[0][0] is ctl and changes[0][1].identity == "house"
     await robot_thinker.react(thinker, CHOICE, clip(), time.monotonic(), link)
-    assert len(changes) == 1 and ctl.paused
+    assert len(changes) == 1
+    await ctl.stop("operator", release=True)
+    assert not robot_thinker.available(thinker)
 
 
 @run_async

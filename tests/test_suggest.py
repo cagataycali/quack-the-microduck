@@ -251,6 +251,9 @@ async def test_astra_gives_chips_with_its_answer_and_mostly_leaves_them(thinker,
     )
     requests = scripted_astra(monkeypatch, *([item] for answer in answers for item in (READ, answer)))
 
+    # Without gestures, so that a turn without tools only watches.
+    thinker.control.switch(False)
+
     async def react(hands=None):
         await robot_thinker.react(thinker, CHOICE, clip(), time.monotonic(), thinker.bridge(), hands)
 

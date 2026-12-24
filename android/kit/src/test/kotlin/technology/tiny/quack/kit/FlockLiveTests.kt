@@ -76,7 +76,7 @@ class FlockLiveTests {
                 assertEquals("Waddles", flock.focus?.name)
                 flock.mean(setOf("duck", id))
                 assertTrue("Waddles" in flock.tell("sound", mapOf("name" to "chirp"), to = Duck::ready))
-                flock.halt(listOf(id))
+                flock.halt(listOf(id), release = true)
                 until("only one is paused", 20.0) { flock.duck(id)?.control?.paused == true }
                 assertEquals(false, flock.duck("duck")?.control?.paused)
                 flock.again { flock.enable(ids = listOf(id)) }

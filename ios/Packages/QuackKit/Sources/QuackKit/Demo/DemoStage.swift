@@ -43,20 +43,18 @@ extension DemoWorld {
     /// The scenes that need no screen to be there.
     private func stage() {
         guard let real = ducks.first(where: \.isReal) else { return }
+        real.control.off = scenes.isDisjoint(with: [.armed, .playing, .wandering])
         if scenes.contains(.offline) { real.online = false }
         if scenes.contains(.fallen) { real.fallen = true }
         if scenes.contains(.held) { real.pickedUp = true }
         if scenes.contains(.asleep) { real.started = false }
         if scenes.contains(.low) { real.battery = 9 }
         if scenes.contains(.sitting) { real.sitting = true; real.seat = 1 }
-        if scenes.contains(.busy) { real.control.stranger = ("Another tab", false) }
-        if scenes.contains(.guest) { real.control.stranger = ("Robin", true) }
         if scenes.contains(.driving) { for d in ducks where !d.isReal { d.games = [.solo: DemoGame(alone: true, since: now)] } }
     }
-    /// The scenes in which this screen already has the controls.
-    func dress(for peer: DemoPeer) {
-        guard let real = ducks.first(where: \.isReal), !scenes.isDisjoint(with: [.armed, .playing, .wandering]), real.control.owner == nil else { return }
-        real.control.owner = peer; real.control.keep = true; real.control.epoch += 1
+    /// The scenes with a game, which begins when somebody is there to see it.
+    func dress() {
+        guard let real = ducks.first(where: \.isReal), !real.control.off, real.games.isEmpty else { return }
         if scenes.contains(.playing) { real.games = [.ball: DemoGame(alone: true, since: now)] }
         if scenes.contains(.wandering) { real.games = [.solo: DemoGame(alone: true, since: now)] }
     }

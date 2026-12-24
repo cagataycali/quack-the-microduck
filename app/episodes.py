@@ -423,17 +423,22 @@ class Capture:
             else None,
             "image": None,
             "image_t": None,
+            "apriltags": None,
         }
         for k in ("targets", "velocities", "currents_ma"):
             frame[k] = s[k] if vector(s.get(k), 15) else None
         jpeg = None
-        if not c.sim and now - d.frame_time <= 0.25 and (shot := d.snapshot()):
-            if d.frame_time != self.image_time and len(shot) <= 1 << 20:
-                self.image_time, self.image_index = d.frame_time, self.count
-                jpeg = shot
-            if self.image_time == d.frame_time:
-                frame["image"] = self.image_index
-                frame["image_t"] = round(self.image_time - self.began, 6)
+        if not c.sim:
+            d.watch("apriltags")
+            stamp, shot, tags = d.observation(now, self.image_time)
+            if shot and now - stamp <= 0.25:
+                if stamp != self.image_time and len(shot) <= 1 << 20:
+                    self.image_time, self.image_index = stamp, self.count
+                    jpeg = shot
+                if self.image_time == stamp:
+                    frame["image"] = self.image_index
+                    frame["image_t"] = round(stamp - self.began, 6)
+                    frame["apriltags"] = tags
         self.dataset.queue(
             "INSERT INTO samples VALUES (?,?,?,?)", self.key, self.count, finite(frame), jpeg
         )

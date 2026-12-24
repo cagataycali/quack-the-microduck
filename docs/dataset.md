@@ -10,6 +10,16 @@ Whenever a duck does something, the dashboard records it, so you can watch it ag
 4. Share it if you like. **Share this run** saves one run as a ZIP file. **Share these runs** at the end of the list saves the entire selection across pages.
 5. **Delete run** asks first. There is no way back.
 
+## Check the printed lane
+
+Open a run and choose **Show camera** if you are watching the 3D view. Pause and expand **AprilTags** below the picture to see the IDs, pixel positions and lane fit for that sample. Choose **First lane fit** to pause on the first picture that passes both geometry checks. The totals count each camera image once. A picture without a measurement has no overlay. Only the camera sharing option includes these observations in an export.
+
+In `frames.jsonl`, `apriltags` refers to the JPEG at `image_t`, which can precede the joint measurement at `t`. Match by timestamp and skip repeated image indices when counting independent observations. A missing or null field means no reading. An empty `tags` array means the detector saw no 36h11 tags. Coordinates start at the middle of the top left pixel of the JPEG and increase right and down. `corners_px` goes from the tag's own top left corner to its top right, bottom right and bottom left. `axes_px` has the tips of the arrows X (to the tag's right), Y (to its top) and Z (out of its face), which start at `center_px`. It is null without a calibrated lens and missing in older runs. `name` and `distance_m`, from the camera to the tag's middle, are known for tags of the [printed set](https://cagataycali.github.io/microduck-objects/) and assume its original sizes. The arrows show directions. On a small tag they are drawn longer than its side.
+
+- The four 40 mm floor tags 194–197 define a plane. The basket sign 198 is upright and excluded. Missing or repeated floor IDs, inconsistent corners or a bar outside the picture leave `lane` null. The maximum corner residual must be at most 2 mm, and at most 3 mm when predicting each tag from the other three. These checks measure agreement with the layout. They do not guarantee physical accuracy.
+- `lane.image_to_lane` maps a pixel on the deck to millimetres towards the basket and left of the centre line, measured from the near edge. For `lens_corrected` readings, undistort the pixel first using the supplied JPEG-scale `camera_matrix` and `distortion`. Keep the result in pixel coordinates. Multiply the matrix by `[u, v, 1]` and divide by the third component.
+- `lane.bar_px` outlines the printed reference at (65, 0) mm. `bar_camera_mm` estimates its centre relative to a calibrated camera, in right, down and forward order. It is null without a consistent camera pose. It does not locate the sock or verify a grasp.
+
 ## What is recorded
 
 A run starts with an accepted command and ends after one idle second or when control ends. Combos, games and driving all count. Every run keeps:
@@ -37,7 +47,7 @@ Recording is on by default, also while guests drive, so tell them before sharing
 
 A run stays on the dashboard until you export or sync it. **Share for training** in **Runs → Recording** then decides what goes along. Sensors and commands always do. These three are on by default; turn one off to leave it out:
 
-- **Camera frames and video**: the JPEGs and the MP4.
+- **Camera frames and video** include the JPEGs, AprilTag readings and the MP4.
 - **Microphone sound**: the WAV.
 - **Agent text and thoughts**: the request, the agent's thoughts and reasoning, tool responses and answer. Without it, a run's task falls back to the command's title unless a reviewer wrote one.
 

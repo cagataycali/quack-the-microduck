@@ -2,7 +2,7 @@
 
 Hold the controls, take your MicroDuck for a walk, and see what it sees.
 
-**Hold W, and it walks. Let go, and it stops.** Open **Drive** in [the demo](quickstart.md) or on your dashboard. A real duck waits until you press **Enable controls**. [Stay safe](quickstart.md#stay-safe) first.
+**Hold W, and it walks. Let go, and it stops.** Open **Drive** in [the demo](quickstart.md) or on your dashboard. A real duck that is new here waits until you press **Switch motion on**. [Stay safe](quickstart.md#stay-safe) first.
 
 ::clip controls | **Drive** opens the panel. Hold an arrow to walk, turn the head, tap an expression. || **Drive** opens the controls. Push the stick, and it walks. Let go, and it stops.
 
@@ -28,6 +28,24 @@ The duck also stops walking when you type in a field, open Talk or hide the pane
 | **Camera** | What a real duck sees. A simulated duck shows a practice room from its head. Click on something and the duck looks at it. The buttons in the corner save a photo or a clip from a real duck. |
 | **Map** | The duck's own floor map. Press a spot or a place to send the duck there. |
 | **Depth**, a button in the camera view | The distance sensor, 8 by 8 values in centimetres. |
+
+### Keep its head still
+
+A real duck glances around by itself while it is idle. Switch **Glances around while idle** off below **Head** and it looks straight ahead, or stays where you point it. Agents can do this too, for example when you ask for a steady picture. It works while the dashboard is connected to the duck, also with motion off. When nobody uses the dashboard for a while, the duck glances around again.
+
+### See AprilTags during a move
+
+In **Camera** on a real duck, **AprilTags** is on from the start. Each tag gets an outline, its number and name, and three arrows: red **X** to the tag's right, green **Y** to its top and blue **Z** straight out of its face. The arrows need a camera with a calibrated lens. A tag that the camera misses for a moment fades out within half a second instead of blinking. Open **Data** for names, distances from the camera, centre pixels and the age of the picture when displayed.
+
+The names and sizes are those of the [printable MicroDuck objects](https://cagataycali.github.io/microduck-objects/): 110 is Waypoint 1, 198 the Sock basket. Any other 36h11 tag shows its number alone. The distance assumes the tag was printed at its original size. Your [agents](agents.md) get the names too when they look through the camera.
+
+This browser remembers when you switch **AprilTags** off or on again. You can check the view with motion switched off.
+
+When agents may use the camera, people, pets and everyday things in the picture get a box with their name. If you [chose Locate Anything](deployment.md#choose-what-it-recognises), it names more things, and there is a field below **AprilTags**. Type what you want to see, such as `sock, white basket`, and only those get a box. **Clear** brings everything back. The boxes follow when the duck looks around, and fade when it walks until the next answer.
+
+On the printed sock lane, show all four floor tags (194–197). The dashed rectangle estimates where the printed bar should be. Tag 198 marks the basket sign separately. **Lane 4/4** means the printed layout agrees with the camera picture. The sock and clip can still be elsewhere. The dashboard shows these measurements without steering the duck or changing the move.
+
+[Runs](dataset.md) keep the measurements alongside camera frames even with the overlay off. **Record clip** saves just the camera picture.
 
 ## Find your way around
 
@@ -63,7 +81,11 @@ A simulated duck's readings are generated. A real duck's never are.
 
 ## Stop
 
-**Stop** brings the walking speed of every duck to zero and ends trips, games and combos. A real duck enabled with **Keep controls on until I press Release** stays ready for you and the agent; otherwise Stop pauses its controls. **Release** at the top of the panel turns them off.
+**Stop** brings the walking speed of every duck to zero and ends trips, games and combos. What waited after them is gone too. After Stop, anybody can go on at once.
+
+To keep a real duck still, switch **Motion** off at the top of the panel. Then nobody can move it, no friend and no agent, until you switch it on again.
+
+**The newest press counts.** While a combo, a trip or a game runs, press an arrow or another button and the duck does that instead. The agent can do the same, or line up what comes next. A learned move plays to its end first.
 
 On a phone, **Stop** stays at the same place on every page and in every dialog, and it acts the moment your finger comes down, also with a palm on the glass. While the duck can hear you, a microphone sign with **End** stays in sight.
 

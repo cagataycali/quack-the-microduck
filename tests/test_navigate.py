@@ -415,7 +415,7 @@ async def test_agents_see_the_map_name_places_and_send_the_duck(config, store):
         async with asyncio.timeout(3):
             while ctl.device.games():
                 await asyncio.sleep(0.05)
-        await brain.firmware.call(ctl, "map.wipe", {}, peer=owner)
+        await brain.firmware.call(ctl, "map.wipe", {})
         assert store.places(config.slug) == [], "A new map forgets the old one's places"
         assert store.sightings(config.slug) == [], "and where things were seen on it"
     finally:

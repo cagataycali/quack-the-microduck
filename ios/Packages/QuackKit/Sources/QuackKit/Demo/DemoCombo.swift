@@ -95,13 +95,18 @@ extension DemoWorld {
             show.problem = "Stopped at \(show.steps[show.at].label). \((error as? DemoRefused)?.text ?? "\(error)")"
             note("system", "warning", show.problem, d)
         }
-        if show.steps.contains(where: { $0.kind == .pose || $0.kind == .mouth }) { level(d) }
-        if d.control.show === show { d.control.show = nil }
+        // Somebody else may have the duck by now.
+        if d.control.show === show {
+            if show.steps.contains(where: { $0.kind == .pose || $0.kind == .mouth }) { level(d) }
+            d.control.show = nil
+        }
         show.done = true
     }
+    /// Its walk ends, unless somebody else walks the duck by now.
+    private func letGo(_ show: DemoShow, _ d: DemoDuck) { if d.control.show === show { release(d, show.peer) } }
     private func check(_ show: DemoShow, _ d: DemoDuck) throws {
         if !show.over.isEmpty { throw DemoRefused(show.over) }
-        if d.control.epoch != show.epoch { throw DemoRefused(d.control.reason.isEmpty ? "Controls changed" : d.control.reason) }
+        if d.control.epoch != show.epoch { throw DemoRefused("Controls changed") }
     }
     private func rest(_ show: DemoShow, _ d: DemoDuck, _ seconds: Double) async throws {
         let until = now + seconds
@@ -124,7 +129,7 @@ extension DemoWorld {
         switch step.kind {
         case .wait: try await rest(show, d, step.seconds)
         case .go, .explore, .survey:
-            defer { show.route = []; release(d, show.peer) }
+            defer { show.route = []; letGo(show, d) }
             let said = step.kind == .go ? try await go(step.x, step.y, step.name, short: step.name.isEmpty || step.level == 1 ? 0 : step.level, show, d)
                 : step.kind == .explore ? try await explore(show, d) : try await survey(show, d)
             note(show.actor, "drive", said, d)
@@ -132,7 +137,7 @@ extension DemoWorld {
             release(d, show.peer)
             try await rest(show, d, 0.3)
         case .drive:
-            defer { release(d, show.peer) }
+            defer { letGo(show, d) }
             if step.angle > 0 {
                 try await turn(step.angle * step.turn, show, d)
                 note(show.actor, "drive", "Turned \(Int((step.angle * 180 / .pi).rounded()))° of \(Int((step.angle * 180 / .pi).rounded()))°", d)

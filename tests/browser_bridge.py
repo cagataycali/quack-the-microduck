@@ -13,6 +13,7 @@ from concurrent.futures import CancelledError
 from dataclasses import replace
 from pathlib import Path
 
+import httpx
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -33,6 +34,37 @@ def emit(**payload):
         print(json.dumps(payload, separators=(",", ":")), flush=True)
 
 
+def reply(client, req):
+    try:
+        response = client.request(
+            req["method"],
+            req["path"],
+            headers=req["headers"],
+            content=base64.b64decode(req["body"]),
+            follow_redirects=False,
+        )
+        emit(
+            id=req["id"],
+            status=response.status_code,
+            headers=dict(response.headers),
+            body=base64.b64encode(response.content).decode(),
+        )
+    except Exception:
+        traceback.print_exc(file=sys.stderr)
+        emit(id=req["id"], error=req["path"] + " failed")
+
+
+def locate(request):
+    """Stands in for the finder's container: it knows the yellow marker in the test picture and nothing else. In the
+    long list of everything it is a cup."""
+    wanted = json.loads(request.content)["words"]
+    if "broken" in wanted:
+        return httpx.Response(500)
+    name = next((word for word in ("marker", "cup") if word in wanted), None)
+    box = {"label": name, "box": [213 / 480, 90 / 360, 267 / 480, 250 / 360], "score": None}
+    return httpx.Response(200, json={"boxes": [box] if name else [], "took_ms": 5, "cut": False})
+
+
 class LabDuck(Simulator):
     def __init__(self):
         self.lying = self.updating = False
@@ -48,6 +80,12 @@ class LabDuck(Simulator):
         output = io.BytesIO()
         frame.save(output, "JPEG")
         self.pattern = output.getvalue()
+        from app.apriltags import detect
+        from tests.tag_chart import CAMERA, chart
+
+        self.chart = chart()
+        self.readings = [detect(self.chart, CAMERA)] * 2 + [detect(chart(near_left=None), CAMERA)]
+        self.pictures = 0
         self.asked = []
         self.learned = []
         self.bindings = answer("pad.bindings")
@@ -119,8 +157,14 @@ class LabDuck(Simulator):
             "axes": {"ABS_X": 900},
             "last": "BTN_TL",
         }
-        if getattr(self, "camera_active", False) and now - self.frame_time > 0.1:
-            self.frame, self.frame_time = bytes(bytearray(self.pattern)), time.monotonic()
+        # With the tags on it is a slow camera, and every third picture misses one of them.
+        tags = self.watched("apriltags")
+        if getattr(self, "camera_active", False) and now - self.frame_time > (0.3 if tags else 0.1):
+            self.frame = bytes(bytearray(self.chart if tags else self.pattern))
+            self.frame_time = time.monotonic()
+            self.pictures += 1
+            reading = self.readings[self.pictures % 3]
+            self.tagged = (self.frame_time, self.frame, reading) if tags else None
 
 
 class NoDuck(Device):
@@ -204,7 +248,7 @@ def serve(cfg, telegram=None, lab=False):
     lane.Lane.connect = reach
     hub = FakeHub()
     Library.run = roll
-    app = server.create_app(cfg, device, hub)
+    app = server.create_app(cfg, device, hub, httpx.MockTransport(locate) if lab else None)
     if "--live" in sys.argv:
         from app import astra
 
@@ -291,19 +335,11 @@ def serve(cfg, telegram=None, lab=False):
                 key = req.get("key", "")
                 client.cookies.clear()
                 if action == "http":
-                    response = client.request(
-                        req["method"],
-                        req["path"],
-                        headers=req["headers"],
-                        content=base64.b64decode(req["body"]),
-                        follow_redirects=False,
-                    )
-                    emit(
-                        id=req["id"],
-                        status=response.status_code,
-                        headers=dict(response.headers),
-                        body=base64.b64encode(response.content).decode(),
-                    )
+                    if req["path"] == "/api/chat/stream":
+                        # An answer lasts as long as the duck walks, and meanwhile people press other things.
+                        threading.Thread(target=reply, args=(client, req), daemon=True).start()
+                    else:
+                        reply(client, req)
                 elif action == "connect":
                     conn = client.websocket_connect(
                         cfg.origin.replace("http", "ws", 1) + req["path"],
@@ -331,7 +367,7 @@ def serve(cfg, telegram=None, lab=False):
                     device.lying = True
                     emit(id=req["id"])
                 elif action == "real":
-                    # Still the simulator behind it, with the rules of a real duck: one person has the controls.
+                    # Still the simulator behind it, with the rules of a real duck. Nobody has switched its motion on yet.
                     control = app.state.fleet.get(req["duck"])
                     control.device.wanted = asyncio.Event()
                     real = dict(
@@ -343,7 +379,7 @@ def serve(cfg, telegram=None, lab=False):
                     )
                     simulated = dict(mode="sim", allow_motion=False)
                     control.cfg = replace(control.cfg, **(real if req["on"] else simulated))
-                    control.sim, control.owner, control.keep = not req["on"], None, False
+                    control.sim, control.off = not req["on"], req["on"]
                     emit(id=req["id"])
                 elif action == "updating":
                     device.updating = req["on"]
@@ -414,6 +450,7 @@ if __name__ == "__main__":
                 Path(root),
                 owner="" if preview else secrets.token_urlsafe(),
                 preview=preview,
+                vision="locate-anything" if lab else "yolox",
                 **options,
             ),
             telegram,

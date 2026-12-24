@@ -1,0 +1,231 @@
+import { useMemo } from 'preact/hooks'
+import { Icon } from './icons'
+import { apart } from './steady'
+import './apriltags.css'
+
+export type Point = [number, number]
+type Tag = {
+  id: number
+  corners_px: Point[]
+  center_px: Point
+  /** The tips of the arrows X, Y and Z. Older runs and cameras without a calibrated lens have none. */
+  axes_px?: Point[] | null
+  /** What the tag stands for, and how far it is from the camera. Only for tags of the printed set. */
+  name?: string | null
+  distance_m?: number | null
+  /** When it was measured, and whether that was in an earlier picture than the one on screen. */
+  at?: number
+  late?: boolean
+}
+export type Reading = {
+  size: Point
+  tags: Tag[]
+  issue: 'incomplete' | 'duplicate' | 'layout' | null
+  lens_corrected: boolean
+  lane: {
+    bar_px: Point[]
+    center_px: Point
+    bar_camera_mm: [number, number, number] | null
+    fit_mm: number
+    held_out_mm: number
+    image_to_lane: number[][]
+    camera_matrix: number[][] | null
+    distortion: number[] | null
+  } | null
+}
+
+function Arrow({ from, to, name, font }: { from: Point; to: Point; name: string; font: number }) {
+  const long = apart(from, to)
+  if (long < 1) return null
+  const [x, y] = [(to[0] - from[0]) / long, (to[1] - from[1]) / long]
+  const head = Math.min(long / 2, font / 2)
+  const wing = (side: number) =>
+    `${to[0] - head * (x + side * y * 0.6)},${to[1] - head * (y - side * x * 0.6)}`
+  const path = `M${from}L${to}M${wing(1)}L${to}L${wing(-1)}`
+  return (
+    <g class={'axis-' + name.toLowerCase()}>
+      <path class="casing" d={path} />
+      <path d={path} />
+      <text x={to[0] + x * font * 0.6} y={to[1] + y * font * 0.6 + font * 0.28} font-size={font * 0.8}>
+        {name}
+      </text>
+    </g>
+  )
+}
+
+/** Where the number and name of each tag go: below it, and further down when another one is there already. */
+function labels(tags: Tag[], font: number, w: number, h: number) {
+  const taken: { x: number; y: number; half: number }[] = []
+  return tags.map(({ id, name, corners_px, center_px }) => {
+    const text = name ? `${id} ${name}` : String(id)
+    const ys = corners_px.map(p => p[1])
+    const half = text.length * font * 0.29
+    const x = Math.max(half, Math.min(w - half, center_px[0]))
+    let y = Math.max(...ys) + font * 1.1
+    if (y > h - 2) y = Math.max(font, Math.min(...ys) - font * 0.4)
+    while (taken.some(l => Math.abs(l.y - y) < font && Math.abs(l.x - x) < l.half + half)) y += font * 1.1
+    taken.push({ x, y, half })
+    return { text, x, y }
+  })
+}
+
+export function TagOverlay({ reading }: { reading: Reading }) {
+  const {
+    tags,
+    size: [w, h],
+    lane,
+  } = reading
+  const font = Math.min(w, h) / 32
+  const places = labels(tags, font, w, h)
+  return (
+    // A pixel's coordinates are those of its middle.
+    <svg class="tag-overlay" viewBox={`-0.5 -0.5 ${w} ${h}`} aria-hidden="true">
+      {lane && (
+        <g class="tag-bar">
+          <polygon points={lane.bar_px.join(' ')} />
+          <circle cx={lane.center_px[0]} cy={lane.center_px[1]} r={font / 5} />
+        </g>
+      )}
+      {tags.map(({ id, corners_px, center_px, axes_px, late }, i) => {
+        const { text, x, y } = places[i]
+        return (
+          <g
+            key={id + '-' + tags.slice(0, i).filter(tag => tag.id === id).length}
+            class={late ? 'late' : ''}
+          >
+            <polygon class="casing" points={corners_px.join(' ')} />
+            <polygon points={corners_px.join(' ')} />
+            {axes_px?.map((tip, k) => (
+              <Arrow key={k} from={center_px} to={tip} name={'XYZ'[k]} font={font} />
+            ))}
+            <text class="tag-id" x={x} y={y} font-size={font}>
+              {text}
+            </text>
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+export function tagStatus(r: Reading) {
+  if (!r.tags.length) return 'No tags in view'
+  if (r.issue === 'duplicate') return 'Duplicate lane ID'
+  if (r.issue === 'layout') return 'Check lane layout'
+  const ids = r.tags.map(t => t.id)
+  const count = new Set(ids.filter(id => id >= 194 && id <= 197)).size
+  return 'Lane ' + count + '/4' + (ids.includes(198) ? ' · Basket' : '')
+}
+
+export function TagData({ reading, age }: { reading: Reading; age?: number }) {
+  const { tags, lane, lens_corrected, size } = reading
+  const point = (p: Point) => p.map(Math.round).join(', ')
+  return (
+    <div class="tag-data">
+      {age != null && <p>Frame age at display · ≤{age} ms</p>}
+      {lane ? (
+        <>
+          <b>Printed bar · {point(lane.center_px)} px</b>
+          <p>Estimated from the lane. The sock and clip can be elsewhere.</p>
+          {lane.bar_camera_mm && (
+            <p>
+              From camera, right / down / forward
+              <br />
+              <b>{lane.bar_camera_mm.map(Math.round).join(' / ')} mm</b>
+            </p>
+          )}
+          <p>
+            Max fit error {lane.fit_mm.toFixed(2)} mm
+            <br />
+            Max error predicting each tag {lane.held_out_mm.toFixed(2)} mm
+          </p>
+        </>
+      ) : (
+        <p>Show all four floor tags, 194–197, once each on a flat lane. The basket sign stands apart.</p>
+      )}
+      <p>
+        {size.join(' × ')} px · {lens_corrected ? 'Lens corrected' : 'No lens correction, so no arrows'}
+      </p>
+      {!!tags.length && (
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Away</th>
+              <th>Centre (px)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tags.map(({ id, name, distance_m, center_px }, i) => (
+              <tr key={i}>
+                <td>{id}</td>
+                <td>{name ?? '—'}</td>
+                <td>{distance_m ? distance_m.toFixed(2) + ' m' : '—'}</td>
+                <td>{point(center_px)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  )
+}
+
+type Sample = { t: number; image: number | null; apriltags?: Reading | null }
+
+/** The first samples of a picture can be older than its reading. It is the same picture, so it has the same tags. */
+export function tagsAt(frames: Sample[], at: Sample) {
+  if (at.image === null) return null
+  return at.apriltags ?? frames.find(f => f.image === at.image && f.apriltags)?.apriltags ?? null
+}
+
+export function TagReview({
+  frames,
+  at,
+  jump,
+}: {
+  frames: Sample[]
+  at: Sample
+  jump: (t: number) => void
+}) {
+  const coverage = useMemo(() => {
+    // Samples can refer to the same JPEG, including before its reading was available.
+    const images = new Set<number>()
+    const analyzed = new Set<number>()
+    const fits = new Set<number>()
+    let first: number | undefined
+    for (const frame of frames) {
+      if (frame.image === null) continue
+      images.add(frame.image)
+      if (!frame.apriltags) continue
+      analyzed.add(frame.image)
+      if (frame.apriltags.lane) {
+        fits.add(frame.image)
+        first ??= frame.t
+      }
+    }
+    return { total: images.size, analyzed: analyzed.size, fits: fits.size, first }
+  }, [frames])
+  if (!coverage.analyzed) return null
+  const reading = tagsAt(frames, at)
+  const { first } = coverage
+  return (
+    <details class="tag-review">
+      <summary>
+        AprilTags · {reading ? tagStatus(reading) : 'No reading here'} <Icon name="chevron" size={15} />
+      </summary>
+      <div class="tag-summary">
+        <span>
+          {coverage.analyzed} of {coverage.total} images checked · Lane fit in {coverage.fits}
+        </span>
+        {first !== undefined && (
+          <button class="text-btn" onClick={() => jump(first)}>
+            First lane fit · {first.toFixed(2)} s
+          </button>
+        )}
+      </div>
+      {reading && <TagData reading={reading} />}
+    </details>
+  )
+}

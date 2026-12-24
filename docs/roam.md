@@ -37,7 +37,7 @@ Allow agent camera access in **Settings** for this. The dashboard then looks at 
 The Map shows the last half hour's sightings, and agents see the last ten minutes' in their context. A trip also keeps where something blocked the way that the map does not show, as an “obstacle”. **Forget this map…** forgets all of it with the places.
 
 ??? note "How a picture becomes a spot on the map"
-    Recognition runs on the dashboard with [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) (`app/detector.py`). The bottom middle of each box is where the thing meets the floor. The dashboard follows the camera ray through the duck's measured head pose and gravity to the floor, then puts that point on the map. Something seen again within 70 cm in the next quarter of an hour counts as the same sighting. Each sighting keeps its first and last time, how often it was seen, and a small picture for the newest 500.
+    Recognition runs on the dashboard with [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) (`app/detector.py`), also when the camera view [uses Locate Anything](deployment.md#choose-what-it-recognises). The bottom middle of each box is where the thing meets the floor. The dashboard follows the camera ray through the duck's measured head pose and gravity to the floor, then puts that point on the map. Something seen again within 70 cm in the next quarter of an hour counts as the same sighting. Each sighting keeps its first and last time, how often it was seen, and a small picture for the newest 500.
 
     The container image fetches the YOLOX-s weights when it is built and checks their SHA-256. Outside the container, download [`yolox_s.onnx`](https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_s.onnx) into `models/`, or set `DUCK_DETECTOR` to its path. Without the weights, nothing is recognised and everything else works.
 
@@ -58,7 +58,7 @@ Start one under **Roam**, or say “play ball”.
 
 **Take a photo** poses, counts down with the light and keeps the picture on the robot (real duck).
 
-A game ends with **End game**, **Stop**, or when the person who started it leaves. The dashboard never starts a game by itself, and asks before a real duck walks on its own.
+A game ends with **End game**, **Stop**, or when nobody has the dashboard open any more. Whatever else somebody starts ends it too. The dashboard never starts a game by itself, and asks before a real duck walks on its own.
 
 ## A life of its own
 
@@ -69,7 +69,7 @@ The Thinker lets a duck live in the room as a small, funny character. It needs a
 - **Its body comes first.** It gets up after a fall, rests on a low battery and stays put after someone stopped it.
 - **It rarely writes.** Its walks and other actions are in the activity log anyway. The chat gets a sentence only when something is worth telling, such as what you said to it, what it found or what was refused.
 
-**You stay in charge.** It moves only with **May gesture** on and the duck's controls kept on. What you ask for or do by hand comes first: driving, starting something else or **Stop** ends what it began by itself. To keep it still, switch **May gesture** off. It cannot enable its own controls.
+**You stay in charge.** It moves only with **May gesture** and the duck's **Motion** on. What you ask for or do by hand comes first: driving, starting something else or **Stop** ends what it began by itself. To keep it still, switch **May gesture** off. It cannot switch **Motion** on by itself.
 
 > [!NOTE]
 > **It costs money while it runs.** **Continuous** starts up to one check every four seconds: up to 21,600 billable turns a day **per duck**. Slower schedules of 5, 15, 60 or 240 minutes cost less. New ducks start with checks off.
@@ -85,7 +85,7 @@ On a real duck the Thinker can watch and listen without a browser, and answer th
 It then sends four-second clips to OpenAI. The duck hears what people near it ask and does it: it walks, performs moves, uses its map, remembers and messages you. While it is busy it keeps watching, so it still hears “stop”, and it learns what you say in a call or in chat meanwhile. [Its voice](duck-audio.md) has how it speaks, and how a call and the Thinker share the microphone.
 
 ??? note "Schedules, permissions and several ducks"
-    - Each schedule runs on the server, even with the browser closed. Roaming goes on between two checks without any model call. It ends when you drive, start something else, press **Stop** or switch the Thinker or **May gesture** off. Opening the dashboard hands you the controls and does not interrupt the duck.
+    - Each schedule runs on the server, even with the browser closed. Roaming goes on between two checks without any model call. It ends when you drive, start something else, press **Stop** or switch the Thinker or **May gesture** off. Opening the dashboard does not interrupt the duck.
     - Each duck checks its own status and permitted camera frames and reads the flock's shared timeline: what a person said near each duck, and how it replied. Its tools reach only that duck.
     - A browser interaction pauses that duck's scheduled checks while the others go on. Enabling one duck leaves the others unchanged. Existing settings belong to the original duck.
-    - When nobody enabled its controls it can still watch, talk and post observations.
+    - While its **Motion** is off it can still watch, talk and post observations.

@@ -1,6 +1,6 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "locate"]
 
 [tool.ruff]
 target-version = "py312"
@@ -9,6 +9,8 @@ line-length = 108
 [tool.ruff.lint]
 # Pinned, so a newer ruff with more default rules checks the same things.
 select = ["E4", "E7", "E9", "F", "W", "I"]
+# The files in locate/, which import each other without a package.
+isort.known-first-party = ["answer", "engine", "server"]
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/duck.py" = ["E402"]

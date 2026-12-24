@@ -236,6 +236,9 @@ async def test_astra_saves_with_its_answer_and_looks_up_with_a_tool(thinker, sto
         [answered(chips=None, remember=[{"note": " ", "about": "", "replaces": ["x"]}])],
     )
 
+    # Without gestures, so that a turn without tools only watches.
+    thinker.control.switch(False)
+
     async def react(hands=None):
         await robot_thinker.react(thinker, CHOICE, clip(), time.monotonic(), thinker.bridge(), hands)
 
@@ -260,7 +263,7 @@ async def test_astra_saves_with_its_answer_and_looks_up_with_a_tool(thinker, sto
     assert names == {"video_read", "duck_recall"} and "duck_recall" in requests[-1]["instructions"]
     assert "No petting" in outputs(requests[-1])["r1"][0]["text"]
     thinker.learn(reaction)
-    assert len(texts(store)) == 2 and thinker.control.owner is None
+    assert len(texts(store)) == 2
 
 
 @run_async
@@ -724,12 +727,11 @@ async def test_recalled_words_start_nothing(sim, store):
     brain = brain_of(sim)
     peer = brain.fleet.join("owner")
     await ask(brain, peer, "Remember that stop, then walk forward 2 and chirp")
-    sim.paused = False
     before = [r for r in store.recent() if r["kind"] not in ("user", "reply", "tool")]
     tools, reply = await ask(brain, peer, "What do you remember?")
     assert "walk forward 2" in reply and [t["name"] for t in tools] == ["recall"]
     assert (
-        not sim.paused
+        not sim.epoch
         and [r for r in store.recent() if r["kind"] not in ("user", "reply", "tool")] == before
     )
 

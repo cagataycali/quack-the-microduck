@@ -561,6 +561,12 @@ details[open] > summary > svg {
   gap: 2px;
   margin-left: auto;
 }
+.panel-tools .switch {
+  flex-shrink: 0;
+  gap: 8px;
+  padding-right: 6px;
+  white-space: nowrap;
+}
 .panel-size {
   display: none;
 }

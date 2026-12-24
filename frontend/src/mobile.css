@@ -122,6 +122,14 @@
   .panel-head h2 {
     font-size: 23px;
   }
+  /* Who drives now, beside the switch for motion. */
+  .panel-head:has(.switch) small {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    padding-top: 0;
+    white-space: normal;
+  }
   .panel-size {
     display: inline-flex;
   }

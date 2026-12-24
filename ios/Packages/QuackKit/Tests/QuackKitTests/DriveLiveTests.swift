@@ -116,7 +116,8 @@ struct DriveLiveTests {
                 line.isSilent = true
                 let took = try await seconds { !moves(watcher.duck(id)!) && !watcher.duck(id)!.control.driving }
                 #expect(took < 1.5, "it walked on for \(took) s")
-                // Back again, the old hold is over: the dashboard gave the controls a new number.
+                try await Task.sleep(for: .milliseconds(1500))
+                // Back again after a while, the old hold is over: somebody else may have the duck by now.
                 line.isSilent = false
                 try await until { !drive.active }
                 try await Task.sleep(for: .milliseconds(300))
@@ -147,13 +148,10 @@ struct DriveLiveTests {
             try await until { moves(duck()) }
             let said = await flock.halt()
             #expect(said.contains("stopped") && !drive.active)
-            try await until { !moves(duck()) && duck().control.paused }
+            try await until { !moves(duck()) }
             drive.set(.init(x: 1), from: "stick")
             #expect(!drive.active, "the thumb is still down")
-            let notice = DriveNotice.all(flock.targets)
-            #expect(notice.first?.reason == "Controls paused" && notice.first?.way == .enable && notice.first?.asksFirst == false && notice.first?.detail.isEmpty == false)
-            // The Resume button.
-            try await flock.enable()
+            // Stop leaves the motion switched on: there is nothing to resume.
             #expect(duck().ready && DriveNotice.all(flock.targets).isEmpty)
             drive.set(.zero, from: "stick"); drive.set(.init(x: 1), from: "stick")
             try await until { moves(duck()) }
@@ -172,16 +170,18 @@ struct DriveLiveTests {
             }
         }
     }
-    @Test func aRefusedDriveEnds() async throws {
+    /// Whoever presses last has the duck, and the hold before ends with the reason.
+    @Test func theNewestDriveTakesTheDuck() async throws {
         try await phone { other, _ in
             try await phone { flock, duck in
                 let first = Drive(other), second = Drive(flock)
                 first.set(.init(turn: 1), from: "stick")
                 try await until { moves(duck()) }
                 second.set(.init(x: 1), from: "stick")
-                try await until { !second.active }
-                #expect(second.trouble == "Another tab is driving")
-                first.release()
+                try await until { !first.active }
+                #expect(first.trouble == "Something newer came first.")
+                try await until { second.active && duck().control.driving }
+                second.release()
                 try await until { !moves(duck()) }
             }
         }

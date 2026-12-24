@@ -35,3 +35,4 @@ docs/assets/motion/
 *.pcap
 duck-*.zip
 /models/
+/locate/weights/

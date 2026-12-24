@@ -178,7 +178,7 @@ To let an app see through the camera, allow it for the agents in the same place.
 | **Look** | See how your ducks are, look through their cameras and at the map, and read what they remember and what was said. It can always press Stop. |
 | **Look and act** | Also walk, play, learn moves and change notes, like the agent in the dashboard. |
 
-A key opens only this connection. It cannot sign in, change settings, enable controls or make other keys. If you lose one, make another: the dashboard keeps no copy.
+A key opens only this connection. It cannot sign in, change settings, switch motion on or make other keys. If you lose one, make another: the dashboard keeps no copy.
 
 Give each app a key of its own. The list in **Settings → Connect an AI app** shows when each was last used, and **Remove** cuts the app off at once and ends a walk it began.
 
@@ -203,7 +203,7 @@ QUACK_URL=https://duck.example.com QUACK_API_KEY=quack_your_key uvx quack-the-mi
 | “AI apps cannot connect there”, or error 404 | Check the address. If it is right, [update your dashboard](deployment.md). |
 | “QUACK_URL starts with http://” | Use the `https://` address. Without it, others on the network could read your key. Only a dashboard on the same computer can do without. |
 | “This key may only look” | Make a key that may **Look and act**. |
-| “Someone must enable controls” | Press **Enable controls** in the dashboard. |
+| “Motion is switched off” | The owner presses **Switch motion on** under **Drive** in the dashboard. |
 | No camera tool | Switch on **Use the camera** in **Settings → What agents may do**. It needs a real duck. |
 | Walks end after a minute | The app stops waiting. Raise its time limit for tools. |
 

@@ -25,6 +25,7 @@ from .dataset import router as dataset_routes
 from .device_voice import barge
 from .device_voice import router as device_routes
 from .episodes import action_source
+from .finder import Finder
 from .firmware import Firmware
 from .firmware import router as firmware_routes
 from .fleet import DuckForm, Fleet, summary
@@ -33,7 +34,7 @@ from .hardware import Hardware
 from .library import Library
 from .live_thinker import LiveThinker, Start
 from .moves import Lesson, Moves, tipped, verdict
-from .protocol import LIGHTS, SOUNDS, TRACKS, Refused
+from .protocol import LIGHTS, PAUSE, SOUNDS, TRACKS, Refused, Unsent
 from .recorder import router as recorder_routes
 from .sim import Simulator
 from .store import Store
@@ -98,12 +99,22 @@ class Watch(BaseModel):
 class Halt(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     ducks: list[str] = Field(default=[], max_length=16)
-    # Which control sent it, for the activity log; release also turns kept controls off.
+    # Which control sent it, for the activity log. release also switches motion off.
     source: Literal["", "button", "space key", "gamepad", "feed", "live", "bar", "take over"] = ""
     release: bool = False
 
 
-def create_app(config: Config | None = None, device=None, hub=None):
+class Idle(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    glances: bool
+
+
+class LookFor(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    words: list[str] = Field(max_length=20)
+
+
+def create_app(config: Config | None = None, device=None, hub=None, finder=None):
     cfg = config or Config.env()
     dist = ROOT / "frontend" / "dist"
     public = dist if (dist / "duck.bin").is_file() else ROOT / "frontend" / "public"
@@ -125,11 +136,15 @@ def create_app(config: Config | None = None, device=None, hub=None):
         gate.store, gate.guests, gate.fleet = store, guests, fleet
         firmware = Firmware(fleet, library)
         fleet.disconnect = firmware.disconnect
+        fleet.finder = Finder(fleet, finder) if cfg.vision == "locate-anything" else None
         brain = Brain(fleet, moves, firmware)
         agents = Agents(fleet, brain)
         app.state.fleet, app.state.gate, app.state.agents, app.state.moves = fleet, gate, agents, moves
         fleet.start()
-        workers = [asyncio.create_task(job) for job in [*agents.jobs(), fleet.sightings.supervise()]]
+        jobs = [*agents.jobs(), fleet.sightings.supervise()]
+        if fleet.finder:
+            jobs.append(fleet.finder.supervise())
+        workers = [asyncio.create_task(job) for job in jobs]
         try:
             async with apps.open(agents):
                 yield
@@ -495,7 +510,8 @@ def create_app(config: Config | None = None, device=None, hub=None):
                     async for event in turn:
                         queue.put_nowait(event)
                 except Refused as exc:
-                    queue.put_nowait({"type": "error", "text": str(exc)})
+                    unsent = {"unsent": True} if isinstance(exc, Unsent) else {}
+                    queue.put_nowait({"type": "error", "text": str(exc), **unsent})
                 finally:
                     queue.put_nowait(None)
 
@@ -522,7 +538,7 @@ def create_app(config: Config | None = None, device=None, hub=None):
         guest = visitor(req)
         wanted = body.ducks if body else []
         controls = [fleet.get(key, guest) for key in wanted] if wanted else fleet.visible(guest)
-        # Controls that the owner keeps on are not a friend's to give up.
+        # Only the owner switches motion off for everybody.
         how = {"source": body.source, "release": body.release and not guest} if body else {}
         results = await fleet.stop(controls, guest.name if guest else "operator", **how)
         return JSONResponse(
@@ -542,6 +558,23 @@ def create_app(config: Config | None = None, device=None, hub=None):
         if not (frame := control.device.snapshot()):
             raise HTTPException(503, "No fresh camera frame")
         return Response(frame, media_type="image/jpeg")
+
+    @app.put("/api/idle/{duck}")
+    async def idle(req: Request, duck: str, body: Idle):
+        """Whether the duck glances around by itself while it is idle."""
+        guest = visitor(req)
+        return {
+            "message": fleet.get(duck, guest).look_around(body.glances, guest.name if guest else "operator")
+        }
+
+    @app.put("/api/look/{duck}")
+    async def look_for(req: Request, duck: str, body: LookFor):
+        """What to look for in this duck's picture. An empty list means everything."""
+        control = fleet.get(duck, visitor(req))
+        if not fleet.finder or control.sim:
+            raise Refused("Looking for things by name is not set up for this duck")
+        fleet.finder.look_for(control.cfg.slug, body.words)
+        return fleet.finder.packet(control)
 
     @app.get("/api/camera/stream")
     async def video(req: Request, duck: str = ""):
@@ -614,27 +647,52 @@ def create_app(config: Config | None = None, device=None, hub=None):
     async def camera_socket(ws: WebSocket):
         if not await accept(ws):
             return
-        previous = None
+        previous = previous_time = None
         try:
             control = fleet.get(ws.query_params.get("duck", ""), visitor(ws))
             while True:
                 request = await asyncio.wait_for(read_text(ws), 5)
-                if request != "next":
+                start = time.monotonic()
+                if request not in ("next", "tags"):
                     await ws.close(code=1008)
                     return
                 control = fleet.get(control.cfg.slug, visitor(ws))
                 control.request_link()
-                async with asyncio.timeout(1.5):
+                device = control.device
+                device.watch("camera")
+                if request == "tags":
+                    device.watch("apriltags")
+                    device.watch("overlay")
+                async with asyncio.timeout(PAUSE):
                     while True:
                         if not welcome(ws):
                             await ws.close(code=4401)
                             return
-                        current = control.device.snapshot()
+                        now = time.monotonic()
+                        stamp, current, tags = device.frame_time, device.snapshot(), None
+                        if request == "tags" and not device.tag_error and now - start < 0.4:
+                            reading = device.observation(now, previous_time)
+                            if reading[2] is not None:
+                                stamp, current, tags = reading
+                            elif now - stamp < 0.15:
+                                # Its reading is on the way. A picture that goes out without one makes the
+                                # overlay blink, so only a stuck detector lets plain video through.
+                                current = None
                         if current and current is not previous:
                             break
                         await asyncio.sleep(0.025)
+                    if request == "tags":
+                        await ws.send_json(
+                            {
+                                "frame_time": stamp,
+                                "frame_age_ms": round((now - stamp) * 1000, 2),
+                                "unavailable": device.tag_error,
+                                "wait_ms": round((now - start) * 1000, 2),
+                                "apriltags": tags,
+                            }
+                        )
                     await ws.send_bytes(current)
-                    previous = current
+                    previous, previous_time = current, stamp
         except (TimeoutError, Refused):
             await ws.close(code=1013)
         except (WebSocketDisconnect, OSError, RuntimeError):
@@ -816,7 +874,7 @@ def create_app(config: Config | None = None, device=None, hub=None):
         async def receive():
             too_long = deque(maxlen=5)
             while True:
-                # Closing the socket takes the controls of a real duck away, and a person can build a combo longer
+                # Closing the socket ends what the page holds, and a person can build a combo longer
                 # than SHORT. So it is read, up to what the server takes, and refused with a reason.
                 raw = await read_text(ws, most=64 << 10)
                 if not welcome(ws):

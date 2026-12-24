@@ -1,6 +1,6 @@
 # The server (`app/`)
 
-Read [../AGENTS.md](../AGENTS.md) first: the rules, the four words (peer, owner, epoch, stamp) and what released apps need. Names here are functions to search for, because line numbers go stale.
+Read [../AGENTS.md](../AGENTS.md) first: the rules, the four words (peer, newest, epoch, stamp) and what released apps need. Names here are functions to search for, because line numbers go stale.
 
 ## Where things are
 
@@ -15,16 +15,17 @@ Read [../AGENTS.md](../AGENTS.md) first: the rules, the four words (peer, owner,
 | Memory | `memory.py`, `recall.py` (`recall.db`, can always be rebuilt), `reflection.py`, `store.py` (`memory.db`: everything except runs) |
 | Runs | `episodes.py` (`runs.db`), `footage.py`, `dataset.py`, `hub_sync.py`, `recorder.py` (the Record button, a format of its own) |
 | Moves | `library.py` (finds policies, pinned to a commit), `rehearse.py` (runs alone as `python -I`, imports nothing from `app`), `moves.py` |
-| Seeing | `sightings.py`, `detector.py` |
+| Seeing | `sightings.py`, `detector.py`, `apriltags.py` (needs OpenCV, from the robot extra), `tags.py` (what each tag stands for), `marks.py` (a picture for agents, in words and drawn on), `finder.py` (finds what somebody typed, with a model in a container of its own) |
 | Looks unused, is not | `health.py` (called by `compose.yaml`), `Store.migrate_thinker`, `app/sounds/`, `app/emotions/` |
 
 ## How a command is checked
 
-`Controller.perform` goes in this order, and the order matters: Stop (no check at all) → is the peer known → release → limits of guests → end a game → `watch` → take over from the Thinker → epoch → age of the stamp → `blocked` → arm → is this peer armed → is a combo running → who drives → what agents may do → what goes beside a game → the action.
+`Controller.perform` goes in this order, and the order matters: Stop (no check at all) → is the peer known → release → limits of guests → end a game → `watch` → epoch → age of the stamp → arm, which is motion on → is motion off → `blocked` → is this step of a combo still wanted → **a person makes way** (`steer` for driving, `insist` for the rest) → is a combo running → what agents may do → what goes beside a game → the action.
 
-- `drive` and `release` are awaited in the receive loop of `/ws`. Everything else is a task, and Stop has places of its own. **`drive` must never wait there**, or Stop waits behind it.
+- `drive` and `release` are awaited in the receive loop of `/ws`. Everything else is a task, and Stop has places of its own. **`drive` must never wait there**, or Stop waits behind it. So `steer` answers “Waiting” until the way is clear, and the next packet tries again.
 - After an `await` inside an action the epoch is compared again. If you add an `await`, compare again.
-- Stop disarms first and then waits for the robot. `disarm` ends with `adopt`: with **Keep controls on** the owner's tab may be armed again in the same moment. Guests never inherit. Whoever takes over disarms with `kept=False`, or the owner would have the duck again before them.
+- Agents take their turn with `async with control.turn(...)`: `next` waits until the duck is free, `now` ends what runs. A person who presses something ends the turn, and the reason is in `Turn.over`. A move that a real duck plays cannot be cut short, so whatever comes next waits for its end.
+- `off` is **Motion**, kept per duck as `motion:<slug>`. Stop leaves it alone.
 - `blocked` wants the robot online, healthy, upright, homed, with a known policy, and nobody else's game.
 - `Hardware.drive` sends a notification without an answer. `command` needs `accepted: true`. `tell` is a notification, `ask` returns data.
 - `Gone` means that nobody knows whether it happened: **never repeat a write**. `Refused` means that it did not happen, and its text is shown to people.
@@ -37,8 +38,8 @@ The sets at the top of `control.py` decide who may do what. A command that is mi
 | `SMALL` | agents may do it with gestures alone |
 | `ALONGSIDE`, `PLAYFUL` | goes beside a combo, or beside a game |
 | `LASTING` | stays behind afterwards, so guests need the switch **Photos and volume** |
-| `TAKES_OVER` | a person's deed that ends what the Thinker began |
-| `REMOTE` | channels that borrow a person's controls on a real duck |
+| `BODY` | needs the whole body, so it ends what runs or waits for it |
+| `REMOTE` | channels that have no page open: they do not count as somebody at the dashboard |
 | `PACE` | the shortest time between two |
 
 ## One loop
@@ -54,11 +55,11 @@ One process, one worker, one event loop: HTTP, sockets, all controllers and watc
 
 All channels (`chat`, `voice`, `telegram`, `thinker`, `mcp`) get their tools from `make_tools`, mostly through `toolkit`, and act through `Controller.perform`. Voice builds its own list, because a picture in a tool result would end a speech call. Its camera tool asks the chat model to describe the picture.
 
-**An acting tool goes through `on_ducks`**: pick the ducks → lock → the switch "Agent gestures" → whose controls → epoch → take-over → do it → write it down. With `acting=False` all of that is skipped, and you have to replace what you need.
+**An acting tool goes through `on_ducks`**: pick the ducks → the switch "Agent gestures" → motion → epoch → its turn → do it → write it down. With `acting=False` all of that is skipped, and you have to replace what you need.
 
 - The tools remember the epoch at the moment they are built. An answer that was on its way when somebody pressed Stop moves nothing. In a call the epoch is renewed with each reply.
 - `Brain.halt` and the voice's `hush` recognise Stop without a model. `names.stop_target` knows only English; another language goes to the model.
-- A person ends what the **Thinker** began (`take_over`). The Thinker never ends what a person began, and nothing it began outlives it.
+- A person ends what anybody began. The **Thinker** never ends what a person began or asked an agent for, and nothing it began outlives it.
 - All channels know of each other through one activity log (`Store.shared`, `News`). It is written into every prompt.
 - **Private talk stays with its person.** What somebody writes on Telegram is in `telegram_talk` with their id. History, `duck_recall` and notes for one person must never hold another's. `memory.readers` decides who may find what. A new private channel needs the same, because `readers` takes every channel but Telegram for talk at home.
 - Everything from outside is called untrusted in the prompt: log, notes, names, texts from the Hub, what the camera sees. Keep it below that sentence and on one line each (`memory.line`, `suggest.plain`).

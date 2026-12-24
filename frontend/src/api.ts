@@ -211,11 +211,15 @@ export type Live = {
   play: Playing
 
   sees: { label: string; box: [number, number, number, number]; score: number }[]
+  /** What the finder sees: what somebody typed, or everything. Missing when no finder is set up. */
+  found?: Found
 
   stance: { height: number; roll: number; pitch: number; open: number }
   light: { on: boolean; color: string; level: number } | null
 
   volume: number | null
+  /** Whether a real duck glances around by itself while idle. Null for a simulated one. */
+  glances: boolean | null
   petted: boolean
 
   sim_room: [number, number, number, number] | null
@@ -243,21 +247,29 @@ export type Live = {
   control: {
     epoch: number
     stamp: number
+    /** Whoever looks may move it. */
     armed: boolean
+    /** Its motion is off, for everybody. */
     paused: boolean
-    pause_reason: string
-    busy: boolean
-    holder: string | null
-    guest: boolean
+    /** Who else moves it now, and what comes after that. */
+    by: string | null
+    next: string[]
     driving: boolean
     blocked: string | null
     effect: string | null
     combo: { steps: string[]; at: number } | null
-    holding: boolean
-    keep: boolean
   }
 }
 export type Body = [number | null, number, number, number, number]
+export type Found = {
+  words: string[]
+  state: 'looking' | 'ok' | 'unavailable'
+  boxes: { label: string; box: [number, number, number, number] }[]
+  age_ms: number | null
+  /** The duck has moved since, so the boxes are not where the things are. */
+  moved: boolean
+}
+
 export type Duck = About & Live
 
 export type DuckSettings = {
@@ -405,7 +417,15 @@ type Tool = { id?: string; name: string; input?: string; images?: Frame[]; ms?: 
 export type ToolEvent = Tool & { type: 'tool'; ok: boolean; text: string }
 export type CallPart = ToolEvent | (Tool & { type: 'tool_start' })
 export type Part = CallPart | { type: 'frames'; images: Frame[] } | { type: 'text'; text: string }
-export type ChatEvent = { type: 'error' | 'done' | 'busy'; text: string } | Part
+export type ChatEvent =
+  | { type: 'error'; text: string; unsent?: boolean }
+  | { type: 'busy' }
+  /** Without a number for what no agent answered, such as Stop. */
+  | { type: 'done'; id?: number }
+  | Part
+
+/** The dashboard did not take the message, so it is in no conversation. */
+export class Unsent extends Error {}
 
 export const err = (e: unknown) => (e instanceof Error ? e.message : 'Connection interrupted')
 export const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replaceAll('_', ' ')
@@ -481,7 +501,7 @@ export async function ask(
         if (!line) continue
         const event: ChatEvent = JSON.parse(line)
         if (event.type === 'busy') continue
-        if (event.type === 'error') throw new Error(event.text)
+        if (event.type === 'error') throw new (event.unsent ? Unsent : Error)(event.text)
         onEvent(event)
         if (event.type === 'done') return
       }

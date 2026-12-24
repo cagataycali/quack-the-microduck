@@ -15,7 +15,7 @@ import { Friends } from './Friends'
 import { MoveLibrary } from './Library'
 import { mismatch, Preferences } from './Settings'
 import { Asking, FrameContext, sure, useQuestion, type Frame } from './sheet'
-import { canEnable, elsewhere, ready, type Flock } from './useFlock'
+import { ready, type Flock } from './useFlock'
 import './dialogs.css'
 
 function Activity({ robot }: { robot: Flock }) {
@@ -101,7 +101,6 @@ const titles: Record<DialogName, string> = {
   activity: 'Activity log',
   runs: 'Runs',
   keys: 'Keyboard shortcuts',
-  arm: 'Enable the controls?',
   posture: 'Play “Devastated”?',
   moves: 'Find moves',
   friends: 'Friends',
@@ -134,44 +133,32 @@ function Shortcuts() {
         closing the panel lets go. When you move around with Tab, Space presses the focused button.
       </p>
       <p>
-        Stop ends walking, trips, games and combos, and pauses these controls. It does not cut servo power,
-        and a move that already runs plays to its end.
+        Stop ends walking, trips, games and combos, and what waits after them. It does not cut servo power,
+        and a move that already runs plays to its end. After it anyone can go on. To keep a duck still,
+        switch off Motion at the top of Drive.
       </p>
     </>
   )
 }
 
-/** The last question before a real duck moves. */
-function Motion({
-  name,
+/** The question before an expression that makes a duck sit down. */
+function Posture({
   robot,
-  guest,
   close,
   notify,
 }: {
-  name: 'arm' | 'posture'
   robot: Flock
-  guest: boolean
   close: () => void
   notify: (text: string) => void
 }) {
-  const [keep, setKeep] = useState(true)
-  const theirs = guest ? [] : robot.targets.filter(elsewhere)
-  // What somebody else holds: a friend takes it from the owner, or the owner from a friend.
-  const held = robot.targets.filter(d => d.control.busy && canEnable(guest)(d))
-  const waking = robot.targets.filter(
-    d => d.mode === 'robot' && (canEnable(guest)(d) || theirs.includes(d)),
-  )
-  async function confirmMotion() {
+  async function play() {
     try {
       notify(
-        await (name === 'arm'
-          ? robot.enable(keep)
-          : robot.send(
-              'express',
-              { name: 'devastated' },
-              d => ready(d) && d.expressions.includes('devastated'),
-            )),
+        await robot.send(
+          'express',
+          { name: 'devastated' },
+          d => ready(d) && d.expressions.includes('devastated'),
+        ),
       )
     } catch (e) {
       notify(err(e))
@@ -180,69 +167,16 @@ function Motion({
   }
   return (
     <>
-      {name === 'arm' ? (
-        <>
-          {waking.map(duck => (
-            <div class="line" key={duck.id}>
-              <span>{duck.name}</span>
-              <b>Battery {fmt(duck.health.battery?.percent, '%')}</b>
-            </div>
-          ))}
-          {waking.some(mismatch) && (
-            <p class="error">
-              Robot and dashboard protocol versions differ. Verify compatibility before continuing.
-            </p>
-          )}
-          <p class="lead">
-            Check that {waking.length > 1 ? 'each duck' : (waking[0]?.name ?? 'the duck')} is on a clear,
-            level floor and in sight. Keep people and pets away.
-            {waking.length > 1 && ' They will all move at the same time, so leave room between them.'}
-          </p>
-          {theirs.length > 0 && (
-            <p>
-              {theirs.map(d => d.name).join(', ')} {theirs.length > 1 ? 'stop' : 'stops'} first, and your
-              other screen lets go.
-            </p>
-          )}
-          {held.length > 0 && (
-            <p>
-              {guest ? 'The owner' : held[0].control.holder} has the controls now.{' '}
-              {held.map(d => d.name).join(', ')} {held.length > 1 ? 'stop' : 'stops'} first
-              {guest ? ', and the owner can take it back at any time.' : '.'}
-            </p>
-          )}
-          {!guest && (
-            <label class="check">
-              <input type="checkbox" checked={keep} onChange={e => setKeep(e.currentTarget.checked)} />
-              Keep controls on until I press Release
-            </label>
-          )}
-          <p>
-            {keep && !guest
-              ? 'You and the agent keep control through Stop, a closed tab, brief signal loss or a fall. Commands wait while the duck is unsafe or out of touch, then work again.'
-              : 'Stop, a closed tab, a fall or a lost link turns controls off until you enable them again.'}{' '}
-            Stop ends walking, trips, games and combos. It does not cut servo power, and a move that already
-            runs plays to its end.
-          </p>
-        </>
-      ) : (
-        <p class="lead">
-          This expression also makes {robot.targets.map(d => d.name).join(', ')} sit down. Check the space
-          around the robot first.
-        </p>
-      )}
+      <p class="lead">
+        This expression also makes {robot.targets.map(d => d.name).join(', ')} sit down. Check the space
+        around the robot first.
+      </p>
       <div class="foot">
         <button class="secondary" onClick={close}>
           Cancel
         </button>
-        <button class="primary" onClick={() => void confirmMotion()}>
-          {name !== 'arm'
-            ? 'Play expression'
-            : theirs.length || (guest && held.length)
-              ? 'Take over'
-              : held.length
-                ? 'Take back'
-                : 'Enable controls'}
+        <button class="primary" onClick={() => void play()}>
+          Play expression
         </button>
       </div>
     </>
@@ -499,9 +433,7 @@ export function Dialog({
               />
             )}
             {name === 'keys' && <Shortcuts />}
-            {(name === 'arm' || name === 'posture') && (
-              <Motion name={name} robot={robot} guest={guest} close={close} notify={notify} />
-            )}
+            {name === 'posture' && <Posture robot={robot} close={close} notify={notify} />}
           </div>
           <Asking {...asking} />
         </div>

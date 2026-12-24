@@ -3,6 +3,7 @@
 
 import argparse
 import getpass
+import grp
 import http.client
 import json
 import os
@@ -13,8 +14,29 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.config import COLORS, ROOT, Config
+from app.config import COLORS, ROOT, VISION, Config
 from deploy import cloudflare, profiles
+
+MODEL = ROOT / "locate" / "weights"
+NO_MODEL = "Locate Anything needs its model first (7.7 GB, for research and evaluation only). Get it with locate/fetch.sh"
+
+
+def locates(env):
+    return env["DUCK_VISION"] == "locate-anything"
+
+
+def has_model():
+    """locate/fetch.sh gives a file its name once it is whole and checked."""
+    return all((MODEL / f"model-0000{n}-of-00002.safetensors").is_file() for n in (1, 2))
+
+
+def gpu_groups():
+    """Who may open the GPU of a Jetson: the numbers of these groups differ from one computer to the next."""
+    return {
+        f"{g.gr_name.upper()}_GROUP": str(g.gr_gid)
+        for g in grp.getgrall()
+        if g.gr_name in ("video", "render")
+    }
 
 
 def compose(env, *args, tunnel=False):
@@ -31,7 +53,12 @@ def compose(env, *args, tunnel=False):
         or k.startswith("DOCKER_")
     }
     child = {**host, **env, "COMPOSE_DISABLE_ENV_FILE": "1"}
-    files = ["compose.yaml", *(["compose.bluetooth.yaml"] if env["DUCK_BLUETOOTH"] == "1" else [])]
+    files = ["compose.yaml"]
+    if env["DUCK_BLUETOOTH"] == "1":
+        files.append("compose.bluetooth.yaml")
+    if locates(env):
+        files.append("compose.locate.yaml")
+        child.update(gpu_groups())
     cmd = [
         "docker",
         "compose",
@@ -153,6 +180,7 @@ def main(argv=None):
         ("init", "create an isolated simulation profile"),
         ("attach", "bind a factory ID and LAN host, starting in monitoring mode"),
         ("motion", "permit or disable operator arming on an attached robot"),
+        ("vision", "choose what names the things in the camera picture"),
         ("token", "print the recovery token to your private terminal"),
         ("tunnel", "save a manually configured tunnel's run token"),
         ("provision", "create a dedicated Cloudflare tunnel and DNS record"),
@@ -164,12 +192,17 @@ def main(argv=None):
         ("down", "stop an instance and keep its database and DNS"),
     ):
         sub = actions.add_parser(verb, help=help_text)
-        sub.add_argument("slug", nargs="?" if verb not in ("attach", "motion") else None, default="duck")
+        sub.add_argument(
+            "slug", nargs="?" if verb not in ("attach", "motion", "vision") else None, default="duck"
+        )
         if verb == "init":
             sub.add_argument("--name")
             sub.add_argument("--domain", default="example.com")
             sub.add_argument("--port", type=int)
             sub.add_argument("--color", choices=COLORS, default="cream")
+            sub.add_argument("--vision", choices=VISION, default="yolox")
+        if verb == "vision":
+            sub.add_argument("choice", choices=VISION)
         if verb in ("attach", "motion"):
             sub.add_argument("--robot-id", required=True)
         if verb == "attach":
@@ -186,9 +219,13 @@ def main(argv=None):
         return
     slug = args.slug
     if verb == "init":
-        env = profiles.init(slug, name=args.name, port=args.port, domain=args.domain, color=args.color)
+        env = profiles.init(
+            slug, name=args.name, port=args.port, domain=args.domain, color=args.color, vision=args.vision
+        )
         describe(env)
         print(f"Saved secrets in instances/{slug}/.env. Use a private terminal for make token ID={slug}.")
+        if locates(env) and not has_model():
+            print(NO_MODEL)
         return
     env = profiles.read(slug)
     if verb == "token":
@@ -207,14 +244,22 @@ def main(argv=None):
             env = profiles.motion(env, args.robot_id, args.mode == "on")
         describe(env)
         print(f"Saved. Rebuild this instance for changes to take effect with make deploy ID={slug}.")
+    elif verb == "vision":
+        env = profiles.vision(env, args.choice)
+        if locates(env) and not has_model():
+            print(NO_MODEL)
+        print(f"Saved. To change over, run make down ID={slug} and then make deploy ID={slug}.")
     elif verb in ("up", "deploy"):
         publish = verb == "deploy"
+        if locates(env) and not has_model():
+            raise ValueError(NO_MODEL)
         provision_needed = publish and not cloudflare.ready(env)
         if provision_needed and not os.getenv("CF_API_TOKEN"):
             if (profiles.folder(slug) / "cloudflare.json").exists():
                 raise ValueError("Restore Cloudflare provisioning variables to finish this tunnel")
             raise ValueError(f"Set Cloudflare provisioning variables or run make tunnel ID={slug}")
-        compose(env, "up", "--build", "--wait", "--wait-timeout", "120", "dashboard")
+        services = ["dashboard", "locate"] if locates(env) else ["dashboard"]
+        compose(env, "up", "--build", "--wait", "--wait-timeout", "120", *services)
         if publish:
             if provision_needed:
                 provision(env)
@@ -229,7 +274,8 @@ def main(argv=None):
     elif verb == "logs":
         compose(env, "logs", "--tail=100", tunnel=True)
     elif verb == "down":
-        compose(env, "down", tunnel=True)
+        # Also what an earlier choice started, such as the finder.
+        compose(env, "down", "--remove-orphans", tunnel=True)
 
 
 if __name__ == "__main__":

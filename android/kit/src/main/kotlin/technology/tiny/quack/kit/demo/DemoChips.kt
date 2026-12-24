@@ -44,8 +44,8 @@ internal suspend fun DemoWorld.suggest(talk: DemoTalk, text: String) {
 
 private fun DemoWorld.ideas(wish: Wish, who: List<DemoDuck>, talk: DemoTalk): List<Chip> {
     fun talks(topic: String) = content.json["chips"][topic].strings.orEmpty().map { Chip(it) }
-    // A real duck stays where it is until a person has switched its controls on.
-    val free = who.firstOrNull { armed(it, talk.peer) && !it.fallen }
+    // A duck stays where it is while its motion is switched off.
+    val free = who.firstOrNull { !it.control.off && !it.fallen }
     fun go(besides: String = ""): List<Chip> {
         val d = free ?: return emptyList()
         return random.shuffled(d.places.filter { hypot(it.x - d.x, it.y - d.y) > 0.4 && it.name.lowercase() != besides }).take(2).map { Chip("To the ${it.name}", "Go to the ${it.name}") }

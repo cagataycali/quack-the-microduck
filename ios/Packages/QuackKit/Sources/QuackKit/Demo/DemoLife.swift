@@ -22,8 +22,7 @@ extension DemoWorld {
         // Without a pause of its own it goes on as fast as the real one does with live pictures.
         agents.thinkers[d.id]!.next = now + (t.minutes > 0 ? Double(t.minutes) * 60 : 20)
         let turn = DemoTurn(source: "thinker", model: preferences.model, group: random.key("group"))
-        // A real duck only moves while a person has its controls on.
-        let peer = d.isReal ? d.control.owner : itself, talk = DemoTalk("thinker", peer, turn, duck: d) { _ in }
+        let talk = DemoTalk("thinker", itself, turn, duck: d) { _ in }
         var thought = "", steps: [String] = []
         if d.isReal, preferences.camera {
             let options = content.json["noticed"].array?.compactMap(\.string) ?? []
@@ -36,7 +35,7 @@ extension DemoWorld {
             thought = all[pick]["text"].string ?? ""; steps = all[pick]["steps"].array?.compactMap(\.string) ?? []
         }
         turn.said = [thought]
-        if t.gestures, preferences.gestures, !steps.isEmpty, armed(d, peer) { _ = try? await perform(talk, steps, on: [d]) }
+        if t.gestures, preferences.gestures, !steps.isEmpty, !d.control.off { _ = try? await perform(talk, steps, on: [d]) }
         // Somebody else may have taken it out of the flock, or switched its Thinker off, in the meantime.
         guard ducks.contains(where: { $0 === d }), agents.thinkers[d.id]?.on == true else { return }
         talk.show(.text(thought))

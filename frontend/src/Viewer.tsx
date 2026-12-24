@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Show } from './Controls'
 import { Icon, Face, type IconName } from './icons'
 import { LiveFeed } from './LiveFeed'
+import { LookFor } from './LookFor'
 import { MapView } from './MapView'
 import { Vitals } from './Monitor'
 import { can, type Access, type Body, type Duck } from './api'
@@ -126,6 +127,17 @@ export function gameTargets(duck?: Duck | null): Pick<ViewProps, 'ball' | 'dot'>
   }
 }
 
+/** Also true for a moment after `now`, for the same duck: a short gap in its Wi-Fi must not take its view apart. */
+function useLately(now: boolean, id: string) {
+  const [last, keep] = useState('')
+  useEffect(() => {
+    if (now) return keep(id)
+    const timer = window.setTimeout(() => keep(''), 6000)
+    return () => window.clearTimeout(timer)
+  }, [now, id])
+  return now || (!!id && last === id)
+}
+
 export function Viewer({
   robot,
   cfg,
@@ -161,7 +173,8 @@ export function Viewer({
   }, [sense, watch])
   const sim = (s ?? cfg).mode === 'sim'
   const name = s?.name ?? cfg.name
-  const live = !sim && !!s?.camera
+  const filmed = useLately(!sim && !!s?.camera, s?.id ?? '')
+  const live = !!s && filmed
   const mini = !!sense || (camera && !sim)
   const act = s && !s.games.length && playing(s)
   const depth = can(cfg, 'map') && (
@@ -224,6 +237,7 @@ export function Viewer({
           mini={!camera}
           onFresh={setFresh}
           select={() => setView('camera')}
+          finder={s.found && <LookFor key={s.id} duck={s} found={s.found} notify={notify} />}
           tools={
             <>
               {depth}
@@ -244,7 +258,7 @@ export function Viewer({
             </>
           }
         >
-          {size => camera && <Sights duck={s} robot={robot} size={size} notify={notify} />}
+          {size => camera && <Sights key={s.id} duck={s} robot={robot} size={size} notify={notify} />}
         </LiveFeed>
       )}
       {camera && !sim && !live && (

@@ -9,7 +9,8 @@ import { Roam } from './Roam'
 import { SidePanel, Stand } from './SidePanel'
 import { Teach } from './Teach'
 import { silent } from './care/advice'
-import { canEnable, canWalk, elsewhere, ready, type Args, type Flock } from './useFlock'
+import { MotionSwitch, SwitchOn, whyStill } from './Motion'
+import { canWalk, ready, still, type Args, type Flock } from './useFlock'
 
 /** What this panel holds. Talk has the chat, and what else can stand in its place has a file of its own. */
 type ControlPlace = Exclude<Place, 'Talk'>
@@ -25,7 +26,7 @@ export const sections = [
     'Drive',
     'Head and body',
     'sliders',
-    'look yaw pitch turn nod tilt neck beak height lean posture',
+    'look yaw pitch turn nod tilt neck beak height lean posture idle glances still',
   ],
   ['voice', 'Drive', 'Sounds', 'volume', 'audio mute volume'],
   ['light', 'Drive', 'Light', 'bulb', 'brightness led color'],
@@ -43,7 +44,6 @@ export type DialogName =
   | 'runs'
   | 'activity'
   | 'keys'
-  | 'arm'
   | 'posture'
   | 'moves'
   | 'friends'
@@ -59,40 +59,29 @@ const list = (names: string[]) => names.join(', ')
 
 const quiet = ['head', 'pose', 'mouth', 'light', 'express']
 
-/** Why a duck does not follow the controls, and what to know about it. */
+/** Why a duck does not move, and what to know about it. */
 function obstacle(duck: Duck, guest: boolean): [reason: string, more: string] | null {
-  const { blocked, armed, busy, holder, paused } = duck.control
+  const { blocked } = duck.control
   // It was here and went away, or it was never reached: then the dashboard knows what to check.
   if (!duck.online) return ['Offline', silent[blocked ?? ''] ?? blocked!]
   if (duck.readiness.enabled === false || duck.readiness.homed === false)
     return ['Not started yet', 'It stands up when it starts. Give it a flat floor and some room.']
   if (blocked) return [blocked, '']
-  if (armed) return null
-  if (busy)
-    return duck.control.guest
-      ? [holder + ' has the controls', '']
-      : [
-          guest ? 'The owner has the controls' : 'Another of your screens has the controls',
-          'Take over, and the duck stops first.',
-        ]
-  if (paused) return ['Controls paused', 'It stays where it is until you go on.']
-  return duck.mode === 'robot'
-    ? ['Controls are off', 'A real duck moves only after you enable them.']
-    : ['Controls are off', '']
+  return still(duck) ? ['Motion is off', whyStill([duck], guest)] : null
 }
 
 function Notices({
   robot,
   cfg,
   setDialog,
-  enable,
+  notify,
   end,
   wake,
 }: {
   robot: Flock
   cfg: Access
   setDialog: Show
-  enable: () => void
+  notify: (text: string) => void
   end: () => void
   wake: (ducks: Duck[]) => void
 }) {
@@ -114,9 +103,6 @@ function Notices({
     const [reason, more] = found
     reasons.set(reason, { more, stuck: [...(reasons.get(reason)?.stuck ?? []), duck] })
   }
-  const waiting = targets.filter(canEnable(guest))
-  const real = waiting.some(d => d.mode === 'robot')
-  const theirs = guest ? [] : targets.filter(elsewhere)
   return (
     <>
       {!targets.length && (
@@ -124,7 +110,7 @@ function Notices({
           {ducks.length ? 'Tick the ducks you want to drive.' : 'Waiting for the dashboard…'}
         </div>
       )}
-      {[...reasons].map(([reason, { more, stuck }], i) => {
+      {[...reasons].map(([reason, { more, stuck }]) => {
         const asleep = stuck.find(d => d.control.blocked && d.allow_motion && d.readiness.enabled === false)
         const lying = stuck.filter(
           d =>
@@ -158,22 +144,9 @@ function Notices({
               <button class="primary small" onClick={() => wake(lying)}>
                 {lying.some(d => d.safety?.fallen !== false) ? 'Get up' : 'Start'}
               </button>
-            ) : theirs.length > 0 && stuck.some(elsewhere) ? (
-              <button class="primary small" onClick={() => setDialog('arm')}>
-                Take over
-              </button>
             ) : (
-              waiting.length > 0 &&
-              i === reasons.size - 1 && (
-                <button class="primary small" onClick={() => (real ? setDialog('arm') : enable())}>
-                  {waiting.some(d => d.control.busy)
-                    ? guest
-                      ? 'Take over'
-                      : 'Take back'
-                    : real
-                      ? 'Enable controls'
-                      : 'Resume'}
-                </button>
+              stuck.every(d => d.online && still(d) && !d.control.blocked) && (
+                <SwitchOn robot={robot} ducks={stuck} notify={notify} />
               )
             )}
           </div>
@@ -244,7 +217,9 @@ export function Controls({
   const blind = cameraStale && targets.some(d => d.control.armed)
   const stuck =
     blind || !!replay || !targets.length || (!walkers && targets.some(d => obstacle(d, !!cfg.guest)))
-  const held = targets.filter(d => d.control.holding)
+  /** What to know at the top: somebody else moves it, or something waits. */
+  const by = targets.find(d => d.control.by)?.control.by
+  const next = targets.find(d => d.control.next.length)?.control.next[0]
   const command: Command = async (action, params = {}, which = ready) => {
     try {
       const reply = await robot.send(action, params, which)
@@ -268,7 +243,11 @@ export function Controls({
       scroll={scroll}
       title={panel ?? ''}
       note={
-        targets.length > 1 ? (
+        by ? (
+          by + (targets.some(d => d.control.driving && !d.control.combo) ? ' drives' : ' moves it')
+        ) : next ? (
+          'Next: ' + next
+        ) : targets.length > 1 ? (
           <>
             {panel === 'Drive' && walkers > 0 && walkers < targets.length && walkers + ' of '}
             {targets.length} ducks
@@ -282,33 +261,14 @@ export function Controls({
         )
       }
       close={close}
-      tools={
-        held.length > 0 && (
-          <button
-            class="text-btn release"
-            title={
-              (targets.length > 1 ? list(held.map(d => d.name)) + ' in control' : 'In control') +
-              (held.every(d => d.control.keep) ? ', until you release it' : '')
-            }
-            onClick={() =>
-              void robot.stop(
-                held.map(d => d.id),
-                'bar',
-                true,
-              )
-            }
-          >
-            Release
-          </button>
-        )
-      }
+      tools={<MotionSwitch robot={robot} notify={notify} />}
     >
       <div class={'notices' + (touch && stuck && panel === 'Drive' ? ' instead' : '')}>
         <Notices
           robot={robot}
           cfg={cfg}
           setDialog={setDialog}
-          enable={() => void command('arm', {}, canEnable(!!cfg.guest))}
+          notify={notify}
           end={() => void command('play', { on: false }, d => d.online && d.games.length > 0)}
           wake={ducks => void wake(ducks)}
         />

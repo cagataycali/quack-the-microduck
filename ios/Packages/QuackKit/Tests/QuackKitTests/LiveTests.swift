@@ -36,10 +36,10 @@ struct LiveTests {
             #expect(!drive.active && !flock.duck(id)!.live.control.driving)
             #expect(flock.grids[id] != nil)
             await #expect(throws: QuackError.self) { try await flock.send("move", ["name": "nonexistent"]) }
-            let stopped = await flock.halt()
+            let before = flock.duck(id)!.live.control.epoch, stopped = await flock.halt()
             #expect(stopped.contains("stopped"))
-            for _ in 0..<40 where !flock.duck(id)!.live.control.paused { await flock.nextState() }
-            #expect(flock.duck(id)!.live.control.paused)
+            for _ in 0..<40 where flock.duck(id)!.live.control.epoch == before { await flock.nextState() }
+            #expect(flock.duck(id)!.live.control.epoch > before && !flock.duck(id)!.live.control.paused)
         }
     }
     @Test(arguments: places) func siriLikeCommand(_ place: Where) async throws {

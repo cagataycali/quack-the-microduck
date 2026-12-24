@@ -39,6 +39,7 @@ SCHEMA = {
     "depth": "Time-of-flight grid: rows, cols and mm row by row, null for invalid zones. run.json setup.model.tof_beams holds each zone's direction.",
     "sensor_frames": "Camera, ToF and head IMU poses on the body: pos [x, y, z] in metres and quat [w, x, y, z].",
     "detections": "Boxes seen in the camera image from the robot's detectors and YOLOX: label, score and box [x0, y0, x1, y1] from 0 to 1.",
+    "apriltags": "36h11 IDs, corners_px and the arrow tips axes_px (X right, Y up, Z out of the tag), name and distance_m from the camera for tags of the printed set, in the JPEG at image_t, or null without a fresh reading. Lane bar_camera_mm is an estimate from the camera (right, down, forward). image_to_lane maps lens-corrected pixels, when calibrated, to mm towards the basket and left.",
     "setup": "run.json setup: camera size, rotation and calibrated intrinsics, robot model geometry and ToF sensor info.",
 }
 Outcome = Literal["unrated", "success", "partial", "failure"]
@@ -104,7 +105,7 @@ def shared(run, frames, events, share):
     if "camera" not in share:
         run["images"] = 0
         footage["video"] = None
-        frames = [{**f, "image": None, "image_t": None} for f in frames]
+        frames = [{**f, "image": None, "image_t": None, "apriltags": None} for f in frames]
     if "audio" not in share:
         footage["audio"] = None
     if "text" not in share:

@@ -68,7 +68,7 @@ It says whether the dashboard answers, whether your key works and how your ducks
 ## Good to know
 
 - **Its tools come from your dashboard**, so they are always the ones your dashboard has.
-- **It moves nothing by itself.** Your dashboard decides what a key may do, and a real duck moves only while somebody has enabled its controls. **Stop** always works.
+- **It moves nothing by itself.** Your dashboard decides what a key may do, and a real duck moves only while its owner has motion switched on. **Stop** always works.
 - **Your key goes only to your dashboard**, over https. Plain http works only for a dashboard on this computer, and redirects are not followed.
 - **What the app reads goes to the company that runs its model**, such as camera pictures and saved notes.
 - **It waits.** If the dashboard is not running yet, the program tells the app, and the tools appear when it answers.

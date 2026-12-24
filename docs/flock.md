@@ -26,7 +26,7 @@ A duck keeps everything when only its address changes. Give its name to another 
 
 ### On a real duck
 
-Every real duck needs **Enable controls** once; one confirmation covers all the ticked ones. Check its camera, posture and battery first. With **Keep controls on until I press Release**, Stop, a closed tab, a restart, brief signal loss or a fall never ask again. Commands wait while a duck is unsafe or out of touch.
+A real duck that is new here stays still until you press **Switch motion on** in **Drive**. Look at its camera, posture and battery first. You do this once per duck: **Motion** stays on after Stop, a closed tab, a restart, brief signal loss or a fall. Commands wait while a duck is unsafe or out of touch. To keep a duck still, switch **Motion** off at the top of the panel. Only you can switch it on again.
 
 To learn moves from anyone but Pollen, a real duck needs one setting. See [Moves on a real duck](moves.md#on-a-real-duck).
 
@@ -59,7 +59,7 @@ Passkeys, phones, AI apps, people on Telegram, the pairing of an audio bridge an
 - **Change it at any time.** Open **Invite a friend**, press the friend's name and flip a switch. Their page follows, without a new link.
 - The link opens once, within a day, and then belongs to that browser. The server keeps only a hash of it.
 - **Only while I have the dashboard open** starts on: when you leave, your friend can only look.
-- **You and a friend can take over from each other** at any time, also while **Keep controls on** is ticked. The duck stops first, and your page says who has it. **Take back** returns it to you. Two friends cannot take a duck from each other.
+- **Everyone who may drive can drive at any time.** Nobody has to ask for the controls or give them back. The newest press counts, whoever it is, and the panel says who drives. To keep the duck to yourself, switch off **Drive** for a friend.
 - **Talk is one conversation.** Your friend reads all of it, from before too. What people wrote to the duck on Telegram is there only with **Activity log**. The agent may tell them what it remembers. Names show who wrote what. Their messages and calls use your AI account. Leave **Talk** off to keep the conversation to yourself.
 - **End visit** ends it at once, or an invitation that nobody opened. The log names who did what.
 - [Runs](dataset.md) record what guests do too, so tell them. Only the owner can review or export runs.

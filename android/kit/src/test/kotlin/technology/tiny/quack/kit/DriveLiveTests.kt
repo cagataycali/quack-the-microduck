@@ -133,7 +133,8 @@ class DriveLiveTests {
                 // The line stays open, but nothing leaves the phone any more.
                 line.isSilent = true
                 within(1.5, "it stands after the phone went silent") { !moves(seen()) && !seen().control.driving }
-                // Back again, the old hold is over: the dashboard gave the controls a new number.
+                delay(1500)
+                // Back again after a while, the old hold is over: somebody else may have the duck by now.
                 line.isSilent = false
                 until("the drive ends") { !drive.active }
                 flock.pass(5)
@@ -164,13 +165,10 @@ class DriveLiveTests {
             until("it walks") { moves(duck()) }
             val said = flock.halt()
             assertTrue(said, "stopped" in said && !drive.active)
-            until("it stands and is paused") { !moves(duck()) && duck().control.paused }
+            until("it stands") { !moves(duck()) }
             drive.set(forward, "stick")
             assertFalse("the thumb is still down", drive.active)
-            val notice = DriveNotice.all(flock.targets).first()
-            assertTrue("$notice", notice.reason == "Controls paused" && notice.way == DriveNotice.Way.enable && !notice.asksFirst && notice.detail.isNotEmpty())
-            // The Resume button.
-            flock.enable()
+            // Stop leaves the motion switched on: there is nothing to resume.
             assertTrue(duck().ready && DriveNotice.all(flock.targets).isEmpty())
             drive.set(Drive.Input.zero, "stick"); drive.set(forward, "stick")
             until("it walks again") { moves(duck()) }
@@ -189,7 +187,8 @@ class DriveLiveTests {
             }
         }
     }
-    @Test fun aRefusedDriveEnds() = alone {
+    /** Whoever presses last has the duck, and the hold before ends with the reason. */
+    @Test fun theNewestDriveTakesTheDuck() = alone {
         phone { other, _ ->
             phone { flock, duck ->
                 val first = Drive(other)
@@ -197,9 +196,10 @@ class DriveLiveTests {
                 first.set(Drive.Input(turn = 1.0), "stick")
                 until("it turns") { moves(duck()) }
                 second.set(forward, "stick")
-                until("the second drive ends") { !second.active }
-                assertEquals("Another tab is driving", second.trouble)
-                first.release()
+                until("the first drive ends") { !first.active }
+                assertEquals("Something newer came first.", first.trouble)
+                until("it walks for the second") { second.active && duck().control.driving }
+                second.release()
                 until("it stands") { !moves(duck()) }
             }
         }

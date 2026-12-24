@@ -113,7 +113,7 @@ Apps that start a program on your computer, such as Claude Desktop, use [a small
 }
 ```
 
-The demo needs no key: its address is `http://127.0.0.1:8098/mcp`. A real duck still moves only while someone has enabled its controls. [Connect an AI app](docs/mcp.md) has the set-up for each app.
+The demo needs no key: its address is `http://127.0.0.1:8098/mcp`. A real duck still moves only while you have its **Motion** switched on. [Connect an AI app](docs/mcp.md) has the set-up for each app.
 
 <a id="bring-your-real-ducks"></a>
 
@@ -137,7 +137,7 @@ This is your deployed dashboard. It adds what the demo leaves out: open conversa
 
 ## Stay safe
 
-A MicroDuck is a walking robot, and agents can move it once someone enables its controls.
+A MicroDuck is a walking robot, and agents can move it once you switch its motion on.
 
 - **Give it the floor**, with space around it. Never a table.
 - **Keep Stop close:** Space, **B** on a gamepad, the locked phone or your watch. It stops every duck and ends trips, games and combos. A single move that has begun plays to its end, and the motors stay on.

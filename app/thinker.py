@@ -3,7 +3,7 @@ import contextlib
 import re
 import time
 
-from . import memory, providers, suggest, voice_bridge
+from . import marks, memory, providers, suggest, voice_bridge
 from .agent import DuckScope, Hands, Search, ago, can_look
 from .protocol import GAMES, Refused
 from .tools import tool
@@ -234,6 +234,8 @@ class Thinker:
             said.append(f"You are doing what someone asked for: {steps}. Let it finish.")
         elif c.driver:
             said.append("A person is driving you right now.")
+        if waiting := [turn.label for turn in c.line if not turn.going]:
+            said.append(f"What people asked for comes next: {'; '.join(waiting)}.")
         for game, since in c.games.items():
             whose = (
                 "You began it yourself."
@@ -247,9 +249,9 @@ class Thinker:
         if (stopped := store.stopped(name)) and time.time() - stopped < 3600:
             said.append(f"Someone stopped you or ended your game {ago(stopped)}.")
         if self.allowed("gestures"):
-            if not c.sim and not c.owner and not c.keep:
+            if c.off:
                 said.append(
-                    "Nobody has enabled your controls, so your body does not obey you. Watch and talk."
+                    "Your owner switched motion off, so your body does not obey you. Watch and talk."
                 )
             elif not c.agent_moves():
                 said.append(
@@ -384,14 +386,14 @@ check-in."""
         reach = self.reach()
         await self.telegram.wake(control=self.control)
         choice = providers.saved(self.fleet.cfg, self.store)
-        images = self.frames() if can_look(self.fleet, choice) else []
+        views = await marks.look(self.fleet.sightings, self.control) if can_look(self.fleet, choice) else []
         aloud = self.outlet()
         turn = self.brain.turn(
             None,
             time.strftime("It is %A, %H:%M. Live this moment."),
             channel="thinker",
             subject=self.control,
-            images=images,
+            views=views,
             gestures=self.allowed("gestures"),
             tools=self.extras(reach, aloud),
             extra=self.goals(reach, aloud),

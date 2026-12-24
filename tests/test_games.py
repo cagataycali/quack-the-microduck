@@ -39,14 +39,16 @@ async def test_a_game_stays_under_control(ctl, robot, store):
 
     robot.state["policy"] = "kick"
     ctl.watch()
-    assert ctl.armed(peer)
+    assert ctl.games
     robot.state["policy"] = "stand"
     await ctl.perform(peer, command(ctl, "sound", name="chirp"))
     await ctl.perform(peer, command(ctl, "drive", x=1))
     ctl.release(peer)
-    for action, more in (("head", {"yaw": 5}), ("pose", {"height": -10}), ("express", {"name": "curious"})):
+    with pytest.raises(Refused, match="Ball game is running"):
+        await ctl.perform(peer, command(ctl, "head", yaw=5))
+    for action, more in (("head", {"yaw": 5}), ("combo", {"steps": ["curious"]})):
         with pytest.raises(Refused, match="Ball game is running"):
-            await ctl.perform(peer, command(ctl, action, **more))
+            await ctl.perform(peer, command(ctl, action, **more), actor="agent")
 
     peer.last_write.clear()
 
@@ -59,7 +61,7 @@ async def test_a_game_stays_under_control(ctl, robot, store):
     playing(robot, "theremin")
     robot.state["safety"]["picked_up"] = True
     ctl.watch()
-    assert ctl.armed(peer)
+    assert ctl.games
     robot.state["safety"]["picked_up"] = False
 
     await ctl.perform(peer, command(ctl, "play", name="theremin", on=False))
@@ -103,7 +105,7 @@ async def test_what_the_dashboard_cannot_end_is_said(ctl, robot):
     robot.state["chorale"] = {"part": 1, "voices": 2}
     assert "singing with other ducks" in ctl.blocked()
     ctl.watch()
-    assert not ctl.owner
+    assert not ctl.fit
     assert "singing with other ducks" in await ctl.stop("operator")
 
 
@@ -235,7 +237,7 @@ async def test_photo_holds_the_duck_still(ctl, robot):
     assert robot.sent[-1] == ("photo.take", {})
     robot.state["policy"] = "photo"
     ctl.watch()
-    assert ctl.armed(peer)
+    assert ctl.fit
     with pytest.raises(Refused, match="current action"):
         await ctl.perform(peer, command(ctl, "sound", name="coo"))
 

@@ -57,8 +57,8 @@ webrtc: ## Run WebRTC and live Thinker loopback tests with local sockets
 	$(PY) -m pytest -q tests/webrtc_loopback.py tests/thinker_loopback.py
 
 lint: ## Check Python and TypeScript style after make install
-	$(PY) -m ruff check app tests scripts client
-	$(PY) -m ruff format --check app tests scripts client
+	$(PY) -m ruff check app tests scripts client locate
+	$(PY) -m ruff format --check app tests scripts client locate
 	cd frontend && npx --yes prettier@3.10.3 --check src tests
 
 check: test e2e ## Run all offline test suites

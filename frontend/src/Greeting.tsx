@@ -1,7 +1,8 @@
-import { clever, err, type Access, type Duck } from './api'
+import { clever, type Access, type Duck } from './api'
 import { list } from './agents/states'
 import type { Show } from './Controls'
-import { canEnable, type Flock } from './useFlock'
+import { SwitchOn, whyStill } from './Motion'
+import { still, type Flock } from './useFlock'
 
 /** Opens a page of settings from the conversation. */
 export function Fix({ label, press }: { label: string; press: () => void }) {
@@ -12,44 +13,26 @@ export function Fix({ label, press }: { label: string; press: () => void }) {
   )
 }
 
-/** Why ducks that answer do not move, and the way to change that. */
+/** Says that ducks which answer will not move, with the way to change that. */
 export function Waiting({
   robot,
   ducks = robot.targets,
-  show,
   notify,
 }: {
   robot: Flock
   /** Which ones it is about. Without them, all that somebody talks to. */
   ducks?: Duck[]
-  show: Show
   notify: (text: string) => void
 }) {
-  const { guest } = robot
-  const asks = ducks.filter(canEnable(guest))
-  if (!asks.length) return null
-  const real = asks.some(d => d.mode === 'robot')
-  const elsewhere = asks.some(d => d.control.busy)
-  const who = list(asks.map(d => d.name))
+  const off = ducks.filter(d => d.online && still(d))
+  if (!off.length) return null
   return (
     <div class="notice">
       <span>
-        {elsewhere
-          ? `${guest ? 'The owner has' : 'A friend has'} the controls of ${who}, so nothing moves from here.`
-          : asks.every(d => d.control.paused)
-            ? `${who} ${asks.length > 1 ? 'are' : 'is'} paused, and will not move until you go on.`
-            : `${who} will not move until you enable the controls.`}
+        {`Motion of ${list(off.map(d => d.name))} is off. `}
+        {whyStill(off, robot.guest)}
       </span>
-      <Fix
-        label={elsewhere ? (guest ? 'Take over' : 'Take back') : real ? 'Enable controls' : 'Resume'}
-        press={() =>
-          real
-            ? show('arm')
-            : void robot
-                .send('arm', {}, d => canEnable(guest)(d) && ducks.some(x => x.id === d.id))
-                .then(notify, e => notify(err(e)))
-        }
-      />
+      <SwitchOn robot={robot} ducks={off} notify={notify} />
     </div>
   )
 }

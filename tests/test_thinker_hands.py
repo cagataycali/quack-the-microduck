@@ -12,6 +12,7 @@ from app import astra, providers, robot_thinker
 from app.agents import Agents
 from app.protocol import Refused
 from tests.conftest import brain_of, run_async
+from tests.tag_chart import CAMERA, chart
 from tests.test_live_thinker import CHOICE, MODEL, READ, clip
 
 
@@ -58,7 +59,7 @@ def scripted_astra(monkeypatch, *turns):
 @pytest.fixture
 def thinker(ctl, store, robot, monkeypatch):
     providers.save(store, CHOICE)
-    ctl.keep_on(True)
+    ctl.switch(True)
     for key in ("agent_gestures", "agent_camera"):
         store.put(key, "on")
     for key in ("gestures", "senses"):
@@ -94,7 +95,7 @@ async def test_a_turn_works_the_tools_after_it_watched_the_clip(thinker, ctl, ro
         monkeypatch, [look], [READ], [{**look, "call_id": "again"}, called("nothing", "odd")], [answered()]
     )
     hands = thinker.hands(CHOICE)
-    assert ctl.owner is None and not ctl.peers
+    assert not ctl.peers
     await robot_thinker.react(thinker, CHOICE, clip(), time.monotonic(), thinker.bridge(), hands)
     offered = {t.get("name", t["type"]) for t in requests[0]["tools"]}
     assert {
@@ -115,7 +116,7 @@ async def test_a_turn_works_the_tools_after_it_watched_the_clip(thinker, ctl, ro
     assert moves, results
     row = store.thoughts(1)[-1]
     assert row["text"] == "I looked left."
-    assert ctl.owner is None and not ctl.peers, "It gives the controls back"
+    assert not ctl.peers
 
 
 @run_async
@@ -129,10 +130,7 @@ async def test_tools_refuse_without_permission_or_after_someone_took_over(thinke
     hands = thinker.hands(CHOICE)
     await ctl.stop("operator")
     refused = await hands.call(called("duck_look", "b", yaw=20))
-    assert (
-        "Controls changed" in refused["output"][0]["text"]
-        or "enable controls" in refused["output"][0]["text"]
-    )
+    assert "pressed Stop" in refused["output"][0]["text"]
     hands.close()
     assert not [method for method, _ in robot.sent if method == "robot.head"]
 
@@ -186,3 +184,18 @@ async def test_it_keeps_watching_while_its_tools_are_busy(thinker, ctl, store, m
         job.cancel()
         await asyncio.gather(job, return_exceptions=True)
     assert not thinker.thinking
+
+
+@run_async
+async def test_the_thinker_knows_the_tags_in_its_film_by_name(thinker, robot, monkeypatch):
+    """A tag in a film of small pictures is too small for a model to read."""
+    robot.video = CAMERA
+    requests = scripted_astra(monkeypatch, [READ], [answered()])
+    film = clip()
+    film.frames[-1] = chart()
+    await robot_thinker.react(
+        thinker, CHOICE, film, time.monotonic(), thinker.bridge(), thinker.hands(CHOICE)
+    )
+    assert "In the last picture: AprilTags: 194 “Lane near left”" in json.dumps(
+        requests[0]["input"], ensure_ascii=False
+    )

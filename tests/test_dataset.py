@@ -141,6 +141,8 @@ async def test_optional_camera_and_interruptions(hardware_config, robot, store):
     ds = fleet.dataset
     try:
         robot.frame, robot.frame_time = b"jpeg", time.monotonic()
+        tags = {"tags": [{"id": 197}]}
+        robot.tagged = (robot.frame_time, robot.frame, tags)
         for action in ("arm", "head"):
             await ctl.perform(peer, Command(action=action, epoch=ctl.epoch, stamp=time.monotonic(), yaw=5))
         await asyncio.sleep(0.35)
@@ -154,10 +156,13 @@ async def test_optional_camera_and_interruptions(hardware_config, robot, store):
     assert row["frames"] > 2 and listing(db, 0, "", "")["runs"][0]["picture"] == 0
     frames, _ = timeline(db, key)
     assert frames[0]["image"] == 0 and frames[-1]["image"] is None
+    assert frames[0]["apriltags"] == tags and frames[-1]["apriltags"] is None
     with ZipFile(io.BytesIO(b"".join(archive(ds.path, [key])))) as z:
         assert not any("camera" in name for name in z.namelist()), "The camera is shared only when chosen"
+        assert json.loads(z.read(f"episodes/{key}/frames.jsonl").splitlines()[0])["apriltags"] is None
     with ZipFile(io.BytesIO(b"".join(archive(ds.path, [key], {"camera"})))) as z:
         assert z.read(f"episodes/{key}/camera/000000.jpg") == b"jpeg"
+        assert json.loads(z.read(f"episodes/{key}/frames.jsonl").splitlines()[0])["apriltags"] == tags
     db.execute("UPDATE runs SET status='active'")
     db.commit()
     episodes.initialize(ds.path)

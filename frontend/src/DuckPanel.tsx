@@ -7,7 +7,7 @@ import { FlockTelemetry, kind, Telemetry, type Pinned } from './Monitor'
 import { low, mood } from './mood'
 import { Recordings, type Replay } from './Replay'
 import { SidePanel } from './SidePanel'
-import type { Flock } from './useFlock'
+import { still, type Flock } from './useFlock'
 
 const until = (ts: number) =>
   new Date(ts * 1000).toLocaleDateString([], { weekday: 'short' }) + ' ' + nowLabel(ts)
@@ -20,7 +20,7 @@ function doing({ ducks, focus, connection }: Flock): State {
   const pretend = (focus ? [focus] : ducks).every(d => d.mode === 'sim')
   if (focus) return { ...mood(focus), pretend }
   const online = ducks.filter(d => d.online)
-  const poorly = online.find(d => mood(d).warn && !d.control.paused)
+  const poorly = online.find(d => mood(d).warn && !still(d))
   if (poorly) return { text: poorly.name + ': ' + mood(poorly).text, warn: true }
   return {
     text: `${online.length} of ${ducks.length} online`,
@@ -107,7 +107,7 @@ function Row({
 function trouble(duck: Duck) {
   if (!duck.online)
     return duck.error || 'It does not answer. Check that it is switched on and on your network.'
-  if (duck.control.paused) return 'Stop was pressed. Nothing moves until you go on.'
+  if (still(duck)) return 'Its motion is off. Open Drive to switch it on.'
   if (duck.mode === 'robot' && duck.control.blocked)
     return duck.control.blocked + '. Open Drive to help it.'
   if (low(duck)) return 'Bring it to its charger soon.'

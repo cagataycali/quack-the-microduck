@@ -15,7 +15,7 @@ import {
   type Sense,
 } from './api'
 
-export type StopSource = '' | 'button' | 'space key' | 'gamepad' | 'feed' | 'live' | 'bar' | 'take over'
+export type StopSource = '' | 'button' | 'space key' | 'gamepad' | 'feed' | 'live' | 'bar'
 
 type Pending = { resolve: (s: string) => void; reject: (e: Error) => void; timeout: number }
 export type Args = Record<string, number | string | boolean | string[] | number[]>
@@ -42,6 +42,7 @@ const unknown: Live = {
   stance: { height: 0, roll: 0, pitch: 0, open: 0 },
   light: null,
   volume: null,
+  glances: null,
   petted: false,
   sim_room: null,
   camera: false,
@@ -54,34 +55,24 @@ const unknown: Live = {
     stamp: 0,
     armed: false,
     paused: false,
-    pause_reason: '',
-    busy: false,
-    holder: null,
-    guest: false,
+    by: null,
+    next: [],
     driving: false,
     blocked: 'Waiting for the dashboard',
     effect: null,
     combo: null,
-    holding: false,
-    keep: false,
   },
 }
 
-export const ready: Which = ({ online, control: c }) =>
-  online && c.armed && !c.blocked && !c.effect && !c.combo
+/** It takes a new request, whoever makes it. What it is at ends for that. A move plays to its end first. */
+export const ready: Which = ({ online, control: c }) => online && c.armed && !c.blocked
 export const canWalk: Which = duck => ready(duck) && duck.seat !== true
 
-export const free: Which = duck => ready(duck) && !duck.games.length
+/** No game and no move has its head, voice and light, so they can do something beside a walk. */
+export const free: Which = duck => ready(duck) && !duck.games.length && !duck.control.effect
 
-/** The owner and a friend may take the controls from each other. Two friends may not. */
-export const canEnable =
-  (guest: boolean): Which =>
-  ({ online, control: c }) =>
-    online && !c.armed && !c.blocked && (!c.busy || c.guest !== guest)
-
-/** Another screen of the same person has the controls. This one may take them over. */
-export const elsewhere: Which = ({ online, control: c }) =>
-  online && !c.armed && !c.blocked && c.busy && !c.guest
+/** Its motion is off. Only the owner switches it on again. */
+export const still: Which = duck => duck.control.paused
 
 const remembered = 'duck-view'
 
@@ -155,19 +146,21 @@ export function useFlock(notify: (message: string) => void, visitor: Guest | nul
   }, [wanted, session])
 
   const [muted, setMuted] = useState(() => localStorage.getItem('duck-muted') === 'true')
-  const players = useRef(new Map<string, { cue: number; audio: HTMLAudioElement }>())
+  const players = useRef(new Map<string, { cue: number; epoch: number; audio: HTMLAudioElement }>())
   const toggleAudio = () => {
     localStorage.setItem('duck-muted', String(!muted))
     setMuted(!muted)
   }
   useEffect(() => {
     for (const { id, cue, online, control, volume } of ducks) {
-      const player = players.current.get(id) ?? { cue: 0, audio: new Audio() }
+      const player = players.current.get(id) ?? { cue: 0, epoch: control.epoch, audio: new Audio() }
       players.current.set(id, player)
-      if (control.paused || muted || !online) player.audio.pause()
+      // Every Stop begins a new epoch.
+      if (player.epoch !== control.epoch || muted || !online) player.audio.pause()
+      player.epoch = control.epoch
       if (!cue || cue[0] === player.cue) continue
       player.cue = cue[0]
-      if (control.paused || muted || !/^\/api\/(emotions|sounds)\//.test(cue[1])) continue
+      if (muted || !/^\/api\/(emotions|sounds)\//.test(cue[1])) continue
       player.audio.src = cue[1]
       player.audio.volume = (volume ?? 70) / 200
       void player.audio.play().catch(() => {})
@@ -291,7 +284,7 @@ export function useFlock(notify: (message: string) => void, visitor: Guest | nul
 
   const send = useCallback(
     async (action: string, params: Args = {}, which: Which = ready, ack = true): Promise<string> => {
-      // Stop and Release count whatever the state, so they go out over any open connection at once.
+      // Stop and letting go count whatever the state, so they go out over any open connection at once.
       const everyone = action === 'stop' || action === 'release'
       const stale = () => {
         const ws = socket.current
@@ -366,19 +359,15 @@ export function useFlock(notify: (message: string) => void, visitor: Guest | nul
     [notify, send],
   )
 
-  /** Enables the controls here. What another screen of the same person does with a duck is stopped first. */
-  const enable = useCallback(
-    async (keep: boolean) => {
-      const theirs = guest ? [] : latest.current.targets.filter(elsewhere).map(d => d.id)
-      if (theirs.length) {
-        const source: StopSource = 'take over'
-        await api('control/stop', { ducks: theirs, source, release: true })
-        const held = () => latest.current.targets.some(d => theirs.includes(d.id) && d.control.busy)
-        for (let i = 0; held() && i < 40; i++) await new Promise(done => setTimeout(done, 50))
-      }
-      return send('arm', { keep: keep && !guest }, canEnable(guest))
+  /** The owner switches motion on or off, for everybody. Off also stops what goes on, and says so by itself. */
+  const motion = useCallback(
+    async (on: boolean, ducks: Duck[]) => {
+      const ids = ducks.map(d => d.id)
+      if (on) return send('arm', {}, d => ids.includes(d.id))
+      await stop(ids, 'bar', true)
+      return ''
     },
-    [send, guest],
+    [send, stop],
   )
 
   const hush = useCallback(() => players.current.forEach(({ audio }) => audio.pause()), [])
@@ -405,7 +394,7 @@ export function useFlock(notify: (message: string) => void, visitor: Guest | nul
     bump,
     send,
     stop,
-    enable,
+    motion,
     muted,
     toggleAudio,
   }

@@ -8,7 +8,7 @@ from strands import models
 from app import agent as module
 from app.agent import LocalCommands
 from app.control import Command, Controller
-from app.protocol import Refused
+from app.protocol import Refused, Unsent
 from app.sim import Simulator
 from tests.conftest import brain_of, run_async
 
@@ -59,8 +59,8 @@ async def test_get_up_reaches_a_fallen_duck_through_any_agent(monkeypatch, ctl, 
     await module.build_agent(brain.fleet, brain.moves, brain.firmware, peer, asyncio.Queue(), [])
     get_up = next(t for t in captured["tools"] if t.tool_name == "duck_get_up")
     refused = await get_up()
-    assert refused["status"] == "error" and "keep the controls on" in refused["content"][0]["text"]
-    ctl.keep = True
+    assert refused["status"] == "error" and "Motion is switched off" in refused["content"][0]["text"]
+    ctl.switch(True)
     done = await get_up()
     assert done["status"] == "success" and "getting up" in done["content"][0]["text"]
     assert ("robot.enable", {"on": True, "toggle": False}) in robot.sent
@@ -89,17 +89,14 @@ async def test_getting_up_asks_the_same_permission_as_everything_else(monkeypatc
 
         return get_up
 
-    ctl.keep_on(True)
+    ctl.switch(True)
     ctl.watch()
-    assert ctl.owner is peer
     before = await built()
-    # It falls while the agent works. That pauses the controls and starts a new generation.
+    # It falls while the agent works.
     robot.state["safety"]["fallen"] = True
     robot.policies["homed"] = False
     robot.answers["robot.policies"] = robot.policies
-    began = ctl.epoch
     ctl.watch()
-    assert ctl.owner is None and ctl.epoch > began
     assert await before() == "up", "The fall itself takes nothing away from it"
 
     assert "gestures are off" in await (await built(gestures=False))(), "Such as the Thinker's own switch"
@@ -110,7 +107,7 @@ async def test_getting_up_asks_the_same_permission_as_everything_else(monkeypatc
 
     robot.answers["robot.stop"] = {"accepted": True}
     await ctl.stop("operator")
-    assert "Controls changed" in await before(), "Somebody pressed Stop since this answer began"
+    assert "pressed Stop" in await before(), "Somebody pressed Stop since this answer began"
     assert await (await built())() == "up", "The next answer may again"
 
 
@@ -142,14 +139,14 @@ async def test_real_strands_loop_combines_steps(config, store):
     finally:
         worker.cancel()
     tools, text = await ask(brain, peer, "stop")
-    assert not tools and ctl.paused and "paused" in text, "Stop never waits for the model"
+    assert not tools and ctl.epoch == 1 and "Drive stopped" in text, "Stop never waits for the model"
     tools, _ = await ask(brain, peer, "Look up")
-    assert not tools[0]["ok"] and not ctl.armed(peer)
+    assert tools[0]["ok"], "Stop ends what goes on, and the next request counts again"
     assert sum(row["kind"] == "reply" for row in store.recent()) == 3
 
 
 @run_async
-async def test_agent_gestures_are_on_until_turned_off_and_still_need_an_armed_tab(ctl, robot):
+async def test_agent_gestures_are_on_until_turned_off_and_need_motion_on(ctl, robot):
     brain = brain_of(ctl)
     peer = brain.fleet.join("owner")
 
@@ -168,7 +165,7 @@ async def test_agent_gestures_are_on_until_turned_off_and_still_need_an_armed_ta
     ctl.store.db.execute("DELETE FROM settings WHERE key='agent_gestures'")
     assert ctl.store.allows("agent_gestures"), "A new dashboard lets agents gesture"
     tools, _ = await turn("Chirp")
-    assert not tools[0]["ok"] and "Enable" in tools[0]["text"] and not robot.sent
+    assert not tools[0]["ok"] and "Motion is switched off" in tools[0]["text"] and not robot.sent
     connected()
     await ctl.perform(peer, Command(action="arm", epoch=0, stamp=time.monotonic()))
     tools, _ = await turn("Chirp")
@@ -180,7 +177,7 @@ async def test_agent_gestures_are_on_until_turned_off_and_still_need_an_armed_ta
 
 
 @run_async
-async def test_delayed_model_actions_cannot_cross_stop_and_rearm(monkeypatch, ctl, robot):
+async def test_delayed_model_actions_cannot_cross_stop(monkeypatch, ctl, robot):
     captured = {}
     monkeypatch.setattr(module, "Agent", lambda **kwargs: captured.update(kwargs))
     brain = brain_of(ctl)
@@ -215,11 +212,11 @@ async def test_delayed_model_actions_cannot_cross_stop_and_rearm(monkeypatch, ct
         "duck_play",
         "duck_photo",
         "duck_volume",
+        "duck_idle",
     }
     await ctl.stop("operator")
-    await ctl.perform(peer, Command(action="arm", epoch=ctl.epoch, stamp=time.monotonic()))
     failed = await tools["duck_look"](yaw=10)
-    assert failed["status"] == "error" and "changed" in failed["content"][0]["text"]
+    assert failed["status"] == "error" and "pressed Stop" in failed["content"][0]["text"]
     assert robot.sent == [("robot.stop", {})]
     await module.build_agent(brain.fleet, brain.moves, brain.firmware, peer, asyncio.Queue(), [])
     tools = {tool.tool_name: tool for tool in captured["tools"]}
@@ -271,12 +268,25 @@ async def test_cloud_adapter_history_image_opt_in_and_busy_guard(monkeypatch, co
         assert captured["prompt"][2]["image"]["source"]["bytes"] == device.frame
         assert [m["content"][0]["text"] for m in captured["messages"]] == ["Last question", "Last answer"]
         assert config.owner not in captured["system_prompt"]
-        with pytest.raises(Refused, match="already running"):
-            await ask(brain, peer, "Interrupted")
+        # Somebody may write again before the answer is there, and the agent knows what it is still at.
+        more = [asyncio.create_task(ask(brain, peer, f"More {n}")) for n in range(3)]
+        while captured["prompt"] != [{"text": "More 2"}]:
+            await asyncio.sleep(0.005)
+        assert [m["content"][0]["text"] for m in captured["messages"]][2:6] == [
+            "What can you see?",
+            "I am still at this.",
+            "More 0",
+            "I am still at this.",
+        ]
+        with pytest.raises(Unsent, match="still being answered"):
+            await ask(brain, peer, "One too many")
+        assert "One too many" not in repr(store.recent())
         release.set()
-        assert (await task)[1] == "Ready"
+        assert (await task)[1] == "Ready" and [(await one)[1] for one in more] == ["Ready"] * 3
     await ask(brain, peer, "Next")
     assert captured["prompt"] == [{"text": "Next"}]
+    said = [m["content"][0]["text"] for m in captured["messages"]]
+    assert said[-6:] == ["More 0", "Ready", "More 1", "Ready", "More 2", "Ready"]
     assert "private-camera" not in repr(store.recent())
     assert "private-camera" not in repr(captured["messages"])
 

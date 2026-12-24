@@ -1,6 +1,21 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { Icon } from './icons'
+import { TagOverlay, TagData, tagStatus, type Reading } from './AprilTags'
+import { steady } from './steady'
+
+type Header = {
+  frame_time: number
+  unavailable: boolean
+  frame_age_ms: number
+  wait_ms: number
+  apriltags: Reading | null
+}
+
+const shown = 'duck-tags'
+/** A picture older than SHORT is no live view any more. Only after LONG is its connection made anew, in ms. */
+const SHORT = 1500
+const LONG = 6500
 
 export function LiveFeed({
   duck,
@@ -9,6 +24,7 @@ export function LiveFeed({
   mini = false,
   onFresh,
   select,
+  finder,
   tools,
   children,
 }: {
@@ -18,12 +34,22 @@ export function LiveFeed({
   mini?: boolean
   onFresh: (duck: string, ok: boolean) => void
   select?: () => void
+  /** What to look for in the picture, below the AprilTags. */
+  finder?: ComponentChildren
   /** What else can be done with this picture, beside recording it. */
   tools?: ComponentChildren
   children?: (size: [number, number]) => ComponentChildren
 }) {
+  // On until somebody switches it off. This view goes away with a long gap, and comes back as it was.
+  const [enabled, enable] = useState(() => localStorage.getItem(shown) !== 'false')
+  const [expanded, expand] = useState(false)
+  const [unavailable, setUnavailable] = useState(false)
+  const [reading, show] = useState<{ data: Reading; age: number } | null>(null)
+  const tags = useRef(false)
+  tags.current = enabled && !mini
   const canvas = useRef<HTMLCanvasElement>(null)
   const [visible, setVisible] = useState(false)
+  const [paused, pause] = useState(false)
   const [size, setSize] = useState<[number, number]>([4, 3])
   useEffect(() => {
     const image = canvas.current!
@@ -32,11 +58,15 @@ export function LiveFeed({
     let retry = 0,
       stale = 0,
       closed = false
+    let held: Reading | null = null
     function clear() {
+      held = null
+      show(null)
       window.clearTimeout(stale)
       window.clearTimeout(retry)
       ctx.clearRect(0, 0, image.width, image.height)
       setVisible(false)
+      pause(false)
       onFresh(duck, false)
       const previous = current
       current = undefined
@@ -53,16 +83,32 @@ export function LiveFeed({
         clear()
         retry = window.setTimeout(connect, 800)
       }
+      let sent = 0
+      let header: Header | undefined
       function request() {
         if (ws !== current || ws.readyState !== WebSocket.OPEN) return
         window.clearTimeout(stale)
-        stale = window.setTimeout(fail, 1500)
-        ws.send('next')
+        stale = window.setTimeout(() => {
+          pause(true)
+          onFresh(duck, false)
+          stale = window.setTimeout(fail, LONG - SHORT)
+        }, SHORT)
+        sent = performance.now()
+        ws.send(tags.current ? 'tags' : 'next')
       }
       ws.onopen = request
-      ws.onclose = fail
+      ws.onclose = event => {
+        if (ws === current && event.code === 1008) enable(false)
+        fail()
+      }
       ws.onmessage = async evt => {
         try {
+          if (typeof evt.data === 'string') {
+            header = JSON.parse(evt.data)
+            return
+          }
+          const meta = header
+          header = undefined
           const frame = await createImageBitmap(evt.data)
           try {
             if (ws !== current || document.hidden || closed) return
@@ -72,7 +118,18 @@ export function LiveFeed({
               setSize([frame.width, frame.height])
             }
             ctx.drawImage(frame, 0, 0)
+            setUnavailable(!!meta?.unavailable)
+            const found = meta?.apriltags
+            // Include transport and decoding, excluding the server's wait for a frame.
+            const age = meta
+              ? Math.ceil(meta.frame_age_ms + Math.max(0, performance.now() - sent - meta.wait_ms))
+              : Infinity
+            // The reading belongs to exactly this picture, so it stays as long as the picture does.
+            const fits = found?.size[0] === frame.width && found.size[1] === frame.height
+            held = tags.current ? steady(held, fits ? found : null, performance.now()) : null
+            show(held && { data: held, age })
             setVisible(true)
+            pause(false)
             onFresh(duck, true)
             request()
           } finally {
@@ -96,9 +153,55 @@ export function LiveFeed({
     }
   }, [duck, onFresh])
   return (
-    <div class={'feed ' + (mini ? 'inset' : '')}>
+    <div class={'feed ' + (mini ? 'inset ' : '') + (visible && paused ? 'paused' : '')}>
       <canvas ref={canvas} class="video" role="img" aria-label={'Live view from ' + name} />
-      {visible && children?.(size)}
+      {visible && !paused && children?.(size)}
+      {visible && !mini && (
+        <>
+          {enabled && reading && !paused && <TagOverlay reading={reading.data} />}
+          <div class="tag-panel">
+            <div class="tag-row">
+              <button
+                aria-pressed={enabled}
+                onClick={() => {
+                  localStorage.setItem(shown, String(!enabled))
+                  enable(!enabled)
+                  show(null)
+                  expand(false)
+                }}
+              >
+                AprilTags
+              </button>
+              {enabled && (
+                <>
+                  <span role="status">
+                    {reading && !paused
+                      ? tagStatus(reading.data)
+                      : unavailable
+                        ? 'Unavailable'
+                        : 'Looking…'}
+                  </span>
+                  <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
+                    Data
+                  </button>
+                </>
+              )}
+            </div>
+            {finder}
+            {enabled &&
+              expanded &&
+              (reading ? (
+                <TagData reading={reading.data} age={reading.age} />
+              ) : (
+                <div class="tag-data">
+                  {unavailable
+                    ? 'The dashboard could not read the picture. Check that OpenCV is installed.'
+                    : 'Waiting for the first reading.'}
+                </div>
+              ))}
+          </div>
+        </>
+      )}
       {!mini && tools && (
         <div class="camera-tools">
           {tools}
@@ -107,7 +210,7 @@ export function LiveFeed({
           )}
         </div>
       )}
-      {!visible && (
+      {(!visible || paused) && (
         <div class="viewer-status">
           <Icon name="camera" size={25} />
           Waiting for the camera…

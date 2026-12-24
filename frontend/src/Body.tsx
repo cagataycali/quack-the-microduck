@@ -1,6 +1,6 @@
 import type { TargetedPointerEvent } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { titleCase, can, type Access, type Duck, type Reach } from './api'
+import { api, titleCase, can, type Access, type Duck, type Reach } from './api'
 import { Icon } from './icons'
 import { Switch } from './parts'
 import { ready, type Flock } from './useFlock'
@@ -202,12 +202,14 @@ export function Pose({
   disabled,
   walking,
   act,
+  fail,
 }: {
   duck: Duck | null
   reach: Reach
   disabled: boolean
   walking: boolean
   act: Act
+  fail: (e: unknown) => void
 }) {
   const seen = useRef({ yaw: 0, pitch: 0, roll: 0, neck: 0 })
   if (duck?.head && !duck.control.effect) {
@@ -277,6 +279,13 @@ export function Pose({
           />
         </div>
       </div>
+      {duck?.glances != null && (
+        <Switch
+          label="Glances around while idle"
+          on={duck.glances}
+          change={glances => void api('idle/' + duck.id, { glances }, 'PUT').catch(fail)}
+        />
+      )}
       <details>
         <summary>
           Exact values

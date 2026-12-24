@@ -199,7 +199,7 @@ class Store:
         parts=None,
         person: str = "",
     ):
-        """Write a row of the log. `person` is the Telegram ID of whoever a private talk is with."""
+        """Write a row of the log and return its ID. `person` is the Telegram ID of whoever a private talk is with."""
         cursor = self.db.execute(
             "INSERT INTO activity(ts, actor, kind, text, channel, duck) VALUES (?, ?, ?, ?, ?, ?)",
             (time.time(), actor, kind, text, channel, duck),
@@ -228,6 +228,7 @@ class Store:
                 (end - self.prune_every + 1, end),
             )
             self.index.drop([row[0] for row in gone.fetchall()])
+        return cursor.lastrowid
 
     def shared(self, limit=12, *, person=None):
         """The activity log every agent gets: the last words on each channel, what the agents did with their
@@ -612,8 +613,13 @@ class Store:
         self.db.execute("DELETE FROM moves WHERE duck=?", (key,))
         self.forget_places(key)
         self.db.execute(
-            "DELETE FROM settings WHERE key IN (?, ?, ?, ?)",
-            (f"starter:{key}", f"games:{key}", f"tuned:{key}", f"keep_controls:{key}"),
+            "DELETE FROM settings WHERE key IN (?, ?, ?, ?, ?, ?, ?)",
+            (
+                *(
+                    f"{name}:{key}"
+                    for name in ("starter", "games", "tuned", "motion", "keep_controls", "look", "idle")
+                ),
+            ),
         )
 
     def moves(self, duck):

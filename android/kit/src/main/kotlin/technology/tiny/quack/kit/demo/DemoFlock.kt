@@ -32,7 +32,7 @@ internal fun DemoWorld.ducksAnswer(r: DemoRequest): JSON {
                 d = DemoDuck(old.id, form.name, form.color, form.mode, 86.0, random.next())
                 teachStarters(d)
                 d.online = !d.isReal
-                disarm(old, "Changed on the dashboard")
+                halt(old, "Changed on the dashboard")
                 d.control.epoch = old.control.epoch + 1
                 ducks = ducks.map { if (it === old) d else it }
             }
@@ -42,7 +42,7 @@ internal fun DemoWorld.ducksAnswer(r: DemoRequest): JSON {
         "DELETE 2" -> {
             val d = need(r.path[1])
             if (ducks.size < 2) throw DemoRefused("Add another duck before you remove this one")
-            disarm(d, "Removed from the dashboard")
+            halt(d, "Removed from the dashboard")
             endDeviceCall(d.id)
             ducks = ducks.filter { it !== d }
             agents.thinkers.remove(d.id)

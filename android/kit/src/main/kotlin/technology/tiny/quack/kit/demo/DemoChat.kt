@@ -13,15 +13,20 @@ internal suspend fun DemoWorld.chat(request: DemoRequest, tell: (JSON) -> Unit) 
     val turn = DemoTurn("chat", preferences.model, text, random.key("group"))
     val talk = DemoTalk("chat", peers[request.body["peer"].string ?: ""], turn) { tell(DemoStore.json(it)) }
     agents.chatting += 1
+    var row: Int? = null
+    /** Also what was said before the person took the question back. */
+    fun kept(): Int? {
+        if (row == null && talk.parts.isNotEmpty()) { row = store.add("agent", "reply", talk.text.ifEmpty { "Stopped" }, parts = talk.parts).id; answered(turn, talk.text) }
+        return row
+    }
     try {
         if (request.body["picture"].bool == true) eyes(talk, targets(talk, null)).duck?.let { talk.show(Part.Pictures(listOf(keep(it)))) }
         clock.sleep(0.45)
         answer(talk, text)
         suggest(talk, text)
-        tell(json("type" to "done"))
+        tell(json("type" to "done", "id" to kept()))
     } finally {
-        // Also what was said before the person took the question back.
-        if (talk.parts.isNotEmpty()) { store.add("agent", "reply", talk.text.ifEmpty { "Stopped" }, parts = talk.parts); answered(turn, talk.text) }
+        kept()
         agents.chatting -= 1
     }
 }
@@ -186,7 +191,7 @@ private suspend fun DemoWorld.play(talk: DemoTalk, game: GameName?, who: List<De
 /** An answer without a tool, from demo.json. */
 private suspend fun DemoWorld.small(talk: DemoTalk, about: String, who: List<DemoDuck>) {
     if (about == "hello" && preferences.gestures && talk.channel != "voice") {
-        val free = who.filter { armed(it, talk.peer) && it.control.show == null && it.games.isEmpty() }
+        val free = who.filter { !it.control.off && it.control.show == null && it.games.isEmpty() }
         if (free.isNotEmpty()) use(talk, "sound", free, mapOf("sound" to "greet")) { command(talk, it, DemoCommand("sound", name = "greet", on = true)) }
     }
     val words = random.pick(content.json["talk"][about].strings.orEmpty()) ?: "Quack."
@@ -194,7 +199,7 @@ private suspend fun DemoWorld.small(talk: DemoTalk, about: String, who: List<Dem
 }
 /** What worked in the agent's words, and what did not in the dashboard's. */
 private suspend fun DemoWorld.outcome(talk: DemoTalk, all: List<DemoDone>, good: String) {
-    val (off, other) = all.filter { !it.ok }.partition { it.text == "Enable controls first" }
+    val (off, other) = all.filter { !it.ok }.partition { it.text == MOTION_OFF }
     val said = mutableListOf<String>()
     if (all.any { it.ok }) said += good
     if (off.isNotEmpty()) said += "${off.map { it.duck }.names()} ${if (off.size == 1) "waits" else "wait"}: enable the controls first, then I can move ${if (off.size == 1) "it" else "them"} too."

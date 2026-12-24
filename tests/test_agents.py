@@ -146,17 +146,20 @@ async def test_channels_share_context_but_keep_their_own_thread(sim, store, scri
 
 
 @run_async
-async def test_remote_gestures_borrow_only_controls_someone_is_holding(ctl, store, robot):
+async def test_agents_need_no_dashboard_only_motion(ctl, store, robot):
     store.put("agent_gestures", "on")
     brain = brain_of(ctl)
-    peer = brain.fleet.join("owner")
     tools, _ = await ask(brain, None, "Chirp", channel="telegram")
-    assert not tools[0]["ok"] and "enable controls" in tools[0]["text"] and not robot.sent
-    await ctl.perform(peer, Command(action="arm", epoch=0, stamp=time.monotonic()))
+    assert not tools[0]["ok"] and "Motion is switched off" in tools[0]["text"] and not robot.sent
+    ctl.switch(True)
     robot.last_state = time.monotonic()
     tools, _ = await ask(brain, None, "Chirp", channel="telegram")
     assert tools[0]["ok"] and robot.sent == [("robot.sound", {"tag": "chirp"})]
     await ctl.stop("operator")
+    robot.last_state = time.monotonic()
+    tools, _ = await ask(brain, None, "Look left", channel="telegram")
+    assert tools[0]["ok"] and robot.sent[-1][0] == "robot.head", "A request after Stop counts again"
+    await ctl.stop("operator", release=True)
     tools, _ = await ask(brain, None, "Look left", channel="telegram")
     assert not tools[0]["ok"]
 
@@ -230,10 +233,12 @@ async def test_telegram_pairing_conversation_and_stop(sim, store, monkeypatch):
         api.message(5, "/photo")
         await until(lambda: len(api.texts(5)) == 4)
         assert "no camera" in api.texts(5)[3]
-        sim.paused = False
+        epoch = sim.epoch
         api.message(5, "Stop!", age=600)
         await until(lambda: len(api.texts(5)) == 5)
-        assert sim.paused and any(r["actor"] == "Person5" and r["kind"] == "stop" for r in store.recent())
+        assert sim.epoch == epoch + 1 and any(
+            r["actor"] == "Person5" and r["kind"] == "stop" for r in store.recent()
+        )
         api.message(5, "/clear")
         await until(lambda: len(api.texts(5)) == 6)
         assert agent_module.talk(store.shared()) == []
@@ -614,7 +619,7 @@ async def test_voice_reports_problems_and_ends(sim, store, speech, monkeypatch):
 
 
 @run_async
-async def test_voice_gesture_belongs_to_the_controls_when_the_reply_began(ctl, robot, store):
+async def test_a_voice_gesture_from_before_a_stop_does_not_count(ctl, robot, store):
     store.put("agent_gestures", "on")
     brain = brain_of(ctl)
     peer = brain.fleet.join("owner")
@@ -628,8 +633,7 @@ async def test_voice_gesture_belongs_to_the_controls_when_the_reply_began(ctl, r
     }
     voice = Agents(brain.fleet, brain).voice
     await voice.hush("Please stop now.")
-    assert ctl.paused and robot.sent == [("robot.stop", {})], "A spoken stop does not wait for the model"
-    await ctl.perform(peer, Command(action="arm", epoch=ctl.epoch, stamp=time.monotonic()))
+    assert robot.sent == [("robot.stop", {})], "A spoken stop does not wait for the model"
     robot.sent.clear()
     assert (await tools["duck_sound"]("greet"))["status"] == "error" and not robot.sent
     began = voice.epochs()
@@ -948,7 +952,9 @@ async def test_an_agent_busy_with_tools_learns_what_happens_meanwhile(sim, store
     told = result["content"][0]["toolResult"]["content"]
     assert told[0] == {"text": "Walked"} and "a person talking to you: Do you see me?" in told[1]["text"]
     assert "Someone asked me to wave." in told[1]["text"] and news.take() == "", "Once only"
-    chat = agent_module.News(brain.fleet, "chat")
     store.add("operator", "user", "Its own question", "chat")
+    chat = agent_module.News(brain.fleet, "chat")
     store.add("operator", "stop", "Zero velocity acknowledged", "chat", "Duck")
+    store.add("operator", "user", "No, the other way", "chat")
     assert "Zero velocity" in (text := chat.take()) and "Its own question" not in text
+    assert "No, the other way" in text, "Somebody wrote again before it was done"

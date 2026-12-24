@@ -24,6 +24,16 @@ def jpeg(frame, rotation):
     return output.getvalue()
 
 
+def read_tags(image, camera, seen, thorough=False):
+    # OpenCV is only installed by the robot extra. Never take the camera down with it.
+    try:
+        from .apriltags import detect
+
+        return detect(image, camera, seen, thorough)
+    except Exception:
+        return None
+
+
 def ray(video, rotation, x, y):
     w, h = (video.get(side) or size for side, size in (("width", 1280), ("height", 720)))
     lens = video.get("intrinsics") or {}
@@ -155,16 +165,36 @@ class Hardware(Device):
                     latest.get_nowait()
                 latest.put_nowait((received, frame))
 
+        pending = asyncio.Event()
+
+        async def analyze():
+            seen = {}
+            while True:
+                await pending.wait()
+                pending.clear()
+                image, stamp = self.frame, self.frame_time
+                result = await asyncio.to_thread(read_tags, image, dict(self.video), seen)
+                self.tag_error = result is None
+                if result is None or time.monotonic() - stamp >= 0.25:
+                    self.tagged = None
+                else:
+                    self.tagged = (stamp, image, result)
+
         async def encode():
             while True:
                 received, frame = await latest.get()
                 self.frame = await asyncio.to_thread(jpeg, frame, self.rotation)
                 self.frame_time = received
+                if self.watched("apriltags"):
+                    pending.set()
+                else:
+                    self.tagged = None
                 await asyncio.sleep(max(0, received + 1 / 12 - time.monotonic()))
 
         async with asyncio.TaskGroup() as group:
             group.create_task(receive())
             group.create_task(encode())
+            group.create_task(analyze())
 
     async def _poll(self, rpc):
         self.version = await rpc.call(
@@ -197,7 +227,7 @@ class Hardware(Device):
                     self.loudness = (await rpc.call("robot.volume")).get("volume")
             rounds += 1
             await asyncio.sleep(1.5)
-            if not self.online():
+            if self.silent():
                 raise Refused("Robot state stream paused")
 
     async def _senses(self, rpc):

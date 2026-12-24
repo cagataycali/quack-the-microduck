@@ -118,8 +118,9 @@ class ErrandLiveTests {
     @Test fun aCancelledErrandStopsTheDuck() = linked { flock ->
         val walk = async { Remote.run(listOf("walk forward 8")) }
         until("it walks") { flock.ducks[0].control.combo != null }
+        val before = flock.ducks[0].control.epoch
         walk.cancelAndJoin()
-        until("it stops") { flock.ducks[0].control.let { it.combo == null && it.paused } }
+        until("it stops") { flock.ducks[0].control.let { it.combo == null && it.epoch > before } }
     }
     /** What shortcuts send besides steps: the light, a game and its end, and the news for the widgets. */
     @Test fun lightGameAndNews() = linked { flock ->

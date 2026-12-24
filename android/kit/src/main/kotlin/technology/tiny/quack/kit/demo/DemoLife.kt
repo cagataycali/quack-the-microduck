@@ -25,9 +25,7 @@ private suspend fun DemoWorld.think(d: DemoDuck, t: DemoThinker) {
     // Without a pause of its own it goes on as fast as the real one does with live pictures.
     t.next = now + if (t.settings.minutes > 0) t.settings.minutes * 60.0 else 20.0
     val turn = DemoTurn("thinker", preferences.model, group = random.key("group"))
-    // A real duck only moves while a person has its controls on.
-    val peer = if (d.isReal) d.control.owner else itself
-    val talk = DemoTalk("thinker", peer, turn, d)
+    val talk = DemoTalk("thinker", itself, turn, d)
     var steps = listOf<String>()
     val thought: String
     if (d.isReal && preferences.camera) {
@@ -41,7 +39,7 @@ private suspend fun DemoWorld.think(d: DemoDuck, t: DemoThinker) {
         steps = all[pick]["steps"].strings.orEmpty()
     }
     turn.said = listOf(thought)
-    if (t.settings.gestures && preferences.gestures && steps.isNotEmpty() && armed(d, peer)) perform(talk, steps, listOf(d))
+    if (t.settings.gestures && preferences.gestures && steps.isNotEmpty() && !d.control.off) perform(talk, steps, listOf(d))
     // Somebody else may have taken it out of the flock, or switched its Thinker off, in the meantime.
     if (d !in ducks || !t.on) return
     talk.show(Part.Text(thought))

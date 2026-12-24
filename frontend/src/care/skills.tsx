@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks'
-import { free } from '../useFlock'
+import { ready } from '../useFlock'
 import { Details, Reading, useJob, type Care } from './kit'
 
 type Skill = {
@@ -144,10 +144,10 @@ function Edit({ care, skill, again }: { care: Care; skill: Skill; again: () => P
               onInput={e => choose(e.currentTarget.value)}
             />
           </label>
-          <p>The robot checks the command range. Enable controls first.</p>
+          <p>The robot checks the command range.</p>
           <button
             class="secondary"
-            disabled={busy || !command.trim() || !free(care.duck)}
+            disabled={busy || !command.trim() || !ready(care.duck)}
             onClick={() =>
               void run(
                 'Running',
@@ -155,7 +155,7 @@ function Edit({ care, skill, again }: { care: Care; skill: Skill; again: () => P
                   await care.robot.send(
                     'move',
                     { name, command: triple(command) },
-                    d => d.id === care.duck.id && free(d),
+                    d => d.id === care.duck.id && ready(d),
                   ),
                 [`Run ${name} with this command now?`, 'Run it'],
               )

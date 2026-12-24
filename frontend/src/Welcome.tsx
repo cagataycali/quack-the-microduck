@@ -5,7 +5,8 @@ import { favorites } from './Drive'
 import { Icon } from './icons'
 import { places, type Place } from './Navigation'
 import { SidePanel } from './SidePanel'
-import { canEnable, free, type Flock } from './useFlock'
+import { SwitchOn, whyStill } from './Motion'
+import { ready, still, type Flock } from './useFlock'
 
 const remembered = 'duck-welcomed'
 export const firstVisit = () => !localStorage.getItem(remembered)
@@ -24,30 +25,30 @@ export function Welcome({
   cfg,
   go,
   close,
-  show,
+  notify,
 }: {
   robot: Flock
   cfg: Access
   go: (place: Place) => void
   close: () => void
-  show: Show
+  notify: (text: string) => void
 }) {
   const [met, setMet] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
-  const duck = robot.focus ?? robot.targets.find(free) ?? robot.targets[0]
+  const duck = robot.focus ?? robot.targets.find(ready) ?? robot.targets[0]
   const guest = !!cfg.guest
   const name = duck?.name ?? cfg.name
   // Its own expressions, and none that would make it sit down.
   const known = duck?.expressions.filter(face => !cfg.with_posture.includes(face)) ?? []
   const face = favorites.find(name => known.includes(name)) ?? known[0]
-  const asks = !!duck && duck.mode === 'robot' && canEnable(guest)(duck)
-  const able = !!duck && !!face && free(duck)
+  const asks = !!duck && duck.online && still(duck) && !duck.control.blocked
+  const able = !!duck && !!face && ready(duck)
   async function hello() {
     setBusy(true)
     setFailure('')
     try {
-      await robot.send('express', { name: face }, d => d.id === duck!.id && free(d))
+      await robot.send('express', { name: face }, d => d.id === duck!.id && ready(d))
       setMet(true)
     } catch (e) {
       setFailure(err(e))
@@ -92,8 +93,7 @@ export function Welcome({
         </p>
         {asks && (
           <p class="hint">
-            {name} is a real duck. It moves only after you enable the controls, with a clear floor around
-            it.
+            {guest ? 'The owner switched its motion off.' : 'Its motion is off. ' + whyStill([duck], guest)}
           </p>
         )}
         {!asks && !able && !busy && (
@@ -102,9 +102,7 @@ export function Welcome({
               ? 'Connecting…'
               : !duck.online
                 ? name + ' is offline. You can look around until it is back.'
-                : duck.control.paused
-                  ? 'Stop was pressed. Open Drive to go on.'
-                  : (duck.control.blocked ?? name + ' is busy. Try again in a moment.')}
+                : (duck.control.blocked ?? name + ' is busy. Try again in a moment.')}
           </p>
         )}
         {failure && (
@@ -113,10 +111,8 @@ export function Welcome({
           </p>
         )}
         <div class="welcome-actions">
-          {asks ? (
-            <button class="primary" onClick={() => show('arm')}>
-              Enable controls
-            </button>
+          {asks && !guest ? (
+            <SwitchOn robot={robot} ducks={[duck]} notify={notify} large />
           ) : (
             <button class="primary" disabled={!able || busy} onClick={() => void hello()}>
               Say hello

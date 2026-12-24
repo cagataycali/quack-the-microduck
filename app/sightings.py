@@ -25,6 +25,8 @@ log = logging.getLogger(__name__)
 
 # One frame a second per duck is plenty for things that stay put, and for people walking past.
 PERIOD = 1.0
+# While somebody looks at the camera with the tags on, the boxes keep up with them better.
+QUICK = 0.4
 # Seen again within this distance and time, it is the same sighting.
 SAME_PLACE, SAME_TIME = 0.7, 15 * 60
 # Without a floor point: seen from within this distance, within this angle of the same direction.
@@ -130,7 +132,7 @@ class Sightings:
         self.fleet, self.store = fleet, fleet.store
         self.folder = Path(folder) / "sightings"
         self.detector = detector or Detector()
-        self.last = {}
+        self.last, self.noted = {}, {}
 
     def allowed(self):
         return self.store.get("agent_camera", "off") == "on" and self.detector.ready()
@@ -138,13 +140,19 @@ class Sightings:
     async def supervise(self):
         while True:
             began = time.monotonic()
+            quick = [c for c in self.fleet.controls if c.device.watched("overlay")]
             if self.allowed():
                 for control in self.fleet.controls:
+                    if (
+                        control not in quick
+                        and began - self.noted.get(control.cfg.slug, -PERIOD) < PERIOD * 0.8
+                    ):
+                        continue
                     try:
                         await self.look(control)
                     except Exception:
                         log.exception("Looking for things through %s failed", control.cfg.name)
-            await asyncio.sleep(max(0.1, began + PERIOD - time.monotonic()))
+            await asyncio.sleep(max(0.1, began + (QUICK if quick else PERIOD) - time.monotonic()))
 
     async def look(self, control):
         device = control.device
@@ -175,6 +183,9 @@ class Sightings:
                 for label, score, *corners in boxes
             ],
         )
+        if taken - self.noted.get(control.cfg.slug, -math.inf) < PERIOD * 0.8:
+            return
+        self.noted[control.cfg.slug] = taken
         for box, crop in zip(boxes, crops):
             self.record(control.cfg.slug, box, pose, floor(state, video, rotation, box, device.model), crop)
 

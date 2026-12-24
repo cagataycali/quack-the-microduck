@@ -6,7 +6,7 @@ from dataclasses import replace
 import pytest
 from pydantic import ValidationError
 
-from app.control import STALL_GRACE, Command, Controller, Peer
+from app.control import LET_GO, STALL_GRACE, Command, Controller, Peer
 from app.protocol import TRACKS, ZERO, Move, Refused
 from tests.conftest import run_async
 
@@ -19,6 +19,14 @@ async def arm(ctl):
     peer = ctl.join("owner")
     await ctl.perform(peer, command(ctl, "arm"))
     return peer
+
+
+def friend(name="Ada", control=True, supervised=False):
+    may = {"may": lambda self, feature: True}
+    return Peer(
+        "friend",
+        guest=type("Guest", (), {"name": name, "control": control, "supervised": supervised} | may)(),
+    )
 
 
 @pytest.mark.parametrize(
@@ -58,38 +66,244 @@ async def test_monitoring_mode_and_stale_commands(hardware_config, store, robot)
 
 
 @run_async
-async def test_one_controller_deadman_and_epoch(ctl, robot):
-    first = await arm(ctl)
-    second = ctl.join("another")
-    assert ctl.state(second)["control"]["busy"]
-    for action in ("arm", "drive"):
-        with pytest.raises(Refused):
-            await ctl.perform(second, command(ctl, action))
+async def test_a_late_hold_stops_the_duck_and_goes_on_with_the_next_packet(ctl, robot):
+    peer = await arm(ctl)
     old = command(ctl, "drive", x=1, y=1, speed=0.2, turn=-1)
-    await ctl.perform(first, old)
+    await ctl.perform(peer, old)
     method, params = robot.sent[-1]
     assert method == "robot.move"
     assert math.hypot(params["vx"], params["vy"]) == pytest.approx(0.2)
     assert params["vyaw"] == -1.0, "Full turn is the duck's own pad rate"
-    ctl.release(second)
-    assert ctl.driver is first
     ctl.deadline = time.monotonic() - 0.001
     ctl.watch()
-    assert robot.sent[-1] == ("robot.move", ZERO)
-    assert ctl.armed(first) and not ctl.driver, "A late hold stops the duck but keeps control"
-    with pytest.raises(Refused, match="changed"):
-        await ctl.perform(first, old)
-    first.last_write.clear()
-    await ctl.perform(first, command(ctl, "drive", x=1))
-    assert ctl.driver is first
-    ctl.leave(first)
-    assert robot.sent[-1][1] == ZERO and not ctl.owner
-    await ctl.perform(second, command(ctl, "arm"))
-    await ctl.perform(second, command(ctl, "drive", x=1))
-    ctl.leave(second)
-    assert robot.sent[-1][1] == ZERO and not ctl.owner
+    assert robot.sent[-1] == ("robot.move", ZERO) and not ctl.driver
+    peer.last_write.clear()
+    await ctl.perform(peer, command(ctl, "drive", x=1))
+    assert ctl.driver is peer, "The same hold goes on, nobody has to press again"
+    ctl.leave(peer)
+    assert robot.sent[-1][1] == ZERO and not ctl.driver
     with pytest.raises(Refused, match="dashboard"):
-        await ctl.perform(second, command(ctl, "arm"))
+        await ctl.perform(peer, command(ctl, "drive", x=1))
+
+
+@run_async
+async def test_the_newest_press_drives_whoever_makes_it(ctl, robot, store):
+    owner, ada = await arm(ctl), ctl.join(friend())
+
+    async def press(peer):
+        peer.last_write.clear()
+        return await ctl.perform(peer, command(ctl, "drive", x=1))
+
+    await press(owner)
+    assert ctl.live(ada)["control"]["by"] == "The owner" and ctl.live(owner)["control"]["by"] is None
+    await press(ada)
+    assert ctl.driver is ada and ctl.live(owner)["control"]["by"] == "Ada"
+    with pytest.raises(Refused, match="Ada took over"):
+        await press(owner)
+    await ctl.perform(owner, command(ctl, "release"))
+    assert ctl.driver is ada, "Letting go of a button that does not count any more stops nobody"
+    await press(owner)
+    assert ctl.driver is owner, "A new press has the duck again"
+    with pytest.raises(Refused, match="The owner took over"):
+        await press(ada)
+    await ctl.stop("operator")
+    with pytest.raises(Refused, match="Let go and press again"):
+        await press(owner)
+    await ctl.perform(ada, command(ctl, "release"))
+    await press(ada)
+    assert ctl.driver is ada, "After Stop anybody may drive again, with a new press"
+    said = [(r["actor"], r["text"]) for r in store.recent() if r["kind"] == "drive"]
+    assert ("Ada", "Driving by hand") in said and ("operator", "Released drive") in said
+    assert ("Ada", "Released drive") in said
+
+
+@run_async
+async def test_a_hold_that_hung_never_comes_back_by_itself(ctl):
+    owner, ada = await arm(ctl), ctl.join(friend())
+
+    async def press(peer):
+        peer.last_write.clear()
+        return await ctl.perform(peer, command(ctl, "drive", x=1))
+
+    def hang(peer):
+        ctl.presses[peer].at -= LET_GO + 0.1
+
+    await press(owner)
+    hang(owner)
+    with pytest.raises(Refused, match="Let go and press again"):
+        await press(owner)
+    await ctl.perform(owner, command(ctl, "release"))
+    await press(owner)
+    assert ctl.driver is owner, "A new press counts at once"
+    # Ada presses while the owner's screen hangs with a finger on the button.
+    hang(owner)
+    await press(ada)
+    with pytest.raises(Refused, match="Ada took over"):
+        await press(owner)
+    assert ctl.driver is ada
+    # A page that was told and says nothing for a while has let go.
+    hang(owner)
+    await press(owner)
+    assert ctl.driver is owner
+
+
+@run_async
+async def test_a_press_takes_over_a_combination_and_a_command_comes_next(ctl, robot, store):
+    owner, ada = await arm(ctl), ctl.join(friend())
+    feeder = asyncio.create_task(feed(robot))
+    try:
+        await ctl.perform(owner, command(ctl, "combo", steps=["wait 30 seconds"]))
+        assert ctl.live(ada)["control"]["by"] == "The owner"
+        assert await ctl.perform(ada, command(ctl, "drive", x=1)) == "Waiting"
+        await asyncio.sleep(0.1)
+        await ctl.perform(ada, command(ctl, "drive", x=1))
+        assert ctl.driver is ada and not ctl.show
+        assert "Stopped at wait 30 s. Ada took over." in [r["text"] for r in store.recent()]
+        await ctl.perform(ada, command(ctl, "release"))
+
+        await ctl.perform(ada, command(ctl, "combo", steps=["wait 30 seconds"]))
+        await ctl.perform(ada, command(ctl, "sound", name="coo"))
+        assert ctl.show, "A sound goes beside it"
+        said = await ctl.perform(owner, command(ctl, "combo", steps=["wait 20 seconds"]))
+        assert said.startswith("Combo started") and [s.label for s in ctl.show.steps] == ["wait 20 s"]
+    finally:
+        feeder.cancel()
+
+
+@run_async
+async def test_a_command_waits_for_a_move_that_nothing_can_cut_short(ctl, robot):
+    owner, ada = await arm(ctl), ctl.join(friend())
+    feeder = asyncio.create_task(feed(robot))
+    try:
+        await ctl.perform(owner, command(ctl, "express", name="curious"))
+        said = await ctl.perform(ada, command(ctl, "express", name="laugh"))
+        assert said == "Next · Laugh" and ctl.live(owner)["control"]["next"] == ["Laugh"]
+        assert await ctl.perform(owner, command(ctl, "express", name="sad")) == "Next · Sad"
+        await asyncio.sleep(0.1)
+        assert ctl.live(owner)["control"]["next"] == ["Sad"], "The newest request replaces the one before"
+        await asyncio.sleep(TRACKS["curious"][-1]["t"] + 0.5)
+        assert ctl.live(owner)["control"]["effect"] == "sad" and not ctl.line
+        await ctl.perform(ada, command(ctl, "express", name="laugh"))
+        said = await ctl.stop("operator")
+        assert "goes on to its end" in said and "Motion" not in said
+        await asyncio.sleep(TRACKS["sad"][-1]["t"] + 0.5)
+        assert not ctl.line and [p["skill"] for m, p in robot.sent if m == "robot.do"] == [
+            "curious",
+            "sad",
+        ]
+    finally:
+        feeder.cancel()
+
+
+@run_async
+async def test_agents_wait_in_line_or_take_over(ctl, robot):
+    owner, order = await arm(ctl), []
+    feeder = asyncio.create_task(feed(robot))
+
+    async def agent(label, seconds, **how):
+        async with ctl.turn(ctl.house, label, **how):
+            order.append(label)
+            await ctl.combo(
+                ctl.house, [f"wait {seconds} seconds"], epoch=ctl.epoch, actor="agent", own=how.get("own")
+            )
+
+    try:
+        first = asyncio.create_task(agent("first", 5))
+        await asyncio.sleep(0.1)
+        second = asyncio.create_task(agent("second", 5))
+        await asyncio.sleep(0.1)
+        assert order == ["first"] and ctl.live(owner)["control"]["next"] == ["second"]
+        await first
+        await asyncio.sleep(0.1)
+        assert order == ["first", "second"]
+        third = asyncio.create_task(agent("third", 5))
+        await asyncio.sleep(0.1)
+        await agent("now", 1, now=True)
+        assert order == ["first", "second", "now"]
+        for ended in (second, third):
+            with pytest.raises(Refused, match="Something newer came first"):
+                await ended
+
+        thinker = asyncio.create_task(agent("thinker", 30, own=True))
+        await asyncio.sleep(0.1)
+        asked = asyncio.create_task(agent("asked", 5))
+        with pytest.raises(Refused, match="A person asked for something else"):
+            await thinker
+        await asyncio.sleep(0.1)
+        with pytest.raises(Refused, match="Let it finish"):
+            await agent("thinker", 1, own=True)
+        await asked
+
+        await ctl.perform(owner, command(ctl, "drive", x=1))
+        with pytest.raises(Refused, match="Let it finish"):
+            await agent("thinker", 1, own=True)
+        waiting = asyncio.create_task(agent("after", 1))
+        await asyncio.sleep(0.1)
+        await ctl.perform(owner, command(ctl, "release"))
+        await asyncio.sleep(0.5)
+        assert order[-1] == "asked", "Somebody who drives by tapping is not done yet"
+        await waiting
+        assert order[-1] == "after"
+    finally:
+        feeder.cancel()
+
+
+@run_async
+async def test_stop_clears_the_line_and_agents_ask_again(ctl, robot):
+    await arm(ctl)
+    feeder = asyncio.create_task(feed(robot))
+
+    async def agent():
+        async with ctl.turn(ctl.house, "Walk"):
+            await ctl.combo(ctl.house, ["wait 30 seconds"], epoch=ctl.epoch, actor="agent")
+
+    try:
+        jobs = [asyncio.create_task(agent()) for _ in range(3)]
+        await asyncio.sleep(0.1)
+        await ctl.stop("operator")
+        for problem in await asyncio.gather(*jobs, return_exceptions=True):
+            assert isinstance(problem, Refused) and "pressed Stop" in str(problem)
+        assert not ctl.line and not ctl.show
+    finally:
+        feeder.cancel()
+
+
+@run_async
+async def test_only_the_owner_switches_motion_off_and_on(ctl, robot, store):
+    owner, ada, watching = await arm(ctl), ctl.join(friend()), ctl.join(friend("Bob", control=False))
+    with pytest.raises(Refused, match="watch"):
+        await ctl.perform(watching, command(ctl, "drive", x=1))
+    assert not ctl.live(watching)["control"]["armed"] and ctl.live(ada)["control"]["armed"]
+    await ctl.perform(ada, command(ctl, "drive", x=1))
+    assert "Motion is off." in await ctl.stop("operator", release=True)
+    assert ctl.off and not ctl.driver and ctl.live(ada)["control"]["pause_reason"] == "Motion is off"
+    for peer, action in ((ada, "arm"), (ada, "drive"), (owner, "drive"), (ctl.house, "head")):
+        await ctl.perform(ada, command(ctl, "release"))
+        with pytest.raises(Refused, match="Motion is switched off"):
+            await ctl.perform(peer, command(ctl, action))
+    assert Controller(ctl.cfg, robot, store).off, "A restarted dashboard remembers it"
+    assert await ctl.perform(owner, command(ctl, "arm")) == "Motion is on"
+    ada.last_write.clear()
+    await ctl.perform(ada, command(ctl, "drive", x=1))
+    assert ctl.driver is ada and not Controller(ctl.cfg, robot, store).off
+
+
+def test_a_real_duck_starts_with_motion_off_and_keeps_what_an_older_version_saved(ctl, robot, store):
+    assert ctl.off
+    store.put(f"keep_controls:{ctl.cfg.slug}", "on")
+    assert not Controller(ctl.cfg, robot, store).off
+
+
+@run_async
+async def test_a_friend_under_supervision_stops_when_the_owner_leaves(ctl, robot):
+    await arm(ctl)
+    ada = ctl.join(friend(supervised=True))
+    await ctl.perform(ada, command(ctl, "drive", x=1))
+    ctl.attended = lambda: False
+    ctl.watch()
+    assert not ctl.driver and robot.sent[-1] == ("robot.move", ZERO)
+    with pytest.raises(Refused, match="Wait for the owner"):
+        await ctl.perform(ada, command(ctl, "sound", name="coo"))
 
 
 @run_async
@@ -115,34 +329,31 @@ async def test_delayed_commands_require_a_new_hold(ctl, robot):
         with pytest.raises(Refused, match="expired"):
             await ctl.perform(peer, Command(action=action, epoch=ctl.epoch, stamp=time.monotonic() - age))
     assert not robot.sent
-    ctl.watch()
-    assert ctl.armed(peer), "Controls stay on without a countdown"
-    await ctl.stop("operator")
-    assert not ctl.armed(peer)
-    with pytest.raises(Refused, match="Enable controls"):
-        await ctl.perform(peer, command(ctl, "sound", name="coo"))
 
 
 @run_async
-async def test_a_short_telemetry_stall_keeps_control_and_a_long_one_ends_it(ctl, robot):
+async def test_a_telemetry_stall_stops_driving_at_once_and_a_long_one_everything(ctl, robot, store):
     peer = await arm(ctl)
     await ctl.perform(peer, command(ctl, "drive", x=1))
     assert ctl.driver is peer
     robot.last_state = time.monotonic() - 1
     ctl.watch()
     assert robot.sent[-1] == ("robot.move", ZERO) and not ctl.driver, "A stall stops driving at once"
-    assert ctl.armed(peer) and not ctl.paused
     with pytest.raises(Refused, match="Stale"):
         await ctl.perform(peer, command(ctl, "sound", name="coo"))
     robot.last_state = time.monotonic()
     ctl.watch()
-    assert ctl.armed(peer) and not ctl.stalled_since
+    assert not ctl.stalled_since
     await ctl.perform(peer, command(ctl, "sound", name="coo"))
+    ctl.games["laser"] = time.monotonic()
     robot.last_state = time.monotonic() - 1
     ctl.watch()
+    assert ctl.games
     ctl.stalled_since -= STALL_GRACE
-    ctl.watch()
-    assert not ctl.armed(peer) and ctl.paused and ctl.pause_reason == "Stale robot telemetry"
+    for _ in range(3):
+        ctl.watch()
+    assert not ctl.games
+    assert [r["text"] for r in store.recent()].count("Stale robot telemetry") == 1
 
 
 def test_the_log_says_when_a_duck_comes_and_goes_and_not_how_often_it_was_tried(ctl, robot, store):
@@ -165,40 +376,26 @@ def test_the_log_says_when_a_duck_comes_and_goes_and_not_how_often_it_was_tried(
 
 
 @run_async
-async def test_kept_controls_survive_stop_falls_and_tabs_until_release(ctl, robot, store):
-    peer = ctl.join("owner")
-    await ctl.perform(peer, command(ctl, "arm", keep=True))
-    assert ctl.keep and store.get(f"keep_controls:{ctl.cfg.slug}") == "on"
+async def test_everyone_can_go_on_after_stop_and_after_a_fall(ctl, robot, store):
+    peer = await arm(ctl)
     await ctl.perform(peer, command(ctl, "drive", x=1))
-    said = await ctl.stop("operator", source="button")
+    epoch = ctl.epoch
+    await ctl.stop("operator", source="button")
     assert ("robot.move", ZERO) in robot.sent and robot.sent[-1] == ("robot.stop", {})
-    assert ctl.armed(peer) and not ctl.paused and "stay on" in said, "Stop halts motion but keeps control"
+    assert ctl.epoch == epoch + 1 and not ctl.driver
+    await ctl.perform(peer, command(ctl, "release"))
+    peer.last_write.clear()
+    await ctl.perform(peer, command(ctl, "drive", x=1))
+    assert ctl.driver is peer
     robot.state["safety"]["fallen"] = True
     ctl.watch()
-    assert not ctl.owner and not ctl.paused and ctl.state(peer)["control"]["blocked"]
+    ctl.watch()
+    assert not ctl.driver and ctl.state(peer)["control"]["blocked"]
+    assert [r["text"] for r in store.recent()].count("It has fallen over") == 1
     robot.state["safety"]["fallen"] = False
     ctl.watch()
-    assert ctl.armed(peer), "Control comes back once the duck is safe again"
-    phone = ctl.join("phone")
-    ctl.leave(peer)
-    assert ctl.armed(phone), "Another of the owner's tabs takes over"
-    ctl.join(
-        Peer("friend", guest=type("Guest", (), {"name": "Ada", "control": True, "supervised": False})())
-    )
-    ctl.leave(phone)
-    assert not ctl.owner, "A guest never inherits kept controls"
-    later = Controller(ctl.cfg, robot, store)
-    tab = later.join("owner")
-    later.watch()
-    assert later.armed(tab), "A restarted dashboard remembers the choice"
-    await later.stop("operator", release=True)
-    later.watch()
-    assert (
-        not later.owner
-        and later.paused
-        and not later.keep
-        and later.pause_reason == "operator pressed Release"
-    )
+    await ctl.perform(peer, command(ctl, "sound", name="coo"))
+    assert ctl.epoch == epoch + 1, "Only Stop makes requests from before it void"
 
 
 def enabled(robot):
@@ -217,7 +414,7 @@ async def test_get_up_starts_a_duck_lying_on_the_floor(ctl, robot):
     robot.policies["homed"] = False
     robot.answers["robot.policies"] = robot.policies
     assert ctl.blocked() == "It has fallen over" and ctl.down()
-    assert await ctl.get_up(None) == f"{ctl.cfg.name} is getting up"
+    assert await ctl.get_up() == f"{ctl.cfg.name} is getting up"
     assert enabled(robot) == [True], "robotd stands a fallen robot up on Start, from limp"
 
 
@@ -227,7 +424,7 @@ async def test_get_up_on_a_started_duck_is_start_twice(ctl, robot):
     robot.answers["robot.policies"] = {**robot.policies, "homed": True}
     feeder = asyncio.create_task(feed(robot))
     try:
-        await ctl.get_up(None)
+        await ctl.get_up()
     finally:
         feeder.cancel()
     assert enabled(robot) == [False, True], "Off ends a stalled stand-up's park, on hands it over again"
@@ -244,14 +441,14 @@ async def test_stop_keeps_a_duck_down_that_was_about_to_get_up(ctl, robot):
 
     robot.ticked = pressed
     with pytest.raises(Refused, match="Stop"):
-        await ctl.get_up(None)
+        await ctl.get_up()
     assert enabled(robot) == [False], "It was between Off and On"
 
 
 @run_async
 async def test_get_up_leaves_a_standing_duck_alone_and_waits_for_the_robot(ctl, robot, monkeypatch):
     robot.answers["robot.policies"] = {**robot.policies, "homed": True}
-    assert not ctl.down() and await ctl.get_up(None) == f"{ctl.cfg.name} is already up"
+    assert not ctl.down() and await ctl.get_up() == f"{ctl.cfg.name} is already up"
     assert enabled(robot) == []
     robot.policies["homed"] = False
     assert ctl.blocked() == "The duck has not started. Press Start." and ctl.down()
@@ -263,18 +460,18 @@ async def test_get_up_leaves_a_standing_duck_alone_and_waits_for_the_robot(ctl, 
 
 
 @run_async
-async def test_agents_get_a_duck_up_only_with_kept_controls_and_moves_on(ctl, robot, store):
+async def test_agents_get_a_duck_up_only_with_motion_and_moves_on(ctl, robot, store):
     robot.state["safety"]["fallen"] = True
     robot.policies["homed"] = False
     robot.answers["robot.policies"] = robot.policies
-    with pytest.raises(Refused, match="keep the controls on"):
-        await ctl.get_up(None, actor="agent")
-    ctl.keep = True
+    with pytest.raises(Refused, match="Motion is switched off"):
+        await ctl.get_up(actor="agent")
+    ctl.switch(True)
     store.put("agent_moves", "off")
     with pytest.raises(Refused, match="moves are off"):
-        await ctl.get_up(None, actor="agent")
+        await ctl.get_up(actor="agent")
     store.put("agent_moves", "on")
-    assert await ctl.get_up(None, actor="agent") == f"{ctl.cfg.name} is getting up"
+    assert await ctl.get_up(actor="agent") == f"{ctl.cfg.name} is getting up"
     assert enabled(robot) == [True]
 
 
@@ -308,7 +505,7 @@ async def test_agents_get_a_duck_up_only_with_kept_controls_and_moves_on(ctl, ro
     ],
 )
 @run_async
-async def test_faults_disarm_and_clear_velocity(ctl, robot, field):
+async def test_faults_stop_driving_and_say_why(ctl, robot, field):
     peer = await arm(ctl)
     await ctl.perform(peer, command(ctl, "drive", x=1))
     if field in ("fallen", "picked_up", "limp"):
@@ -339,18 +536,16 @@ async def test_faults_disarm_and_clear_velocity(ctl, robot, field):
         robot.state[field] = True
     ctl.watch()
     assert not ctl.driver and robot.sent[-1] == ("robot.move", ZERO), "Every fault stops driving at once"
-    if field in ("rise", "sit"):
-        assert ctl.owner is peer and not ctl.paused, "A posture change stops the drive but keeps control"
-        return
-    if field in ("state", "health"):
-        assert ctl.owner is peer, "A short stall keeps control"
-        ctl.stalled_since -= STALL_GRACE
-        ctl.watch()
-    assert not ctl.owner and ctl.paused
+    assert not ctl.off
+    if field not in ("rise", "sit", "link"):
+        why = ctl.live(peer)["control"]["blocked"]
+        with pytest.raises(Refused) as refused:
+            await ctl.perform(peer, command(ctl, "sound", name="coo"))
+        assert why and str(refused.value) == why
 
 
 @run_async
-async def test_a_move_that_winds_down_keeps_control_to_its_end(ctl, robot):
+async def test_a_move_that_winds_down_is_no_fault_to_its_end(ctl, robot):
     peer = await arm(ctl)
     robot.policies["skills"] = ["sway"]
     robot.skills["sway"] = {"name": "sway", "duration": 4.0, "unwind_s": 0.6}
@@ -361,10 +556,10 @@ async def test_a_move_that_winds_down_keeps_control_to_its_end(ctl, robot):
     for policy in ("sway", "sway:unwind", "walk"):
         robot.state["policy"] = policy
         ctl.watch()
-        assert ctl.owner is peer and not ctl.blocked(), policy
+        assert ctl.fit and not ctl.blocked(), policy
     robot.state["policy"] = "other:unwind"
     ctl.watch()
-    assert not ctl.owner, "Something else moving the duck still takes the controls away"
+    assert not ctl.fit, "Something else moves the duck"
 
 
 def test_live_diagnostics_drop_missing_or_stale_readings(ctl, robot):
@@ -408,9 +603,7 @@ async def test_stop_does_not_pretend_to_cancel_physical_skills(ctl, robot):
     assert robot.sent[-1] == ("robot.stop", {})
     assert ctl.state()["control"]["effect"] == "curious"
     assert ctl.effect_until - time.monotonic() <= TRACKS["curious"][-1]["t"] + 0.001
-    await ctl.perform(peer, command(ctl, "arm"))
-    with pytest.raises(Refused):
-        await ctl.perform(peer, command(ctl, "drive", x=1))
+    assert await ctl.perform(peer, command(ctl, "drive", x=1)) == "Waiting" and not ctl.driver
 
 
 @run_async
@@ -425,7 +618,7 @@ async def test_stop_can_overtake_an_in_flight_rpc(ctl, robot):
     waiting.set()
     with pytest.raises(Refused, match="changed"):
         await task
-    assert not ctl.busy and ctl.paused and robot.sent[-1] == ("robot.stop", {})
+    assert not ctl.busy and robot.sent[-1] == ("robot.stop", {})
 
 
 @run_async
@@ -439,9 +632,7 @@ async def test_stop_while_a_skill_is_awaiting_ack_keeps_the_drive_guard(ctl, rob
     waiting.set()
     with pytest.raises(Refused, match="changed"):
         await task
-    await ctl.perform(peer, command(ctl, "arm"))
-    with pytest.raises(Refused, match="idle"):
-        await ctl.perform(peer, command(ctl, "drive", x=1))
+    assert await ctl.perform(peer, command(ctl, "drive", x=1)) == "Waiting"
     assert robot.sent[-1] == ("robot.stop", {})
 
 
@@ -452,12 +643,12 @@ async def test_unconfirmed_stop_still_blocks_drive(ctl, robot):
     robot.refuse = True
     with pytest.raises(Refused, match="Stop unconfirmed"):
         await ctl.stop("operator")
-    assert not ctl.armed(peer) and not ctl.driver
+    assert not ctl.driver
     assert ctl.store.recent()[-1]["kind"] == "warning"
 
 
 @run_async
-async def test_agent_can_never_enable_or_drive(ctl, robot):
+async def test_an_agent_never_switches_motion_on_or_drives_by_hand(ctl, robot):
     peer = ctl.join("operator")
     with pytest.raises(Refused):
         await ctl.perform(peer, command(ctl, "arm"), actor="agent")
@@ -469,20 +660,17 @@ async def test_agent_can_never_enable_or_drive(ctl, robot):
 
 
 @run_async
-async def test_camera_selected_drive_cannot_restart_after_frame_loss(ctl, robot):
+async def test_driving_by_camera_needs_fresh_frames(ctl, robot):
     peer = await arm(ctl)
     with pytest.raises(Refused, match="No fresh camera"):
         await ctl.perform(peer, command(ctl, "drive", camera=True, x=1))
     robot.frame, robot.frame_time = b"video", time.monotonic()
-    held = command(ctl, "drive", camera=True, x=1)
-    await ctl.perform(peer, held)
+    await ctl.perform(peer, command(ctl, "drive", camera=True, x=1))
     robot.frame_time -= 2
     ctl.watch()
-    assert not ctl.driver and ctl.armed(peer) and not ctl.paused, "Losing frames stops driving only"
+    assert not ctl.driver, "Losing frames stops driving"
     assert robot.sent[-1] == ("robot.move", ZERO)
     robot.frame_time = time.monotonic()
-    with pytest.raises(Refused, match="changed"):
-        await ctl.perform(peer, held)
     peer.last_write.clear()
     await ctl.perform(peer, command(ctl, "drive", camera=True, x=1))
     assert ctl.driver is peer

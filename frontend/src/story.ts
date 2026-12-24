@@ -11,6 +11,7 @@ const words: Record<string, Words> = {
   look: ['Turning its head', 'Turned its head', 'turn its head'],
   light: ['Changing its light', 'Changed its light', 'change its light'],
   volume: ['Changing its volume', 'Changed its volume', 'change its volume'],
+  idle: ['Changing how still it is', 'Changed how still it is', 'change how still it is'],
   photo: ['Taking a photo', 'Took a photo', 'take a photo'],
   play: ['Changing the game', 'Changed the game', 'change the game'],
   wander: ['Changing how it roams', 'Changed how it roams', 'change how it roams'],

@@ -39,7 +39,7 @@ class ProvidersLiveTests {
         flock.mean(setOf("duck", id))
         until("both may move", now = { flock.whyNot }) { flock.ducks.all { it.ready } }
         assertTrue("Waddles" in flock.send("sound", mapOf("name" to "chirp")))
-        flock.halt(listOf(id))
+        flock.halt(listOf(id), release = true)
         until("one is paused") { flock.duck(id)?.live?.control?.paused == true }
         assertEquals(false, flock.duck("duck")?.live?.control?.paused)
         until("its controls can come back") { flock.duck(id)?.canEnable == true }

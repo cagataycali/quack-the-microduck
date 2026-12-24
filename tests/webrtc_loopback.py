@@ -184,7 +184,7 @@ async def exchange(hardware_config, monkeypatch, store):
             await perform("stop")
             # A slow walk from a standstill starts with the sideways step the walking policy needs.
             assert moves == [{"vx": 0.05, "vy": steps.KICK_SIDE, "vyaw": 0}, {"vx": 0, "vy": 0, "vyaw": 0}]
-            assert "robot.stop" in seen and "robot.health" in seen and ctl.paused
+            assert "robot.stop" in seen and "robot.health" in seen and not ctl.driver
             assert board.welcomed and all(b"startSession" not in raw for raw in board.received)
     finally:
         for job in jobs:

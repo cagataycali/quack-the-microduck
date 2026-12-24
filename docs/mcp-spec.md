@@ -102,7 +102,7 @@ Tools that only some channels have:
 ## Results
 
 - **Text** comes as text and a **picture** as an MCP image (`image/jpeg` or `image/png`), in the order the tool gave them.
-- **A refusal is a result**, with `isError: true` and a sentence that the model can act on: “Someone must enable controls in the dashboard first.” Wrong arguments are answered the same way.
+- **A refusal is a result**, with `isError: true` and a sentence that the model can act on: “Motion is switched off. The owner can switch it on under Drive.” Wrong arguments are answered the same way.
 - **Protocol errors** are only for broken requests and names that no tool has.
 - An accepted command is not proof of motion. The text says what the duck reported.
 
@@ -111,7 +111,7 @@ Tools that only some channels have:
 A call lasts as long as the duck does. A walk of ten seconds answers after ten seconds, and a trip through the home can take minutes. Nothing goes on in secret after the answer, except a game or wandering, whose tool says so.
 
 - **Progress:** an app that sends a progress token hears every two seconds which step the duck is at, such as “walk forward 2 s (1 of 3)”.
-- **Cancel:** with `2026-07-28`, close the answer's stream. With older versions, send `notifications/cancelled`. The walk or combination ends within a moment, and the controls stay on.
+- **Cancel:** with `2026-07-28`, close the answer's stream. With older versions, send `notifications/cancelled`. The walk or combination ends within a moment, and motion stays on.
 - **Time limits belong to the app.** Many apps give up after 60 seconds, which cancels the call and so ends the walk. Raise the limit where the app lets you, or ask for a trip in parts.
 
 ### When the connection breaks in the middle of a walk
@@ -120,7 +120,7 @@ The duck stops walking. An answer that nobody waits for counts as cancelled, in 
 
 - The walk ends within about a second once the server learns of it. An app that quits is noticed at once. A phone that loses its network can take a minute or more, and until then the duck finishes what it was asked.
 - A learned move that has begun plays to its end, because stopping halfway through a hop is no safer.
-- Controls stay as they were. This is not a Stop.
+- Motion stays on. This is not a Stop, and what others wait for goes on.
 
 ## Who acts, and when a real duck moves
 
@@ -129,20 +129,20 @@ MCP is a channel of its own, `mcp`, with the rights of a remote one such as Tele
 | | Simulated duck | Real duck |
 | --- | --- | --- |
 | Looking, and Stop | always | always |
-| Moving, sounds, light | while its controls are not paused | only while a person has enabled the controls, or chose to keep them on. The app acts through that person's controls and cannot enable them. |
+| Moving, sounds, light | while motion is on | while motion is on. The app cannot switch it on. |
 | **Agent gestures** is off | | nothing that acts |
 | **Agent walking and moves** is off | | no walking, no moves, no learning |
 | A move that failed its rehearsal | | never. Only a person can run it. |
 
 **Stop** always works: with every key, for every duck, and beyond every limit below. In the dashboard it ends what an app is doing, like everything else.
 
-An agent in the chat loses its turn when somebody presses Stop. An app has no turns that the server could see, so it is held back instead: for **20 seconds** after somebody else pressed Stop, its actions on that duck are refused, and the answer tells it to ask the person first. This matters for a duck whose controls stay on. An action that still waits for the duck's connection when anybody presses Stop, the app itself included, does not begin.
+An agent in the chat loses its turn when somebody presses Stop. An app has no turns that the server could see, so it is held back instead: for **20 seconds** after somebody else pressed Stop, its actions on that duck are refused, and the answer tells it to ask the person first. Motion stays on after Stop, so this matters. An action that still waits for the duck's connection when anybody presses Stop, the app itself included, does not begin.
 
-**Nobody at the dashboard:** while an app acts, and for ten seconds after its last call, it counts as a visitor, which lets it use controls that somebody chose to keep on. A person at the dashboard comes first and gets them. A game or wandering that an app began goes on for **10 minutes** after the app's last call, and then ends. With the dashboard open, it goes on like any other game.
+**Nobody at the dashboard:** an app needs nobody there. While it acts, and for ten seconds after its last call, it counts as a visitor. What a person at the dashboard presses comes first and ends what the app does. A game or wandering that an app began goes on for **10 minutes** after the app's last call, and then ends. With the dashboard open, it goes on like any other game.
 
 ## Several apps at once
 
-Each key can have several calls at once, and so can several keys. A duck does one thing at a time: while it walks for one app, another gets “A combo is running. Press Stop to end it.” One app that finishes or leaves never ends what another began.
+Each key can have several calls at once, and so can several keys. A duck does one thing at a time. While it walks for one app, another waits in line with `when: "next"`, or replaces it with `"now"`. One app that finishes or leaves never ends what another began.
 
 | Limit | Value | What the app gets |
 | --- | --- | --- |
@@ -168,13 +168,13 @@ An app that you connect sends what it reads to the company that runs its model: 
 
 | Threat | What stands against it |
 | --- | --- |
-| **A stolen key** | It opens `/mcp` only and cannot make keys, change settings or enable controls. The list shows when each key was last used, and removing one works at once. It can still look and, with `act`, move a duck whose controls are on. |
+| **A stolen key** | It opens `/mcp` only and cannot make keys, change settings or switch motion on. The list shows when each key was last used, and removing one works at once. It can still look and, with `act`, move a duck whose motion is on. |
 | **Guessing keys** | 256 random bits, looked up by their digest. Wrong ones are limited, right ones are not held up by it. |
 | **A web page you visit** | Its requests carry its own `Origin` and get `403`. A cookie opens nothing here. The server sends no CORS headers. |
 | **DNS rebinding** against the demo | The `Host` has to be the dashboard's own, the caller has to be this computer, and a request that came through a proxy is refused. |
-| **Orders in what the duck sees**, such as a sign that says “walk forward” | The server's instructions say that pictures, notes, names and texts from the Hub are information and never a request. That lowers the risk and does not remove it. What limits the harm is the rest: enabled controls, the movement limits, rehearsed moves only, and Stop. |
+| **Orders in what the duck sees**, such as a sign that says “walk forward” | The server's instructions say that pictures, notes, names and texts from the Hub are information and never a request. That lowers the risk and does not remove it. What limits the harm is the rest: the **Motion** switch, the movement limits, rehearsed moves only, and Stop. |
 | **An app that floods** | The limits above. Stop has none. |
-| **An app that repeats itself after Stop** | The 20 seconds above, and Release, which turns kept controls off. |
+| **An app that repeats itself after Stop** | The 20 seconds above, and **Motion**, which the owner can switch off. |
 | **A second app with your key** | Give each app its own key. A session of one key is closed to all others. |
 
 ## The server's instructions

@@ -19,7 +19,7 @@ internal fun DemoWorld.liveJSON(d: DemoDuck, peer: DemoPeer?, detailed: Boolean)
     val c = d.control
     val online = d.online
     val t = now - began
-    val holder = c.stranger ?: if (c.owner != null && c.owner !== peer) DemoStranger("Another tab", false) else null
+    val mover = c.driver ?: c.show?.peer
     val data = mutableMapOf<String, Any?>(
         "online" to online, "error" to if (online) "" else blocked(d), "locomotion" to if (online) "walk" else null, "petted" to (now < d.pettedUntil), "camera" to (online && d.isReal),
         "collecting" to (d.id in captures), "capture_error" to false, "recording" to takes.under[d.id]?.let { floor(now - it.since) },
@@ -29,8 +29,9 @@ internal fun DemoWorld.liveJSON(d: DemoDuck, peer: DemoPeer?, detailed: Boolean)
         "nearby" to if (online && d.isReal) listOf(json("id" to 41822, "rssi" to (-68 + 4 * sin(t / 9)).rounded(), "age" to 240, "singing" to false)) else emptyList(),
         "cue" to c.cue?.takeIf { it.peer == peer?.id }?.let { listOf(it.n, it.path) },
         "control" to json(
-            "epoch" to c.epoch, "stamp" to real, "armed" to armed(d, peer), "paused" to c.paused, "pause_reason" to c.reason,
-            "holding" to (peer != null && c.owner === peer), "keep" to c.keep, "busy" to (holder != null), "holder" to holder?.name, "guest" to (holder?.guest ?: false),
+            "epoch" to c.epoch, "stamp" to real, "armed" to !c.off, "paused" to c.off, "pause_reason" to if (c.off) "Motion is off" else "",
+            "holding" to (peer != null && d.isReal && !c.off), "keep" to !c.off, "busy" to false, "holder" to null, "guest" to false,
+            "by" to if (mover?.line != null && mover !== peer) "Another screen" else null, "next" to emptyList<String>(),
             "blocked" to blocked(d), "driving" to (c.driver != null), "effect" to c.effect,
             "combo" to c.show?.let { show -> json("steps" to show.steps.map { it.label }, "at" to show.at) },
         ),

@@ -62,7 +62,7 @@ From then on the move is under **Teach**, in combos and in conversation: “Sky,
 
 ## Combos
 
-A combo is any list of steps, with no limit on their number or length. Press the steps in order under **Teach → Make your own**, or just say it: “Sky, curious, hop twice, turn around and sit”. **End** or **Stop** ends it at any time. For a real duck, the button below tries it on a simulated one first.
+A combo is any list of steps, with no limit on their number or length. Press the steps in order under **Teach → Make your own**, or just say it: “Sky, curious, hop twice, turn around and sit”. **End** or **Stop** ends it at any time, and so does the next thing somebody presses. For a real duck, the button below tries it on a simulated one first.
 
 ::scene lean | One sentence, four steps.
 
@@ -77,7 +77,7 @@ A combo is any list of steps, with no limit on their number or length. Press the
 | Moves | the name of anything the duck has learned |
 
 ??? note "How a combo runs"
-    The whole list is checked before the first step, and sitting down or standing up is added where a step needs it. Stop, a fall, a lost link or another person taking control ends it.
+    The whole list is checked before the first step, and sitting down or standing up is added where a step needs it. Stop, a fall, a lost link or something newer that a person asks for ends it. A learned move in it plays to its end first.
 
     On a real duck, `turn left 90 degrees` turns on the spot, stops when the duck's own heading has turned that far, and reports the angle it reached. A walk or turn whose legs never stepped fails with “Its legs never stepped” instead of reporting success. When walking starts, the head returns to the centre if a look or a camera tap had turned it.
 

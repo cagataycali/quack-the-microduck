@@ -28,6 +28,7 @@ services:
       - AWS_SECRET_ACCESS_KEY
       - AWS_SESSION_TOKEN
       - DUCK_BLUETOOTH
+      - DUCK_VISION
       - DUCK_FRAME_RECEIVER
       # Its own time of day, such as Europe/Berlin. Without it the duck lives in UTC.
       - TZ

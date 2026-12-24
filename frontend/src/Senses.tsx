@@ -1,4 +1,7 @@
+import { useRef } from 'preact/hooks'
 import { err, type Duck } from './api'
+import { boxesOf } from './LookFor'
+import { follow, type Kept } from './steady'
 import { free, type Flock } from './useFlock'
 
 function shade(mm: number) {
@@ -82,6 +85,9 @@ export function Sights({
   const [w, h] = size ?? [100, 100]
   const able = free(duck)
   const { ball, laser } = duck.play
+  const kept = useRef<Kept[]>([])
+  const boxes = boxesOf(duck)
+  kept.current = follow(kept.current, boxes, performance.now())
   function look(e: MouseEvent) {
     const svg = e.currentTarget as SVGSVGElement
     const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
@@ -100,21 +106,33 @@ export function Sights({
       aria-label={
         !size
           ? 'Practice camera'
-          : duck.sees.length
-            ? 'It sees ' + duck.sees.map(s => s.label).join(', ')
+          : boxes.length
+            ? 'It sees ' + boxes.map(s => s.label).join(', ')
             : 'Nothing recognised'
       }
     >
       {size && (
         <>
-          {duck.sees.map(({ label, box: [x0, y0, x1, y1] }, i) => (
-            <g key={i}>
-              <rect class="sight" x={x0 * w} y={y0 * h} width={(x1 - x0) * w} height={(y1 - y0) * h} />
-              <text x={x0 * w + 4} y={Math.max(16, y0 * h - 6)} font-size={w / 40}>
-                {label}
-              </text>
-            </g>
-          ))}
+          {kept.current.map(({ key, label, late, box: [x0, y0, x1, y1] }) => {
+            const [wide, tall] = [(x1 - x0) * w, (y1 - y0) * h]
+            return (
+              <g
+                key={key}
+                class={'thing ' + (late ? 'late' : '')}
+                style={{ transform: `translate(${x0 * w}px, ${y0 * h}px)` }}
+              >
+                <rect
+                  class="sight"
+                  width={wide}
+                  height={tall}
+                  style={{ width: wide + 'px', height: tall + 'px' }}
+                />
+                <text x={4} y={Math.max(16 - y0 * h, -6)} font-size={w / 40}>
+                  {label}
+                </text>
+              </g>
+            )
+          })}
           {ball?.at && (
             <circle class="sight ball" cx={ball.at[0] * w} cy={ball.at[1] * h} r={(ball.r ?? 0.03) * w} />
           )}

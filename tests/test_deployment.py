@@ -159,7 +159,41 @@ def test_container_boundaries_and_cli(monkeypatch):
         assert env["DUCK_OWNER_TOKEN"] not in repr(cmd) and "Token_" not in repr(cmd)
     assert "TUNNEL_TOKEN" not in calls[0][1] and calls[1][1]["TUNNEL_TOKEN"] == "Token_" * 24
     duck.main(["down", "duck"])
-    assert calls[-1][0][-1] == "down" and "-v" not in calls[-1][0]
+    assert calls[-1][0][-2:] == ["down", "--remove-orphans"] and "-v" not in calls[-1][0]
+
+
+def test_yolox_unless_somebody_chooses_locate_anything(monkeypatch, tmp_path, capsys):
+    far = yaml.safe_load((ROOT / "compose.locate.yaml").read_text())["services"]
+    assert far["dashboard"] == {"volumes": ["locate:/run/locate:ro"]}
+    assert far["locate"]["network_mode"] == "none" and far["locate"]["cap_drop"] == ["ALL"]
+    assert "./locate/weights:/weights:ro" in far["locate"]["volumes"]
+    assert "locate" in (ROOT / ".dockerignore").read_text().split(), "7.7 GB would go into every build"
+    calls = []
+    monkeypatch.setattr(duck.shutil, "which", lambda command: "/bin/docker")
+    monkeypatch.setattr(duck.subprocess, "run", lambda *a, **kw: calls.append(a[0]))
+    monkeypatch.setattr(duck, "MODEL", tmp_path)
+    env = profiles.init("duck")
+    assert env["DUCK_VISION"] == "yolox" == Config.env(env).vision
+    duck.main(["up", "duck"])
+    assert calls[-1][-1] == "dashboard" and not any("locate" in part for part in calls[-1])
+    file = profiles.folder("duck") / ".env"
+    file.write_text(file.read_text().replace("DUCK_VISION=yolox\n", ""))
+    assert profiles.read("duck") == env, "A profile from before this choice"
+    capsys.readouterr()
+    duck.main(["vision", "duck", "locate-anything"])
+    assert "locate/fetch.sh" in capsys.readouterr().out
+    with pytest.raises(ValueError, match="research"):
+        duck.main(["up", "duck"])
+    assert len(calls) == 1, "Without the model nothing starts"
+    for n in (1, 2):
+        (tmp_path / f"model-0000{n}-of-00002.safetensors").touch()
+    duck.main(["up", "duck"])
+    assert calls[-1][-2:] == ["dashboard", "locate"] and str(ROOT / "compose.locate.yaml") in calls[-1]
+    duck.main(["vision", "duck", "yolox"])
+    assert "make down" in capsys.readouterr().out and profiles.read("duck") == env
+    with pytest.raises(ValueError, match="DUCK_VISION"):
+        profiles.vision(env, "other")
+    assert profiles.init("wren", vision="locate-anything")["DUCK_VISION"] == "locate-anything"
 
 
 class Cloud:

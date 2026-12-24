@@ -128,7 +128,7 @@ def test_long_markdown_stream_round_trip(monkeypatch, config):
         result = client.post("/api/chat/stream", json={"message": prompt})
         assert result.is_success
         events = [json.loads(line) for line in result.iter_lines()]
-        assert events[-1] == {"type": "done"}
+        assert events[-1]["type"] == "done"
         assert "".join(e["text"] for e in events if e["type"] == "text") == answer
 
     with browser(config) as client:
@@ -172,7 +172,7 @@ async def test_stream_deadline_tracks_inactivity(monkeypatch, config, store):
     monkeypatch.setattr(agent, "IDLE_SECONDS", 0.15)
     monkeypatch.setattr(agent, "build_agent", build)
     brain = brain_of(Controller(config, Simulator(), store))
-    assert [e async for e in brain.turn(None, "hello")][-1] == {"type": "done"}
+    assert [e async for e in brain.turn(None, "hello")][-1]["type"] == "done"
 
 
 def test_chat_survives_activity_log_cleanup(store, monkeypatch):

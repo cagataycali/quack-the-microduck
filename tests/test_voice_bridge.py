@@ -496,12 +496,13 @@ async def test_a_persons_request_ends_what_the_thinker_began(sim, store):
         left = await own
     assert turned["status"] == "success" and "Finished look left" in turned["content"][0]["text"]
     assert left["status"] == "error" and "A person asked for something else" in left["content"][0]["text"]
-    assert sim.armed(owner) and not sim.show
+    assert not sim.show
 
     asked = asyncio.create_task(kit("chat")["duck_perform"](["wait 1"]))
     await until(lambda: sim.show)
-    for channel in ("thinker", "voice"):
-        refused = await kit(channel)["duck_perform"](["look right"])
-        assert refused["status"] == "error" and "A combo is running" in refused["content"][0]["text"]
+    refused = await kit("thinker")["duck_perform"](["look right"])
+    assert refused["status"] == "error" and "Let it finish" in refused["content"][0]["text"]
+    said = await kit("voice")["duck_perform"](["look right"])
+    assert said["status"] == "success" and asked.done(), "The next request waits for the one before"
     assert (await asked)["status"] == "success", "Only the Thinker gives way"
     alive.cancel()

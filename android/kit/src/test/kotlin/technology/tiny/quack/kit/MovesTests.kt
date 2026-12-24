@@ -324,8 +324,8 @@ class MovesLiveTests {
             assertTrue(failure { flock.send("move", mapOf("name" to move.name), listOf(id)) } is QuackError)
             seat("stand", false)
             assertEquals(MoveCheck.Go, check())
-            flock.halt(listOf(id))
-            flock.nextState()
+            flock.halt(listOf(id), release = true)
+            until("motion is off") { flock.duck(id)?.live?.control?.paused == true }
             assertEquals(MoveCheck.Enable, check())
             flock.enable(ids = listOf(id))
             assertTrue(flock.duck(id)!!.ready)

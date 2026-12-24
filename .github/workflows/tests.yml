@@ -68,6 +68,7 @@ jobs:
         with:
           persist-credentials: false
       - run: docker compose --profile tunnel config --quiet
+      - run: docker compose -f compose.yaml -f compose.locate.yaml config --quiet
       - run: docker compose -f compose.yaml -f compose.bluetooth.yaml build bluetooth
       - run: make init up probe
       - run: make down

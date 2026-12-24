@@ -5,10 +5,8 @@ import Foundation
 actor DemoWorld {
     /// States that are hard to reach by hand, for screenshots and tests. They are about the real duck unless they say otherwise.
     enum Scene: String, CaseIterable {
-        /// Its controls are on and stay on, for this screen.
+        /// Its motion is switched on.
         case armed
-        /// Another of the owner's screens, or a friend, has its controls.
-        case busy, guest
         case offline, fallen, held, asleep, low, sitting
         /// It plays with the ball, or walks around by itself. `driving` is about the simulated ducks.
         case playing, wandering, driving
@@ -119,7 +117,7 @@ actor DemoWorld {
         // In order of arrival, so the newest screen is the one that gets kept controls back.
         let peer = DemoPeer(id: String(format: "%06d-", beats) + random.key(), line: line)
         peers[peer.id] = peer
-        dress(for: peer)
+        dress()
         report(to: peer)
         while case .text(let text)? = await line.inbox.next() { hear(text, from: peer) }
         leave(peer)

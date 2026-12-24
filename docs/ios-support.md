@@ -54,9 +54,8 @@ On your dashboard, open **Settings → Phones**, type a name and choose **Pair a
 
 | What you see | What to do |
 | --- | --- |
-| “Another of your screens has control” | One screen at a time moves a duck. Choose **Take over**, or release the controls on the other screen. |
-| “… has control”, with a friend's name | Someone you invited is driving. Choose **Take back**. |
-| “Controls are off” or “Controls paused” | Put the duck on a clear, level floor, then choose **Enable** or **Resume**. |
+| “Another of your screens has control”, or a friend has it | Your dashboard is an older one. [Update it](deployment.md#names-updates-and-recovery), and every screen can drive at any time. Until then choose **Take over** or **Take back**. |
+| “Controls are off” or “Controls paused” | Somebody switched its motion off, or the duck is new here. Put it on a clear, level floor, then choose **Enable** or **Resume**. Only the owner can. |
 | The duck has fallen over | Give it a flat floor and some room, then choose **Get up**. |
 | “Driving waits for the picture” | See the last line of [Connection and camera](#connection-and-camera). |
 

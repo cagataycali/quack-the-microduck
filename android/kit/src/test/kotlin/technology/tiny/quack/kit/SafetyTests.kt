@@ -256,9 +256,7 @@ class SafetyLiveTests {
             // A second one over HTTP would have come by then.
             delay(500)
             assertEquals("The dashboard stopped more than once", before + 1, epoch())
-            until("the controls can come back") { flock.duck(id)?.canEnable == true }
-            flock.enable(ids = listOf(id))
-            until("the duck is ready") { flock.duck(id)?.ready == true }
+            until("the duck is ready again, by itself") { flock.duck(id)?.ready == true }
         }
         flock.stop()
     }

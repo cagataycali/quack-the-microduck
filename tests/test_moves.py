@@ -16,7 +16,7 @@ from app.moves import Lesson, Moves, tipped, verdict
 from app.protocol import Move, Refused
 from app.sim import Simulator
 from app.store import Store
-from tests.conftest import brain_of, run_async, run_async_live
+from tests.conftest import Telling, brain_of, run_async, run_async_live
 from tests.hub import OFFICIAL, TOPPLE, entry, network, rolls_over, single
 
 HOP = "friend/microduck-tiny-hop"
@@ -38,9 +38,16 @@ def moves(library, store):
     return Moves(library, store)
 
 
+class PracticeDuck(Simulator):
+    """It has no loop here, so on a busy computer it would count as offline while a move is rehearsed."""
+
+    last_state = Telling()
+    last_health = Telling()
+
+
 @pytest.fixture
 def sim(config, store):
-    return Controller(config, Simulator(), store)
+    return Controller(config, PracticeDuck(), store)
 
 
 def test_no_motion_is_written_into_the_source():
@@ -337,10 +344,9 @@ async def test_a_combo_plans_its_posture_and_runs_in_order(sim, moves):
         assert any(twist["vx"] > 0 for twist in driven) and sim.device.pose[0] < 0.2
         job = asyncio.create_task(sim.combo(peer, ["walk forward 3", "tiny hop"], epoch=sim.epoch))
         await until(lambda: sim.driver)
-        with pytest.raises(Refused, match="combo is running"):
-            await sim.perform(
-                peer, Command(action="sound", name="coo", epoch=sim.epoch, stamp=time.monotonic())
-            )
+        await sim.perform(
+            peer, Command(action="sound", name="coo", epoch=sim.epoch, stamp=time.monotonic())
+        )
         assert sim.live(peer)["control"]["combo"] == {"steps": ["walk forward 3 s", "tiny hop"], "at": 0}
         await sim.stop("operator")
         with pytest.raises(Refused, match="Stopped at walk forward"):
@@ -390,7 +396,7 @@ async def test_physical_moves_need_their_own_switch_and_a_passed_rehearsal(ctl, 
 
 
 @run_async
-async def test_own_move_does_not_take_the_controls_away(ctl, robot):
+async def test_a_fall_that_belongs_to_a_move_is_no_fault(ctl, robot):
     robot.known = {"flip": Move("Flip", 0.3, trusted=True)}
     robot.policies["skills"] = ["flip"]
     peer = ctl.join("owner")
@@ -398,10 +404,10 @@ async def test_own_move_does_not_take_the_controls_away(ctl, robot):
     await ctl.perform(peer, Command(action="move", name="flip", epoch=ctl.epoch, stamp=time.monotonic()))
     robot.state = {**robot.state, "policy": "flip", "safety": {**robot.state["safety"], "fallen": True}}
     ctl.watch()
-    assert ctl.owner is peer
+    assert ctl.fit
     robot.state["safety"]["picked_up"] = True
     ctl.watch()
-    assert ctl.owner is None and ctl.pause_reason.startswith("Picked up")
+    assert not ctl.fit and ctl.blocked().startswith("Picked up")
 
 
 class Teachable:
@@ -460,7 +466,7 @@ async def test_a_real_duck_learns_the_commit_that_was_rehearsed(ctl, robot, move
             "chain": False,
         },
     )
-    assert ctl.device.moves()[name].trusted and ctl.owner is peer and not ctl.busy and not ctl.loading
+    assert ctl.device.moves()[name].trusted and not ctl.busy and not ctl.loading
     with pytest.raises(Refused, match="fell over"):
         await moves.learn(ctl, Lesson(id="friend/microduck-topple"))
     with pytest.raises(Refused, match="fell over"):

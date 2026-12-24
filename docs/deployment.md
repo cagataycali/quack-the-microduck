@@ -6,7 +6,7 @@ It runs the dashboard for your MicroDuck day and night, with sign-in, real ducks
 
 ## What you need
 
-- A Linux machine on the same network as your ducks, with Docker Engine, a Compose v2 plugin with `up --wait`, Make and Python 3.9 or later. No GPU.
+- A Linux machine on the same network as your ducks, with Docker Engine, a Compose v2 plugin with `up --wait`, Make and Python 3.9 or later. No GPU, unless you want to [find things by name](#choose-what-it-recognises).
 - A domain whose DNS zone is active on Cloudflare. You always sign in through its tunnel, at home too.
 - For a real duck: its address and the setup code from its card. You can start with simulated ducks and add it later.
 
@@ -103,6 +103,7 @@ python3 scripts/duck.py init wren --name Wren --domain example.com --port 8102 -
     | `DUCK_MODE` | `sim` until you attach hardware. In `robot` mode a failed connection stays offline. |
     | `DUCK_HOST`, `DUCK_ROBOT_ID`, `DUCK_SETUP_CODE` | LAN target, original factory identity and secret. Use the attachment command below. |
     | `DUCK_ALLOW_MOTION` | Host permission for a human to enable control. Starts at `0` on every attachment. |
+    | `DUCK_VISION` | What names the things in the camera view: `yolox`, or `locate-anything` with an NVIDIA GPU. See [Choose what it recognises](#choose-what-it-recognises). |
     | `TZ` | Your time zone, such as `Europe/Berlin`. The agents know what time it is, and the Thinker keeps quiet at night. Left empty, the duck lives in UTC. |
 
 ??? note "What runs, and what must stay closed"
@@ -166,13 +167,13 @@ Read [Stay safe](quickstart.md#stay-safe) first. Then add the duck in the dashbo
 
 Use the release and setup instructions that come with the robot. Give it a fixed address: a DHCP reservation, or a hostname resolvable from the container, avoids relying on multicast DNS in Docker. Close other consoles that hold a media session.
 
-1. **Is it the right duck, and is it well?** Move a marker in front of its camera. Verify the orientation, battery, loop rate, posture, seated status and live joint readings. The first connection takes several seconds. Check the reported daemon/API numbers in Settings against [the tested firmware](research.md). On differences, verify the delivered release before enabling controls.
+1. **Is it the right duck, and is it well?** Move a marker in front of its camera. Verify the orientation, battery, loop rate, posture, seated status and live joint readings. The first connection takes several seconds. Check the reported daemon/API numbers in Settings against [the tested firmware](research.md). On differences, verify the delivered release before you switch motion on.
 2. **Is it ready to walk?** Use the manufacturer's local procedure to put the robot in a healthy, enabled and homed walk policy. Provide a clear level area, keep people and pets away, maintain direct sight, and have the physical controls within reach. Keep other control sources idle.
-3. **Take the first step.** Press **Enable controls**, check the name in the dialog, confirm the warning, and test a small head movement. Start with Gentle speed and a short hold. Verify the robot stops on release, loss of focus and **Stop**. Acknowledgement is evidence the daemon accepted a command. Observe the actual robot.
-4. **Who has control?** Check that a second browser is a viewer while the first owns control. Test **Release** and **Stop**. Controls stay on until one of them, a closed tab, a lost link or a fall. Agent gestures and moves start on. Turn them off in **Settings → What agents may do** to commission without agents.
+3. **Take the first step.** In **Drive**, press **Switch motion on** and test a small head movement. Start with Gentle speed and a short hold. Verify the robot stops on release, loss of focus and **Stop**. Acknowledgement is evidence the daemon accepted a command. Observe the actual robot.
+4. **Who can move it?** Everybody who can open the dashboard, and the newest press counts. Try it with a second browser. Test **Stop**, then switch **Motion** off and check that nothing moves the duck. Agent gestures and moves start on. Turn them off in **Settings → What agents may do** to commission without agents.
 
 > [!WARNING]
-> **Stop is a drive command.** It requests zero velocity and ends games and combos. It pauses this dashboard unless the owner kept controls on. It cannot turn the motors off, stop another controller, cancel an active skill or guarantee delivery during network loss. Use the manufacturer's physical procedure whenever necessary. The simulator is kinematic and cannot validate gait stability, contact, braking distance or camera latency.
+> **Stop is a drive command.** It requests zero velocity and ends games and combos. It does not keep the duck still: anybody can go on afterwards. Switch **Motion** off for that. It cannot turn the motors off, stop another controller, cancel an active skill or guarantee delivery during network loss. Use the manufacturer's physical procedure whenever necessary. The simulator is kinematic and cannot validate gait stability, contact, braking distance or camera latency.
 
 [Prepare a MicroDuck](microduck-setup.md) once on each duck so that it learns moves from everyone, draws its map and gets a voice.
 
@@ -192,7 +193,7 @@ Use the release and setup instructions that come with the robot. Give it a fixed
     make deploy ID=duck
     ```
 
-    To return to monitoring mode, stop the robot, release control, then run the same with `motion duck off`.
+    To return to monitoring mode, stop the robot, then run the same with `motion duck off`.
 
     The original robot ID in the printed code persists across display-name changes. Pollen's [setup-code documentation](https://github.com/pollen-robotics/microduck/blob/7cc3999/docs/robot/duckctl.md) and [parser](https://github.com/pollen-robotics/microduck/blob/7cc3999/duckctl/src/setup_code.rs) describe this identity. Use the real address and ID in place of the examples.
 
@@ -214,6 +215,33 @@ To set up a new robot, add it in the dashboard using the setup code or a photo o
 ??? note "What this opens"
     It starts a small helper container from `compose.bluetooth.yaml`. The helper holds the host's system bus and passes on only its Bluetooth service. The dashboard keeps its own limits, but it can now use every Bluetooth device of this computer. To switch it off again, run `make down`, set the value back to 0 and deploy. The duck uses the same setup code as on the network and proves it with the same handshake.
 
+## Choose what it recognises
+
+Two models can put names on what the camera sees. You get YOLOX unless you choose otherwise.
+
+| | YOLOX, the default | Locate Anything |
+| --- | --- | --- |
+| Knows | People, pets and 70 other everyday kinds of things | About 65 household things, such as socks, cables and boxes, and whatever you type in **Look for** |
+| Needs | Nothing more | An NVIDIA GPU with about 12 GB of free memory, 15 GB of disk |
+| Answers | About every second | In one to two seconds |
+| Use | Free, Apache 2.0 | Research and evaluation only |
+
+YOLOX is part of the dashboard, so there is nothing to do. For Locate Anything, get its model once, then change over:
+
+```sh
+python3 scripts/duck.py vision duck locate-anything
+locate/fetch.sh                        # 7.7 GB, checked file by file
+make down ID=duck
+make deploy ID=duck
+```
+
+This saves `DUCK_VISION=locate-anything` in the instance's `.env`. To go back, choose `yolox` and run the last two lines again. A new instance can start with it: `python3 scripts/duck.py init duck --vision locate-anything`.
+
+Locate Anything draws the boxes in the dashboard's camera view, and only while somebody has it open. The map, the agents and the phone apps keep YOLOX. Its boxes also come back in the camera view when Locate Anything does not answer.
+
+??? note "How the two meet"
+    Locate Anything runs in a container of its own, with the GPU and without a network. It answers on a socket that only the dashboard shares, and keeps no picture. [Its README](https://github.com/cagataycali/quack-the-microduck/tree/main/locate) says how it decides, how good it is and what it answers, in case you want to put another model there. The names it is asked for are `THINGS` in `app/finder.py`. NVIDIA allows its model for research and evaluation only, so you download it yourself and it is not part of Quack.
+
 ## Give it words
 
 Without a model, Talk understands short commands. For conversation, [choose a model](agents.md#choose-a-model) in **Settings**: the next message uses it. Voice, Telegram and the Thinker are set up under **Agents**. Voice reuses the OpenAI or Gemini key from Settings.
@@ -231,7 +259,7 @@ Leave `DUCK_FRAME_RECEIVER` empty to disable starting outbound streams. Set it o
 
 ## Names, updates and recovery
 
-- **Update:** review changes, release control, back up, update the checkout and run `make deploy ID=<slug>`. An update signs the owner out. Friends stay. This does not touch the robots. Their own software has its page under [Care](robot.md#care).
+- **Update:** review changes, let the duck come to rest, back up, update the checkout and run `make deploy ID=<slug>`. An update signs the owner out. Friends stay. This does not touch the robots. Their own software has its page under [Care](robot.md#care).
 - **Back up** `instances/<id>/` and the corresponding Compose volume `microduck-<id>_memory` securely. Stop the instance first so SQLite is quiescent. Keep the database, WAL and SHM files together. Restore with the same slug and file ownership. The container runs as UID/GID 10001.
 - **Look inside:** `make logs ID=duck` prints the most recent container logs. `make probe` runs local authenticated diagnostics. `make verify` checks the public route. `make down` stops just that project, with all its ducks, and preserves DNS and its named volume. A stopped tunnel can still have a published DNS record.
 - **Rename:** to change the first robot's label while keeping `duck.example.com`, edit only `DUCK_NAME` and redeploy. To give it a new hostname before attachment, create a fresh named profile, verify it, and stop the temporary one. Enroll fresh passkeys on the new hostname. Preserve the old profile until the migration is complete.

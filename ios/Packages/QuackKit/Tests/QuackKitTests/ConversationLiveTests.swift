@@ -232,7 +232,7 @@ struct ConversationLiveTests {
             // The Thinker screen asks for it also when the controls are on already.
             for _ in 0..<2 {
                 let answer = try await flock.send("arm", ["keep": true], to: { $0.live.online }, ids: ["duck"])
-                #expect(answer.contains("enabled"))
+                #expect(answer.contains("Motion is on"))
                 await flock.nextState()
             }
         }

@@ -28,8 +28,7 @@ extension DemoWorld {
             (d.x, d.y, d.yaw) = (spec["at"][0].double ?? 0, spec["at"][1].double ?? 0, spec["at"][2].double ?? 0)
             d.battery = spec["battery"].double ?? d.battery
             let ts = wall - (spec["ago"].double ?? 0) * 60, source = spec["source"].string ?? "manual", take = spec["take"] == true
-            if d.isReal { d.control.owner = peer }
-            d.control.paused = false
+            d.control.off = false
             // A new duck needs a moment to find its feet.
             for _ in 0..<12 { _ = await nextBeat() }
             if take { takes.recording[d.id] = now; takes.began[d.id] = ts.rounded(.down); takes.samples[d.id] = [] }

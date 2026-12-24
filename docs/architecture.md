@@ -38,21 +38,25 @@ Run a single process and one Uvicorn worker. All browser tabs observe the same c
 
 ## Control
 
-`app/control.py` checks both human and agent commands. It requires fresh state, current health, posture, the robot's own policy for walking or for roller skates, homing, enabled servos and a clear safety report before arming physical control. Conflicting onboard behaviors block new control. Enabling the controls never powers the servos or moves a robot that lies on the floor. **Get up** does both (`Controller.get_up`): it powers the joints and hands the robot to its own standing policy. The owner can press it, and an agent can do it while agents may move and the controls are on or kept on. The [Care page](#care) also switches the servos on and off.
+`app/control.py` checks both human and agent commands. It requires fresh state, current health, posture, the robot's own policy for walking or for roller skates, homing, enabled servos and a clear safety report before anything moves. Conflicting onboard behaviors block new control. Switching motion on never powers the servos or moves a robot that lies on the floor. **Get up** does both (`Controller.get_up`): it powers the joints and hands the robot to its own standing policy. The owner can always press it, and a friend who may drive or an agent that may move can do it while motion is on. The [Care page](#care) also switches the servos on and off.
+
+**The controls belong to the dashboard, not to a person.** Everybody who may drive can do so at any time, and the newest press counts.
 
 | Condition | Dashboard behavior |
 | --- | --- |
-| A tab confirms control of a real duck | Only that tab can actuate it. Other tabs can still request Stop. The owner and a friend who may drive can take a duck from each other at any time, and it stops first. Two friends cannot. |
-| The owner closes the last dashboard | Friends with supervised access lose control. |
-| A combo runs | Other commands are refused until it ends. Stop ends it before the next step. |
-| A game runs | Only driving, sounds, light and volume go with it. Stop, a lost owner or a released control ends it. The dashboard asks until the robot confirms, also after a restart. |
+| Somebody presses something while a duck is busy | It ends the walk, combo, trip or game that runs, whoever began it, and starts as soon as the duck stands. A move that a real duck plays goes on to its end first, and the page says “Next: …”. |
+| An agent wants a duck that is busy | With `when: "next"` it waits in line, with `"now"` it ends what runs. The Thinker never ends what a person began. |
+| Two people hold a direction | The one who pressed last drives. The other hold ends and does not come back by itself. |
+| The owner closes the last dashboard | Friends with supervised access can only look. |
+| A combo runs | Head, sounds, light and volume go beside it. Anything else ends it before the next step, as Stop does. It also ends when the person who started it leaves. |
+| A game runs | Driving, sounds, light and volume go with it. Something else ends it, and so does Stop, or when the last person leaves. The dashboard asks until the robot confirms, also after a restart. |
 | A game runs that nobody started here | Show it and refuse to move until somebody ends it. |
-| Controls enabled and left idle | Keep ownership with no countdown, so the agent can act for the owner. Stop, Release, closing the tab, a lost robot link or a safety flag ends it. |
-| The owner enabled with **Keep controls on** | Save the choice per duck (`keep_controls:<slug>`). After Stop, a lost link, a fall or the owner tab closing, give control back to an owner tab under a new command generation as soon as nothing blocks it, also after a restart. Guests never inherit it, and neither does another robot under the same name. **Release** turns it off. |
+| **Motion** is off | Nothing moves, for anybody. Saved per duck (`motion:<slug>`). A real duck that is new here starts like this, and so does another robot under the same name. Only the owner switches it on. |
+| Stop | Ends everything that runs or waits, under a new command generation. Motion stays on, so the next press works at once. |
 | Hold a direction with the drive pad visible | Send a bounded twist at 10 Hz. The diagonal linear speed cannot exceed the selected speed (Gentle 0.2, Normal 0.3, Fast 0.4 m/s, a half, three quarters and all of the top speed). Backward and sideways stop at 0.3 m/s and turns run at 1 rad/s, the robot's own pad limits. Agent combos walk at 0.4 m/s, and a combo turn eases off near its angle. On a real duck the walking policy often keeps standing when asked to walk backward, slowly or to turn on the spot. When a moving command leaves its legs still, the dashboard adds 0.2 m/s to the duck's right for 0.6 s, at once for those commands and after a second for any other. Stepping right always started the gait on a measured duck, and stepping left never did. Once stepping, the duck follows the command. Walking also re-centres the head if a look or a camera tap set it, because robotd keeps that head command and shows it again as soon as the duck moves. |
 | Focus a field, start composing text, open chat or a dialog, or hide controls | Release any hold. Ignore movement shortcuts during editing and require the sticks to return to center before moving again. |
 | Release, cancel, blur, hide the page, change views or close a session | Release the hold and request zero twist. |
-| Hold updates cease for 320 ms | The watchdog zeros drive and advances the command generation. The owner keeps control. |
+| Hold updates cease for 320 ms | The watchdog zeros drive. That hold counts only again after it was let go. |
 | The server is late with a walk that it makes itself, in a combo or a trip | Zero drive after the same 320 ms. The command generation stays, because nobody let go of anything. After a pause of the whole server, the walk waits for fresh telemetry. Its next step passes every check again. |
 | Delayed packet from before Stop or rearming | Reject its old command generation. A drive packet must echo a state stamp less than 450 ms old. |
 | Telemetry older than 850 ms or health older than four seconds | Zero drive at once, refuse commands and show stale readings. Drop ownership if the stall lasts five seconds. |
@@ -105,11 +109,12 @@ Each provider keeps its own model and key. The Anthropic, OpenAI and Gemini addr
 | Tool | Scope |
 | --- | --- |
 | `duck_status` | Battery, temperatures, connection, posture, moves and motion restrictions. |
-| `duck_stop` | Zero twist, end games and combos, and pause controls unless they are kept on. |
-| `duck_get_up` | Stand a fallen duck back up, or start one that has not started. A fall takes the controls from everyone and starts a new command generation, so this needs no owner: a person has to keep the controls on, the switches for gestures and moves and the Thinker's **May gesture** have to be on, and nobody may have pressed Stop or enabled the controls since the answer began. |
+| `duck_stop` | Zero twist, end games and combos, and forget what waits. |
+| `duck_get_up` | Stand a fallen duck back up, or start one that has not started. Motion, the switches for gestures and moves and the Thinker's **May gesture** have to be on, and nobody may have pressed Stop since the answer began. |
 | `duck_look`, `duck_expression`, `duck_sound`, `duck_light` | One gesture. |
 | `duck_play`, `duck_photo` | Start or end a game, or take a photo. |
 | `duck_volume` | How loud the duck is. |
+| `duck_idle` | Whether a real duck glances around while idle, or keeps its head still. |
 | `duck_report` | Health, lifetime, software, gamepad, policies or map in the robot's own words. |
 | `duck_perform` | A combo: a list of steps such as `walk forward 1`, `curious`, `go to kitchen`, `explore` or any learned move. |
 | `duck_map` | The duck's own map as a picture with a metre grid and as text with coordinates, with where the duck stands and its named places. |
@@ -122,7 +127,7 @@ Each provider keeps its own model and key. The Anthropic, OpenAI and Gemini addr
 | `duck_learn_move` | Rehearse one and teach it. |
 | `duck_forget_move` | Remove a learned move. |
 | `duck_remember`, `duck_recall`, `duck_forget` | Save, search and delete what the ducks know. See [Memory](#memory). |
-| `duck_camera` | The current frame, or up to five from the last ten seconds. Off until allowed in Settings. |
+| `duck_camera` | The current frame, or up to five from the last ten seconds, with the AprilTags in it by name and distance and what the detector recognised, in words and drawn on the picture. Off until allowed in Settings. |
 | `duck_record_video`, `duck_video_result` | Records as many seconds as asked from one real duck's camera at 4 fps, with sound from its own microphone while its audio bridge is connected and free. GPT-6.3 Astra then watches the clip through `video_read` and answers the agent's question. Recording runs in the background, so the agent can move the duck or talk meanwhile; `duck_video_result` returns the numbered video's answer when it is ready, and `wait` makes the recording call itself wait instead. It uses the saved model when that is Astra, otherwise Astra on a saved OpenAI key. Needs agent camera access. Every agent has it: chat, Telegram, voice calls and the Thinker's checks. |
 | `duck_message` | The Thinker only: send the owner a Telegram message, with the current frame when photos are allowed, when something is worth interrupting them for. |
 | `voice_say` | The Thinker only, while a voice call or the duck's audio bridge can speak for it: say something out loud at the next pause. |
@@ -148,11 +153,11 @@ No tools expose raw RPC, shell commands, the file system, URL fetching, power or
 - **Telegram** (`app/telegram.py`) uses long polling, so it needs no public webhook. Only numeric user IDs that redeemed a one-time link are answered, in private chats. `/stop` can name ducks. The update offset is saved before a message is handled, so a restart never repeats a request. Stop works even for late messages. Others older than two minutes are declined. The owner is whoever connected to an empty list. `telegram.owner` keeps their ID when they are removed, so that no friend moves up. Until they connect again, the Thinker has nobody to write to.
 - **Thinker** (`app/thinker.py`) defaults to a four-second interval for new background schedules. Existing active schedules retain their cadence. Slower options are 5, 15, 60 or 240 minutes. Checks can overlap across ducks. Each duck has a separate busy flag, timer and failure state. Its agent gets a view of one controller, so even an “all” tool request stays local to that duck. Gestures and movement, messages and photos each have a switch. It has every agent tool and lives as a character of its own: with people when they are there, up and about when they are not. Each turn begins with what the duck is in the middle of (`Thinker.moment`): what runs and who began it, who drives, the last stop, what it did lately and how that ended, and the plan it left itself in its last turn. An answer that begins with “Nothing new” stays out of the chat, and its rest is that plan.
 - **Voice bridge** (`app/voice_bridge.py`) lets a Thinker speak. `voice_say` leaves a line in the `voice_bridge` table of `memory.db`. The duck's own call takes it, or the dashboard's call when the duck has none, and sends it to the speech model as text input once nobody has spoken for a second. An urgent line skips that second and goes first. Neither interrupts anyone. The spoken reply is stored like any other, so the Thinker reads its own words at its next check. A line is handed out once and dropped after a minute. When no call is running, a duck with a connected audio bridge opens one that only speaks (`Devices.speak`). It has no tools, forwards no microphone sound to the speech model, and ends 20 seconds after its last line or as soon as someone starts a real call. If the provider refuses it, the duck stays silent for a minute. Without a call or a bridge the tool is absent and nothing is queued.
-- **Voice** (`app/voice.py`) runs a Strands `BidiAgent` for one browser call plus an independent agent per [paired duck](duck-audio.md). Each call uses the initiating tab’s control identity. The duck’s name supplies the default motion target. The bridge receives audio and playback events only. The browser sends 16-bit PCM and plays the reply. It sends silence while the duck is speaking until someone is clearly louder. A session runs until someone ends it or the tab's control socket closes. It has no time limit. Speech models take no pictures from tools, so `duck_camera` asks the chat model to describe the frame, and `duck_map` and `duck_sightings` answer in text.
+- **Voice** (`app/voice.py`) runs a Strands `BidiAgent` for one browser call plus an independent agent per [paired duck](duck-audio.md). Each call acts for the person who started it. The duck’s name supplies the default motion target. The bridge receives audio and playback events only. The browser sends 16-bit PCM and plays the reply. It sends silence while the duck is speaking until someone is clearly louder. A session runs until someone ends it or the tab's control socket closes. It has no time limit. Speech models take no pictures from tools, so `duck_camera` asks the chat model to describe the frame, and `duck_map` and `duck_sightings` answer in text.
 
-A game that a Thinker began, such as roaming, goes on between its turns (`Controller.roaming`). With no dashboard open, the controls that a person kept on stay with it for that time, and the first person who opens the dashboard takes them over without interrupting the duck. Driving, a move, a combination or a request to another agent ends it, as do Stop, a failed or switched-off Thinker and the switches for agent movement. A game that a person began is never the Thinker's own.
+A game that a Thinker began, such as roaming, goes on between its turns (`Controller.roaming`). It needs no open dashboard. Driving, a move, a combination or a request to another agent ends it, as do Stop, a failed or switched-off Thinker and the switches for agent movement. A game that a person began is never the Thinker's own.
 
-Telegram and scheduled check-ins have no tab of their own. On hardware they can gesture only while someone has controls enabled in the dashboard, with agent gestures allowed. A voice gesture is bound to the control generation in which the reply began.
+Telegram and scheduled check-ins need no open dashboard. On hardware they can gesture while the duck's motion is on and agent gestures are allowed. A voice gesture is bound to the command generation in which the reply began.
 
 ### Suggestion chips
 
@@ -236,8 +241,8 @@ The browser uses session cookies. A trusted local integration may use an `Author
 | `GET /api/chat/history?before=0&after=0` | Shared messages between exclusive row IDs with ordered text, tool calls, results and picture references. |
 | `GET /api/chat/images/{key}` | A temporary picture for the owner. Expired previews return 404. |
 | `DELETE /api/chips?duck=` | Take away the [suggestion chips](#suggestion-chips) that a screen with this duck shows, or without `duck` those for the whole flock. |
-| `POST /api/chat` or `/api/chat/stream` | Supply `message`, optional same-session `peer` and optional `picture`. Streaming emits NDJSON events. |
-| `POST /api/control/stop` | Independent stop request, for all ducks or the listed `ducks`. `source` names the control that sent it in the activity log. `release: true` also turns kept controls off. |
+| `POST /api/chat` or `/api/chat/stream` | Supply `message`, optional same-session `peer` and optional `picture`. Streaming emits NDJSON events. The last one is `done`, with the `id` of the saved answer when an agent gave it, or `error`, with `unsent: true` when the message was not taken. Up to four messages are answered side by side. |
+| `POST /api/control/stop` | Independent stop request, for all ducks or the listed `ducks`. `source` names the control that sent it in the activity log. `release: true` also switches motion off. |
 | `GET /api/agents` | Voice, Telegram, `thinkers` keyed by duck ID, settings and the newest 300 notes, with `notes_total`. Each note has `id`, `ts`, `text`, `about`, `confirmed`, `channel`, `duck`, `important` and `private`, the name of the person on Telegram who alone gets it back. `max_notes` is always above the total, for apps that knew a limit. Keys and tokens are never included. |
 | `PUT /api/agents/{voice,telegram}` | Change the voice provider or Telegram settings. |
 | `PUT /api/agents/thinker/{slug}` | Set one schedule, device capture and gesture permissions. |
@@ -255,7 +260,7 @@ The browser uses session cookies. A trusted local integration may use an `Author
 | `WS /ws/duck-audio/{slug}` | Outbound duck bridge connection using a device-specific pairing key. The dashboard opens the audio path after an owner starts a call. |
 | `WS /ws/voice` | Send the tab identity, then microphone samples. Returns speech as binary and events as JSON. |
 | `WS /ws` | State of every visible duck at 15 Hz, and commands. `to` maps each duck to the generation and stamp last seen. `{"watch": ["map"]}` adds a sense. A command over 4 KiB, such as a combo of 200 steps, is refused with a reason. The socket closes for more than 64 KiB, or for more than five of those within 10 seconds. The owner also gets the [suggestion chips](#suggestion-chips). |
-| `WS /ws/video?duck=` | Send `next` for the next fresh JPEG in a binary frame. |
+| `WS /ws/video?duck=` | Send `next` for the next fresh JPEG in a binary frame. Send `tags` for a JSON header followed by its JPEG. The header carries `frame_time` (server monotonic seconds at camera receipt), `frame_age_ms`, `wait_ms` spent waiting on the server, `unavailable` for detector failure and the same optional [`apriltags` reading as a run](dataset.md#check-the-printed-lane). |
 
 ## Validation
 

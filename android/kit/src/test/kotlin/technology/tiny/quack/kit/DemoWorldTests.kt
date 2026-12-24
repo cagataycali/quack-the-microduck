@@ -19,11 +19,11 @@ class DemoWorldTests {
 
     @Test fun theStateAfterStopIsStopped() = demo { time, _, api ->
         val socket = api.socket("/ws")
-        assertEquals(false, next("state", socket)["ducks"]["puddle"]["control"]["paused"].bool)
+        assertEquals(0, next("state", socket)["ducks"]["puddle"]["control"]["epoch"].int)
         // Nobody reads for a while, as on a busy phone.
         time.sleep(0.4)
         api.stop()
-        assertEquals(true, next("state", socket)["ducks"]["puddle"]["control"]["paused"].bool)
+        assertEquals(1, next("state", socket)["ducks"]["puddle"]["control"]["epoch"].int)
         socket.close()
     }
     @Test fun restsWhenNobodyIsConnected() = demo { time, transport, api ->

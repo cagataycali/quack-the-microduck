@@ -40,7 +40,7 @@ struct ProvidersLiveTests {
         #expect(flock.focus?.name == "Waddles")
         flock.mean(["duck", id])
         #expect(try await flock.send("sound", ["name": "chirp"]).contains("Waddles"))
-        _ = await flock.halt([id])
+        _ = await flock.halt([id], release: true)
         try await until { flock.duck(id)?.live.control.paused == true }
         #expect(flock.duck("duck")?.live.control.paused == false)
         try await flock.enable(ids: [id])

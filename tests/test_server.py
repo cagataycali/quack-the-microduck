@@ -306,18 +306,26 @@ def test_real_ws_command_ack_expiry_stop_resume_and_cleanup(config):
             assert packet(sock, where=lambda m: m["state"]["control"]["driving"])
             assert packet(sock, where=lambda m: not m["state"]["control"]["driving"])
             assert client.post("/api/control/stop", json={}).is_success
+            packet(sock, where=lambda m: m["state"]["control"]["epoch"] == 1)
+            assert client.post("/api/control/stop", json={"release": True}).is_success
             packet(sock, where=lambda m: m["state"]["control"]["paused"])
             send(sock, "drive", x=1)
-            assert "Enable" in packet(sock, "error")["message"]
+            assert "Motion is switched off" in packet(sock, "error")["message"]
             send(sock, "arm")
-            assert "enabled" in packet(sock, "ack")["message"]
+            assert packet(sock, "ack")["message"] == "Motion is on"
+            send(sock, "drive", y=-1)
+            assert "press again" in packet(sock, "error")["message"], (
+                "Whoever holds a button has to let go first"
+            )
+            send(sock, "release")
+            packet(sock, "ack")
             send(sock, "drive", y=-1)
             packet(sock, "ack")
         assert not client.app.state.fleet.first.driver
         assert not client.app.state.fleet.tabs
 
 
-def test_a_combo_that_is_too_long_is_refused_and_keeps_the_controls(hardware_config, robot):
+def test_a_combo_that_is_too_long_is_refused_and_the_page_goes_on(hardware_config, robot):
     # Its web page and its apps set no limit to a combo, so a person can build one of this size.
     steps = ["walk forward 2"] * 300
     with browser(hardware_config, robot) as client:
@@ -334,7 +342,7 @@ def test_a_combo_that_is_too_long_is_refused_and_keeps_the_controls(hardware_con
             assert "accepted" in packet(sock, "ack")["message"], "The connection goes on"
             # A Stop is never too long.
             send(sock, "stop", steps=steps)
-            assert "stopped" in packet(sock, "ack")["message"] and not control.owner
+            assert "stopped" in packet(sock, "ack")["message"]
             # Nobody makes a combo again and again within seconds.
             with pytest.raises(WebSocketDisconnect) as closed:
                 for _ in range(6):
@@ -363,7 +371,7 @@ def test_socket_session_expiration_removes_control(hardware_config, robot):
                     sock.receive_json()
             assert closed.value.code == 4401
         assert robot.sent[-1] == ("robot.move", {"vx": 0, "vy": 0, "vyaw": 0})
-        assert not client.app.state.fleet.first.owner
+        assert not client.app.state.fleet.first.driver
 
 
 def test_frames_and_audio_do_not_invent_camera_data(config):
@@ -435,6 +443,14 @@ def test_streaming_chat_and_private_tool_results(config):
             (result,) = [e for e in events if e["type"] == "tool"]
             assert result["ok"] and result["id"] == events[0]["id"] and events[-1]["type"] == "done"
             assert "86%" in "".join(e["text"] for e in events if e["type"] == "text")
+            # What nobody took goes back to whoever wrote it.
+            refused = client.post(
+                "/api/chat/stream", json={"message": "Camera", "picture": True, "peer": peer}
+            )
+            assert (
+                json.loads(refused.text.splitlines()[-1]).items()
+                >= {"type": "error", "unsent": True}.items()
+            )
             assert client.post("/api/chat", json={"message": " ", "peer": peer}).status_code == 400
             assert client.post("/api/chat", json={"message": "Camera", "picture": True}).status_code == 409
             result = client.post("/api/chat", json={"message": "Look right", "peer": peer}).json()

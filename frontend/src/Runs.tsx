@@ -7,6 +7,7 @@ import { ReplayBar, type Frame, type Take } from './Replay'
 import { Choice, Group, Page, Row, sure, Toggle, useUnsaved } from './sheet'
 import type { Flock } from './useFlock'
 import { DuckView } from './Viewer'
+import { TagOverlay, TagReview, tagsAt, type Reading } from './AprilTags'
 import './runs.css'
 
 type Options = { enabled: boolean; camera: boolean; audio: boolean; text: boolean }
@@ -42,6 +43,7 @@ type Sample = Frame & {
   room: number[] | null
   games: string[]
   image: number | null
+  apriltags?: Reading | null
   applied: number[]
   limited_by: string[]
   safety: { fallen: boolean }
@@ -203,6 +205,7 @@ function Review({
 }) {
   const { run, frames, events } = detail
   const [at, show] = useState(frames[0])
+  const tags = tagsAt(frames, at)
   const replay = useMemo(() => ({ take: run, frames }), [detail])
   const [task, setTask] = useState(run.task)
   const [note, setNote] = useState(run.note)
@@ -260,11 +263,15 @@ function Review({
               <div class="practice-stage">
                 {camera && run.mode !== 'sim' ? (
                   at.image !== null ? (
-                    <img
-                      class="run-image"
-                      src={'/api/' + path + '/camera/' + at.image}
-                      alt="What the duck saw"
-                    />
+                    <>
+                      <img
+                        key={at.image}
+                        class="run-image"
+                        src={'/api/' + path + '/camera/' + at.image}
+                        alt="What the duck saw"
+                      />
+                      {tags && <TagOverlay reading={tags} />}
+                    </>
                   ) : (
                     <span class="hint">No picture at this moment</span>
                   )
@@ -334,6 +341,15 @@ function Review({
         <Commands
           events={events}
           jump={t => {
+            setJump({ t })
+            document.querySelector('.run-review .rehearsal')?.scrollIntoView({ block: 'nearest' })
+          }}
+        />
+        <TagReview
+          frames={frames}
+          at={at}
+          jump={t => {
+            toggle(true)
             setJump({ t })
             document.querySelector('.run-review .rehearsal')?.scrollIntoView({ block: 'nearest' })
           }}

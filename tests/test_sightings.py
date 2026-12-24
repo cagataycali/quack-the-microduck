@@ -134,6 +134,23 @@ def seeing(control):
 
 
 @run_async
+async def test_quicker_boxes_do_not_count_the_same_thing_more_often(
+    hardware_config, robot, store, monkeypatch
+):
+    """With the tags on, the camera is looked through more often. That is for the boxes on the picture."""
+    ctl = Controller(hardware_config, robot, store)
+    memory = sightings.Sightings(brain_of(ctl).fleet, hardware_config.folder, Spotter())
+    seeing(ctl)
+    began = time.monotonic()
+    for at in (0, 0.4, 0.8, 1.2, 1.6):
+        monkeypatch.setattr(time, "monotonic", lambda at=at: began + at)
+        robot.frame_time = robot.last_state = robot.samples["map"] = began + at
+        await memory.look(ctl)
+        assert robot.sights["yolox"][0] == began + at
+    assert store.sightings(ctl.cfg.slug)[0]["seen"] == 3
+
+
+@run_async
 async def test_pictures_of_what_a_duck_saw_are_made_beside_the_watchdogs(
     hardware_config, robot, store, monkeypatch
 ):

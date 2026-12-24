@@ -25,16 +25,14 @@ class MapLiveTests {
             flock.rested(id)
             until("a map", 40.0) { flock.grids[id] != null && flock.duck(id)?.live?.map?.seen?.pose != null && flock.duck(id)?.ready == true }
             body(flock, id)
-            flock.halt()
-            until("paused at the end", 40.0) { flock.duck(id)?.live?.control?.paused == true }
+            stop(flock, id)
         } finally { flock.stop() }
     }
-    private suspend fun stopAndResume(flock: Flock, id: String) {
+    private suspend fun stop(flock: Flock, id: String) {
+        val before = flock.duck(id)!!.live.control.epoch
         flock.halt()
         // The answer comes before the next state does; until then the duck still looks ready.
-        until("paused", 40.0) { flock.duck(id)?.live?.control?.paused == true }
-        Remote.takeControls(id, flock)
-        until("ready again", 40.0) { flock.duck(id)?.ready == true }
+        until("ready after Stop", 40.0) { flock.duck(id)?.let { it.live.control.epoch > before && it.ready } == true }
     }
     private suspend fun go(step: String, flock: Flock, id: String): String = flock.send("combo", mapOf("steps" to listOf(step))) { it.id == id }
     /** Only an agent with a model can name places, and a camera makes sightings, so the test writes them where the server keeps them. */
@@ -52,16 +50,21 @@ class MapLiveTests {
         assertTrue(said, "Combo started" in said && "go to" in said)
         until("a route", 40.0) { MapTrip.length(flock.duck(id)?.live?.map?.route ?: emptyList()) > 0.1 }
         assertNotNull(flock.duck(id)?.live?.control?.combo)
-        // Until it is there or stopped, the dashboard takes no second trip.
-        assertTrue(failure { go(MapTrip.step(MapSpot(0.0, 0.0)), flock, id) } is QuackError)
+        // A second trip takes the place of the first. The way back to the goal is the third.
+        val away = go(MapTrip.step(MapSpot(goal.x, goal.y + 0.3)), flock, id)
+        assertTrue(away, "Combo started" in away || "Next" in away)
+        until("the second trip", 40.0) { flock.duck(id)?.live?.control?.combo?.steps?.singleOrNull()?.let { "%.2f".format(java.util.Locale.ROOT, goal.y + 0.3) in it } == true }
+        val back = go(MapTrip.step(goal), flock, id)
+        assertTrue(back, "Combo started" in back || "Next" in back)
+        until("the third trip", 40.0) { flock.duck(id)?.live?.control?.combo?.steps?.singleOrNull()?.let { "%.2f".format(java.util.Locale.ROOT, goal.y + 0.3) !in it } == true }
         until("the end of the trip", 90.0) { flock.duck(id)?.live?.control?.combo == null }
         assertTrue("${spot()} is far from $goal", spot().distance(goal) < 0.25)
     }
     @Test fun looksAroundExploresAndWanders() = ready { flock, id ->
         go(MapTrip.lookAround, flock, id).let { assertTrue(it, "look all around" in it) }
-        stopAndResume(flock, id)
+        stop(flock, id)
         go(MapTrip.explore, flock, id).let { assertTrue(it, "explore" in it) }
-        stopAndResume(flock, id)
+        stop(flock, id)
         flock.send("play", mapOf("name" to "solo", "on" to true, "alone" to true)) { it.id == id }
         until("wandering", 40.0) { GameName.solo in flock.duck(id)!!.live.games }
         flock.send("play", mapOf("name" to "solo", "on" to false, "alone" to true)) { it.id == id }
@@ -80,7 +83,7 @@ class MapLiveTests {
         assertEquals(now - 30, cat.last, 1.0)
         // Both are found by name, and the dashboard says that name while the duck walks.
         go(MapTrip.step(kitchen), flock, id).let { assertTrue(it, "go to kitchen door" in it.lowercase()) }
-        stopAndResume(flock, id)
+        stop(flock, id)
         go(MapTrip.step(cat, map.sightings, map.places), flock, id).let { assertTrue(it, "go to the cat" in it) }
         flock.halt()
 

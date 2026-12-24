@@ -51,7 +51,7 @@ The code gives this phone a key of its own. The app then talks straight to your 
 
 The duck stops. The app sends your sticks ten times a second, and the dashboard ends the walk when nothing new has arrived for about a third of a second. It also refuses steering that arrives too late. The app lets go by itself when the camera picture stops, when you open something over the controls and when you leave the app.
 
-After a lost connection a real duck's controls are off until you enable them again, unless you chose **Keep controls on until I release them**. A move that already runs plays to its end.
+After a lost connection you can drive on as soon as the duck answers again. A move that already runs plays to its end.
 
 ## Take the tour
 
@@ -176,7 +176,7 @@ Drive with a pad on the screen and turn with the Digital Crown, start an action,
 | | iPhone near | Watch alone |
 | --- | --- | --- |
 | Stop, state, camera, Thinker | Yes | Yes |
-| Questions | Yes | Yes, but the answer cannot move a duck |
+| Questions, also ones that move the duck | Yes | Yes, while its motion is switched on |
 | Walk, actions, turn the head, enable controls, get up | Yes | No, they go through the iPhone |
 
 Alone, the watch needs its key from the iPhone and a Wi-Fi or mobile connection of its own that reaches your dashboard. Without them **Stop does not get through either**, and the watch says: “Stop unconfirmed. Try again, or pick up the duck.”
@@ -193,10 +193,10 @@ The same app fills an iPad, upright and on its side. In **Drive**, the sticks st
 > A real duck walks, and the app can move it from another room.
 >
 > - Keep the duck on a clear, level floor, never on a table, and in sight. Keep people and pets away.
-> - A real duck moves only while its controls are on. The app asks before it enables them.
+> - A real duck that is new to your dashboard stays still until you press **Enable controls**, once. The app asks before it does that. **Release** switches motion off again, for every screen, friend and agent.
 > - **STOP** ends walking, trips, games and combos of every duck. A single move that already runs plays to its end, and the motors keep their power.
 > - Stop needs a connection. If the app says “Stop unconfirmed”, the duck may still be walking: press again, or pick it up.
-> - One screen at a time has control. **Take over** brings it to yours, and the owner can always take it back from a friend.
+> - Everybody who may drive can drive at any time. The newest press counts, on whatever screen.
 
 ## Build it yourself
 

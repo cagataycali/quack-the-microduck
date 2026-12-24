@@ -9,7 +9,7 @@ import { Rehearsal } from './Rehearsal'
 import type { Replay } from './Replay'
 import { sure } from './sheet'
 import { floorIsClear } from './trips'
-import { free, ready, type Flock } from './useFlock'
+import { ready, type Flock } from './useFlock'
 import './teach.css'
 
 const few = 8
@@ -158,12 +158,10 @@ export function Teach({
   const list = useRef<HTMLDivElement>(null)
   const films = useFilms(open)
   const { targets } = robot
-  const driving = targets.some(d => d.control.driving)
   const moves = [...new Map(targets.flatMap(d => d.moves).map(m => [m.name, m])).values()]
   const page = moves.find(m => m.name === chosen)
-  const knows = (name: string) => (d: Duck) =>
-    ready(d) && !d.games.includes('solo') && d.moves.some(m => m.name === name)
-  const cannot = (move: Move) => driving || !targets.some(knows(move.name))
+  const knows = (name: string) => (d: Duck) => ready(d) && d.moves.some(m => m.name === name)
+  const cannot = (move: Move) => !targets.some(knows(move.name))
   const who = targets.length === 1 ? targets[0].name : 'your ducks'
   useEffect(() => choose(''), [open, targets.map(d => d.id).join()])
   function back() {
@@ -207,13 +205,13 @@ export function Teach({
     void command('move', { name: move.name }, knows(move.name))
   }
   async function play(steps: string[]) {
-    if (!(await dares(steps, free))) return
+    if (!(await dares(steps, ready))) return
     if (
       steps.some(step => walks.test(step)) &&
-      !(await floorIsClear(targets.filter(free), 'walk in this combo'))
+      !(await floorIsClear(targets.filter(ready), 'walk in this combo'))
     )
       return
-    void command('combo', { steps }, free)
+    void command('combo', { steps }, ready)
   }
   // A combo has no rehearsal on the server, but a simulated duck of the flock can do it first.
   const real = targets.some(d => d.mode === 'robot')
@@ -222,7 +220,7 @@ export function Teach({
     if (!stand) return setDialog('duck')
     robot.show(stand.id)
     await new Promise(requestAnimationFrame)
-    void command('combo', { steps }, d => d.id === stand.id && free(d))
+    void command('combo', { steps }, d => d.id === stand.id && ready(d))
   }
   return (
     <>
@@ -299,7 +297,7 @@ export function Teach({
           expressions={[...new Set(targets.flatMap(d => d.expressions))]}
           moves={moves}
           agent={can(cfg, 'talk')}
-          disabled={driving || !targets.some(free)}
+          disabled={!targets.some(ready)}
           running={targets.find(d => d.control.combo)?.control.combo ?? null}
           end={() =>
             void robot.stop(

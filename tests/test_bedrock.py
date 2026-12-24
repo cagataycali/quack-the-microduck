@@ -92,6 +92,7 @@ async def test_real_provider_conversation_against_aws_schema(config, store, monk
         "duck_play",
         "duck_photo",
         "duck_volume",
+        "duck_idle",
     }
     result = second["messages"][-1]["content"][0]["toolResult"]
     assert result["toolUseId"] == "read1" and "86%" in result["content"][0]["text"]

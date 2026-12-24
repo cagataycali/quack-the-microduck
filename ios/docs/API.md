@@ -34,15 +34,17 @@ The source of truth is `../app` (server) and `../frontend/src` (how the web clie
 
 `Duck.ready / canWalk / free / canEnable / mood / performing` hold the dashboard's own rules. `control.blocked` is the reason in words; `control.pauseReason` says who stopped it.
 
-**Who has the controls.** One connection holds a real duck. `busy` with `guest == false` means another of the owner's screens; `Remote.takeControls` takes over politely. `keep` leaves the controls on when nobody is connected, which agents need. A simulated duck needs no owner.
+**Who may drive.** Everyone who is signed in, and the newest press counts. Nobody holds a duck for themselves: `busy` is always false and `holder` null. `paused` means that motion is switched off for everybody, which only the owner's `release: true` does, and `arm` switches it on again. Stop leaves it on and raises `epoch`. `by` names somebody else who moves the duck now, and `next` lists what waits. A dashboard from before 23 December 2026 still gives one connection the controls, which the apps also understand.
 
 ## Other sockets
-- `/ws/video?duck=<id>`: send the text `next`, receive one JPEG, repeat. Closes with 1013 when there is no fresh frame.
+- `/ws/video?duck=<id>`: send the text `next`, receive one JPEG, repeat. Closes with 1013 when there is no fresh frame. The browser can also request `tags` for a JSON header followed by the JPEG. The apps continue to use `next`.
 - `/ws/voice`: send `flock.peer` as text. Receive JSON `ready {input, output, barge}` (sample rates), `reply`, `flush` (drop unplayed sound), `transcript {role: user|reply, id, text, final}`, `tool {name, ok, text}`, `end {text}`, and binary PCM16 mono at `output` Hz. Send binary PCM16 mono at `input` Hz in frames of at most 4096 bytes, and `{"type":"barge","dropped_ms":n}` when the person talks over the reply. See `voice.ts` and `media.ts` (`EchoGuard`).
 - `/ws/thinker`: the live Thinker session. First text `{"peer","duck","epoch","seconds":4|6|15|30|60}`, then `ready {fps, rate, seconds, chunk_bytes, jpeg_bytes, microphone: duck|browser}`. Then `fps` packets a second: 4 bytes big-endian length, PCM16 at `rate` for 1/fps s, and for a **simulated** duck also a JPEG of the phone's camera. Split into messages of `chunk_bytes`. Answer `confirm {id}` with that id as text. Also `thinking {turn}`, `reaction {expression, message, …}`, `retry {seconds}`, `stale`, `end {text}`. See `interaction.ts` and `app/live_thinker.py`.
 
 ## HTTP
 See `API.swift`; every endpoint is there: control, chat (`ask` streams), agents, notes, settings, ducks, friends, moves, runs, recordings and care (`firmware` calls the robot's own software by name; the list is `CALLS` in `app/firmware.py`, and `frontend/src/care/*.tsx` shows how each is used).
+
+Run samples can include an optional `apriltags` reading for the image at `image_t`. It is null in the demo and absent in older runs.
 
 ## Costs
 On a real dashboard, chat, voice and the Thinker use the owner's paid model keys. Never point a test at anything but `scripts/sim.sh` or the demo flock.

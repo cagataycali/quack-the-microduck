@@ -10,7 +10,7 @@ from app import firmware as module
 from app.firmware import CALLS, TAGS
 from app.protocol import Gone, Refused
 from tests.conftest import brain_of, run_async
-from tests.test_control import arm
+from tests.test_control import arm, command
 from tests.test_server import browser, packet, sign_in, websocket
 
 ANY_PARAMS = {
@@ -140,17 +140,18 @@ async def test_bad_parameters_never_leave_the_dashboard(care, ctl, robot, call, 
 
 
 @run_async
-async def test_power_calls_need_the_controls_or_nobody(care, ctl, robot, store):
+async def test_power_calls_need_a_duck_that_stands_still(care, ctl, robot, store):
     peer = await arm(ctl)
-    other = ctl.join("another")
-    with pytest.raises(Refused, match="has control"):
-        await care.call(ctl, "robot.relax", peer=other)
+    await ctl.perform(peer, command(ctl, "drive", x=1))
+    with pytest.raises(Refused, match="Stop the duck first"):
+        await care.call(ctl, "robot.relax")
+    ctl.release(peer)
     ctl.games["ball"] = time.monotonic()
-    await care.call(ctl, "robot.rest", peer=peer)
+    await care.call(ctl, "robot.rest")
     assert robot.sent[-1] == ("robot.rest", {}) and ctl.ending == {"ball"} and not ctl.games
     ctl.cfg = replace(ctl.cfg, allow_motion=False)
     with pytest.raises(Refused, match="Motion is off"):
-        await care.call(ctl, "robot.enable", peer=peer)
+        await care.call(ctl, "robot.enable")
     await care.call(ctl, "robot.vetbook")
     notes = [row["text"] for row in store.recent()]
     assert "Rest" in notes and not any("vetbook" in text for text in notes)

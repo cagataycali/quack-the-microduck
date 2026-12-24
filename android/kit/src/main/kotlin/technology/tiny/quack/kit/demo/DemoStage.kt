@@ -50,6 +50,7 @@ internal fun DemoWorld.furnish() {
 /** The scenes that need no screen to be there. */
 private fun DemoWorld.stage() {
     val real = ducks.first { it.isReal }
+    real.control.off = scenes.none { it == DemoScene.armed || it == DemoScene.playing || it == DemoScene.wandering }
     for (scene in scenes) when (scene) {
         DemoScene.offline -> real.online = false
         DemoScene.fallen -> real.fallen = true
@@ -57,19 +58,14 @@ private fun DemoWorld.stage() {
         DemoScene.asleep -> real.started = false
         DemoScene.low -> real.battery = 9.0
         DemoScene.sitting -> { real.sitting = true; real.seat = 1.0 }
-        DemoScene.busy -> real.control.stranger = DemoStranger("Another tab", false)
-        DemoScene.guest -> real.control.stranger = DemoStranger("Robin", true)
         DemoScene.driving -> for (d in ducks) if (!d.isReal) d.games = mapOf(GameName.solo to DemoGame(true, now))
         else -> Unit
     }
 }
-/** The scenes in which this screen already has the controls. */
-internal fun DemoWorld.dress(peer: DemoPeer) {
+/** The scenes with a game, which begins when somebody is there to see it. */
+internal fun DemoWorld.dress() {
     val real = ducks.firstOrNull { it.isReal } ?: return
-    if (scenes.none { it == DemoScene.armed || it == DemoScene.playing || it == DemoScene.wandering } || real.control.owner != null) return
-    real.control.owner = peer
-    real.control.keep = true
-    real.control.epoch += 1
+    if (real.control.off || real.games.isNotEmpty()) return
     if (DemoScene.playing in scenes) real.games = mapOf(GameName.ball to DemoGame(true, now))
     if (DemoScene.wandering in scenes) real.games = mapOf(GameName.solo to DemoGame(true, now))
 }

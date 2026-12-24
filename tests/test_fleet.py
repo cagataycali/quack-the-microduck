@@ -58,15 +58,13 @@ async def test_four_ducks_survive_a_restart_with_their_own_settings(fleet, confi
     }
     store.put_place("sage", "kitchen", 1.0, 2.0)
     store.add_sighting("sage", sighting, 1.0)
-    store.put("keep_controls:sage", "on")
+    store.put("motion:sage", "on")
     await again.remove("sage")
     assert Fleet(config, store, lambda cfg: Simulator()).names == ["Duck", "Cloud", "Sun"]
     with pytest.raises(Refused, match="not on this dashboard"):
         again.get("sage")
     # A new duck that takes the same name starts with nothing of the old one's map or settings.
-    assert (
-        not store.places("sage") and not store.sightings("sage") and store.get("keep_controls:sage") == ""
-    )
+    assert not store.places("sage") and not store.sightings("sage") and store.get("motion:sage") == ""
 
 
 @run_async
@@ -122,6 +120,7 @@ HOP = {
 def settle_in(control, store):
     """What is kept for a duck after a while in use."""
     key = control.cfg.slug
+    store.put(f"motion:{key}", "on")
     store.put(f"keep_controls:{key}", "on")
     store.put(f"tuned:{key}", '["sway"]')
     store.put(f"games:{key}", "ball")
@@ -138,7 +137,7 @@ def settle_in(control, store):
 
 def kept(control, store):
     key = control.cfg.slug
-    switches = ("keep_controls:", "tuned:", "games:", "starter:", "thinker:%s.on", "audio.")
+    switches = ("motion:", "keep_controls:", "tuned:", "games:", "starter:", "thinker:%s.on", "audio.")
     found = {name for name in switches if store.get(name % key if "%" in name else name + key)}
     found |= {"moves"} if store.moves(key) else set()
     found |= {"places"} if store.places(key) else set()
@@ -160,16 +159,13 @@ async def test_another_robot_under_an_old_name_starts_with_nothing(config, store
     fleet = Fleet(config, store, lambda cfg: RecordingDuck())
     key = await fleet.add(before)
     settle_in(fleet.get(key), store)
-    # So that it holds them, as after a restart.
+    # So that it reads them, as after a restart.
     await fleet.change(key, before.model_copy(update={"host": before.host and "10.0.0.9"}))
-    peer = fleet.join("owner")
-    fleet.get(key).watch()
-    assert fleet.get(key).owner is (None if before.mode == "sim" else peer)
+    assert not fleet.get(key).off
 
     await fleet.change(key, after)
     control = fleet.get(key)
-    control.watch()
-    assert not control.owner and not control.keep, "Nobody has enabled the controls of this robot yet"
+    assert control.off is (after.mode == "robot"), "Nobody has switched this robot's motion on yet"
     assert not kept(control, store) and not control.ending and not control.device.unverified
 
 
@@ -192,12 +188,10 @@ async def test_a_robot_with_another_address_stays_the_same_robot(config, store):
     key = await fleet.add(robot("Sky"))
     settle_in(fleet.get(key), store)
     everything = kept(fleet.get(key), store)
-    peer = fleet.join("owner")
     await fleet.change(key, DuckForm(name="Cloud", mode="robot", host="10.0.0.9"))
     control = fleet.get(key)
-    assert control.cfg.host == "10.0.0.9" and len(everything) == 11 and kept(control, store) == everything
-    control.watch()
-    assert control.owner is peer and control.ending == {"ball"} and control.device.unverified == {"sway"}
+    assert control.cfg.host == "10.0.0.9" and len(everything) == 12 and kept(control, store) == everything
+    assert not control.off and control.ending == {"ball"} and control.device.unverified == {"sway"}
 
 
 @run_async
@@ -207,12 +201,11 @@ async def test_a_trip_that_a_new_robot_ends_leaves_no_obstacle_on_its_map(config
     control = fleet.get(key)
 
     async def trip():
-        while control.epoch == began:
+        while not control.show.over:
             await asyncio.sleep(0.04)
         store.meet(key, 1.0, 1.0)
 
-    began = control.epoch
-    control.show = Show(None, [], began, task=asyncio.create_task(trip()))
+    control.show = Show(None, [], control.epoch, task=asyncio.create_task(trip()))
     await fleet.change(key, robot("Sky", 2))
     await control.show.task
     assert not store.sightings(key)
@@ -225,10 +218,10 @@ async def test_another_robot_from_the_environment_starts_with_nothing_too(hardwa
 
     settle_in(start(hardware_config), store)
     moved = start(replace(hardware_config, host="10.0.0.9"))
-    assert moved.keep and len(kept(moved, store)) == 11
+    assert not moved.off and len(kept(moved, store)) == 12
     code = CODE.format(2)
     other = start(replace(hardware_config, robot_id="duck-2", setup=code))
-    assert not other.keep and not kept(other, store)
+    assert other.off and not kept(other, store)
 
 
 def test_a_friend_of_the_simulated_duck_cannot_drive_the_real_one(config, monkeypatch):
@@ -281,9 +274,9 @@ async def test_named_ducks_act_together_and_one_refusal_holds_up_nobody(config, 
         assert "Say which duck" in await ask("Chirp")
         peer.selected = ["sage"]
         assert await ask("Chirp") == "Finished chirp"
-        await fleet.get("sky").stop("operator")
+        await fleet.get("sky").stop("operator", release=True)
         answer = await ask("Everyone, chirp")
-        assert "Duck, Sage, Sun: Finished chirp." in answer and "Sky: Enable controls first." in answer
+        assert "Duck, Sage, Sun: Finished chirp." in answer and "Sky: Motion is switched off." in answer
         began = time.monotonic()
         assert "Finished wait 1 s" in await ask("All ducks wait 1") and time.monotonic() - began < 2
 
@@ -291,11 +284,11 @@ async def test_named_ducks_act_together_and_one_refusal_holds_up_nobody(config, 
         async with asyncio.timeout(3):
             while not fleet.get("sun").driver:
                 await asyncio.sleep(0.01)
-        assert "Controls paused" in await ask("Sun, stop!")
+        assert "Drive stopped" in await ask("Sun, stop!")
         assert "Stopped at walk forward" in await job
-        assert fleet.get("sun").paused and not fleet.get("sage").paused
+        assert fleet.get("sun").epoch == 1 and not fleet.get("sage").epoch
         await ask("stop")
-        assert all(c.paused for c in fleet.controls)
+        assert [c.epoch for c in fleet.controls] == [1, 1, 2, 2], "Every duck"
     finally:
         for worker in workers:
             worker.cancel()
@@ -353,15 +346,16 @@ def test_one_tab_drives_several_ducks(config):
             assert ack["message"] == "Sage, Sky: Sent." and len(ack["results"]) == 2
             moving = packet(sock, where=lambda m: m["ducks"]["sky"]["control"]["driving"])["ducks"]
             assert moving["sage"]["control"]["driving"] and not moving["duck"]["control"]["driving"]
-            assert client.post("/api/control/stop", json={"ducks": ["sky"]}).is_success
+            off = {"ducks": ["sky"], "release": True}
+            assert client.post("/api/control/stop", json=off).is_success
             packet(sock, where=lambda m: m["ducks"]["sky"]["control"]["paused"])
             seen = packet(sock, where=lambda m: not m["ducks"]["sage"]["control"]["driving"])["ducks"]
             assert seen["sky"]["control"]["paused"] and not seen["sage"]["control"]["paused"]
             send(sock, "sound", ducks=("sage", "sky"), name="chirp")
             error = packet(sock, "error")
-            assert "Sage: Sound" in error["message"] and "Sky: Enable controls first" in error["message"]
+            assert "Sage: Sound" in error["message"] and "Sky: Motion is switched off" in error["message"]
             assert client.post("/api/control/stop").json()["results"][2]["name"] == "Sky"
-            packet(sock, where=lambda m: all(d["control"]["paused"] for d in m["ducks"].values()))
+            packet(sock, where=lambda m: all(d["control"]["epoch"] for d in m["ducks"].values()))
             for wrong in ({"to": {"sage": [1]}}, {"to": []}, {"epoch": 3}, {"to": {"sage": ["a", 1]}}):
                 sock.send_json({"action": "arm", "to": {}, **wrong})
                 assert packet(sock, "error")["message"] == "Invalid command"
@@ -543,46 +537,11 @@ def friend_of(ctl, features=(), **more):
 
 
 @run_async
-async def test_the_owner_and_a_friend_take_the_controls_from_each_other(ctl, robot, store):
-    owner = ctl.join("owner")
-
-    async def do(peer, action, **more):
-        robot.last_state = time.monotonic()
-        return await ctl.perform(
-            peer, Command(action=action, epoch=ctl.epoch, stamp=time.monotonic(), **more)
-        )
-
-    await do(owner, "arm", keep=True)
-    friend = friend_of(ctl)
-    await do(owner, "drive", x=1)
-    await do(friend, "arm")
-    assert robot.sent[-1] == ("robot.move", {"vx": 0, "vy": 0, "vyaw": 0}), "The duck stops first"
-    assert ctl.owner is friend and ctl.keep, "Kept controls do not lock a friend out"
-    await do(friend, "drive", x=1)
-    assert ctl.live(owner)["control"]["holder"] == "Ada" and ctl.live(owner)["control"]["guest"]
-    other = friend_of(ctl)
-    with pytest.raises(Refused, match="Another controller"):
-        await do(other, "arm")
-    await do(owner, "arm", keep=True)
-    assert ctl.owner is owner and robot.sent[-1] == ("robot.move", {"vx": 0, "vy": 0, "vyaw": 0})
-    with pytest.raises(Refused, match="Enable controls first"):
-        await do(friend, "sound", name="chirp")
-    await do(friend, "arm")
-    assert await do(friend, "stop") == "Drive stopped. The owner has the controls again."
-    assert ctl.owner is owner, "Anyone who can see a duck can stop it, and then the owner has it"
-    await do(friend, "arm")
-    ctl.leave(friend)
-    assert ctl.owner is owner and store.get(f"keep_controls:{ctl.cfg.slug}") == "on"
-    with pytest.raises(Refused, match="only the owner|not control it"):
-        await do(friend_of(ctl, control=False), "arm")
-
-
-@run_async
 async def test_photo_and_volume_have_a_switch_of_their_own(ctl, robot):
+    ctl.switch(True)
     for features in ([], ["photos"]):
         friend = friend_of(ctl, features)
         robot.last_state = time.monotonic()
-        await ctl.perform(friend, Command(action="arm", epoch=ctl.epoch, stamp=time.monotonic()))
         ask = Command(action="volume", level=0.4, epoch=ctl.epoch, stamp=time.monotonic())
         if features:
             await ctl.perform(friend, ask)

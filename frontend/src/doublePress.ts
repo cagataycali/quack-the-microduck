@@ -1,6 +1,6 @@
 const pressable = 'button,a,input,select,summary,label,[role="button"],[role="option"]'
 /** What ends something may be pressed at any moment, and nothing in the header of the page moves a duck. */
-const free = '.stop,.stop-live,.release,.end-game,.top *'
+const free = '.stop,.stop-live,.panel-tools .switch,.end-game,.top *'
 
 /**
  * The second press of a double-click is meant for what the first one hit. When something else has appeared under the

@@ -64,8 +64,8 @@ GROUPS = {
     "every": (
         "Every agent",
         "Chat, voice calls, Telegram and the Thinker all get these, built per turn by `make_tools` in "
-        "`app/agent.py`. Anything that moves a duck still needs the agent switches in **Settings** and a "
-        "person with the controls enabled. Telegram goes without `set_chips`, because nobody there sees the "
+        "`app/agent.py`. Anything that moves a duck still needs the agent switches in **Settings** and "
+        "its **Motion** switched on. Telegram goes without `set_chips`, because nobody there sees the "
         "chips. Live video checks with GPT-6.3 Astra fill in a `chips` field with their answer instead of calling it.",
     ),
     "seeing": (

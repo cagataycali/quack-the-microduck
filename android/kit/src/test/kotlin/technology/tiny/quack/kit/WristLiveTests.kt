@@ -55,7 +55,7 @@ class WristLiveTests {
             watch.look(yaw = 40.0)
             until(10.0) { abs(WristDuck(flock.duck("duck")!!).yaw - 40) < 3 }
             watch.lookAhead()
-            // The agent moves the duck in the phone's name, and cannot without it. The dashboard wants a moment between two commands.
+            // The agent moves the duck for the watch, with the phone and without it. The dashboard wants a moment between two commands.
             var said = ""
             for (i in 0..10) {
                 delay(700)
@@ -72,7 +72,7 @@ class WristLiveTests {
             assertTrue(watch.duck?.id == "duck" && watch.obstacle != null)
             watch.tell("look right")
             until(15.0) { !watch.asking }
-            assertTrue(watch.talk.last().text, "enable controls" in watch.talk.last().text)
+            assertTrue(watch.talk.last().text, "Finished" in watch.talk.last().text)
             watch.stop()
             assertEquals(false, watch.notice?.bad)
         }

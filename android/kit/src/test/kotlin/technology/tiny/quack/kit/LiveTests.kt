@@ -53,8 +53,9 @@ open class LiveTests {
             until("the duck no longer drives", now = { flock.duck(id)?.live?.control }) { !flock.duck(id)!!.live.control.driving }
             until("the map arrives", now = { "connection: ${flock.connection}, maps of ${flock.grids.keys}" }) { flock.grids[id] != null }
             assertTrue(failure { flock.send("move", mapOf("name" to "nonexistent")) } is QuackError)
+            val before = flock.duck(id)!!.live.control.epoch
             assertTrue("stopped" in flock.halt())
-            until("the controls are paused", now = { flock.duck(id)?.live?.control }) { flock.duck(id)!!.live.control.paused }
+            until("the Stop shows", now = { flock.duck(id)?.live?.control }) { flock.duck(id)!!.live.control.let { it.epoch > before && !it.paused } }
         }
     }
     @Test fun siriLikeCommand() = alone {

@@ -37,7 +37,7 @@ You need no robot, only macOS or Linux with Git, Make, Node.js 24 and [uv](https
 ## Stay safe
 
 > [!WARNING]
-> A MicroDuck is a walking robot, and agents can move it once someone enables its controls.
+> A MicroDuck is a walking robot, and agents can move it once you switch its motion on.
 >
 > - Run it on the floor with space around it, never on a table.
 > - Keep **Stop** in reach: Space, or **B** on a gamepad. It stops every duck and ends trips, games and combos. A single move that has begun plays to its end, and the motors stay on.

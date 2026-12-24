@@ -9,7 +9,8 @@ import { ignoreDoublePress } from './doublePress'
 import { StopButton } from './StopButton'
 import type { Hearing } from './CallBar'
 import { usePinned } from './Monitor'
-import { GameBar, PausedBar } from './Play'
+import { StillBar } from './Motion'
+import { GameBar } from './Play'
 import { Logo } from './Brand'
 import { Icon } from './icons'
 import { Connecting, Gate, Join, NoAnswer, Splash } from './Gate'
@@ -133,14 +134,18 @@ function Dashboard({ initial }: { initial: Access }) {
   useStop(robot, pinned.floating)
   const asking = useQuestion()
   const { ducks, focus, targets } = robot
-  // Somebody else moves the duck now. The owner hears about it wherever they are in the dashboard.
+  // A friend moves the duck now. The owner hears about it wherever they are in the dashboard, and once for a while,
+  // because somebody who drives lets go many times.
   const visitors = ducks
-    .flatMap(d =>
-      d.control.guest && d.control.holder ? `${d.control.holder} has the controls of ${d.name}` : [],
+    .flatMap(({ name, control: { by } }) =>
+      by && by !== 'Another screen' ? `${by} moves ${name} now` : [],
     )
     .join('. ')
+  const heard = useRef({ said: '', at: 0 })
   useEffect(() => {
-    if (visitors && !cfg.guest) notify(visitors)
+    if (!visitors || cfg.guest) return
+    if (visitors !== heard.current.said || Date.now() - heard.current.at > 300_000) notify(visitors)
+    heard.current = { said: visitors, at: Date.now() }
   }, [visitors])
   const wall = ducks.length > 1 && !focus
   const collecting = ducks.some(d => d.collecting)
@@ -298,7 +303,7 @@ function Dashboard({ initial }: { initial: Access }) {
                 {/* Roam says the same about a game, with the same way to end it. */}
                 {!replay && panel !== 'Roam' && <GameBar robot={robot} notify={notify} />}
                 {!replay && !chatOpen && (!panel || panel === 'Duck') && (
-                  <PausedBar robot={robot} notify={notify} enable={() => show('arm')} />
+                  <StillBar robot={robot} notify={notify} />
                 )}
                 {pinned.view}
                 {robot.connection === 'lost' && (
@@ -335,7 +340,7 @@ function Dashboard({ initial }: { initial: Access }) {
                 />
               )}
               {!chatOpen && panel === 'Welcome' && (
-                <Welcome robot={robot} cfg={cfg} go={reveal} close={close} show={show} />
+                <Welcome robot={robot} cfg={cfg} go={reveal} close={close} notify={notify} />
               )}
               {can(cfg, 'talk') && (
                 <Chat

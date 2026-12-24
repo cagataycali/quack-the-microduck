@@ -88,7 +88,7 @@ function Joining({
             {name} is connected. Battery {fmt(duck.health.battery?.percent, '%')}.
           </h3>
           <p>
-            It stays still for now. To move it, open Drive and choose <b>Enable controls</b>.
+            It stays still for now. To let it move, open Drive and switch <b>Motion</b> on.
           </p>
         </div>
         <div class="foot">
@@ -434,7 +434,7 @@ export function DuckForm({
   const movement = (
     <Toggle
       title="Allow movement from this dashboard"
-      about="You still enable the controls each time before it moves"
+      about="It stays still until you switch Motion on in Drive"
       on={draft.allow_motion}
       change={allow_motion => set({ allow_motion })}
     />

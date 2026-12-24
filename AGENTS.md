@@ -18,7 +18,7 @@ Read this file first. Then read the one of the area you work in, before you chan
 **Safety**
 
 1. **Stop always works.** On every screen, with every dialog open, for every person, without a model, before every other check. Whatever you add has to end when somebody presses it.
-2. **Only a person enables a real duck's controls.** Agents, Telegram and MCP borrow them and never turn them on.
+2. **Only the owner switches a real duck's motion on.** A duck that is new here starts with it off. No agent and no guest can do it. From then on everybody who may drive can, until the owner switches **Motion** off.
 3. **Unknown is unsafe.** Check `x is False`, not `not x`. A reading that is old or missing is `None`, never the last value.
 4. **Driving is never queued, repeated or retried.** A late packet is worse than none.
 5. **Never claim more than we know.** Say "unconfirmed" when no answer came. Do not say that Stop ends a trained move on a real duck: that plays to its end.
@@ -47,7 +47,8 @@ Read this file first. Then read the one of the area you work in, before you chan
 | `ios/`, `android/` | One product written twice, SwiftUI and Compose, with the same layers and names |
 | `client/` | `quack-the-microduck` on PyPI: a small program that passes MCP on to a dashboard. It has no list of tools |
 | `docs/` | Guides and site (MkDocs Material). `docs/hooks/` runs at build and writes the reference pages from the code |
-| `deploy/`, `scripts/duck.py`, `compose.yaml` | Profiles, Cloudflare tunnel, containers: `make init`, `make up`, `make tunnel` |
+| `deploy/`, `scripts/duck.py`, `compose*.yaml` | Profiles, Cloudflare tunnel, containers: `make init`, `make up`, `make tunnel` |
+| `locate/` | Locate Anything, the other choice beside YOLOX: a container with a GPU that finds things by name. Its files import nothing from `app/` |
 | `scripts/` | Tools that bake the 3D model, physics, sounds, films and pictures |
 | `tests/` | Python tests, stand-ins for clouds and robots, and the server of the browser tests |
 | `licenses/` | Credits. Our code is MIT. What shows Pollen's 3D duck is CC BY-NC-SA 4.0: not for commercial use |
@@ -97,9 +98,9 @@ finger, key, agent, Siri, MCP
 
 Four words carry the control code:
 
-- **peer**: a browser tab, a phone, or a visitor that Telegram, the Thinker or an MCP app joins as.
-- **owner**: the peer that holds a real duck's controls. A simulated duck has none, everybody may move it. So **a mistake in arming does not show in the demo.**
-- **epoch**: a number per duck that grows with every Stop, arming and hand-over. A command made under an older one is refused. This is what kills packets still on their way after Stop.
+- **peer**: a browser tab, a phone, a visitor that Telegram, the Thinker or an MCP app joins as, or the house itself, for agents while no dashboard is open.
+- **newest**: nobody holds the controls. The dashboard has them, and the newest press of a person counts, whoever it is. It ends what runs. Agents wait in line, or take over when somebody asked for it.
+- **epoch**: a number per duck that grows with every Stop. A command made under an older one is refused. This is what kills packets still on their way after Stop.
 - **stamp**: the age of the picture a person or agent acted on. Driving accepts 0.45 s, everything else 1.5 s.
 
 Driving ends 0.32 s after the last packet. A watchdog looks at every duck each 40 ms, on the same event loop as everything else: **code that blocks the loop switches off the watchdog of all ducks.**

@@ -15,7 +15,7 @@ from starlette.websockets import WebSocketDisconnect
 from app import keys, mcp_server
 from app.agent import READ_ONLY, make_tools
 from app.config import Config
-from app.control import Command
+from app.control import OFF, Command
 from app.dataset import timeline
 from app.episodes import connect
 from app.fleet import DuckForm
@@ -389,12 +389,10 @@ async def test_a_real_duck_waits_for_a_person(hardware_config, robot):
         _, token = dash.key()
         async with dash.app(token) as client:
             result = await client.call_tool("duck_perform", {"steps": ["walk forward 1"]})
-            assert (
-                result.is_error and text(result) == "Someone must enable controls in the dashboard first."
-            )
+            assert result.is_error and text(result) == OFF
             assert not [m for m, _ in robot.sent if m == "robot.move"]
 
-            # A person opens the dashboard and enables the controls.
+            # A person opens the dashboard and switches motion on.
             person = dash.fleet.join("session")
             await dash.duck.perform(
                 person, Command(action="arm", epoch=dash.duck.epoch, stamp=time.monotonic())
@@ -406,8 +404,6 @@ async def test_a_real_duck_waits_for_a_person(hardware_config, robot):
             result = await client.call_tool("duck_perform", {"steps": ["walk forward 1"]})
             assert not result.is_error, text(result)
             assert any(m == "robot.move" and p["vx"] > 0 for m, p in robot.sent)
-            assert dash.duck.owner is person
-
             dash.store.put("agent_gestures", "off")
             result = await client.call_tool("duck_sound", {"sound": "chirp"})
             assert result.is_error and "Agent gestures are off" in text(result)
@@ -415,13 +411,16 @@ async def test_a_real_duck_waits_for_a_person(hardware_config, robot):
             dash.fleet.leave(person)
             dash.store.put("agent_gestures", "on")
             result = await client.call_tool("duck_sound", {"sound": "chirp"})
-            assert result.is_error and "enable controls" in text(result)
+            assert not result.is_error, "Motion stays on until the owner switches it off"
+            dash.duck.switch(False)
+            result = await client.call_tool("duck_sound", {"sound": "chirp"})
+            assert result.is_error and "Motion is switched off" in text(result)
 
 
 @run_async_live
-async def test_kept_controls_serve_an_app_and_a_stop_holds_it_back(hardware_config, robot):
+async def test_a_stop_holds_an_app_back(hardware_config, robot):
     async with dashboard(hardware_config, robot) as dash:
-        dash.duck.keep_on(True)
+        dash.duck.switch(True)
         _, token = dash.key()
         _, other = dash.key("look", "Other")
         async with dash.app(token) as client, dash.app(other) as second:
@@ -464,24 +463,10 @@ async def test_a_walk_that_waited_does_not_begin_after_the_apps_own_stop(config,
             walk = asyncio.create_task(client.call_tool("duck_perform", {"steps": ["walk forward 1"]}))
             await dash.until(lambda: waiting)
             assert not (await client.call_tool("duck_stop", {})).is_error
-            # The simulated duck's controls are free again, so nothing but the Stop itself holds the walk back.
-            dash.duck.paused = False
             awake.set()
             result = await walk
             assert result.is_error and "pressed Stop" in text(result)
             assert dash.spot() == before
-
-
-@run_async_live
-async def test_kept_controls_go_to_a_person_who_is_there_before_an_app(ctl):
-    ctl.keep_on(True)
-    person = ctl.join("session")
-    app = ctl.join("mcp")
-    ctl.adopt()
-    assert ctl.owner is person
-    ctl.leave(person)
-    ctl.adopt()
-    assert ctl.owner is app
 
 
 @run_async_live
@@ -519,7 +504,6 @@ async def test_the_duck_stops_walking_when_the_app_goes(config, mode):
             await walking
         await dash.until(lambda: dash.duck.show is None and dash.duck.driver is None, 2)
         assert time.monotonic() - gone < 2
-        assert not dash.duck.paused
 
 
 @pytest.mark.parametrize("version", ("2026-07-28", "2025-11-25"))
@@ -607,11 +591,16 @@ async def test_two_apps_at_once(config):
             # No walking: on a slow computer the duck would stand still for a moment, which ends a walk.
             long = asyncio.create_task(first.call_tool("duck_perform", {"steps": ["chirp", "wait 2"]}))
             await dash.until(lambda: dash.duck.show)
-            busy = await second.call_tool("duck_perform", {"steps": ["wait 1"]})
-            assert busy.is_error and "combo is running" in text(busy)
-            assert "Simulation" in text(await second.call_tool("duck_status", {}))
-            # Neither the answer to the second nor its leaving touched the first.
-            assert not (await long).is_error
+            after = asyncio.create_task(second.call_tool("duck_perform", {"steps": ["wait 1"]}))
+            await dash.until(lambda: len(dash.duck.line) == 2)
+            told = text(await second.call_tool("duck_status", {}))
+            assert "Now at:" in told and "In line: wait 1." in told
+            assert not (await long).is_error and not after.done(), "The second waits for the first"
+            assert not (await after).is_error
+            stay = asyncio.create_task(first.call_tool("duck_perform", {"steps": ["wait 30"]}))
+            await dash.until(lambda: dash.duck.show)
+            now = await second.call_tool("duck_perform", {"steps": ["wait 0.2"], "when": "now"})
+            assert not now.is_error and "Something newer came first" in text(await stay)
             names = {row.rpartition(" · for ")[2] for row in rows(dash.store)}
             assert names == {"One", "Two"}
 

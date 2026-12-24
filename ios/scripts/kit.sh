@@ -1,6 +1,6 @@
 #!/bin/bash
 # Test QuackKit on this Mac, without a simulator. The live tests get private dashboards with a simulated duck of their
-# own, started here and stopped at the end, because two test runs on one duck take the controls from each other.
+# own, started here and stopped at the end, because two test runs on one duck take it from each other.
 #   scripts/kit.sh [filter]        everything, in four parts side by side, or only what matches the filter
 # QUACK_TEST_URL=http://127.0.0.1:<port> uses a running dashboard; OFFLINE=1 leaves the live tests out.
 cd "$(dirname "$0")/.." || exit 1

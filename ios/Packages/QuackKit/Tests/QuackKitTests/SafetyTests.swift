@@ -241,8 +241,6 @@ struct SafetyLiveTests {
             try await until { epoch() > before }
             try await Task.sleep(for: .seconds(0.5))
             #expect(epoch() == before + 1, "The dashboard stopped more than once")
-            try await until { flock.duck(id)?.canEnable == true }
-            try await flock.enable(ids: [id])
             try await until { flock.duck(id)?.ready == true }
         }
     }

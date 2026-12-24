@@ -66,7 +66,6 @@ export function Wall({
           const chosen = targets.some(d => d.id === id)
           const now = mood(duck)
           const game = !now.warn && duck.games.length ? gameDetails(duck)[0] : null
-          const { holder } = duck.control
           return (
             <article class={'duck-card ' + (chosen ? 'chosen' : '')} key={id} aria-label={name}>
               <div class="card-view">
@@ -122,7 +121,7 @@ export function Wall({
               <div class="card-row card-facts">
                 <span class={now.warn ? 'warn' : ''}>
                   {now.warn ? now.text : game?.title || playing(duck) || now.text}
-                  {holder && ' · ' + (duck.control.guest ? holder : 'another tab')}
+                  {duck.control.by && ' · ' + duck.control.by}
                 </span>
                 <Battery value={duck.online ? duck.health.battery?.percent : undefined} />
                 {game?.detail && <span class="card-game">{game.detail}</span>}

@@ -13,6 +13,7 @@ from fastapi import Request as Asked
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import support
+from .control import OFF
 from .lane import Management
 from .protocol import API_VERSION, Gone, Refused
 
@@ -421,7 +422,7 @@ class Firmware:
         if link:
             await link.close()
 
-    async def call(self, control, name, params=None, *, peer=None, actor="operator"):
+    async def call(self, control, name, params=None, *, actor="operator"):
         spec = CALLS.get(name)
         if spec is None:
             raise HTTPException(404, "Unknown call")
@@ -436,7 +437,7 @@ class Firmware:
         if name == "photo.get":
             return await self.photo(control, **wire)
         if spec.moves:
-            self.may_move(control, peer)
+            self.may_move(control)
             control.ending |= control.games.keys()
             control.games = {}
         elif control.sim and name not in ("robot.vetbook", "robot.health", "map.wipe"):
@@ -557,11 +558,11 @@ class Firmware:
             raise Refused("Unconfirmed update result. Check installed versions and history.")
         return result
 
-    async def get_up(self, control, peer, actor="operator", name=""):
+    async def get_up(self, control, actor="operator", name=""):
         if not control.sim:
-            self.may_move(control, peer)
+            self.may_move(control)
         try:
-            said = await control.get_up(peer, actor)
+            said = await control.get_up(actor)
         except Refused as exc:
             control.note(name or actor, "warning", f"Get up did not work. {exc}")
             raise
@@ -569,13 +570,11 @@ class Firmware:
         return {"accepted": True, "reason": said}
 
     @staticmethod
-    def may_move(control, peer):
+    def may_move(control):
         if control.sim:
             raise Refused("Only a real duck has this")
         if problem := control.forbidden():
             raise Refused(problem)
-        if control.owner and control.owner is not peer:
-            raise Refused(f"{control.owner.name} has control of this duck")
         if control.driver or control.show:
             raise Refused("Stop the duck first")
 
@@ -730,16 +729,15 @@ def router(firmware, visitor):
     def duck(key):
         return firmware().fleet.get(key)
 
-    def someone(req, key="", moves=True):
-        """The page that asks, and the name for the log. What takes a duck out of somebody's hands needs the right to
-        drive it."""
+    def someone(req, control, moves=True):
+        """The name for the log. A friend moves a duck only with the right to drive it, and while its motion is on."""
         guest = visitor(req)
-        peer = firmware().fleet.tabs.get(key)
-        if peer is None or peer.guest is not guest:
-            peer = None
-        if moves and guest and not guest.control:
-            raise Refused("You can watch this duck, but not control it")
-        return peer, guest.name if guest else "operator"
+        if moves and guest:
+            if not guest.control:
+                raise Refused("You can watch this duck, but not control it")
+            if control.off:
+                raise Refused(OFF)
+        return guest.name if guest else "operator"
 
     @api.get("/{key}")
     async def links(key: str):
@@ -761,14 +759,14 @@ def router(firmware, visitor):
         service, control = firmware(), duck(key)
         spec = CALLS.get(body.call)
         moves = bool(spec and (spec.moves or spec.homes or spec.ends))
-        peer, name = someone(req, body.peer, moves)
-        return await service.run(service.call(control, body.call, body.params, peer=peer, actor=name))
+        name = someone(req, control, moves)
+        return await service.run(service.call(control, body.call, body.params, actor=name))
 
     @api.post("/{key}/get-up")
     async def get_up(key: str, body: Someone, req: Asked):
         service, control = firmware(), duck(key)
-        peer, name = someone(req, body.peer)
-        return await service.run(service.get_up(control, peer, name=name))
+        name = someone(req, control)
+        return await service.run(service.get_up(control, name=name))
 
     @api.post("/{key}/report")
     async def report(key: str):
@@ -776,8 +774,9 @@ def router(firmware, visitor):
 
     @api.post("/{key}/slot")
     async def slot(key: str, body: SlotPolicy, req: Asked):
-        someone(req)
-        return await firmware().run(firmware().use_policy(duck(key), body))
+        control = duck(key)
+        someone(req, control)
+        return await firmware().run(firmware().use_policy(control, body))
 
     @api.get("/{key}/jobs/{job}")
     async def job(key: str, job: str):

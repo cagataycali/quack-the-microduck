@@ -112,13 +112,18 @@ internal suspend fun DemoWorld.run(show: DemoShow, d: DemoDuck) {
         show.problem = "Stopped at ${show.steps[show.at].label}. ${no.text}"
         note("system", "warning", show.problem, d)
     }
-    if (show.steps.any { it.kind == DemoStep.Kind.pose || it.kind == DemoStep.Kind.mouth }) level(d)
-    if (d.control.show === show) d.control.show = null
+    // Somebody else may have the duck by now.
+    if (d.control.show === show) {
+        if (show.steps.any { it.kind == DemoStep.Kind.pose || it.kind == DemoStep.Kind.mouth }) level(d)
+        d.control.show = null
+    }
     show.done = true
 }
+/** Its walk ends, unless somebody else walks the duck by now. */
+private fun DemoWorld.letGo(show: DemoShow, d: DemoDuck) { if (d.control.show === show) release(d, show.peer) }
 private fun check(show: DemoShow, d: DemoDuck) {
     if (show.over.isNotEmpty()) throw DemoRefused(show.over)
-    if (d.control.epoch != show.epoch) throw DemoRefused(d.control.reason.ifEmpty { "Controls changed" })
+    if (d.control.epoch != show.epoch) throw DemoRefused("Controls changed")
 }
 private suspend fun DemoWorld.rest(show: DemoShow, d: DemoDuck, seconds: Double) {
     val until = now + seconds
@@ -143,7 +148,7 @@ private suspend fun DemoWorld.take(step: DemoStep, show: DemoShow, d: DemoDuck) 
                 }
                 note(show.actor, "drive", said, d)
                 show.said += said
-            } finally { show.route = emptyList(); release(d, show.peer) }
+            } finally { show.route = emptyList(); letGo(show, d) }
             rest(show, d, 0.3)
         }
         step.kind == DemoStep.Kind.drive -> {
@@ -156,7 +161,7 @@ private suspend fun DemoWorld.take(step: DemoStep, show: DemoShow, d: DemoDuck) 
                     val until = now + step.seconds
                     while (now < until) drive(show, d, step.x, step.y, step.turn)
                 }
-            } finally { release(d, show.peer) }
+            } finally { letGo(show, d) }
             rest(show, d, 0.3)
         }
         step.kind == DemoStep.Kind.sound && step.name == "wheee" -> {

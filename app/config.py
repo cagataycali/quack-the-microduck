@@ -7,6 +7,8 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parent.parent
 SLUG = re.compile(r"[a-z][a-z0-9-]{0,30}[a-z0-9]|[a-z]")
 COLORS = ("cream", "sky", "lavender", "graphite")
+# What puts names on the things in the camera picture: YOLOX runs everywhere, Locate Anything needs an NVIDIA GPU.
+VISION = ("yolox", "locate-anything")
 LOCAL = {"127.0.0.1", "localhost"}
 
 
@@ -28,12 +30,15 @@ class Config:
     allow_motion: bool = False
     receiver: str = field(default="", repr=False)
     bluetooth: bool = False
+    vision: str = "yolox"
 
     def __post_init__(self):
         if not SLUG.fullmatch(self.slug) or not 1 <= len(self.name) <= 32 or not self.name.isprintable():
             raise ValueError("Use a short lowercase DUCK_ID and a printable DUCK_NAME of 1–32 characters")
         if self.color not in COLORS or self.mode not in ("sim", "robot"):
             raise ValueError("Invalid DUCK_COLOR or DUCK_MODE")
+        if self.vision not in VISION:
+            raise ValueError(f"DUCK_VISION is {' or '.join(VISION)}")
         if self.receiver:
             dest = urlsplit(self.receiver)
             if (
@@ -116,4 +121,5 @@ class Config:
             allow_motion=get("DUCK_ALLOW_MOTION") == "1",
             receiver=get("DUCK_FRAME_RECEIVER", ""),
             bluetooth=get("DUCK_BLUETOOTH") == "1",
+            vision=get("DUCK_VISION", "yolox"),
         )

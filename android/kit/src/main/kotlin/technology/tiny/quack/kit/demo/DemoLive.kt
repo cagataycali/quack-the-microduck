@@ -36,7 +36,7 @@ internal suspend fun DemoWorld.thinker(line: DemoLine) {
         peer == null || peers[id] !== peer -> "Dashboard reconnected. Start live interaction again."
         !watches -> "Select GPT-6.3 Astra in Settings and start again."
         !t.settings.gestures || d.isReal && !preferences.gestures -> "Allow gestures before starting live interaction."
-        d !in ducks || d.control.epoch != epoch || !armed(d, peer) -> "Controls changed or expired. Start again when ready."
+        d !in ducks || d.control.epoch != epoch || d.control.off -> "Controls changed or expired. Start again when ready."
         d.control.driver != null || d.games.isNotEmpty() -> "End other actions before starting live interaction."
         blocked(d) != null -> blocked(d)
         d.isReal && (!preferences.camera || !d.online) -> "Allow camera access and wait for a fresh duck camera feed."

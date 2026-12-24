@@ -375,7 +375,7 @@ public final class WristModel {
 
     // MARK: Talking
 
-    /// Says something to the agent. With the phone's link it may use every tool; alone it answers, looks and stops, but cannot move a duck.
+    /// Says something to the agent. It may use every tool, with the phone's link and alone, while the duck's motion is switched on.
     public func tell(_ text: String) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !asking, api != nil else { return }
