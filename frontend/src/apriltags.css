@@ -121,30 +121,34 @@
   fill-opacity: 0.2;
   stroke-dasharray: 6 3;
 }
+/* One slim row over the picture, and what its buttons open. */
 .tag-panel {
   position: absolute;
+  z-index: 2;
   right: 18px;
-  top: 80px;
-  max-width: calc(100% - 28px);
+  top: 58px;
+  max-width: calc(100% - 36px);
+  max-height: calc(100% - 130px);
   display: flex;
   flex-direction: column;
-  max-height: max(120px, calc(100% - 164px));
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--surface);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-.tag-panel .tag-row {
+.tag-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
   padding: 3px;
 }
 .tag-row button {
-  padding: 8px;
+  min-height: 34px;
+  padding: 0 10px;
   font-size: 12px;
   font-weight: 600;
-  border-radius: 7px;
+  white-space: nowrap;
+  border-radius: 9px;
 }
 .tag-row button:hover {
   background: var(--press);
@@ -154,24 +158,39 @@
   background: var(--mint);
   color: var(--green);
 }
-.tag-row span {
-  color: var(--text);
-  padding-right: 4px;
+.tag-row .find span {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+.tag-note {
+  margin: 0;
+  padding: 0 12px 9px;
+  color: var(--text);
+}
+/* It takes the width of the row above, whatever is typed. */
 .look-for {
-  border-top: 1px solid var(--line);
+  width: 0;
+  min-width: 100%;
+  padding-bottom: 8px;
 }
 .look-for input {
   flex: 1;
   min-width: 0;
-  width: 190px;
-  padding: 7px 8px;
+  height: 34px;
+  margin-left: 4px;
+  padding: 0 10px;
   font-size: 12px;
-  border-radius: 7px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--paper);
+}
+.look-for input:focus-visible {
+  outline-offset: -1px;
 }
 .look-for > span {
   display: block;
-  padding: 0 11px 8px;
+  padding: 2px 14px 0;
   color: var(--text);
 }
 .tag-data {
@@ -216,6 +235,12 @@
 .tag-data tr > :last-child {
   text-align: right;
 }
+@container picture (min-width: 820px) {
+  .tag-panel {
+    /* Beside the views, in their row. */
+    top: 5px;
+  }
+}
 @container picture (max-width: 560px) {
   .tag-panel {
     /* The vitals have a row just below the view switcher on small screens. */
@@ -223,17 +248,12 @@
     right: 8px;
     max-width: calc(100% - 16px);
     max-height: calc(100% - 94px);
-    z-index: 2;
   }
-  .tag-panel .tag-row {
-    justify-content: space-between;
-    gap: 3px;
+  /* A phone zooms in on smaller writing when somebody types. */
+  .look-for input {
+    font-size: 16px;
   }
   .tag-data {
     padding: 8px;
-  }
-  /* There is room for one of them. */
-  .tag-panel:has(.tag-data) :is(.look-for, .lidar-row) {
-    display: none;
   }
 }

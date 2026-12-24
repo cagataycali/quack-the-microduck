@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Icon } from './icons'
+import { metres } from './map'
 import type { Named } from './mention'
 import { apart } from './steady'
 import './apriltags.css'
@@ -55,10 +56,11 @@ function Arrow({ from, to, name, font }: { from: Point; to: Point; name: string;
 }
 
 /** Where the number and name of each tag go: below it, and further down when another one is there already. */
-function labels(tags: Tag[], font: number, w: number, h: number) {
+function labels(tags: Tag[], font: number, w: number, h: number, distances: boolean) {
   const taken: { x: number; y: number; half: number }[] = []
-  return tags.map(({ id, name, corners_px, center_px }) => {
-    const text = name ? `${id} ${name}` : String(id)
+  return tags.map(({ id, name, corners_px, center_px, distance_m }) => {
+    const called = name ? `${id} ${name}` : String(id)
+    const text = called + (distances && distance_m ? ' · ' + metres(distance_m) : '')
     const ys = corners_px.map(p => p[1])
     const half = text.length * font * 0.29
     const x = Math.max(half, Math.min(w - half, center_px[0]))
@@ -66,7 +68,25 @@ function labels(tags: Tag[], font: number, w: number, h: number) {
     if (y > h - 2) y = Math.max(font, Math.min(...ys) - font * 0.4)
     while (taken.some(l => Math.abs(l.y - y) < font && Math.abs(l.x - x) < l.half + half)) y += font * 1.1
     taken.push({ x, y, half })
-    return { text, x, y, below: y > center_px[1] }
+    return { called, text, x, y, half, below: y > center_px[1] }
+  })
+}
+
+/** How large a tag's name is, in pixels of the picture. On a small screen it is still to be read. */
+const lettering = ([w, h]: Point, scale: number) => Math.max(Math.min(w, h) / 32, 10 / scale)
+
+/** What the tags with their arrows and names cover, as left, top, right and bottom. */
+export function covered({ tags, size }: Reading, scale: number) {
+  const font = lettering(size, scale)
+  const [w, h] = size
+  return labels(tags, font, w, h, true).map(({ x, y, half }, i) => {
+    const [xs, ys] = [0, 1].map(k => [...tags[i].corners_px, ...(tags[i].axes_px ?? [])].map(p => p[k]))
+    return [
+      Math.min(x - half, ...xs),
+      Math.min(y - font, ...ys),
+      Math.max(x + half, ...xs),
+      Math.max(y + font * 0.3, ...ys),
+    ]
   })
 }
 
@@ -77,7 +97,7 @@ export type Picks = { has: (tag: Named) => boolean; toggle: (tag: Named) => void
 export type Look = (x: number, y: number, aspect: number) => void
 
 /** How many pixels of the screen one of the picture has. */
-function useScale() {
+export function useScale() {
   const ref = useRef<SVGSVGElement>(null)
   const [scale, set] = useState(1)
   useEffect(() => {
@@ -102,15 +122,25 @@ const press = (act: () => void) => ({
   },
 })
 
-export function TagOverlay({ reading, picks, look }: { reading: Reading; picks?: Picks; look?: Look }) {
+export function TagOverlay({
+  reading,
+  picks,
+  look,
+  distances = false,
+}: {
+  reading: Reading
+  picks?: Picks
+  look?: Look
+  distances?: boolean
+}) {
   const {
     tags,
     size: [w, h],
     lane,
   } = reading
-  const font = Math.min(w, h) / 32
-  const places = labels(tags, font, w, h)
   const { ref, scale } = useScale()
+  const font = lettering([w, h], scale)
+  const places = labels(tags, font, w, h, distances)
   // The button is for a finger too, however small the picture is on the screen.
   const [wide, high] = [58 / scale, 28 / scale]
   return (
@@ -124,7 +154,7 @@ export function TagOverlay({ reading, picks, look }: { reading: Reading; picks?:
       )}
       {tags.map((tag, i) => {
         const { id, corners_px, center_px, axes_px, distance_m, late } = tag
-        const { text, x, y, below } = places[i]
+        const { called, text, x, y, below } = places[i]
         const top = Math.max(0, Math.min(h - high, below ? y + font * 0.4 : y - font - high))
         const left = Math.max(0, Math.min(w - wide, center_px[0] - wide / 2))
         const picked = !!picks?.has(tag)
@@ -137,7 +167,7 @@ export function TagOverlay({ reading, picks, look }: { reading: Reading; picks?:
               {...(picks && {
                 ...press(() => picks.toggle(tag)),
                 'aria-pressed': picked,
-                'aria-label': text + (distance_m ? `, ${distance_m.toFixed(1)} metres away` : ''),
+                'aria-label': called + (distance_m ? ` · ${metres(distance_m)} away` : ''),
               })}
             >
               {(picks || look) && <polygon class="press" points={corners_px.join(' ')} />}
@@ -156,7 +186,7 @@ export function TagOverlay({ reading, picks, look }: { reading: Reading; picks?:
                 {...press(() =>
                   look((2 * center_px[0] + 1) / w - 1, (2 * center_px[1] + 1) / h - 1, w / h),
                 )}
-                aria-label={'Look at ' + text}
+                aria-label={'Look at ' + called}
               >
                 {/* It reaches to the tag, so that the button is still there when the pointer arrives. */}
                 <rect
@@ -192,7 +222,7 @@ export function TagData({ reading, age }: { reading: Reading; age?: number }) {
   const { tags, lane, lens_corrected, size } = reading
   const point = (p: Point) => p.map(Math.round).join(', ')
   return (
-    <div class="tag-data">
+    <>
       {age != null && <p>Frame age at display · ≤{age} ms</p>}
       {lane ? (
         <>
@@ -239,7 +269,7 @@ export function TagData({ reading, age }: { reading: Reading; age?: number }) {
           </tbody>
         </table>
       )}
-    </div>
+    </>
   )
 }
 
@@ -296,7 +326,11 @@ export function TagReview({
           </button>
         )}
       </div>
-      {reading && <TagData reading={reading} />}
+      {reading && (
+        <div class="tag-data">
+          <TagData reading={reading} />
+        </div>
+      )}
     </details>
   )
 }

@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { api, err, type Duck, type Found } from './api'
 
 /** What it found, in a few words. */
@@ -18,15 +18,35 @@ export function boxesOf({ found, sees }: Pick<Duck, 'found' | 'sees'>) {
   return found.moved ? [] : found.boxes
 }
 
+/** Opens the field below, and says what it was told to find. */
+export function FindButton({ found, open, toggle }: { found: Found; open: boolean; toggle: () => void }) {
+  const wanted = found.words.join(', ')
+  return (
+    <button
+      class="find"
+      aria-expanded={open}
+      aria-pressed={!!wanted}
+      title="Say what it should look for"
+      onClick={toggle}
+    >
+      {wanted ? <span>Find: {wanted}</span> : 'Find'}
+    </button>
+  )
+}
+
 export function LookFor({
   duck,
   found,
+  close,
   notify,
 }: {
   duck: Duck
   found: Found
+  close: () => void
   notify: (text: string) => void
 }) {
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => input.current?.focus(), [])
   const kept = found.words.join(', ')
   const [typed, type] = useState<string | null>(null)
   async function look(text: string) {
@@ -48,11 +68,17 @@ export function LookFor({
         e.preventDefault()
         void look(typed ?? kept)
       }}
+      onKeyDown={e => {
+        if (e.key !== 'Escape') return
+        e.stopPropagation()
+        close()
+      }}
     >
       <div class="tag-row">
         <input
+          ref={input}
           aria-label="Look for"
-          placeholder="Everything, or type: sock"
+          placeholder="sock, white basket"
           enterKeyHint="search"
           autoComplete="off"
           maxLength={360}
@@ -60,7 +86,7 @@ export function LookFor({
           onInput={e => type(e.currentTarget.value)}
         />
         {typed != null && typed.trim() !== kept ? (
-          <button>Look</button>
+          <button class="go">Find</button>
         ) : (
           !!kept && (
             <button type="button" title="Back to everything" onClick={() => void look('')}>

@@ -1,12 +1,11 @@
 import { useRef } from 'preact/hooks'
 import type { Look } from './AprilTags'
 import { err, type Duck } from './api'
+import { awayIn, type Measured } from './Depth'
+import { nearness } from './distance'
 import { boxesOf } from './LookFor'
 import { follow, type Kept } from './steady'
 import { free, type Flock } from './useFlock'
-
-/** From 1 for right in front of the beak to 0 for 2.5 m and more. */
-export const nearness = (mm: number) => 1 - Math.min(1, Math.max(0, (mm - 80) / 2400)) ** 0.6
 
 function shade(mm: number) {
   const near = nearness(mm)
@@ -84,12 +83,15 @@ export function Sights({
   duck,
   robot,
   size,
+  measured = null,
   notify,
 }: {
   duck: Duck
   robot: Flock
 
   size?: [number, number]
+  /** With this, each thing says how far away it is. */
+  measured?: Measured | null
   notify: (text: string) => void
 }) {
   const [w, h] = size ?? [100, 100]
@@ -137,8 +139,8 @@ export function Sights({
                   height={tall}
                   style={{ width: wide + 'px', height: tall + 'px' }}
                 />
-                <text x={4} y={Math.max(16 - y0 * h, -6)} font-size={w / 40}>
-                  {label}
+                <text x={4} y={y0 * h < w / 40 + 6 ? w / 40 + 2 : -6} font-size={w / 40}>
+                  {label + awayIn(measured, [x0, y0, x1, y1])}
                 </text>
               </g>
             )

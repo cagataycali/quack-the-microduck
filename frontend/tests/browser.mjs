@@ -676,16 +676,16 @@ async function places({ page, service, button, click, save, checkA11y, until, ha
   assert.equal(await seen('Camera'), 'true', 'The view from before Roam comes back')
   await click('Roam')
   await map.waitFor()
-  // Lidar is another way to see with the camera, so it is a button there.
+  // Distances are another way to see with the camera, so there is a button for them.
   await click('Camera')
-  await click('Lidar')
+  await click('Depth')
   await page.keyboard.press('Escape')
   assert(await panel.isHidden())
-  assert.equal(await seen('Lidar'), 'true', 'A view chosen while roaming stays')
+  assert.equal(await seen('Depth'), 'true', 'A view chosen while roaming stays')
   assert.equal(await seen('Camera'), 'true')
   assert(await button('Roam').evaluate(el => el === document.activeElement))
-  await click('Lidar')
-  assert.equal(await seen('Lidar'), 'false', 'The same button goes back to the camera')
+  await click('Depth')
+  assert.equal(await seen('Depth'), 'false', 'The same button goes back to the camera')
   await click('3D')
 
   await click('Teach')
@@ -1398,9 +1398,9 @@ async function lab({
   await click('Enlarge camera')
   await page.getByRole('link', { name: 'Save snapshot' }).waitFor()
   await button('Enlarge 3D').waitFor()
-  await page.getByText('Lane 4/4 · Basket').waitFor()
   await page.locator('.tag-bar').waitFor()
   await click('Data')
+  await page.getByText('Lane 4/4 · Basket').waitFor()
   await page.locator('.tag-data').getByText('Sock basket', { exact: true }).waitFor()
   assert.deepEqual(await page.locator('.tag-overlay .tag-id').allTextContents(), [
     '194 Lane near left',
@@ -1415,7 +1415,7 @@ async function lab({
       await new Promise(requestAnimationFrame)
       least.tags = Math.min(least.tags, document.querySelectorAll('.tag-overlay .tag-id').length)
       least.bars = Math.min(least.bars, document.querySelectorAll('.tag-bar').length)
-      least.status.add(document.querySelector('.tag-row [role="status"]').textContent)
+      least.status.add(document.querySelector('.tag-data [role="status"]').textContent)
     }
     return { ...least, status: [...least.status] }
   })
@@ -1473,54 +1473,105 @@ async function lab({
   await ask.fill('')
   await page.keyboard.press('Escape')
   const wanted = page.getByRole('textbox', { name: 'Look for' })
+  const find = page.locator('.tag-row .find')
+  assert.equal(await wanted.count(), 0, 'The field is there only when somebody wants to find something')
+  await find.click()
+  await page.locator('.look-for input:focus').waitFor()
   const boxes = page.locator('.sights .thing:not(.late) text')
   await page.locator('.look-for [role="status"]').getByText('cup', { exact: true }).waitFor()
   assert.deepEqual(await boxes.allTextContents(), ['cup'], 'Nothing typed is everything')
   await wanted.fill('marker, sock')
-  await click('Look')
+  await page.locator('.look-for .go').click()
   await page.locator('.look-for [role="status"]').getByText('marker', { exact: true }).waitFor()
   assert.deepEqual(await boxes.allTextContents(), ['marker'], 'Only what was typed has a box')
   await save('fixture-look-for')
   await checkA11y('look-for')
+  for (const width of [320, 390, 820, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 670 })
+    const [panel, picture, views] = await Promise.all(
+      ['.tag-panel', '.viewer', '.stage-menu'].map(name => page.locator(name).boundingBox()),
+    )
+    assert(
+      panel.x >= picture.x && panel.x + panel.width <= picture.x + picture.width,
+      'It fits at ' + width,
+    )
+    assert(panel.height < 120, 'It leaves the picture free at ' + width)
+    assert(
+      panel.y >= views.y + views.height || panel.x >= views.x + views.width,
+      'It is beside the views at ' + width,
+    )
+    if (width < 400) await save('fixture-look-for-' + width)
+  }
   await page.setViewportSize({ width: 320, height: 670 })
-  await save('fixture-look-for-phone')
   await wanted.fill('sock')
   await wanted.press('Enter')
   await page.locator('.look-for').getByText('Not in the picture').waitFor()
   await wanted.fill('broken')
-  await click('Look')
+  await page.locator('.look-for .go').click()
   await page.locator('.look-for').getByText('No answer. These are the usual boxes.').waitFor()
   await page.locator('.sights .thing text:has-text("duck")').waitFor()
   await click('Clear')
   await page.locator('.sights .thing text:has-text("cup")').waitFor()
   assert.equal(await wanted.inputValue(), '')
   await page.setViewportSize({ width: 1440, height: 900 })
-  const lidar = page.locator('.lidar-row')
-  assert.equal(
-    await page.locator('.lidar').count(),
-    0,
-    'The distances are only there when somebody wants them',
-  )
-  await lidar.getByRole('button', { name: 'Lidar' }).click()
-  await lidar.getByText(/^Nearest \d/).waitFor()
-  await page.locator('svg.lidar circle').nth(8).waitFor({ state: 'attached' })
+  await wanted.press('Escape')
+  assert.equal(await wanted.count(), 0)
+  const depth = page.locator('.tag-row').getByRole('button', { name: 'Depth' })
+  const marks = page.locator('.depth-marks')
+  assert.equal(await marks.count(), 0, 'The distances are only there when somebody wants them')
+  await depth.click()
+  await marks.locator('.nearest').waitFor()
   assert.match(
-    await page.locator('svg.lidar text').textContent(),
+    await marks.locator('.nearest text').textContent(),
     /^\d.* c?m$/,
-    'The nearest one tells how far it is',
+    'The nearest one stands out',
   )
-  assert(await page.locator('.sights .thing').count(), 'The boxes stay')
-  await save('fixture-lidar')
-  await checkA11y('lidar')
+  const numbers = await marks.locator('text').count()
+  assert(numbers > 1 && numbers <= 9, 'A few numbers, not one for each zone')
+  assert.match(
+    await page.locator('.tag-overlay .tag-id').last().textContent(),
+    /^198 Sock basket · \d.* c?m$/,
+    'A tag says how far it is',
+  )
+  assert.match(
+    await page.locator('.sights .thing text').first().textContent(),
+    / · \d.* c?m$/,
+    'So does a thing',
+  )
+  const seen = await page.locator('.video').boundingBox()
+  await page.mouse.move(seen.x + seen.width / 2, seen.y + seen.height / 2)
+  await marks.locator('.here').waitFor()
+  await save('fixture-depth')
+  await checkA11y('depth')
+  await page.mouse.move(seen.x + seen.width / 2, 5)
+  await marks.locator('.here').waitFor({ state: 'detached' })
   await page.setViewportSize({ width: 390, height: 780 })
-  await save('fixture-lidar-phone')
+  await page.waitForTimeout(400)
+  const [closest, small] = await Promise.all([
+    marks.locator('.nearest').boundingBox(),
+    page.locator('.viewer .inset').boundingBox(),
+  ])
+  assert(
+    closest.x >= small.x + small.width - 1 || closest.y + closest.height <= small.y + 1,
+    'The small 3D duck does not hide the nearest distance',
+  )
+  await save('fixture-depth-phone')
   await page.setViewportSize({ width: 1440, height: 900 })
-  await lidar.getByRole('button', { name: 'Numbers' }).click()
+  await click('Data')
+  await click('All 64 distances')
   await page.locator('.depth-view').waitFor()
-  await click('Lidar')
-  await page.locator('svg.lidar').waitFor()
-  await lidar.getByRole('button', { name: 'Lidar' }).click()
-  await page.locator('svg.lidar').waitFor({ state: 'detached' })
+  await click('Depth')
+  await marks.waitFor()
+  await click('AprilTags')
+  await click('Data')
+  await button('All 64 distances').waitFor()
+  assert.equal(await page.locator('.tag-data table').count(), 0, 'Without tags it has the distances alone')
+  await click('Data')
+  await click('AprilTags')
+  await page.locator('.tag-overlay .tag-id').nth(4).waitFor()
+  await depth.click()
+  await marks.waitFor({ state: 'detached' })
+  assert.equal(await page.locator('.tag-overlay .tag-id').last().textContent(), '198 Sock basket')
   await page.evaluate(() => Promise.allSettled(document.getAnimations().map(a => a.finished)))
   await click('Switch motion on')
   await page.locator('button[aria-label="Forward"]:enabled').waitFor()
@@ -1589,7 +1640,7 @@ async function lab({
   await page.mouse.up()
   await service.camera(true)
   await page.locator('.video[width="480"]').waitFor()
-  await page.getByText('Lane 4/4 · Basket').waitFor()
+  await page.locator('.tag-overlay .tag-id').nth(4).waitFor()
   assert.equal(await page.locator('.tag-overlay .tag-id').count(), 5, 'The tags come back with the picture')
   await click('AprilTags')
   assert.equal(await page.locator('.tag-overlay').count(), 0)
@@ -2025,14 +2076,14 @@ async function friend({
     'Agents',
     'Add a duck',
     'Map',
-    'Lidar',
+    'Depth',
     'Care',
     'All ducks',
   ])
     assert.equal(await other.getByRole('button', { name: new RegExp('^' + hidden) }).count(), 0, hidden)
   await other.getByRole('button', { name: 'Camera', exact: true }).click()
   await other.getByText('Simulated camera').waitFor()
-  assert.equal(await other.getByRole('button', { name: 'Lidar' }).count(), 0, 'Lidar is for the owner')
+  assert.equal(await other.getByRole('button', { name: 'Depth' }).count(), 0, 'Distances are for the owner')
   await other.getByRole('button', { name: '3D', exact: true }).click()
   await other.getByRole('button', { name: /^Menu/ }).click()
   for (const hidden of [
@@ -2258,7 +2309,7 @@ async function features({ page, service, button, click, find, save, checkA11y, u
   await save('map')
   await checkA11y('map')
   await click('Camera')
-  await click('Lidar')
+  await click('Depth')
   await page.getByRole('img', { name: /Nearest thing|Nothing in reach/ }).waitFor()
   await save('depth')
   await checkA11y('depth')
@@ -2403,7 +2454,7 @@ async function features({ page, service, button, click, find, save, checkA11y, u
     ['features-compact', 320, 670],
   ]) {
     await page.setViewportSize({ width, height })
-    for (const view of ['Map', 'Camera', 'Lidar']) {
+    for (const view of ['Map', 'Camera', 'Depth']) {
       await click(view)
       const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       assert.equal(extra, 0, 'Overflow on ' + key)

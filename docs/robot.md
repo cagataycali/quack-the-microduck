@@ -18,7 +18,7 @@ What it can do, how far it moves, how you look after it, and what no dashboard c
 | **Teach** | [Moves from Hugging Face](moves.md), alone or in a combo. |
 | **Roam** | The [map](roam.md#going-somewhere), [games](roam.md#games) and photos. |
 | **Camera** | Frames around the ducks and people the robot recognises, and around the ball and the dot during a game. |
-| **Lidar**, in the camera view | The distance sensor, as dots on the picture or 8 by 8 values in centimetres. |
+| **Depth**, in the camera view | The distance sensor, as distances in the picture or all 64 values. |
 
 ## How far it moves
 

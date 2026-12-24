@@ -27,7 +27,7 @@ The duck also stops walking when you type in a field, open Talk or hide the pane
 | --- | --- |
 | **Camera** | What a real duck sees. A simulated duck shows a practice room from its head. Click on something and the duck looks at it. The buttons in the corner save a photo or a clip from a real duck. |
 | **Map** | The duck's own floor map. Press a spot or a place to send the duck there. |
-| **Lidar**, a button in the camera view | What the distance sensor hits, as dots at their place in the camera picture: the nearer, the larger and brighter. **Numbers** shows all 8 by 8 values in centimetres. |
+| **Depth**, a button in the camera view | How far away things are. The picture gets a few distances, with the nearest one in blue, and a light blue that is stronger where something is near. Tags and recognised things say their distance behind their name, such as `cup · 59 cm`. Point the mouse at a spot to read the distance there. The sensor looks at the middle of the picture, so there are none at the edges. |
 
 ### Keep its head still
 
@@ -35,7 +35,7 @@ A real duck glances around by itself while it is idle. Switch **Glances around w
 
 ### See AprilTags during a move
 
-In **Camera** on a real duck, **AprilTags** is on from the start. Each tag gets an outline, its number and name, and three arrows: red **X** to the tag's right, green **Y** to its top and blue **Z** straight out of its face. The arrows need a camera with a calibrated lens. A tag that the camera misses for a moment fades out within half a second instead of blinking. Open **Data** for names, distances from the camera, centre pixels and the age of the picture when displayed.
+In **Camera** on a real duck, **AprilTags** is on from the start. Each tag gets an outline, its number and name, and three arrows: red **X** to the tag's right, green **Y** to its top and blue **Z** straight out of its face. The arrows need a camera with a calibrated lens. A tag that the camera misses for a moment fades out within half a second instead of blinking. Open **Data** for names, distances from the camera, centre pixels and the age of the picture when displayed. **All 64 distances** in there shows every value of the distance sensor.
 
 The names and sizes are those of the [printable MicroDuck objects](https://cagataycali.github.io/microduck-objects/): 110 is Waypoint 1, 198 the Sock basket. Any other 36h11 tag shows its number alone. The distance assumes the tag was printed at its original size. Your [agents](agents.md) get the names too when they look through the camera.
 
@@ -45,9 +45,9 @@ To look at a tag right away, point at it and press **Look** below it. On a touch
 
 This browser remembers when you switch **AprilTags** off or on again. You can check the view with motion switched off.
 
-When agents may use the camera, people, pets and everyday things in the picture get a box with their name. If you [chose Locate Anything](deployment.md#choose-what-it-recognises), it names more things, and there is a field below **AprilTags**. Type what you want to see, such as `sock, white basket`, and only those get a box. **Clear** brings everything back. The boxes follow when the duck looks around, and fade when it walks until the next answer.
+When agents may use the camera, people, pets and everyday things in the picture get a box with their name. If you [chose Locate Anything](deployment.md#choose-what-it-recognises), it names more things, and there is a **Find** button beside **AprilTags**. Press it and type what you want to see, such as `sock, white basket`, and only those get a box. **Clear** brings everything back. The boxes follow when the duck looks around, and fade when it walks until the next answer.
 
-On the printed sock lane, show all four floor tags (194–197). The dashed rectangle estimates where the printed bar should be. Tag 198 marks the basket sign separately. **Lane 4/4** means the printed layout agrees with the camera picture. The sock and clip can still be elsewhere. The dashboard shows these measurements without steering the duck or changing the move.
+On the printed sock lane, show all four floor tags (194–197). The dashed rectangle estimates where the printed bar should be. Tag 198 marks the basket sign separately. **Lane 4/4** in **Data** means the printed layout agrees with the camera picture. The sock and clip can still be elsewhere. The dashboard shows these measurements without steering the duck or changing the move.
 
 [Runs](dataset.md) keep the measurements alongside camera frames even with the overlay off. **Record clip** saves just the camera picture.
 

@@ -24,7 +24,10 @@ export function LiveFeed({
   mini = false,
   onFresh,
   select,
-  finder,
+  layers,
+  drawer,
+  more,
+  distances = false,
   tools,
   picks,
   look,
@@ -36,15 +39,21 @@ export function LiveFeed({
   mini?: boolean
   onFresh: (duck: string, ok: boolean) => void
   select?: () => void
-  /** What to look for in the picture, below the AprilTags. */
-  finder?: ComponentChildren
+  /** Buttons for what else can be shown in the picture, beside the AprilTags. */
+  layers?: ComponentChildren
+  /** What such a button opens, below them. */
+  drawer?: ComponentChildren
+  /** Goes with the data of the tags. */
+  more?: ComponentChildren
+  /** Puts the distance of each tag behind its name. */
+  distances?: boolean
   /** What else can be done with this picture, beside recording it. */
   tools?: ComponentChildren
   /** Lets somebody press a tag to write about it. */
   picks?: Picks
   /** Turns the duck's head to a tag, while it can. */
   look?: Look
-  children?: (size: [number, number]) => ComponentChildren
+  children?: (size: [number, number], tags: Reading | null) => ComponentChildren
 }) {
   // On until somebody switches it off. This view goes away with a long gap, and comes back as it was.
   const [enabled, enable] = useState(() => localStorage.getItem(shown) !== 'false')
@@ -161,12 +170,14 @@ export function LiveFeed({
   return (
     <div class={'feed ' + (mini ? 'inset ' : '') + (visible && paused ? 'paused' : '')}>
       <canvas ref={canvas} class="video" role="img" aria-label={'Live view from ' + name} />
-      {visible && !paused && children?.(size)}
+      {visible && !paused && children?.(size, enabled && reading ? reading.data : null)}
       {visible && !mini && (
         <>
-          {enabled && reading && !paused && <TagOverlay reading={reading.data} picks={picks} look={look} />}
+          {enabled && reading && !paused && (
+            <TagOverlay reading={reading.data} picks={picks} look={look} distances={distances} />
+          )}
           <div class="tag-panel">
-            <div class="tag-row">
+            <div class="tag-row" role="group" aria-label="Show in the picture">
               <button
                 aria-pressed={enabled}
                 onClick={() => {
@@ -178,33 +189,46 @@ export function LiveFeed({
               >
                 AprilTags
               </button>
-              {enabled && (
-                <>
-                  <span role="status">
-                    {reading && !paused
-                      ? tagStatus(reading.data)
-                      : unavailable
-                        ? 'Unavailable'
-                        : 'Looking…'}
-                  </span>
-                  <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
-                    Data
-                  </button>
-                </>
+              {layers}
+              {(enabled || more) && (
+                <button
+                  aria-expanded={expanded}
+                  title="Everything measured"
+                  onClick={() => expand(!expanded)}
+                >
+                  Data
+                </button>
               )}
             </div>
-            {finder}
-            {enabled &&
-              expanded &&
-              (reading ? (
-                <TagData reading={reading.data} age={reading.age} />
-              ) : (
-                <div class="tag-data">
-                  {unavailable
-                    ? 'The dashboard could not read the picture. Check that OpenCV is installed.'
-                    : 'Waiting for the first reading.'}
-                </div>
-              ))}
+            {!expanded && drawer}
+            {enabled && !expanded && unavailable && (
+              <p class="tag-note">AprilTags cannot be read right now</p>
+            )}
+            {expanded && (enabled || more) && (
+              <div class="tag-data">
+                {enabled && (
+                  <>
+                    <b role="status">
+                      {reading && !paused
+                        ? tagStatus(reading.data)
+                        : unavailable
+                          ? 'Unavailable'
+                          : 'Looking…'}
+                    </b>
+                    {reading ? (
+                      <TagData reading={reading.data} age={reading.age} />
+                    ) : (
+                      <p>
+                        {unavailable
+                          ? 'The dashboard could not read the picture. Check that OpenCV is installed.'
+                          : 'Waiting for the first reading.'}
+                      </p>
+                    )}
+                  </>
+                )}
+                {more}
+              </div>
+            )}
           </div>
         </>
       )}

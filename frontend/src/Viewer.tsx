@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Show } from './Controls'
 import { Icon, Face, type IconName } from './icons'
-import type { Picks } from './AprilTags'
-import { LidarDots, LidarRow } from './Lidar'
+import type { Picks, Reading } from './AprilTags'
+import { DepthLayer, useField } from './Depth'
 import { LiveFeed } from './LiveFeed'
-import { LookFor } from './LookFor'
+import { FindButton, LookFor } from './LookFor'
 import { MapView } from './MapView'
 import { Vitals } from './Monitor'
 import { can, type Access, type Body, type Duck } from './api'
@@ -140,6 +140,28 @@ function useLately(now: boolean, id: string) {
   return now || (!!id && last === id)
 }
 
+/** What is drawn on a real duck's camera picture, beside its tags. */
+function Seeing({
+  depth,
+  tags,
+  ...at
+}: {
+  duck: Duck
+  robot: Flock
+  size: [number, number]
+  tags: Reading | null
+  depth: boolean
+  notify: (text: string) => void
+}) {
+  const measured = useField(at.duck, depth, at.size)
+  return (
+    <>
+      {measured && <DepthLayer measured={measured} size={at.size} tags={tags} />}
+      <Sights {...at} measured={measured} />
+    </>
+  )
+}
+
 export function Viewer({
   robot,
   cfg,
@@ -171,9 +193,10 @@ export function Viewer({
   const s = robot.focus
   const { watch } = robot
   const camera = view === 'camera'
-  const [lidar, setLidar] = useState(() => localStorage.getItem('duck-lidar') === 'true')
+  const [far, setFar] = useState(() => localStorage.getItem('duck-lidar') === 'true')
+  const [finding, find] = useState(false)
   const measures = can(cfg, 'map')
-  const sense = view === 'map' || view === 'depth' ? view : camera && lidar && measures ? 'depth' : ''
+  const sense = view === 'map' || view === 'depth' ? view : camera && far && measures ? 'depth' : ''
   useEffect(() => {
     watch('stage', sense)
     return () => watch('stage', '')
@@ -190,7 +213,7 @@ export function Viewer({
       title="How far away things are"
       onClick={() => setView(view === 'depth' ? 'camera' : 'depth')}
     >
-      Lidar
+      Depth
     </button>
   )
 
@@ -248,21 +271,42 @@ export function Viewer({
           look={free(s) ? looker(robot, notify) : undefined}
           onFresh={setFresh}
           select={() => setView('camera')}
-          finder={
+          distances={far && measures}
+          layers={
             <>
               {measures && (
-                <LidarRow
-                  duck={s}
-                  on={lidar}
-                  change={on => {
-                    localStorage.setItem('duck-lidar', String(on))
-                    setLidar(on)
+                <button
+                  aria-pressed={far}
+                  title="How far away things are"
+                  onClick={() => {
+                    localStorage.setItem('duck-lidar', String(!far))
+                    setFar(!far)
                   }}
-                  numbers={() => setView('depth')}
-                />
+                >
+                  Depth
+                </button>
               )}
-              {s.found && <LookFor key={s.id} duck={s} found={s.found} notify={notify} />}
+              {s.found && <FindButton found={s.found} open={finding} toggle={() => find(!finding)} />}
             </>
+          }
+          drawer={
+            <>
+              {far && measures && !s.depth?.seen && (
+                <p class="tag-note" role="status">
+                  {s.depth?.trouble || 'Measuring…'}
+                </p>
+              )}
+              {finding && s.found && (
+                <LookFor key={s.id} duck={s} found={s.found} close={() => find(false)} notify={notify} />
+              )}
+            </>
+          }
+          more={
+            measures && (
+              <button class="text-btn" onClick={() => setView('depth')}>
+                All 64 distances
+              </button>
+            )
           }
           tools={
             <>
@@ -283,12 +327,17 @@ export function Viewer({
             </>
           }
         >
-          {size =>
+          {(size, tags) =>
             camera && (
-              <>
-                {lidar && measures && <LidarDots duck={s} size={size} />}
-                <Sights key={s.id} duck={s} robot={robot} size={size} notify={notify} />
-              </>
+              <Seeing
+                key={s.id}
+                duck={s}
+                robot={robot}
+                size={size}
+                tags={tags}
+                depth={far && measures}
+                notify={notify}
+              />
             )
           }
         </LiveFeed>
@@ -316,7 +365,7 @@ export function Viewer({
             </button>
             {can(cfg, 'map') && s?.online && (
               <button class="secondary" title="How far away things are" onClick={() => setView('depth')}>
-                Lidar
+                Depth
               </button>
             )}
           </div>
