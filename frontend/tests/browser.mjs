@@ -1605,7 +1605,8 @@ async function lab({
   assert(await motion.isChecked())
   await checkA11y('lab')
   await save('fixture-armed')
-  assert.equal(await page.locator('.tag-look').count(), 5)
+  // All five in one moment. A picture that comes late may lack one of them.
+  await page.waitForFunction(() => document.querySelectorAll('.tag-look').length === 5)
   // The button below a tag turns the head there, and leaves the message as it is.
   const lookAt = page.getByRole('button', { name: 'Look at 195 Lane near right' })
   const shows = async () => Number(await lookAt.evaluate(el => getComputedStyle(el).opacity))
