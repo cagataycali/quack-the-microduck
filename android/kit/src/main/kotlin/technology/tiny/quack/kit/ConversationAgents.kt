@@ -75,7 +75,7 @@ class ThinkerRules(val agents: AgentsInfo, val duck: Duck, val settings: Setting
         /** The model, or what agents may do: Settings. */
         settings,
         voice, telegram,
-        /** Keep this duck's controls on. */
+        /** Switch this duck's motion on. */
         controls,
     }
     data class Hint(val text: String, val fix: Fix? = null)
@@ -93,7 +93,7 @@ class ThinkerRules(val agents: AgentsInfo, val duck: Duck, val settings: Setting
         get() = when {
             !duck.isReal || thinker?.gestures != true -> null
             settings?.agentGestures == false -> Hint("Gestures by agents are off for the whole dashboard.", Fix.settings)
-            !duck.live.control.keep -> Hint("${duck.name} only moves by itself while its controls are kept on. They are not.", Fix.controls)
+            !duck.live.control.keep -> Hint("${duck.name} moves by itself only while motion is on.", Fix.controls)
             settings?.agentMoves == false -> Hint("It makes faces and gestures. Learned moves and walks by agents are off.", Fix.settings)
             else -> null
         }
@@ -129,7 +129,7 @@ class ThinkerRules(val agents: AgentsInfo, val duck: Duck, val settings: Setting
                 "${duck.name} will think all the time: up to ${ThinkerSettings.turnsInWords(0)} turns a day, also while Quack is closed. Your provider bills each one.",
             )
             if (duck.isReal && before.gestures && (!old.on || !old.gestures)) add(
-                "${duck.name} will move and walk by itself while its controls are kept on. Clear the floor and stay near.",
+                "${duck.name} will move and walk by itself while motion is on. Clear the floor and stay near.",
             )
         }
         return parts.joinToString("\n\n").ifEmpty { null }

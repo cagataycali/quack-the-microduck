@@ -12,12 +12,14 @@ data class WristDuck(
     /** Sitting, standing, or null when it cannot sit. */
     val seat: Boolean?,
     val playing: Boolean,
-    /** This owner's controls are on, and stay on when nobody is connected. */
+    /** Its motion is on, and stays on when nobody is connected. */
     val holding: Boolean,
     val keep: Boolean,
     /** Where the head points, in whole degrees. Left and down are positive. */
     val yaw: Double,
     val pitch: Double,
+    /** See [Control.shared]. Null from a phone with an older Quack. */
+    val shared: Boolean? = null,
 ) : Writes {
     /** The way out of what blocks the duck. */
     enum class Way { enable, resume, takeBack, takeOver, getUp, start, endGame, care }
@@ -27,7 +29,7 @@ data class WristDuck(
     override val json: JSON
         get() = json(
             "bird" to bird, "ready" to ready, "canWalk" to canWalk, "free" to free, "why" to why, "way" to way, "seat" to seat,
-            "playing" to playing, "holding" to holding, "keep" to keep, "yaw" to yaw, "pitch" to pitch,
+            "playing" to playing, "holding" to holding, "keep" to keep, "yaw" to yaw, "pitch" to pitch, "shared" to shared,
         )
 
     companion object : Reads<WristDuck> {
@@ -36,7 +38,7 @@ data class WristDuck(
             val (why, way) = obstacle(duck)
             return WristDuck(
                 Glance.Bird(duck, thinker, call), duck.ready, duck.canWalk, duck.free, why, way, duck.live.seat, duck.live.games.isNotEmpty(),
-                duck.live.control.holding, duck.live.control.keep, look.yaw, look.pitch,
+                duck.live.control.holding, duck.live.control.keep, look.yaw, look.pitch, duck.live.control.shared,
             )
         }
         /** The same words and ways out as on the phone's Drive screen, and what keeps an enabled duck busy. */
@@ -57,7 +59,7 @@ data class WristDuck(
         override fun read(json: JSON): WristDuck? = WristDuck(
             json["bird"].read(Glance.Bird) ?: return null, json["ready"].bool ?: false, json["canWalk"].bool ?: false, json["free"].bool ?: false,
             json["why"].string ?: "", json["way"].one<Way>(), json["seat"].bool, json["playing"].bool ?: false, json["holding"].bool ?: false,
-            json["keep"].bool ?: false, json["yaw"].double ?: 0.0, json["pitch"].double ?: 0.0,
+            json["keep"].bool ?: false, json["yaw"].double ?: 0.0, json["pitch"].double ?: 0.0, json["shared"].bool,
         )
     }
 }

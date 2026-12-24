@@ -133,7 +133,9 @@ After a lost connection you can drive on as soon as the duck answers again. A mo
 
 ### See
 
-The **Duck** tab shows the camera and the 3D twin. Tap the small one to swap them. Press **Picture in Picture** to keep the camera in a floating window while you use other apps. The window shows the picture and has a Stop button. It never drives. You can save a picture or a clip of up to a minute to your gallery. A simulated duck has no camera, so you see its twin.
+The **Duck** tab shows the camera and the 3D twin. Tap the small one to swap them, and tap a spot in the large camera picture to make the duck look there. The first chip on the picture says how the duck is and switches its motion on or off. Press **Picture in Picture** to keep the camera in a floating window while you use other apps. The window shows the picture and has a Stop button. It never drives. You can save a picture or a clip of up to a minute to your gallery. A simulated duck has no camera, so you see its twin.
+
+On a real duck, the picture shows [AprilTags](dashboard.md#see-apriltags-during-a-move) with their names. Tap one and its name goes into your message, so you can write “go to” and tap the tag. **Look** turns the head to it. **Objects** frames what the duck recognises; switch it off for a clear picture. **Depth** shows how far away things are, with the nearest one in blue. If your dashboard uses [Locate Anything](deployment.md#choose-what-it-recognises), **Look for** finds what you name.
 
 ### Drive
 
@@ -175,7 +177,7 @@ Chat, voice and the Thinker use the model and the account you set up on the dash
 
 | Where | What it does |
 | --- | --- |
-| **Flock** | All your ducks with battery and state. Add one, find one, enable their controls. |
+| **Flock** | All your ducks with battery and state. Add one, find one, switch their motion on or off. |
 | **Moves** | The gallery from Hugging Face with films. Rehearse a move in the dashboard's physics, teach it to a duck and run it. See [Teach your duck a trick](moves.md). |
 | **Care** | Start, rest and restart a real duck, set its Wi-Fi, looks and tags, install updates and see its photos. See [Care](robot.md#care). |
 | **Runs** | Watch a [run](dataset.md) again in 3D, video and sound. Rate it, export it, or send it to Hugging Face. |
@@ -205,6 +207,8 @@ A widget asks your dashboard for news about every half hour, when you open the a
 Swipe down twice from the top of the screen, tap the pencil and drag the tiles you want into the panel: **Stop ducks**, **Talk to duck**, **Wake or rest**, **Duck action** and **Thinker**. Hold a tile to choose its duck or its command.
 
 **On a locked phone**, Stop, looking around, sounds, the light and the battery work at once. Walking, the camera and the chat ask you to unlock it first.
+
+Widgets, tiles, other apps and the agent never switch the motion of a real duck on. They say that it is off, and you switch it on in the app. A walk or a trip that you start from one of them goes on when you leave Quack, with **Stop** in its notification.
 
 ### The app's icon
 
@@ -289,7 +293,7 @@ Drive with a pad on the screen and turn with the crown or the edge of the watch,
 | --- | --- | --- |
 | Stop, state, camera, Thinker | Yes | Yes |
 | Questions, also ones that move the duck | Yes | Yes, while its motion is switched on |
-| Walk, actions, turn the head, enable controls, get up | Yes | No, they go through the phone |
+| Walk, actions, turn the head, switch motion on, get up | Yes | No, they go through the phone |
 
 Alone, the watch needs its key from the phone and a Wi-Fi or mobile connection of its own that reaches your dashboard. Without them **Stop does not get through either**, and the watch says: “Stop unconfirmed. Try again, or pick up the duck.”
 
@@ -355,7 +359,7 @@ The app does not ask for your location, your contacts or your files, and it cann
 > A real duck walks, and the app can move it from another room.
 >
 > - Keep the duck on a clear, level floor, never on a table, and in sight. Keep people and pets away.
-> - A real duck that is new to your dashboard stays still until you press **Enable controls**, once. The app asks before it does that. **Release** switches motion off again, for every screen, friend and agent.
+> - A real duck that is new to your dashboard stays still until you press **Switch motion on**, once. The app asks before it does that. Motion then stays on, for every screen, friend and agent, until somebody presses **Switch motion off**. In **Drive**, both are behind the power button at the top right.
 > - **STOP** ends walking, trips, games and combos of every duck. A single move that already runs plays to its end, and the motors keep their power.
 > - Stop needs a connection. If the app says “Stop unconfirmed”, the duck may still be walking: press again, or pick it up.
 > - Everybody who may drive can drive at any time. The newest press counts, on whatever screen.

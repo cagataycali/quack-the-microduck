@@ -12,9 +12,9 @@ data class DriveNotice(
 ) {
     enum class Way {
         enable,
-        /** A friend holds it. The owner may take it back at any time. */
+        /** Only older dashboards give the controls to one screen: a friend holds it, and the owner may take it back at any time. */
         takeBack,
-        /** Another of the owner's own screens holds it. */
+        /** The same with another of the owner's own screens. */
         takeOver,
         endGame, getUp, start, openCare,
     }

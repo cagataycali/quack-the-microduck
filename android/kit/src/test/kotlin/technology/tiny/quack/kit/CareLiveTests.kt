@@ -114,6 +114,25 @@ class CareRobotTests {
         arrives(Sense.imu) { it.imu != null }
         arrives(Sense.pad) { it.pad != null }
     }
+    /** What a shortcut does before a command: with motion off, a real duck stays as it is until a person switches it on. */
+    @Test fun shortcutsLeaveMotionOff() = robot { desk, id ->
+        val flock = desk.flock
+        flock.halt(listOf(id), release = true)
+        until("motion is off", 20.0, { flock.duck(id)?.live?.control }) { flock.duck(id)!!.let { !it.live.control.armed && it.canEnable } }
+        val duck = flock.duck(id)!!
+        assertTrue("${duck.live.control}", duck.live.control.shared && duck.mood.text == "Motion off")
+        assertEquals(QuackError.Refused("Motion is off for ${duck.name}. Switch motion on in Quack first."), failure { Remote.takeControls(id, flock) })
+        assertTrue("Stop needs no motion", !flock.halt().startsWith("Stop unconfirmed"))
+        flock.nextState()
+        assertTrue(!flock.duck(id)!!.live.control.armed)
+        until("it can be switched on", 20.0) { flock.duck(id)!!.canEnable }
+        flock.enable(ids = listOf(id))
+        until("it is ready", 20.0, { flock.duck(id)?.live?.control }) { flock.duck(id)!!.ready }
+        Remote.takeControls(id, flock)
+        // Stop leaves it on, for everybody.
+        flock.halt(); flock.nextState()
+        assertTrue(flock.duck(id)!!.live.control.armed)
+    }
     @Test fun power() = robot { desk, id ->
         for ((call, params) in listOf(
             "robot.enable" to json(), "robot.enable" to json("on" to false), "robot.init" to json(), "robot.rest" to json(), "robot.relax" to json(),

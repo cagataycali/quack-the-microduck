@@ -75,8 +75,8 @@ fun WatchHome(go: (WatchScreen) -> Unit) {
         if (model.ducks.size > 1) item("ducks") {
             WatchRow("All ducks", { go(WatchScreen.ducks) }, detail = "${model.ducks.size} on ${model.dashboardName}", symbol = "square.grid.2x2.fill")
         }
-        // Whose controls are on. Only a real duck has an owner.
-        if (duck != null && duck.bird.isReal && (duck.holding || duck.keep)) item("controls") { WatchControls(duck) }
+        // That a real duck may move, and the way to end it.
+        if (duck != null && duck.bird.isReal && (duck.holding || duck.keep)) item("motion") { WatchMotion(duck) }
     }
 }
 
@@ -133,15 +133,15 @@ private fun detail(t: ThinkerInfo): String {
     return if (!t.on) "Off. $pace when on, billed by your provider" else if (t.thinking) "Thinking" else if (t.listening) "Listening" else pace
 }
 
-/** Lets go of the controls of a real duck. */
+/** Says that a real duck's motion is on, and switches it off. */
 @Composable
-private fun TransformingLazyColumnItemScope.WatchControls(duck: WristDuck) {
+private fun TransformingLazyColumnItemScope.WatchMotion(duck: WristDuck) {
     val model = LocalWatch.current
     var asking by remember { mutableStateOf(false) }
     WatchRow(
-        "Controls on", { asking = true }, detail = if (duck.keep) "Until you release them" else "While your phone is connected", symbol = "hand.raised.fill", busy = "release" in model.busy,
+        "Motion on", { asking = true }, detail = if (duck.keep) "Until somebody switches it off" else "While your phone is connected", symbol = "power", busy = "release" in model.busy,
     )
-    WatchQuestion(asking, "Release the controls of ${duck.name}? It also stops.", "Release", { asking = false }) { model.scope.launch { model.release() } }
+    WatchQuestion(asking, "Switch motion off for ${duck.name}? It also stops.", "Switch motion off", { asking = false }) { model.scope.launch { model.release() } }
 }
 
 @Composable

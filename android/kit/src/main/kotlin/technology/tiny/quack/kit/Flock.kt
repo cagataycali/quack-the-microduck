@@ -107,7 +107,7 @@ class Flock(val api: API, val scope: CoroutineScope, open: String? = null) {
         connection = Connection.connecting
         runner = scope.begin({ runner = it }) { run() }
     }
-    /** Lets go of the dashboard, for example in the background. A real duck's controls end with it unless they are kept on. */
+    /** Lets go of the dashboard, for example in the background. With an older dashboard a real duck's motion ends with it, unless it is kept on. */
     fun stop() {
         runner?.cancel(); runner = null
         socket?.close()
@@ -180,16 +180,14 @@ class Flock(val api: API, val scope: CoroutineScope, open: String? = null) {
                 stamps = packet.ducks.mapValues { Stamp(it.value.control.epoch, it.value.control.stamp) }
                 // Late messages come in a burst after the app was held up. Only one that arrived about as fast as the
                 // fastest says how the duck is now.
-                val stamp = packet.ducks.values.firstOrNull()?.control?.stamp
-                if (stamp != null) {
-                    val behind = Clock.now() - stamp
-                    lag = minOf(lag, behind)
-                    if (behind - lag < 0.3) wake()
-                } else wake()
+                val behind = packet.ducks.values.firstOrNull()?.control?.stamp?.let { Clock.now() - it }
+                if (behind != null) lag = minOf(lag, behind)
                 lastChat = packet.chat; calls = packet.calls; working = packet.working
                 put(packet.ducks)
                 connection = Connection.open
                 tell()
+                // Last: on the main thread whoever waits goes on at once, and would still read the state before this one.
+                if (behind == null || behind - lag < 0.3) wake()
             }
             is Packet.Answer -> {
                 val job = pending.remove(packet.id)
@@ -325,7 +323,7 @@ class Flock(val api: API, val scope: CoroutineScope, open: String? = null) {
                 val answer = try { if (waits) second.await(); Result.success(stop()) } catch (e: Exception) { Result.failure(if (e is CancellationException) QuackError.Unreachable else e) }
                 answers.trySend(answer)
             }
-            // Only HTTP can also let go of the controls, so it goes first then.
+            // Only HTTP can also switch motion off, so it goes first then.
             val ways = listOf(
                 way(waits = release) { send("stop", ids = ids.ifEmpty { ducks.map { it.id } }) { true } },
                 way(waits = !release) { api.stop(ids, release).message },
@@ -341,7 +339,10 @@ class Flock(val api: API, val scope: CoroutineScope, open: String? = null) {
             throw why
         }
     }
-    /** Switches the controls on. `keep` leaves them on when nobody is connected, so agents and shortcuts may move the duck. */
+    /**
+     * Switches motion on, for everybody and until somebody switches it off. Only an older dashboard asks for `keep`: there
+     * motion would else end with this connection.
+     */
     suspend fun enable(keep: Boolean? = null, ids: List<String>? = null): String = withContext(home) {
         val meant = if (ids != null) ducks.filter { it.id in ids } else targets
         suspend fun arm(ids: List<String>, keep: Boolean) = send("arm", mapOf("keep" to keep), ids, Duck::canEnable)

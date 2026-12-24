@@ -59,8 +59,10 @@ object Remote {
     internal fun mustBeOnline(duck: Duck) { if (!duck.live.online) throw QuackError.Refused(duck.live.error.ifEmpty { "${duck.name} is offline." }) }
 
     /**
-     * Makes sure this connection may move the duck. The owner asked, so it takes over from the owner's other screens,
-     * and the dashboard hands kept controls back to them afterwards.
+     * Makes sure this connection may move the duck. It never switches a real duck's motion on: that is for everybody and for
+     * good, so a person does it on the screen that asks them to look at the floor first. An older dashboard gives motion to
+     * one screen at a time. There the owner asked, so it takes over from the owner's other screens, and the dashboard hands
+     * kept controls back to them afterwards.
      */
     suspend fun takeControls(of: String, on: Flock): Unit = withContext(on.home) {
         repeat(3) {
@@ -70,6 +72,7 @@ object Remote {
             if (!c.blocked.isNullOrEmpty()) throw QuackError.Refused("${duck.name}: ${c.blocked}")
             if (duck.ready) return@withContext
             if (c.armed && (c.effect != null || c.combo != null)) settle(of, on, 6.0)
+            else if (duck.isReal && c.shared && !c.armed) throw QuackError.Refused("Motion is off for ${duck.name}. Switch motion on in Quack first.")
             else if (duck.canEnable) on.enable(ids = listOf(of))
             else { on.api.stop(listOf(of)); on.nextState() }
         }

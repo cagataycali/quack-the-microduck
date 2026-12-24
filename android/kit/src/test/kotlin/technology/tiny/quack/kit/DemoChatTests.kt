@@ -65,9 +65,9 @@ class DemoChatTests {
         val run = me.api.runs().runs.first()
         assertTrue("$run", run.source == "chat" && run.prompt == "Look left and chirp" && "looked left" in run.reply)
     }
-    /** The real duck moves only after a person has enabled its controls. The answer says so. */
-    @Test fun asksForTheControls() {
-        DemoPerson.opens(selected = listOf("biscuit")) { me -> me.ask("Look left").let { assertTrue(it.text, "enable the controls first" in it.text) } }
+    /** The real duck moves only after a person has switched its motion on. The answer says so. */
+    @Test fun asksForMotion() {
+        DemoPerson.opens(selected = listOf("biscuit")) { me -> me.ask("Look left").let { assertTrue(it.text, "switch motion on first" in it.text) } }
         DemoPerson.opens("armed", selected = listOf("biscuit")) { me -> me.ask("Go to the bookshelf").let { assertTrue(it.text, "walked to the bookshelf" in it.text) } }
     }
     @Test fun everythingElseHasAnAnswer() = DemoPerson.opens("armed", selected = listOf("biscuit")) { me ->

@@ -127,7 +127,7 @@ fun isTight(): Boolean = WindowInsets.isImeVisible && windowSize().low
  * A sheet from below, as tall as its content and never taller than the screen. The content closes it with
  * `close { … }`, which runs the rest once the sheet is down.
  *
- *     if (asking) Sheet({ asking = false }, "Enable Duck?") { close -> … }
+ *     if (asking) Sheet({ asking = false }, "Switch motion on?") { close -> … }
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

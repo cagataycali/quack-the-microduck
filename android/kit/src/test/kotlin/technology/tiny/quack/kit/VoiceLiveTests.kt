@@ -124,7 +124,7 @@ class VoiceLiveTests {
     @Test fun aRealDuckWatchesAndListensByItself() = talking { flock, id ->
         assumeTrue("Only for the pretend real duck", real)
         flock.enable(ids = listOf(id))
-        until("the controls are on and it sees", 30.0) { flock.duck(id)?.live?.let { it.control.armed && it.camera } == true }
+        until("motion is on and it sees", 30.0) { flock.duck(id)?.live?.let { it.control.armed && it.camera } == true }
         val link = LiveSessionLink()
         var opened = false
         link.openMicrophone = { opened = true }

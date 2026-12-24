@@ -125,7 +125,7 @@ internal fun ColumnScope.DuckForms(id: String?, book: DuckBook, close: () -> Uni
                         KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), secret = true,
                     ) { form = form.copy(setup = it) }
                     Section(color = Theme.base) { action("Scan the code on its card", "qrcode.viewfinder") { hand.clearFocus(); scanning = true } }
-                    Section(color = Theme.base, footer = "Switch it off for a duck you only watch. Even when on, it moves only after you enable its controls.") {
+                    Section(color = Theme.base, footer = "Switch it off for a duck you only watch. Even when on, it stays still until you switch motion on.") {
                         switch("Allow movement", form.allowMotion) { form = form.copy(allowMotion = it) }
                     }
                 }

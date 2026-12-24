@@ -111,6 +111,7 @@ fun FlockScreen() = TabStack(Screen.flock) {
     fun handle(request: FlockRequest) {
         when (request) {
             is FlockRequest.Open -> model.go(Screen.duck, request.id)
+            is FlockRequest.Drive -> model.go(Screen.drive, request.id)
             is FlockRequest.Care -> model.go(Screen.care, request.id)
             is FlockRequest.Telemetry -> model.go(Screen.telemetry, request.id)
             is FlockRequest.Edit -> board.sheet = FlockSheet.Edit(request.id)

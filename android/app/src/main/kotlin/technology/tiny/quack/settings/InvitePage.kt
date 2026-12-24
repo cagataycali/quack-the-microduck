@@ -129,7 +129,7 @@ fun InvitePage() {
                 }
             }
             item {
-                Section("They may", footer = if (!form.control) "" else if (form.supervised) "When you close Quack and every dashboard page, their controls pause." else "They can drive even while you are away.") {
+                Section("They may", footer = if (!form.control) "" else if (form.supervised) "When you close Quack and every dashboard page, they can only watch." else "They can drive even while you are away.") {
                     item {
                         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                             listOf(true to "Drive", false to "Only watch").forEachIndexed { i, (value, name) -> SegmentedButton(form.control == value, { form.control = value }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(name) } }

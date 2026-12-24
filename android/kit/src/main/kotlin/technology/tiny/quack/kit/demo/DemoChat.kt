@@ -202,7 +202,7 @@ private suspend fun DemoWorld.outcome(talk: DemoTalk, all: List<DemoDone>, good:
     val (off, other) = all.filter { !it.ok }.partition { it.text == MOTION_OFF }
     val said = mutableListOf<String>()
     if (all.any { it.ok }) said += good
-    if (off.isNotEmpty()) said += "${off.map { it.duck }.names()} ${if (off.size == 1) "waits" else "wait"}: enable the controls first, then I can move ${if (off.size == 1) "it" else "them"} too."
+    if (off.isNotEmpty()) said += "${off.map { it.duck }.names()} ${if (off.size == 1) "waits" else "wait"}: switch motion on first, then I can move ${if (off.size == 1) "it" else "them"} too."
     said += other.map { (if (it.duck.name in it.text || all.size == 1) it.text else "${it.duck.name}: ${it.text}").removeSuffix(".") + "." }
     say(talk, said.joinToString(" "))
 }

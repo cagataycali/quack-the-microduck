@@ -96,7 +96,7 @@ fun FriendsScreen() {
     leaving?.let { friend ->
         Question(
             if (friend.joined) "End ${friend.name}'s visit?" else "Take back ${friend.name}'s invitation?",
-            if (friend.joined) "Their controls stop at once and the link no longer works." else "The link stops working.",
+            if (friend.joined) "What they do stops at once, and the link no longer works." else "The link stops working.",
             if (friend.joined) "End visit" else "Take back", { leaving = null }, danger = true,
         ) {
             model.attempt {

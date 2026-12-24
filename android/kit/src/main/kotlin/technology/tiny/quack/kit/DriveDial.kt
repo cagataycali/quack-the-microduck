@@ -48,7 +48,7 @@ class DriveDial<Value : Any>(
             pump = null
         }
     }
-    /** Forgets what was asked, for example when the controls are switched off. */
+    /** Forgets what was asked, for example when motion is switched off. */
     fun drop() {
         pump?.cancel(); pump = null
         rest?.cancel(); rest = null

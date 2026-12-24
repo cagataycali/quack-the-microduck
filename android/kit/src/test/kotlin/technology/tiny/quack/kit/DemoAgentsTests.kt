@@ -21,7 +21,7 @@ class DemoAgentsTests {
         assertTrue(plum.next!! > me.time.wall + 200)
         me.until("the run") { me.api.runs().runs.firstOrNull { it.source == "thinker" }?.reply == thought.text }
     }
-    /** The real duck thinks about what its camera sees, and stays where it is while nobody has its controls on. */
+    /** The real duck thinks about what its camera sees, and stays where it is while its motion is off. */
     @Test fun theRealDuckLooks() = DemoPerson.opens { me ->
         val wish = me.api.agents().thinkers.getValue("biscuit").settings.copy(on = true)
         val old = me.api.set(wish, "biscuit").thinkers["biscuit"]?.thoughts?.firstOrNull()?.id

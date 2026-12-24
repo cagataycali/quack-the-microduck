@@ -77,7 +77,7 @@ class MarkTests : AppCase() {
         need(basket)
         assertTrue("Nothing is picked any more", !has(starts("Picked:")) && !need(basket).isChecked)
     }
-    private fun enable() = eventually("the controls are on", 15.0) {
+    private fun enable() = eventually("motion is on", 15.0) {
         if (!duck.free) main { AppModel.shared.attempt(quiet = true) { AppModel.shared.flock!!.enable(true, listOf("biscuit")); "" } }
         Thread.sleep(500); duck.free
     }

@@ -194,7 +194,7 @@ class SafetyTests {
         } finally { Remote.shared = null }
     }
 
-    // Keep controls on
+    // Motion on, one duck and several
 
     private fun off(keep: Boolean) = json("online" to true, "control" to mapOf("epoch" to 1, "stamp" to 1, "armed" to false, "keep" to keep))
     @Test fun oneKeptDuckDoesNotKeepTheOthersOn() = scripted(mapOf("a" to off(true), "b" to off(false), "c" to off(false)), real = true) { s ->

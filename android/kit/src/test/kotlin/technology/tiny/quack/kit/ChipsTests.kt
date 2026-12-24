@@ -126,7 +126,7 @@ class ChipsTests {
         say("Puddle, where are you?")
         assertTrue("${flock.chips.all}", flock.chips.all.any { it.say.startsWith("Puddle, go to the ") })
     }
-    /** Biscuit is real and its controls are off, so nothing is offered that it would refuse. */
+    /** Biscuit is real and its motion is off, so nothing is offered that it would refuse. */
     @Test fun offersWhatADuckCanDo() {
         demo("biscuit") { flock, say ->
             for (text in listOf("Hello", "Where are you?", "Battery?")) {

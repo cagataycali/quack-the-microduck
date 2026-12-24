@@ -11,7 +11,7 @@ import org.junit.Test
 fun localDashboard() = Dashboard(testDashboard().toHttpUrl(), "")
 
 /**
- * Every live test shares one duck and begins with this: it has the controls, and the duck does nothing any more. The
+ * Every live test shares one duck and begins with this: its motion is on, and the duck does nothing any more. The
  * dashboard may be ahead of the state that arrived here, and refuses; then it is asked again.
  */
 suspend fun Flock.rested(id: String) {
@@ -21,7 +21,8 @@ suspend fun Flock.rested(id: String) {
     until("the duck rests", 30.0, { duck(id)?.live?.control }) { duck(id)?.live?.control?.run { epoch >= 0 && !driving && effect == null && combo == null } == true }
     val limit = Clock.now() + 30
     while (true) {
-        try { return Remote.takeControls(id, this) } catch (e: QuackError.Refused) { if (!e.words.startsWith("Wait ") && !e.words.startsWith("Controls changed") || Clock.now() > limit) throw e }
+        // A real duck is switched on by a person, never by a command.
+        try { if (duck(id)?.canEnable == true) enable(ids = listOf(id)); return Remote.takeControls(id, this) } catch (e: QuackError.Refused) { if (!e.words.startsWith("Wait ") && !e.words.startsWith("Controls changed") || Clock.now() > limit) throw e }
         delay(100)
     }
 }

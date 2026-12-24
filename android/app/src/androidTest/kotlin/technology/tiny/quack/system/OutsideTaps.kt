@@ -192,6 +192,6 @@ class OutsideTaps : DuckCase() {
     private fun allowSim() {
         main { AppModel.shared.enable(AppModel.shared.flock!!.targets.map { it.id }) }
         // The app too has to know, or its next command still carries the old number of the controls.
-        eventually("the controls are on") { sim.state().bool("control.armed") && AppModel.shared.flock!!.targets.all { it.ready } }
+        eventually("motion is on") { sim.state().bool("control.armed") && AppModel.shared.flock!!.targets.all { it.ready } }
     }
 }

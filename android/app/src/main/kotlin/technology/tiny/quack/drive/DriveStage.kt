@@ -162,10 +162,6 @@ internal fun DriveSceneButton(deck: DriveDeck, duck: Duck, modifier: Modifier = 
                 DriveMenuItem(if (clip) "End the clip" else "Record a clip", if (clip) "stop.circle" else "record.circle") { CameraKeeper.clip(feed, context); close() }
                 CameraFloatOption()
             }
-            if (duck.live.control.holding) {
-                HorizontalDivider(color = Theme.line)
-                DriveMenuItem("Release the controls", "hand.raised.slash") { deck.model.attempt { flock.halt(listOf(duck.id), release = true) }; close() }
-            }
         }
     }
 }

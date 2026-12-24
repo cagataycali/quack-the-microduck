@@ -15,7 +15,7 @@ class WristRemote(private val pipe: WristPipe) : RemotePhone {
     override suspend fun act(action: String, params: Map<String, Any?>, duck: String?): String {
         val id = duck ?: Vault.defaults["lastDuck"] ?: Glance.saved()?.birds?.firstOrNull()?.id ?: throw QuackError.Refused("Choose a duck first.")
         val all = params.mapValues { JSON.of(it.value) }
-        // The person asked for it, so it may take the controls, as on the phone.
+        // The phone says whether the duck may move, as for its own shortcuts. A real duck's motion stays as it is.
         if (action != "play" || all["on"]?.bool != false) pipe.words(WristAsk.Enable(id, null), within = 12.0)
         return pipe.words(WristAsk.Act(id, action, all))
     }

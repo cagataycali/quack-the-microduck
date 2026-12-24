@@ -13,7 +13,7 @@ PYTHON=${PYTHON:-../.venv/bin/python}; out=shots/readme
 "$PYTHON" -c "import PIL, av" 2>/dev/null || { echo "Run make install in the main folder first, or set PYTHON."; exit 1; }
 export FULL=1 WAIT=${WAIT:-8}
 
-# One duck with its controls on. In the pictures of driving both sticks are held, like thumbs would.
+# One duck with its motion on. In the pictures of driving both sticks are held, like thumbs would.
 # The app lets go of them when the camera's picture comes late, so on a busy computer they may rest.
 sticks=(--es demoScene armed --es show camera --es push 0.6 --es pushFor 60)
 take() { scripts/shot.sh "$1" "$out" -- "${@:2}" | tee "$out/log" && ! grep -q CRASHED "$out/log" || exit 1; }

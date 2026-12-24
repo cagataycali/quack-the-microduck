@@ -7,6 +7,8 @@ import android.view.ViewGroup
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
+import androidx.test.uiautomator.Until
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -195,23 +197,32 @@ class DriveTests : AppCase() {
         val held = watch(walk.let { Way.push(middle(it), middle(it, down = -50), seconds = 2.5) }, Way.tap(middle(need(named("Stop all ducks"))), 1.0))
         assertTrue("Stop works sideways too\n${held.story}", held.ended < 1 + soon + 0.6)
     }
-    @Test fun enableTakeOverRelease() {
+    @Test fun motionOnAndOff() {
         robot.stop(release = true)
         open(robot)
         val early = watch(forward(1.0), on = robot)
         assertTrue("Without a yes it does not move\n${early.story}", early.drove.isEmpty())
         tap("Switch motion on"); need(By.textStartsWith("Switch motion on for")); phone.pressBack()
         eventually("the sheet is gone") { !has(By.textStartsWith("Switch motion on for")) }
-        assertFalse("Going back enables nothing", robot.state().bool("control.armed"))
-        eventually("this phone has the controls", 25.0) {
+        assertFalse("Going back switches nothing on", robot.state().bool("control.armed"))
+        // The other way to the same question, at the top right.
+        tap(named("Motion")); need(By.text("For everybody who is signed in")).parent.click()
+        need(By.textStartsWith("Switch motion on for")); phone.pressBack()
+        eventually("the sheet is gone again") { !has(By.textStartsWith("Switch motion on for")) }
+        eventually("motion is on", 25.0) {
             if (has(By.text("Switch motion on"))) { tap("Switch motion on"); agree() }
             phone.waitForIdle(300); Thread.sleep(1200); robot.state().bool("control.armed")
         }
         eventually("the notice is gone") { !has(By.text("Switch motion on")) }
         val now = watch(forward(1.6), on = robot)
         drove(now, 5); still(now)
-        tap(named("What to show")); tap("Release the controls")
-        eventually("it is released") { !robot.state().bool("control.armed") }
+        tap(named("Stop all ducks")); Thread.sleep(600)
+        assertTrue("Stop leaves motion on", robot.state().bool("control.armed"))
+        eventually("motion is off", 25.0) {
+            // The answer to Stop lies over the button for a moment.
+            try { phone.findObject(named("Motion"))?.click(); phone.wait(Until.findObject(By.text("Switch motion off")), 2000)?.click() } catch (_: StaleObjectException) { }
+            Thread.sleep(800); !robot.state().bool("control.armed")
+        }
         need(By.text("Switch motion on"))
     }
 }

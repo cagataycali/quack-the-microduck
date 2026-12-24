@@ -112,7 +112,7 @@ private fun detail(duck: Duck, move: Move, check: MoveCheck, newest: String?): S
     check is MoveCheck.Blocked -> check.why
     check == MoveCheck.Stand -> "It sits, and this move starts standing."
     check == MoveCheck.Sit -> "This move starts sitting."
-    check == MoveCheck.Enable -> "Its controls are off."
+    check == MoveCheck.Enable -> "Its motion is off."
     duck.live.control.effect == move.name -> "Running now"
     !move.trusted -> "Fell in its rehearsal"
     newest != null && newest != move.origin?.sha -> "Knows an earlier version"
@@ -138,7 +138,7 @@ internal fun DuckHelp(duck: Duck, way: DriveNotice.Way?, modifier: Modifier = Mo
     fun run(job: suspend () -> String) { busy = true; model.attempt { try { job() } finally { busy = false } } }
     if (way != null) {
         val name = when (way) {
-            DriveNotice.Way.enable -> if (duck.isReal) "Enable" else "Resume"
+            DriveNotice.Way.enable -> "Motion on"
             DriveNotice.Way.takeBack -> "Take back"
             DriveNotice.Way.takeOver -> "Take over"
             DriveNotice.Way.endGame -> "End game"

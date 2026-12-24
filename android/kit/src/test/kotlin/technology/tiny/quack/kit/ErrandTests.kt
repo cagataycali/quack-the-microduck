@@ -1,10 +1,14 @@
 package technology.tiny.quack.kit
 
+import java.util.concurrent.Executors
+import kotlin.coroutines.CoroutineContext
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -48,6 +52,34 @@ class ErrandTests {
         // Another duck's trouble is not ours.
         assertEquals("", Remote.outcome(listOf(fell.copy(duck = "Dot")), "Pip"))
     }
+    /**
+     * The phone's main thread goes on with whoever waited in the middle of the work that woke them. A walk then looked as
+     * if it were over before it had begun: its card with Stop went away, and leaving Quack ended the walk.
+     */
+    @Test fun aWalkLastsUntilItsStepsAreDone() = alone {
+        val main = MainThread()
+        try {
+            withContext(main) {
+                val s = ScriptedFlock.make(this)
+                try {
+                    Remote.shared = s.flock
+                    s.socket.onSend = { socket, line ->
+                        val packet = JSON.parse(line)
+                        if (packet?.get("action")?.string == "combo") {
+                            socket.say(json("type" to "ack", "id" to packet["id"], "message" to "Combo started"))
+                            s.ducks = mapOf("duck" to json("online" to true, "control" to mapOf("epoch" to 1, "stamp" to 1, "armed" to true, "combo" to mapOf("steps" to listOf("walk forward 6"), "at" to 0))))
+                        }
+                    }
+                    val walk = async { Remote.run(listOf("walk forward 6")) }
+                    until("it walks") { s.flock.duck("duck")?.live?.control?.combo != null }
+                    s.pass(5)
+                    assertTrue("The walk goes on", walk.isActive)
+                    s.ducks = mapOf("duck" to ScriptedFlock.duck())
+                    assertTrue(walk.await().finished)
+                } finally { Remote.shared = null; s.stop() }
+            }
+        } finally { main.close() }
+    }
     @Test fun namesWhatItSees() {
         fun seen(vararg labels: String) = labels.map { Seen(it, emptyList(), 1.0) }
         assertEquals("I see a person and an orange.", Remote.seen(seen("person", "orange", "person")))
@@ -70,6 +102,15 @@ class ErrandTests {
         assertEquals("c", c.duck("c", last = "a")?.id)
         assertNull(c.duck("x", last = "a"))
     }
+}
+
+/** Like `Dispatchers.Main.immediate`: on its own thread it runs at once instead of waiting for its turn. */
+private class MainThread : CoroutineDispatcher() {
+    @Volatile private var own: Thread? = null
+    private val queue = Executors.newSingleThreadExecutor { job -> Thread(job, "main").also { own = it } }
+    override fun isDispatchNeeded(context: CoroutineContext) = Thread.currentThread() !== own
+    override fun dispatch(context: CoroutineContext, block: Runnable) = queue.execute(block)
+    fun close() { queue.shutdown() }
 }
 
 /** Against a local dashboard with a simulated duck. */

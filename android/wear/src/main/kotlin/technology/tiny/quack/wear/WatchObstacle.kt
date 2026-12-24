@@ -60,8 +60,7 @@ fun WatchObstacle(modifier: Modifier = Modifier) {
     WatchQuestion(rising, "Is there room around ${model.duck?.name ?: "the duck"}? It stands up by itself.", title(way ?: Way.getUp), { rising = false }) { model.scope.launch { model.getUp() } }
 }
 private fun title(way: Way): String = when (way) {
-    Way.enable -> "Enable controls"
-    Way.resume -> "Resume"
+    Way.enable, Way.resume -> "Switch motion on"
     Way.takeBack -> "Take back"
     Way.takeOver -> "Take over"
     Way.getUp -> "Get up"
@@ -83,18 +82,19 @@ fun WatchEnable(visible: Boolean, close: () -> Unit) {
                     Modifier.fillMaxWidth().padding(horizontal = 6.dp), Theme.ink, textAlign = TextAlign.Center, style = WatchFont.label,
                 )
             }
-            item {
+            // With an older dashboard motion ends with the phone's connection, unless the person wants it to stay.
+            if (model.duck?.shared == false) item {
                 SwitchButton(
                     keep, { keep = it }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
                     colors = SwitchButtonDefaults.switchButtonColors(
                         checkedContainerColor = Theme.paper, uncheckedContainerColor = Theme.paper, checkedTrackColor = Theme.green, checkedThumbColor = Theme.onGreen, checkedContentColor = Theme.ink, uncheckedContentColor = Theme.ink,
                     ),
-                ) { Text("Keep on until I release", style = WatchFont.label) }
+                ) { Text("Keep motion on", style = WatchFont.label) }
             }
-            item { WatchGo("Enable controls", { close(); val kept = keep; model.scope.launch { model.enable(kept) } }) }
+            item { WatchGo("Switch motion on", { close(); val kept = keep; model.scope.launch { model.enable(kept) } }) }
             item {
                 Text(
-                    if (keep) "You and the agent keep control through Stop, lost signal or a fall." else "Stop, a fall or a lost link turns them off again.",
+                    if (keep) "For everybody and for agents, until somebody switches it off." else "Stop, a fall or a lost link switches it off again.",
                     Modifier.fillMaxWidth().padding(horizontal = 6.dp), Theme.sub, textAlign = TextAlign.Center, style = WatchFont.small,
                 )
             }

@@ -83,7 +83,7 @@ internal class DemoSide(val api: API, private val time: DemoTime? = null) {
     /** What `{run}` and `{take}` in a path stand for on this side. */
     val known = mutableMapOf<String, String>()
     private fun filled(text: String) = known.entries.fold(text.replace("{duck}", duck)) { all, (key, own) -> all.replace("{$key}", own) }
-    /** The other tests share the real duck: it stands still, and its controls are off, before one begins. */
+    /** The other tests share the real duck: it stands still, and its motion is off, before one begins. */
     fun settle() = now {
         api.stop(listOf(duck))
         until("a duck at rest") { api.state(duck).live.control.run { !driving && effect == null && combo == null } }

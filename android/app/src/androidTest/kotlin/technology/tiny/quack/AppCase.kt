@@ -91,7 +91,7 @@ abstract class AppCase {
         // Every test begins with Stop, and that pauses a simulated duck until somebody says go on.
         if (server === sim && screen == Screen.drive && !sim.state().bool("control.armed")) {
             // On a busy computer the first try can come too late to be confirmed.
-            eventually("the controls are on", 20.0) { find(By.text("Switch motion on"))?.click(); phone.waitForIdle(300); Thread.sleep(700); sim.state().bool("control.armed") }
+            eventually("motion is on", 20.0) { find(By.text("Switch motion on"))?.click(); phone.waitForIdle(300); Thread.sleep(700); sim.state().bool("control.armed") }
         }
         if (server === sim && screen == Screen.drive && sim.state().bool("seat")) { tap("Stand up"); eventually("it stands", 15.0) { !sim.state().bool("seat") } }
         phone.waitForIdle(500)
@@ -103,7 +103,7 @@ abstract class AppCase {
     }
     /** The pretend real duck asks before it may move. The sheet for that has a test of its own. */
     protected fun allow() {
-        eventually("the controls are on", 20.0) {
+        eventually("motion is on", 20.0) {
             if (!robot.state().bool("control.armed")) main { AppModel.shared.enable(AppModel.shared.flock!!.targets.map { it.id }) }
             Thread.sleep(1000); robot.state().bool("control.armed")
         }

@@ -98,7 +98,7 @@ data class Control(
     val armed: Boolean = false,
     val paused: Boolean = false,
     val pauseReason: String = "",
-    /** Someone else has the controls. */
+    /** Someone else has the controls. Only with an older dashboard. */
     val busy: Boolean = false,
     val holder: String? = null,
     val guest: Boolean = false,
@@ -107,9 +107,15 @@ data class Control(
     val blocked: String? = null,
     val effect: String? = null,
     val combo: Combo? = null,
+    /** A real duck's motion is on, and this person may switch it off. */
     val holding: Boolean = false,
-    /** The controls stay on when nobody is connected, so agents may move the duck. */
+    /** Motion stays on when nobody is connected, so agents may move the duck. */
     val keep: Boolean = false,
+    /**
+     * Motion is one switch for everybody and stays as somebody left it. Older dashboards gave the controls to one screen at
+     * a time, so only with them there is something to take over or to keep.
+     */
+    val shared: Boolean = true,
 ) {
     data class Combo(val steps: List<String>, val at: Int) {
         companion object : Reads<Combo> {
@@ -118,11 +124,13 @@ data class Control(
     }
     companion object : Reads<Control> {
         override fun read(json: JSON): Control? {
-            if (json.fields == null) return null
+            val all = json.fields ?: return null
             return Control(
                 json["epoch"].int ?: -1, json["stamp"].double ?: 0.0, json["armed"].bool ?: false, json["paused"].bool ?: false, json["pause_reason"].string ?: "",
                 json["busy"].bool ?: false, json["holder"].string, json["guest"].bool ?: false, json["driving"].bool ?: false, json["blocked"].string,
                 json["effect"].string, json["combo"].read(Combo), json["holding"].bool ?: false, json["keep"].bool ?: false,
+                // Who else moves the duck now. Dashboards tell it since nobody has the controls alone.
+                shared = "by" in all,
             )
         }
     }
@@ -326,7 +334,7 @@ data class Duck(val about: About, val live: Live = Live()) {
     val canWalk: Boolean get() = ready && live.seat != true
     /** Ready, and no game is running. */
     val free: Boolean get() = ready && live.games.isEmpty()
-    /** The controls can be switched on from here. */
+    /** Motion can be switched on from here. */
     val canEnable: Boolean get() = live.online && live.control.let { !it.armed && it.blocked.isNullOrEmpty() && (!it.busy || it.guest) }
     val battery: Int? get() = live.health.battery?.let { near(it.percent) }
     val fallen: Boolean get() = live.safety?.fallen == true

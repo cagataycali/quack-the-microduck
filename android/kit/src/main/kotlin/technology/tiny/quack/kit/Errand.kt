@@ -60,7 +60,7 @@ internal fun Remote.outcome(rows: List<Row>, duck: String): String {
 private suspend fun Remote.late(duck: Duck, on: Flock): Errand {
     val now = on.duck(duck.id)?.performing ?: ""
     val still = "${duck.name} is still busy" + if (now.isEmpty()) "." else " with step $now."
-    // The app's own link goes on holding the controls. A link made for this errand ends now, and the duck with it.
+    // The app's own link stays. A link made for this errand ends now, and the duck with it.
     if (on === shared) return Errand(duck.name, still, finished = false)
     maybe { on.api.stop(listOf(duck.id)) }
     return Errand(duck.name, "$still Time ran out, so I stopped it. Open Quack for longer trips.", finished = false)
@@ -68,7 +68,7 @@ private suspend fun Remote.late(duck: Duck, on: Flock): Errand {
 
 /**
  * Says something to the agent about one duck, with its camera picture when wanted, and returns the answer.
- * `moving` first takes the controls when it can, so that the agent may move a real duck for this phone.
+ * `moving` makes the duck ready to move when it can. With motion off, the agent still answers.
  */
 suspend fun Remote.ask(message: String, duck: String?, picture: Boolean = false, moving: Boolean = false): String {
     phone?.let { return it.ask(message, duck, picture) }

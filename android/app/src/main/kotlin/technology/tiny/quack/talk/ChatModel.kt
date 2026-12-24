@@ -56,7 +56,7 @@ class ChatModel internal constructor(private val home: Home) {
     var answer by mutableStateOf<Conversation.Answer?>(null); private set
     var answering by mutableStateOf(false); private set
     var loading by mutableStateOf<Loading>(Loading.Never); private set
-    /** The newest answer has a tool in it that failed, perhaps because the controls are off. */
+    /** The newest answer has a tool in it that failed, perhaps because motion is off. */
     var stumbled by mutableStateOf(false); private set
     /** There is more to read above. */
     var more by mutableStateOf(false); private set

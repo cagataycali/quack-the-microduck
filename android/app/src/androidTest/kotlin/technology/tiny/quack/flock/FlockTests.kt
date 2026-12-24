@@ -39,6 +39,8 @@ class FlockTests : DuckCase() {
         tap("Stand"); eventually("both stand", 15.0) { seats() == listOf(false, false) }
         find(named("Commands go to Puddle")).click()
         need(text("Commands go to Duck"))
+        // Puddle's card may be so far down that the commands are under the title bar now.
+        phone.swipe(phone.displayWidth / 2, phone.displayHeight * 35 / 100, phone.displayWidth / 2, phone.displayHeight * 75 / 100, 20); Thread.sleep(1000)
         tap("Expression"); find(By.text("Laugh")).click()
         eventually("only Duck laughs") { sim.state("duck").text("control.effect") == "laugh" }
         assertEquals("Puddle was left out", "", sim.state(id).text("control.effect"))

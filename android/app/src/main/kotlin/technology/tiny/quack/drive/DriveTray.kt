@@ -149,16 +149,12 @@ internal fun Modifier.fadesAtEnds(scroll: ScrollState, edge: Dp) = graphicsLayer
 internal fun DriveFavourites(deck: DriveDeck, edge: Dp) {
     val flock = LocalFlock.current
     val calm = flock.calm
-    val held = calm.targets.filter { it.isReal && it.live.control.holding }
     val scroll = rememberScrollState()
     Row(
         Modifier.fadesAtEnds(scroll, edge).horizontalScroll(scroll).padding(horizontal = edge).semantics { contentDescription = "Favourites"; testTag = "Favourites" },
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
         calm.focus?.let { CameraClipChip(VideoFeed.shared(it.id, flock)) }
-        if (held.isNotEmpty()) DriveChip("Release", { Icon(symbol("hand.raised.fill"), null, Modifier.size(18.dp), tint = Theme.amberText) }, ink = Theme.amberText, hint = "This phone lets go of the controls", onClick = {
-            deck.model.attempt { flock.halt(held.map { it.id }, release = true) }
-        })
         for (pin in deck.shown) {
             DriveChip(
                 deck.label(pin), { PinArt(pin) }, enabled = deck.canPlay(pin), playing = calm.targets.any { it.control.effect == pin.name },

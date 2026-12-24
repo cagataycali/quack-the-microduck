@@ -114,7 +114,7 @@ private fun Sideways(deck: DriveDeck, targets: List<Duck>, height: Dp) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Row(Modifier.weight(1f)) { Floating(shape = CircleShape) { DuckPicker() } }
             StatusBar(Modifier.width(360.dp))
-            Row(Modifier.weight(1f), Arrangement.End) { if (focus != null) DriveSceneButton(deck, focus) }
+            Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp, Alignment.End)) { DriveMotion(); if (focus != null) DriveSceneButton(deck, focus) }
         }
         Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.Bottom) {
             // Over the left thumb, so the middle stays free for the picture.

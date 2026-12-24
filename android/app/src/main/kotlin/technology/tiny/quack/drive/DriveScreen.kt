@@ -85,7 +85,7 @@ private fun DriveInside(deck: DriveDeck, low: Boolean) {
         val all = maxWidth
         val high = maxHeight
         if (low) { stage(true, true, high); Within(deck, LocalRoom.current, all, true) } else Page(
-            leading = { Floating(shape = CircleShape) { DuckPicker() } }, actions = { if (focus != null) DriveSceneButton(deck, focus, Modifier.padding(end = 12.dp)) },
+            leading = { Floating(shape = CircleShape) { DuckPicker() } }, actions = { DriveMotion(Modifier.padding(end = 8.dp)); if (focus != null) DriveSceneButton(deck, focus, Modifier.padding(end = 12.dp)) },
             over = true, background = Color.Transparent,
         ) { room ->
             // Inside the page and not below it: a page takes every touch for itself, and hides from TalkBack what lies below.

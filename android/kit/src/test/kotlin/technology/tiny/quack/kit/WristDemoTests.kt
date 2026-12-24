@@ -35,6 +35,28 @@ class WristDemoTests {
         both.watch.release()
         TwoDevices.until(5.0) { !both.flock.duck(id)!!.live.control.holding }
     }
+    /**
+     * Shortcuts, widgets, the watch and the agent never switch a real duck's motion on. Nobody would look at the floor
+     * first. A person does it in the app, and Stop needs nothing at all.
+     */
+    @Test fun onlyAPersonSwitchesARealDucksMotionOn() = both { both ->
+        val flock = both.flock
+        val real = flock.ducks.first { it.isReal && it.canEnable }
+        val simulated = flock.ducks.first { !it.isReal }
+        val no = "Motion is off for ${real.name}. Switch motion on in Quack first."
+        assertEquals(QuackError.Refused(no), failure { Remote.takeControls(real.id, flock) })
+        assertEquals(WristAnswer.Failed(no), both.pipe.ask(WristAsk.Enable(real.id, null), within = 5.0))
+        assertFalse(flock.duck(real.id)!!.live.control.armed)
+        val stopped = both.pipe.ask(WristAsk.Stop, within = 5.0)
+        assertTrue("$stopped", stopped is WristAnswer.Done && !stopped.text.startsWith("Stop unconfirmed"))
+        // A simulated duck harms nobody.
+        flock.halt(listOf(simulated.id), release = true)
+        Remote.takeControls(simulated.id, flock)
+        assertTrue(flock.duck(simulated.id)!!.ready)
+        flock.enable(ids = listOf(real.id))
+        Remote.takeControls(real.id, flock)
+        assertTrue(flock.duck(real.id)!!.ready)
+    }
     @Test fun thePictureFitsIntoAMessage() = both { both ->
         val picture = both.watch.picture()
         assertTrue(picture.isNotEmpty())

@@ -146,7 +146,7 @@ class LiveSession {
         if (!AppModel.shared.visible) return finish("The live session ended, because Quack left the screen.")
         if (flock.connection != Flock.Connection.open || flock.peer != peer) return finish("The connection broke off. Start the live session again.")
         val bird = flock.duck(duck)
-        if (bird == null || !bird.live.control.armed) return finish("The controls changed or expired.")
+        if (bird == null || !bird.live.control.armed) return finish("Motion was switched off.")
         if (link.state == LiveSessionLink.State.On && state != State.On) { state = State.On; duckListens = link.duckListens == true }
         if (doing != link.doing) doing = link.doing
         if (turn != link.turn) turn = link.turn

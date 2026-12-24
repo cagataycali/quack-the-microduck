@@ -52,5 +52,5 @@ fun Flock.mean(ids: Set<String>) {
 
 /** The robot's software and the dashboard speak different versions of the protocol. */
 val Duck.versionsDiffer: Boolean get() = live.online && about.clientVersion != null && about.version["api_version"].int != about.clientVersion
-/** It is held by this phone, or kept on for it: Release lets go. */
+/** Its motion is on and can be switched off from here. */
 val Duck.canRelease: Boolean get() = live.control.holding

@@ -29,7 +29,7 @@ abstract class DuckCase : AppCase() {
         fun paused() = ducks().keys.any { !sim.state(it).bool("control.armed") }
         // One button may be for all ducks, or for one of them.
         repeat(ducks().size) { if (paused()) { tap("Switch motion on"); phone.waitForIdle(1000) } }
-        eventually("the controls are on") { !paused() }
+        eventually("motion is on") { !paused() }
     }
 
     /** Scrolls until it is on the screen. */

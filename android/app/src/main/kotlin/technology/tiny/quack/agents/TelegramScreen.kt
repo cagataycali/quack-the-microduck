@@ -109,7 +109,7 @@ internal fun TelegramScreen(agents: AgentsModel) {
             }
         }
         part("people") {
-            Section("People", footer = if (info.people.isEmpty()) "Nobody is connected yet. The bot ignores strangers." else "Everyone here can use the same tools as you, also to move a duck whose controls are kept on. The Thinker writes to the first person.") {
+            Section("People", footer = if (info.people.isEmpty()) "Nobody is connected yet. The bot ignores strangers." else "Everyone here can use the same tools as you, also to move a duck whose motion is on. The Thinker writes to the first person.") {
                 for (person in info.people) row(person.name, sign = "person.crop.circle.fill", trailing = {
                     TextButton({ leaving = person }, Modifier.semantics { contentDescription = "Remove ${person.name}" }, enabled = free) { Text("Remove", color = MaterialTheme.colorScheme.error) }
                 })

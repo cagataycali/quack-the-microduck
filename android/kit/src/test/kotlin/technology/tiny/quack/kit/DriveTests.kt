@@ -101,12 +101,18 @@ class DriveTests {
         until("the drive ends") { !drive.active }
         assertNotNull(drive.trouble)
         s.ducks = mapOf("duck" to ScriptedFlock.duck(armed = false))
-        until("the controls are off") { s.flock.duck("duck")?.live?.control?.armed == false }
+        until("motion is off") { s.flock.duck("duck")?.live?.control?.armed == false }
         drive.set(Drive.Input.zero, "stick"); drive.set(forward, "stick")
         until("the drive ends") { !drive.active }
         assertEquals("Switch motion on first.", drive.trouble)
         s.pass(2)
         assertTrue(s.socket.packets("drive").isEmpty())
+    }
+    /** A dashboard where motion is one switch for everybody says who else moves the duck, even when nobody does. */
+    @Test fun onlyOlderDashboardsHaveSomethingToTakeOver() {
+        val now = Control.read(JSON.parse("""{"armed":true,"paused":false,"holding":true,"keep":true,"busy":false,"holder":null,"by":null}""")!!)!!
+        assertTrue(now.shared && now.armed && now.keep)
+        assertFalse(Control.read(JSON.parse("""{"armed":false,"busy":true,"holder":"Ada","guest":true}""")!!)!!.shared)
     }
     @Test fun onlyTheDucksThatCanWalkAreDriven() = scripted(mapOf("a" to ScriptedFlock.duck(), "b" to ScriptedFlock.duck(seat = true))) { s ->
         val drive = Drive(s.flock)

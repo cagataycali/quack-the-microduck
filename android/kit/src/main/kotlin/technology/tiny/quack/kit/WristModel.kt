@@ -331,7 +331,7 @@ class WristModel(val scope: CoroutineScope, internal val store: Store = Store(),
         val id = duck?.id ?: return
         attempt("game") { ask(WristAsk.Act(id, "play", mapOf("on" to JSON.of(false)))) }
     }
-    /** Lets go of controls that stay on when nobody is connected. */
+    /** Switches motion off, for everybody. That also stops the duck. */
     suspend fun release() {
         val id = duck?.id ?: return
         val api = api ?: return

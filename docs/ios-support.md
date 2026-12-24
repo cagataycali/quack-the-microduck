@@ -55,7 +55,7 @@ On your dashboard, open **Settings → Phones**, type a name and choose **Pair a
 | What you see | What to do |
 | --- | --- |
 | “Another of your screens has control”, or a friend has it | Your dashboard is an older one. [Update it](deployment.md#names-updates-and-recovery), and every screen can drive at any time. Until then choose **Take over** or **Take back**. |
-| “Controls are off” or “Controls paused” | Somebody switched its motion off, or the duck is new here. Put it on a clear, level floor, then choose **Enable** or **Resume**. Only the owner can. |
+| “Motion is off” | Somebody switched it off, or the duck is new here. Put it on a clear, level floor, then choose **Switch motion on**. Only the owner can. |
 | The duck has fallen over | Give it a flat floor and some room, then choose **Get up**. |
 | “Driving waits for the picture” | See the last line of [Connection and camera](#connection-and-camera). |
 
@@ -86,7 +86,7 @@ The app does not ask in the demo flock, or while the dashboard uses its built-in
 | What you see | What to do |
 | --- | --- |
 | “Open Quack on your iPhone” | Pair the app on your iPhone with your dashboard. If the watch still says this afterwards, open Quack on both, with the iPhone near. If that does not help, please [tell us](#report-a-problem). |
-| “To walk and act, keep your iPhone near.” | Walking, actions, turning the head and enabling controls go through the iPhone. Without it, the watch needs its key and a connection of its own to stop the ducks, show their state and camera, and answer questions. |
+| “To walk and act, keep your iPhone near.” | Walking, actions, turning the head and switching motion on go through the iPhone. Without it, the watch needs its key and a connection of its own to stop the ducks, show their state and camera, and answer questions. |
 | “Stop unconfirmed. Try again, or pick up the duck.” | Stop did not get through, so the duck may still be walking. Press again, or pick it up. Then check the watch's connection, or bring the iPhone near. |
 | “Dashboard out of reach. Trying again…” | The watch has no way to the dashboard now. Check its Wi-Fi or mobile connection, or bring the iPhone near. |
 

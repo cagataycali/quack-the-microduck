@@ -116,7 +116,7 @@ data class DuckFacts(
     /** What it performs or plays now, or "". */
     val doing: String,
     val battery: Int?,
-    /** Who holds the controls, in words. Null when nothing is worth saying. */
+    /** That its motion is off, or who has the controls of an older dashboard. Null when nothing is worth saying. */
     val controls: String?,
     val controlsTone: Tone,
     /** Why it is offline or cannot move. */
@@ -140,16 +140,16 @@ data class DuckFacts(
             val c = duck.live.control
             val online = duck.live.online
             val trouble = if (online) c.blocked.orEmpty() else duck.live.error
+            val mood = duck.mood
             val (controls, tone) = when {
                 !online -> null to Tone.plain
                 c.busy -> (if (c.guest) "${c.holder ?: "A friend"} has the controls" else "Another screen has the controls") to Tone.warn
-                c.holding -> (if (c.keep) "Controls on until you release" else "You have the controls") to Tone.good
-                !c.armed && trouble.isEmpty() -> (if (c.paused) "Controls paused" else "Controls off") to Tone.plain
-                c.keep && duck.isReal -> "Controls kept on" to Tone.plain
+                // Motion on is the usual case, and needs no words.
+                !c.armed && trouble.isEmpty() && mood.text != "Motion off" -> "Motion off" to Tone.plain
                 else -> null to Tone.plain
             }
             return DuckFacts(
-                duck.id, duck.name, duck.color, duck.isReal, online, duck.mood.warn, duck.mood.text,
+                duck.id, duck.name, duck.color, duck.isReal, online, mood.warn, mood.text,
                 doing = duck.performing.ifEmpty { duck.live.games.firstOrNull()?.name?.titled.orEmpty() }, battery = if (online) duck.battery else null,
                 controls, tone, trouble, canTake = online && !c.armed && c.blocked.isNullOrEmpty(), duck.canRelease, duck.versionsDiffer, meant,
             )

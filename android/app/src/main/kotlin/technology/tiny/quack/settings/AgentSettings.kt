@@ -69,7 +69,7 @@ internal fun LazyListScope.agents(model: AppModel, flock: Flock, path: TabPath) 
         fun change(wanted: Settings) = model.change(wanted)
         Section(
             "What agents may do",
-            footer = "On real ducks, and only while the controls are enabled. Walking and moves needs gestures." +
+            footer = "This is for real ducks, and only while their motion is on. Walking and moves needs gestures." +
                 if (settings.isLocal) " The camera needs a model provider." else " With the camera on, frames go to the model provider by themselves.",
         ) {
             switch("Gestures and sounds", settings.agentGestures) { change(settings.copy(agentGestures = it)) }

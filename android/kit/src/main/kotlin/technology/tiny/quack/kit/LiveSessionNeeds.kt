@@ -8,7 +8,7 @@ data class LiveSessionNeed(val id: String, val text: String, val way: Way) {
         /** The Thinker's own switch "may gesture". */
         allowGestures,
         settings, agents,
-        /** The duck's controls: the notice above the stick says what helps. */
+        /** The duck's motion: the notice above the stick says what helps. */
         controls,
         /** This phone's own permissions. */
         microphone, camera,
@@ -37,7 +37,7 @@ data class LiveSessionNeed(val id: String, val text: String, val way: Way) {
                 val control = duck.live.control
                 if (!duck.free || control.driving || control.busy) need(
                     "controls",
-                    if (duck.live.games.isEmpty() && !control.driving) whyNot ?: "${duck.name} must stand idle with its controls on." else "${duck.name} is playing or being driven. End that first.",
+                    if (duck.live.games.isEmpty() && !control.driving) whyNot ?: "${duck.name} must stand idle with motion on." else "${duck.name} is playing or being driven. End that first.",
                     Way.controls,
                 ) else if (duck.expressions.all { it in settings.withPosture }) need("expressions", "${duck.name} has no expression it can answer with.", Way.none)
                 // A real duck may hear through its own microphone; the dashboard only says so once the session begins.

@@ -126,7 +126,7 @@ class WristRelay(private val phone: Phone, private val scope: CoroutineScope) {
             val flock = connected()
             val duck = find(ask.duck, flock)
             if (ask.keep != null && duck.canEnable) WristAnswer.Done(flock.enable(ask.keep, listOf(ask.duck)))
-            else { Remote.takeControls(of = ask.duck, on = flock); WristAnswer.Done("Controls enabled") }
+            else { Remote.takeControls(of = ask.duck, on = flock); WristAnswer.Done("Motion is on") }
         }
         is WristAsk.Look -> WristAnswer.Done(look(ask))
         is WristAsk.Aim -> { gaze = null; WristAnswer.Done(send(ask.duck, "aim", mapOf("x" to ask.x, "y" to ask.y, "aspect" to ask.aspect))) }

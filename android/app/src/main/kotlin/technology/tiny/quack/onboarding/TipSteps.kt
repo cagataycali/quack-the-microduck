@@ -62,13 +62,13 @@ fun ControlsStep(flock: Flock, next: () -> Unit) {
 
     StepCard({
         if (kept || ready.isEmpty()) NextButton("Done", action = next) else {
-            NextButton(if (busy) "Switching on…" else "Keep the controls on", enabled = !busy) { asks = true }
+            NextButton(if (busy) "Switching on…" else "Switch motion on", enabled = !busy) { asks = true }
             OtherButton("Not now", action = next)
         }
     }) {
-        CardText("Who may move a real duck", "A real duck moves only while its controls are on. They switch off when you leave, unless you keep them on.")
+        CardText("Who may move a real duck", "A real duck moves only while its motion is on. That is one switch for everybody who is signed in, and it stays on until somebody switches it off.")
         Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-            TipLine("sparkles", "Keep them on, and **shortcuts, widgets and agents** can move the duck while this app is closed.")
+            TipLine("sparkles", "With motion on, **shortcuts, widgets and agents** can move the duck while this app is closed.")
             TipLine("circle.dashed", "Leave it on a **clear, level floor**, away from stairs, and keep people and pets in mind.")
             TipLine("hand.raised.fill", "**Stop** ends walking, games and combos. A move that already runs plays to its end, and the motors stay on. It needs a connection.")
         }
@@ -80,13 +80,13 @@ fun ControlsStep(flock: Flock, next: () -> Unit) {
             }
         }
         if (kept || ready.isEmpty()) Text(
-            if (kept) "The controls are on and stay on." else "You can switch the controls on under Drive when the duck is ready.",
+            if (kept) "Motion is on." else "You can switch motion on under Drive when the duck is ready.",
             style = MaterialTheme.typography.bodySmall, color = Theme.sub, textAlign = TextAlign.Center,
         )
     }
     if (asks) Question(
         if (ready.size == 1) "Is ${ready[0].name} ready to move?" else "Are ${ready.size} ducks ready to move?",
-        "The duck may stand up. Check that it is in sight on a clear, level floor, with people and pets away.", "Yes, keep the controls on", { asks = false },
+        "The duck may stand up. Check that it is in sight on a clear, level floor, with people and pets away.", "Yes, switch motion on", { asks = false },
     ) { enable() }
 }
 

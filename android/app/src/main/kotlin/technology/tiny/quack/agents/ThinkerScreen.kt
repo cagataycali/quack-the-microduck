@@ -69,7 +69,7 @@ private class ThinkerChoice {
     /** A change that waits for a yes. It names its duck, because another one may be chosen in the meantime. */
     class Asked(val duck: Duck, val text: String, val new: ThinkerSettings)
     var asked by mutableStateOf<Asked?>(null)
-    var askingControls by mutableStateOf<Duck?>(null)
+    var askingMotion by mutableStateOf<Duck?>(null)
     /** What was just switched, so the switch does not jump back while the dashboard answers. */
     var sent by mutableStateOf<ThinkerSettings?>(null)
 }
@@ -122,7 +122,7 @@ internal fun ThinkerScreen(agents: AgentsModel) {
         part("may") {
             Section("${duck.name} may") {
                 switch("Gesture and move", now.gestures, enabled = free) { set(now.copy(gestures = it)) }
-                rules.gestures?.let { hint -> item { HintRow(hint, if (hint.fix == ThinkerRules.Fix.controls) "Keep controls on" else null) { choice.askingControls = duck } } }
+                rules.gestures?.let { hint -> item { HintRow(hint, if (hint.fix == ThinkerRules.Fix.controls) "Switch motion on" else null) { choice.askingMotion = duck } } }
                 switch("Speak out loud", now.speak, enabled = free) { set(now.copy(speak = it)) }
                 rules.speak?.let { hint -> item { HintRow(hint, if (hint.fix == ThinkerRules.Fix.voice) "Open Voice" else null) { path.open(AgentPage.voice, agents) } } }
                 switch("Message me on Telegram", now.telegram, enabled = free) { set(now.copy(telegram = it)) }
@@ -155,9 +155,9 @@ internal fun ThinkerScreen(agents: AgentsModel) {
         }
     }
     choice.asked?.let { asked -> Question("Are you sure?", asked.text, "Turn on", { choice.asked = null }) { save(asked.duck.id, asked.new) } }
-    choice.askingControls?.let { duck ->
-        Question("Keep the controls on?", "${duck.name} can then move at any time, also when no phone or browser is connected. Clear the floor and stay near.", "Keep controls on", { choice.askingControls = null }) {
-            // `enable` leaves out ducks whose controls are on already, and those need this too.
+    choice.askingMotion?.let { duck ->
+        Question("Switch motion on?", "${duck.name} can then move at any time, also when no phone or browser is connected. Clear the floor and stay near.", "Switch motion on", { choice.askingMotion = null }) {
+            // `enable` leaves out ducks whose motion is on already. With an older dashboard it must also stay on.
             model.attempt { flock.send("arm", mapOf("keep" to true), ids = listOf(duck.id)) { it.live.online } }
         }
     }

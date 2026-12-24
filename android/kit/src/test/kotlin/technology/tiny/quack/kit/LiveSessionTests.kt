@@ -147,7 +147,7 @@ class LiveSessionTests {
         val about = (Packet.parse(fixture("flock.json")) as Packet.Flock).ducks[0]
         var duck = Duck(about, (Packet.parse(fixture("state.json")) as Packet.State).ducks.getValue("duck"))
         fun missing(microphone: LiveSessionNeed.Permission = LiveSessionNeed.Permission.granted, camera: LiveSessionNeed.Permission = LiveSessionNeed.Permission.askable) =
-            LiveSessionNeed.missing(info, duck, settings, "Enable the controls first.", microphone, camera).map { it.id }
+            LiveSessionNeed.missing(info, duck, settings, "Switch motion on first.", microphone, camera).map { it.id }
         fun thinker(change: ThinkerInfo.() -> ThinkerInfo) { info = info.copy(thinkers = info.thinkers + ("duck" to info.thinkers.getValue("duck").change())) }
         fun live(change: Live.() -> Live) { duck = duck.copy(live = duck.live.change()) }
 

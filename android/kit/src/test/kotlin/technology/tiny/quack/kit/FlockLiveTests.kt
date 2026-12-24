@@ -115,7 +115,7 @@ class FlockLiveTests {
                 val move = flock.duck(id)!!.moves.first().name
                 assertTrue("Waddles" in flock.tell("move", mapOf("name" to move)) { d -> d.ready && d.moves.any { it.name == move } })
 
-                // Release lets go of everything at once, and Enable brings everyone back.
+                // Motion off stops everything at once, and motion on brings everyone back.
                 flock.halt(listOf("duck", id), release = true)
                 until("nobody is held", 30.0, ::how) { flock.ducks.all { !it.canRelease && it.control.paused } }
                 until("all can be enabled", 30.0, ::how) { flock.ducks.all { it.canEnable } }

@@ -62,6 +62,7 @@ import technology.tiny.quack.twin.TwinView
 /** What a card or the group row asks the screen to do. */
 sealed interface FlockRequest {
     data class Open(val id: String) : FlockRequest
+    data class Drive(val id: String) : FlockRequest
     data class Stop(val ids: List<String>) : FlockRequest
     data class Enable(val ids: List<String>) : FlockRequest
     data class Release(val ids: List<String>) : FlockRequest
@@ -71,7 +72,7 @@ sealed interface FlockRequest {
 }
 
 /**
- * One duck in the control room: how it is, who holds it, what its agents do, and Stop.
+ * One duck in the control room: how it is, whether it may move, what its agents do, and Stop.
  *
  * @param watch shows its live picture, or closes it
  */
@@ -91,7 +92,7 @@ fun FlockCard(id: String, several: Boolean, agents: AgentsInfo?, watching: Boole
             Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
                 CardHeader(facts, several, { ask(FlockRequest.Open(id)) }) { menu = true }
                 if (facts.controls != null || thinker != null || call || facts.versionsDiffer) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (facts.controls != null) FactChip(facts.controls, when (facts.controlsTone) { Tone.good -> "hand.raised.fill"; Tone.warn -> "person.fill"; Tone.plain -> "lock.fill" }, facts.controlsTone)
+                    if (facts.controls != null) FactChip(facts.controls, if (facts.controlsTone == Tone.warn) "person.fill" else "power", facts.controlsTone)
                     if (thinker != null) {
                         if (thinker.error.isNotEmpty()) FactChip("Thinker needs a look", "brain", Tone.warn)
                         else FactChip(if (thinker.thinking) "Thinking" else "Thinker on", "brain", Tone.good)
@@ -102,8 +103,8 @@ fun FlockCard(id: String, several: Boolean, agents: AgentsInfo?, watching: Boole
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Act("Stop", "stop.fill", "Stop ${facts.name}", Theme.stop) { ask(FlockRequest.Stop(listOf(id))) }
                     val takes = facts.controlsTone == Tone.warn
-                    if (facts.canTake) Act(if (takes) "Take over" else if (facts.isReal) "Enable" else "Resume", "power", "${if (takes) "Take over" else "Enable"} the controls of ${facts.name}") { ask(FlockRequest.Enable(listOf(id))) }
-                    else if (facts.canRelease) Act("Release", "hand.raised.slash", "Release the controls of ${facts.name}") { ask(FlockRequest.Release(listOf(id))) }
+                    if (facts.canTake) Act(if (takes) "Take over" else "Switch motion on", "power", if (takes) "Take over the controls of ${facts.name}" else "Switch motion on for ${facts.name}") { ask(FlockRequest.Enable(listOf(id))) }
+                    else if (facts.online) Act("Drive", "gamecontroller.fill", "Drive ${facts.name}") { ask(FlockRequest.Drive(id)) }
                     if (!watching && facts.online) Act("Look", "video.fill", "Show what ${facts.name} sees") { watch(true) }
                     Box {
                         Act("", "ellipsis", "More for ${facts.name}") { menu = true }
@@ -153,6 +154,8 @@ private fun CardMenu(facts: DuckFacts, open: Boolean, close: () -> Unit, ask: (F
     line("Care", "heart", FlockRequest.Care(facts.id))
     line("Telemetry", "waveform.path.ecg", FlockRequest.Telemetry(facts.id))
     HorizontalDivider(color = Theme.line)
+    // For everybody and for agents, so it is no button that a thumb may hit.
+    if (facts.canRelease) line("Switch motion off", "power", FlockRequest.Release(listOf(facts.id)))
     line("Duck settings", "slider.horizontal.3", FlockRequest.Edit(facts.id))
 }
 

@@ -234,9 +234,9 @@ class ConversationLiveTests {
             assertTrue(api.stopDuckCall("duck").voice.devices.isEmpty())
         }
     }
-    @Test fun keepingTheControlsOn() = alone {
+    @Test fun keepingMotionOn() = alone {
         connected { flock ->
-            // The Thinker screen asks for it also when the controls are on already.
+            // The Thinker screen asks for it also when motion is on already.
             repeat(2) {
                 assertTrue("Motion is on" in flock.send("arm", mapOf("keep" to true), ids = listOf("duck")) { it.live.online })
                 flock.nextState()

@@ -188,7 +188,7 @@ class GameTests {
         val duck = Duck(About("a", "A"), Live(games = listOf(GameName.ball, GameName.solo), play = play))
         assertEquals(listOf("Approach · 5.00 m away · 1 kick", ""), DriveGame.news(duck).map { it.detail })
         assertEquals(listOf("Play ball", "Wander"), DriveGame.all.filter { it.runs(duck) }.map { it.label })
-        assertTrue("the controls are off", DriveGame.all.none { it.canStart(duck) })
+        assertTrue("motion is off", DriveGame.all.none { it.canStart(duck) })
     }
 }
 

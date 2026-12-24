@@ -30,13 +30,15 @@ import technology.tiny.quack.look.BatteryLabel
 import technology.tiny.quack.look.DuckBadge
 import technology.tiny.quack.look.Theme
 
-/** A real duck needs a person's yes before it may move: where it stands, its battery, and whether motion stays on. */
+/** A real duck needs a person's yes before it may move: where it stands, and its battery. */
 @Composable
 fun EnableSheet(ids: List<String>, onDismiss: () -> Unit) {
     val flock = LocalFlock.current
     val ducks by remember(flock, ids) { derivedStateOf { flock.facts.filter { it.id in ids } } }
     val real = ducks.filter { it.isReal }
     var keep by rememberSaveable { mutableStateOf(true) }
+    // With an older dashboard motion ends with this connection, unless the person wants it to stay.
+    val asksToKeep = ids.any { flock.calm.duck(it)?.live?.control?.shared == false }
     Sheet(onDismiss, "Switch motion on for ${if (ducks.size == 1) ducks[0].name else "${ducks.size} ducks"}?") { close ->
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(20.dp)) {
             Section(
@@ -58,10 +60,10 @@ fun EnableSheet(ids: List<String>, onDismiss: () -> Unit) {
             }
             Section(
                 color = Theme.base,
-                footer = (if (keep) "You and the agents keep control through Stop, a closed app, a short loss of signal or a fall. Commands wait while the duck is unsafe or out of touch."
-                    else "Stop, a closed app, a fall or a lost link turns motion off until you switch it on again.") +
+                footer = (if (asksToKeep && !keep) "Stop, a closed app, a fall or a lost link switches motion off again."
+                    else "Motion is one switch for everybody who is signed in, and for agents. It stays on until somebody switches it off.") +
                     " Stop ends walking. It cannot cut the motors' power or interrupt a move that already runs.",
-            ) { switch("Keep motion on until I switch it off", keep) { keep = it } }
+            ) { if (asksToKeep) switch("Keep motion on until I switch it off", keep) { keep = it } }
         }
         // The sheet covers the Stop bar, and another duck may be walking.
         Row(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -71,7 +73,7 @@ fun EnableSheet(ids: List<String>, onDismiss: () -> Unit) {
     }
 }
 
-/** Switches motion on, and takes it over politely where another of the owner's screens holds it. */
+/** Switches motion on. With an older dashboard it first takes over politely where another of the owner's screens holds the duck. */
 fun AppModel.enable(ids: List<String>, keep: Boolean? = null) {
     val flock = flock ?: return
     attempt {

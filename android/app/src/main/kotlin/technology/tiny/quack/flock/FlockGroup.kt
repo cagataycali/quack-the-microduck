@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -104,16 +105,20 @@ fun FlockGroup(ask: (FlockRequest) -> Unit) {
                         }
                         Pick("Ducks that are online", "wifi") { choose { it.online } }
                         Pick("None", "circle") { choose { false } }
+                        val held = meant.filter { it.canRelease }
+                        if (held.isNotEmpty()) {
+                            HorizontalDivider(color = Theme.line)
+                            Pick("Switch motion off for ${held.map { it.name }.listed()}", "power") { choosing = false; ask(FlockRequest.Release(held.map { it.id })) }
+                        }
                     }
                 }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
-                val off = meant.filter { it.canTake }.map { it.id }
-                val held = meant.filter { it.canRelease }.map { it.id }
+                val off = meant.filter { it.canTake }
                 val able = !state.blocked
                 Act("Stop", "stop.fill", if (names.isEmpty()) "Stop" else "Stop $names", Theme.stop, meant.isNotEmpty()) { ask(FlockRequest.Stop(meant.map { it.id })) }
-                if (off.isNotEmpty()) Act(if (off.size == 1) "Enable" else "Enable ${off.size}", "power") { ask(FlockRequest.Enable(off)) }
-                if (held.isNotEmpty()) Act(if (held.size == 1) "Release" else "Release ${held.size}", "hand.raised.slash") { ask(FlockRequest.Release(held)) }
+                // With nobody able to move, the notice below has this button.
+                if (off.isNotEmpty() && able) Act(if (off.size == 1) "Switch motion on" else "Switch motion on for ${off.size}", "power", "Switch motion on for ${off.map { it.name }.listed()}") { ask(FlockRequest.Enable(off.map { it.id })) }
                 Act("Drive", "gamecontroller.fill", enabled = able) { model.go(Screen.drive) }
                 if (state.canSit) Act("Sit", "arrow.down.to.line", enabled = able) { model.send("seat", mapOf("name" to "sit")) { it.ready && it.live.seat == false } }
                 if (state.canStand) Act("Stand", "arrow.up.to.line", enabled = able) { model.send("seat", mapOf("name" to "stand")) { it.ready && it.live.seat == true } }

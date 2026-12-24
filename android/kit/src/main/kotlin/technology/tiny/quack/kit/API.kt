@@ -84,7 +84,7 @@ class API(
             override fun read(json: JSON): Stopped? = Stopped(json["ok"].bool ?: return null, json["message"].string ?: "", json["results"].list(Outcome) ?: emptyList())
         }
     }
-    /** Stops ducks at once; an empty list stops them all. `release` also lets go of kept controls. */
+    /** Stops ducks at once; an empty list stops them all. `release` also switches their motion off. */
     suspend fun stop(ducks: List<String> = emptyList(), release: Boolean = false): Stopped {
         val api = if (transport is NetworkTransport) API(dashboard, brake, consent) else this
         return api.call("POST", "/api/control/stop", Stopped, json("ducks" to ducks, "source" to "button", "release" to release), timeout = 6.0)
