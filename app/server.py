@@ -34,6 +34,7 @@ from .hardware import Hardware
 from .library import Library
 from .live_thinker import LiveThinker, Start
 from .moves import Lesson, Moves, tipped, verdict
+from .networks import router as network_routes
 from .protocol import LIGHTS, PAUSE, SOUNDS, TRACKS, Refused, Unsent
 from .recorder import router as recorder_routes
 from .sim import Simulator
@@ -172,6 +173,7 @@ def create_app(config: Config | None = None, device=None, hub=None, finder=None)
     app.include_router(agent_routes(lambda: agents))
     app.include_router(device_routes(lambda: agents, gate))
     app.include_router(firmware_routes(lambda: firmware, lambda req: visitor(req)))
+    app.include_router(network_routes(lambda: firmware.networks, gate))
     app.include_router(recorder_routes(lambda key: fleet.ducks[fleet.get(key).cfg.slug].recorder))
     app.add_middleware(LimitBody)
 

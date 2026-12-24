@@ -52,6 +52,10 @@ ANY_PARAMS = {
     "update.select": {"component": "daemon", "version": "1.2.3"},
     "net.connect": {"ssid": "Pond", "psk": "quack quack"},
     "net.forget": {"ssid": "Pond"},
+    "wifi.save": {"ssid": "Pond", "psk": "quack quack"},
+    "wifi.order": {"order": ["Pond", "Garden"]},
+    "wifi.use": {"ssid": "Pond"},
+    "wifi.forget": {"ssid": "Pond"},
     "pad.pair": {"mac": "AA:BB:CC:DD:EE:FF"},
     "robot.setMode": {"mode": "roller"},
     "robot.vetbookNote": {"text": "New left foot"},
@@ -103,7 +107,7 @@ async def test_every_call_has_one_way_to_the_robot(care, ctl, robot):
     care.link.answers.update({key: {"outcome": "applied", "to": "1.5.0"} for key in module.UPDATES})
     care.link.answers["robot.setMode"] = lambda p: robot.policies.update(p) or {"accepted": True}
     for name, spec in CALLS.items():
-        if name == "photo.get":
+        if name == "photo.get" or spec.listed:
             continue
         robot.sent.clear()
         care.link.sent.clear()

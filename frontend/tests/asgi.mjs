@@ -169,6 +169,7 @@ export async function bridge(page, mode = 'preview') {
     },
     camera: active => rpc({ action: 'camera', active }),
     bluetooth: on => rpc({ action: 'bluetooth', on }),
+    networks: on => rpc({ action: 'networks', on }),
     fall: () => rpc({ action: 'fall' }),
     /** It counts as a real duck, so only one person has its controls. */
     real: (duck, on) => rpc({ action: 'real', duck, on }),

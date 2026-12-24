@@ -19,6 +19,7 @@ type Links = {
   sim: boolean
   radio: boolean
   why: string
+  networks: boolean
   tags: Record<string, string>
 }
 type Topic = [

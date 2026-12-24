@@ -18,6 +18,7 @@ Find what you see, and what to do about it. Most of it is about real ducks.
 | The agent says gestures or moves are off | Turn the two switches back on in **Settings → What agents may do**, and look that **Motion** is on in **Drive**. |
 | The duck shows as offline | Check that it is on the same network and that its address has not changed. A DHCP reservation for the duck helps. [Bluetooth](deployment.md#bluetooth) is the fallback. |
 | The duck is not **Connected** under **Agents → Voice** | On the duck, run `journalctl -u duck-audio -n 50 --no-pager`. Check the hostname and slug in the service. Pair again if the key was replaced, and repeat [step 5](microduck-setup.md#speech-to-speech-on-the-duck) after an OS update. |
+| **Care → Wi-Fi** shows no **Saved networks** | The program that keeps them is not [set up](microduck-setup.md#several-wi-fi-networks), or its connection is gone. On the duck, run `journalctl -u duck-wifi -n 50 --no-pager`. Until it is back, the duck still joins the networks it knows. |
 
 Trouble with the app on your phone, such as installing, pairing, widgets or the watch? See the help for [iPhone](ios-support.md) or [Android](android-support.md).
 

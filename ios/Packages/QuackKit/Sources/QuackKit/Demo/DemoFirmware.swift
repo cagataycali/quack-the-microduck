@@ -51,7 +51,7 @@ extension DemoWorld {
         switch (r.method, part(2), r.path.count) {
         case ("GET", _, 2):
             let near = d.isReal && d.online
-            return DemoAnswer(["sim": .bool(!d.isReal), "radio": .bool(near), "link": near ? "wifi" : "", "why": .string(d.isReal && !d.online ? Self.away : ""), "tags": Self.tags, "receiver": "", "host": .string(d.host), "locked": false])
+            return DemoAnswer(["sim": .bool(!d.isReal), "radio": .bool(near), "link": near ? "wifi" : "", "why": .string(d.isReal && !d.online ? Self.away : ""), "networks": false, "tags": Self.tags, "receiver": "", "host": .string(d.host), "locked": false])
         case ("POST", _, 2):
             let name = r.body["call"].string ?? "", params = r.body["params"]
             return DemoAnswer(try await run(f) { try await self.call(d, name, params, peer) })

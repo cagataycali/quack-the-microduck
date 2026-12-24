@@ -58,7 +58,7 @@ internal suspend fun DemoWorld.firmwareAnswer(r: DemoRequest): DemoAnswer {
         "GET 2" -> {
             val near = d.isReal && d.online
             DemoAnswer(
-                json("sim" to !d.isReal, "radio" to near, "link" to if (near) "wifi" else "", "why" to if (d.isReal && !d.online) AWAY else "", "tags" to tags, "receiver" to "", "host" to d.host, "locked" to false),
+                json("sim" to !d.isReal, "radio" to near, "link" to if (near) "wifi" else "", "why" to if (d.isReal && !d.online) AWAY else "", "networks" to false, "tags" to tags, "receiver" to "", "host" to d.host, "locked" to false),
             )
         }
         "POST 2" -> run(f) { call(d, r.body["call"].string ?: "", r.body["params"], peer) }

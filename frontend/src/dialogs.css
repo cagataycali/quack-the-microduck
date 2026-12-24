@@ -762,6 +762,44 @@ dialog::backdrop {
 .sheet .line .section-actions {
   flex-shrink: 0;
 }
+.saved-networks {
+  margin-top: 26px;
+}
+.saved-networks h3 + .fine {
+  margin-top: 2px;
+}
+.saved-networks ol {
+  margin: 6px 0 26px;
+  padding: 0;
+  list-style: none;
+}
+.saved-networks li + li {
+  border-top: 1px solid var(--edge);
+}
+.sheet .saved-networks li span:first-child {
+  color: var(--ink);
+  font-weight: 550;
+}
+.saved-networks li small {
+  color: var(--sub);
+  font-weight: 400;
+}
+.saved-networks .line + form {
+  margin-top: 14px;
+}
+.saved-networks :is(.doing, .said, .error) {
+  margin-top: 14px;
+}
+.saved-networks .section-actions {
+  align-items: center;
+  gap: 4px 12px;
+}
+.saved-networks .section-actions .icon {
+  width: var(--tap-small);
+}
+.saved-networks .section-actions .icon + .icon {
+  margin-left: -8px;
+}
 .sheet .care details,
 .sheet .page > details,
 .sheet .run-review > details {

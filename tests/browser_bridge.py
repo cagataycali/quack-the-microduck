@@ -17,9 +17,10 @@ import httpx
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app import bluetooth, hub_sync, lane, server
+from app import bluetooth, firmware, hub_sync, lane, server
 from app.config import Config
 from app.library import Library
+from app.networks import Networks
 from app.protocol import Device, Move, Refused
 from app.sim import Simulator
 from tests.hub import DatasetHub, FakeHub, rolls_over
@@ -215,6 +216,34 @@ class LabLink(bluetooth.Link):
         return answer(method)
 
 
+class LabNetworks(Networks):
+    """The program on the duck that keeps its Wi-Fi networks. What it was asked is among the robot's calls."""
+
+    device = None
+    on = False
+
+    def __init__(self, fleet):
+        super().__init__(fleet)
+        self.rows = [
+            {"ssid": "Pond", "connected": True, "signal": 71},
+            {"ssid": "Ada’s phone", "connected": False, "signal": None},
+        ]
+
+    def connected(self, control):
+        return self.on
+
+    async def ask(self, control, what, params, wait):
+        self.device.asked.append(["wifi." + what, params])
+        names = [row["ssid"] for row in self.rows]
+        if what == "save" and params["ssid"] not in names:
+            self.rows.append({"ssid": params["ssid"], "connected": False, "signal": 40})
+        elif what == "order":
+            self.rows.sort(key=lambda row: params["order"].index(row["ssid"]))
+        elif what == "forget":
+            self.rows = [row for row in self.rows if row["ssid"] != params["ssid"]]
+        return {"networks": self.rows, **({"started": True} if what == "use" else {})}
+
+
 def forward(ws, key):
     try:
         while True:
@@ -275,6 +304,7 @@ def serve(cfg, telegram=None, lab=False):
         astra.react = react
     if lab:
         LabLink.device, bluetooth.Link = device, LabLink
+        LabNetworks.device, firmware.Networks = device, LabNetworks
         device.known["chirp"] = Move(
             "Chirp", 0.4, source=f"{ROLLING}#policy.onnx@{hub.sha(ROLLING)}", trusted=True, tipped=True
         )
@@ -389,6 +419,9 @@ def serve(cfg, telegram=None, lab=False):
                     emit(id=req["id"])
                 elif action == "bluetooth":
                     LabLink.on = req["on"]
+                    emit(id=req["id"])
+                elif action == "networks":
+                    LabNetworks.on = req["on"]
                     emit(id=req["id"])
                 elif action == "asked":
                     emit(id=req["id"], calls=device.asked)

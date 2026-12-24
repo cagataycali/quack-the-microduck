@@ -16,6 +16,8 @@ export type Care = {
   refresh: () => void
   radio: boolean
   why: string
+  /** The program that keeps its Wi-Fi networks answers. */
+  networks: boolean
 
   tags: Record<string, string>
   /** An update runs on the duck. Nothing may switch it off now. */

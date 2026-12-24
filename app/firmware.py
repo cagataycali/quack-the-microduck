@@ -7,14 +7,16 @@ import re
 import secrets
 import time
 from dataclasses import dataclass, field
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Response
 from fastapi import Request as Asked
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from . import support
 from .control import OFF
 from .lane import Management
+from .networks import Networks
 from .protocol import API_VERSION, Gone, Refused
 
 log = logging.getLogger(__name__)
@@ -215,6 +217,27 @@ class Network(Params):
     ssid: str = Field(min_length=1, max_length=32)
 
 
+SSID = Annotated[str, Field(min_length=1, max_length=32, pattern=r"^[^\x00-\x1f\x7f]+$")]
+
+
+class Saved(Params):
+    """A network for the list on the duck. No password means an open one, or the one it already has."""
+
+    ssid: SSID
+    psk: str | None = Field(default=None, pattern=r"^([\x20-\x7e]{8,63}|[0-9A-Fa-f]{64})$")
+
+    @field_validator("ssid")
+    @classmethod
+    def fits(cls, ssid):
+        if len(ssid.encode()) > 32:
+            raise ValueError("A network's name has at most 32 bytes")
+        return ssid
+
+
+class Order(Params):
+    order: list[SSID] = Field(min_length=1, max_length=64)
+
+
 class Pairing(Params):
     mac: str | None = Field(default=None, pattern=r"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$")
 
@@ -270,6 +293,8 @@ class Call:
     moves: bool = False
     homes: bool = False
     ends: bool = False
+    # Answered by the program that keeps the duck's Wi-Fi networks, see networks.py. Not by the robot's own software.
+    listed: bool = False
 
 
 def radio(takes=Params, says="", wait=20, **more):
@@ -360,6 +385,11 @@ CALLS = {
     "update.select": radio(Select, "Changed the software version", 300, ends=True),
     "net.connect": radio(Join, "Joined a Wi-Fi network", 100, ends=True),
     "net.forget": radio(Network, "Forgot a Wi-Fi network", ends=True),
+    "wifi.list": Call(wait=20, listed=True),
+    "wifi.save": Call(Saved, "Saved a Wi-Fi network", wait=30, listed=True),
+    "wifi.order": Call(Order, "Changed the order of its Wi-Fi networks", wait=30, listed=True),
+    "wifi.use": Call(Network, "Asked it to change its Wi-Fi network", wait=45, ends=True, listed=True),
+    "wifi.forget": Call(Network, "Forgot a Wi-Fi network", wait=30, ends=True, listed=True),
     "pad.pair": radio(Pairing, "Paired a gamepad", 45),
     "robot.setMode": radio(Wheels, "Changed between feet and skates", homes=True),
     "robot.vetbookNote": radio(Text, "Wrote a note into the lifetime record"),
@@ -410,6 +440,7 @@ class Firmware:
         self.fleet, self.library = fleet, library
         self.jobs = {}
         self.radios, self.scanning = {}, asyncio.Lock()
+        self.networks = Networks(fleet)
 
     def radio(self, control):
         device = control.device
@@ -516,7 +547,7 @@ class Firmware:
         if name == "photo.delete" and result.get("deleted") is not False:
             self.drop_photo(control, wire["name"])
         if spec.says:
-            if isinstance(result, dict) and result.get("started"):
+            if isinstance(result, dict) and result.get("started") and not spec.listed:
                 control.note(actor, "warning", f"{name} ended without confirmation")
             elif name in UPDATES:
                 control.note(actor, "care", f"{name} · {result.get('outcome', 'unconfirmed')}")
@@ -527,6 +558,8 @@ class Firmware:
         return result
 
     async def send(self, control, spec, name, wire):
+        if spec.listed:
+            return await self.networks.ask(control, name.removeprefix("wifi."), wire, spec.wait)
         control.request_link()
         try:
             if spec.radio or name in RECOVERY and not control.device.online() and not control.sim:
@@ -752,6 +785,7 @@ def router(firmware, visitor):
             "receiver": control.cfg.receiver,
             "host": control.cfg.host,
             "locked": firmware().fleet.locked(key),
+            "networks": firmware().networks.connected(control),
         }
 
     @api.post("/{key}")

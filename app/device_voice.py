@@ -1,6 +1,5 @@
 import asyncio
 import contextlib
-import hashlib
 import json
 import secrets
 import time
@@ -10,6 +9,7 @@ from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from .networks import fingerprint
 from .protocol import Refused
 from .voice import FRAME_BYTES, Hangup, Voice
 
@@ -232,10 +232,6 @@ def barge(text):
     dropped = event.get("dropped_ms")
     ok = type(dropped) is int and 0 <= dropped <= 3_600_000
     return {"type": "barge", "dropped_ms": dropped if ok else None}
-
-
-def fingerprint(control, token):
-    return hashlib.sha256(f"{control.cfg.robot_id}:{token}".encode()).hexdigest()
 
 
 class Devices:

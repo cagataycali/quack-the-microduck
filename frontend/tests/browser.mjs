@@ -2722,6 +2722,47 @@ async function care({
   await press('Join network')
   await agree('Join')
   await asked('net.connect', { ssid: 'Pond', psk: 'quack quack' })
+  // With its own list on the duck, networks are kept in an order and need not be in reach.
+  await service.networks(true)
+  await press('Refresh')
+  await says('Ada’s phone')
+  assert(await sheet.getByRole('button', { name: 'Move Pond up' }).isDisabled())
+  assert.equal(
+    await sheet.getByRole('button', { name: 'Use Ada’s phone now' }).count(),
+    0,
+    'It is not in reach',
+  )
+  await press('Move Ada’s phone up')
+  await asked('wifi.order', { order: ['Ada’s phone', 'Pond'] })
+  await sheet.locator('.saved-networks li').first().getByText('Ada’s phone').waitFor()
+  await press('Choose Garden')
+  assert.equal(await sheet.getByLabel('Wi-Fi password').count(), 0, 'An open network has no password')
+  await sheet.getByLabel('Name of the network').fill('Attic')
+  await sheet.getByLabel('Wi-Fi password').fill('quack quack')
+  await save('care-networks')
+  await checkA11y('care networks')
+  await press('Save network')
+  await asked('wifi.save', { ssid: 'Attic', psk: 'quack quack' })
+  await says(/Saved Attic/)
+  assert.equal(
+    await sheet.getByLabel('Wi-Fi password').inputValue(),
+    '',
+    'The password does not stay on the page',
+  )
+  await press('Use Attic now')
+  await agree('Change')
+  await asked('wifi.use', { ssid: 'Attic' })
+  await press('Forget Ada’s phone')
+  await agree('Forget it')
+  await asked('wifi.forget', { ssid: 'Ada’s phone' })
+  await sheet
+    .locator('.saved-networks li')
+    .filter({ hasText: 'Ada’s phone' })
+    .waitFor({ state: 'detached' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await save('care-networks-phone')
+  await checkA11y('care networks phone')
+  await page.setViewportSize({ width: 1440, height: 900 })
   await open('Lifetime')
   await sheet.getByLabel('New diary note').fill('Waxed the wheels')
   await press('Add note')

@@ -77,8 +77,15 @@ export const silent: Record<string, string> = {
   'Stale robot telemetry': 'It stopped answering. Is it still switched on and near its Wi-Fi?',
 }
 
-/** What a person should know about the duck, the most urgent first. The same rules as in the phone apps. */
-export function advise(duck: Duck, read: Readings, links: { radio: boolean; why: string; host: string }) {
+/**
+ * What a person should know about the duck, the most urgent first. The same rules as in the phone apps, which do not
+ * know about the list of networks yet.
+ */
+export function advise(
+  duck: Duck,
+  read: Readings,
+  links: { radio: boolean; why: string; host: string; networks?: boolean },
+) {
   const out: Advice[] = []
   const add = (...advice: Advice[]) => out.push(...advice)
   const { name, safety, readiness, health, control } = duck
@@ -112,7 +119,15 @@ export function advise(duck: Duck, read: Readings, links: { radio: boolean; why:
       button: 'Check again',
       go: 'retry',
     })
-    if (real && radio)
+    if (real && links.networks)
+      add({
+        level: 'idea',
+        title: 'It is switched on',
+        text: 'Only this dashboard does not reach it. It may be on another Wi-Fi network.',
+        button: 'Look at its networks',
+        go: 'wifi',
+      })
+    else if (real && radio)
       add({
         level: 'idea',
         title: 'Its settings still answer',

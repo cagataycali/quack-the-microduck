@@ -45,6 +45,8 @@ test('an offline duck gets a way to look for it', () => {
   const away = { online: false }
   assert.deepEqual(titles(away, {}, { ...links, host: '' }), ['Sky has no address yet'])
   assert.deepEqual(titles(away), ['Sky is offline', 'Its settings still answer'])
+  // Away on somebody's phone: the list of its networks answers from everywhere.
+  assert.deepEqual(titles(away, {}, { ...links, networks: true }), ['Sky is offline', 'It is switched on'])
   const [first] = advise(duck({ ...away, error: 'Check the robot, LAN and setup code' }), {}, links)
   assert(!first.text.includes('LAN'), 'Plain words for what the server says')
   assert.deepEqual(titles(away, {}, { ...links, radio: false }), [

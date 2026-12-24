@@ -257,6 +257,7 @@ The browser uses session cookies. A trusted local integration may use an `Author
 | `/api/recordings` | List and start recordings. Add `/stop` to finish, or an ID to read or delete one. |
 | `WS /ws/thinker` | Start a live interaction with a tab ID, duck, control generation and turn interval. Send microphone packets with optional simulation video and confirm each pending expression. |
 | `/api/agents/device` | Owners can download `/bridge`, pair a duck, start and end a call or revoke a pairing. |
+| `WS /ws/duck-wifi/{slug}` | Outbound connection of the program that keeps a duck's Wi-Fi networks, with the same pairing key. It carries network names, their order and new passwords. The dashboard stores none of them. |
 | `WS /ws/duck-audio/{slug}` | Outbound duck bridge connection using a device-specific pairing key. The dashboard opens the audio path after an owner starts a call. |
 | `WS /ws/voice` | Send the tab identity, then microphone samples. Returns speech as binary and events as JSON. |
 | `WS /ws` | State of every visible duck at 15 Hz, and commands. `to` maps each duck to the generation and stamp last seen. `{"watch": ["map"]}` adds a sense. A command over 4 KiB, such as a combo of 200 steps, is refused with a reason. The socket closes for more than 64 KiB, or for more than five of those within 10 seconds. The owner also gets the [suggestion chips](#suggestion-chips). |

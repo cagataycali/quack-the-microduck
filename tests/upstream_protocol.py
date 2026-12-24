@@ -377,6 +377,8 @@ async def test_dashboard_matches_upstream(tmp_path, hardware_config, store):
 
     care = []
     for name, spec in CALLS.items():
+        if spec.listed:
+            continue
         params = spec.takes.model_validate(ANY_PARAMS.get(name, {})).wire()
         care.append(
             (

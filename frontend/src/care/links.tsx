@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { api, titleCase, type DuckSettings } from '../api'
 import { Switch } from '../parts'
 import { away, Details, Line, Nearby, Reading, day, size, useJob, type Care } from './kit'
+import { SavedNetworks, type Saved } from './networks'
 
 type Net = {
   state: string
@@ -14,10 +15,13 @@ type Net = {
 }
 type Network = { ssid: string; signal: number; security: string; saved: boolean }
 
+const guide = 'https://cagataycali.github.io/quack-the-microduck/microduck-setup/#several-wi-fi-networks'
+
 export function WifiTopic({ care }: { care: Care }) {
   const [found, setFound] = useState<Network[]>([])
   const [ssid, setSsid] = useState('')
   const [psk, setPsk] = useState('')
+  const [looked, setLooked] = useState(0)
   const { run, busy, note } = useJob()
   const locked = found.find(n => n.ssid === ssid)?.security !== 'open'
   return (
@@ -73,112 +77,148 @@ export function WifiTopic({ care }: { care: Care }) {
           >
             Find networks
           </button>
-          <button class="text-btn" disabled={busy} onClick={() => void again()}>
+          <button
+            class="text-btn"
+            disabled={busy}
+            onClick={() => {
+              void again()
+              care.refresh()
+              setLooked(n => n + 1)
+            }}
+          >
             Refresh
           </button>
-          <Nearby care={care}>
-            {found.map(n => (
-              <div class="line" key={n.ssid + n.security}>
-                <span>
-                  {n.ssid || 'Hidden network'} · {n.signal}%{n.saved && ' · saved'}
-                </span>
-                <span class="section-actions">
-                  {n.saved && (
-                    <button
-                      class="text-btn"
-                      aria-label={'Forget ' + n.ssid}
-                      disabled={busy}
-                      onClick={() =>
-                        void run(
-                          'Forgetting',
-                          async () => {
-                            const result = await care.ask<{ started?: boolean }>('net.forget', {
-                              ssid: n.ssid,
-                            })
-                            if (result.started) {
-                              await again()
-                              return away
-                            }
-                            setFound(old => old.map(o => (o.ssid === n.ssid ? { ...o, saved: false } : o)))
-                            return 'Forgot ' + n.ssid
-                          },
-                          n.ssid === data.ssid
-                            ? [
-                                `${care.duck.name} uses this network now and will leave the dashboard. Forget it anyway?`,
-                                'Forget it',
-                                true,
-                              ]
-                            : undefined,
-                        )
-                      }
-                    >
-                      Forget
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    class="text-btn"
-                    aria-label={'Choose ' + n.ssid}
-                    aria-pressed={ssid === n.ssid}
-                    onClick={() => setSsid(n.ssid)}
-                  >
-                    Choose
-                  </button>
-                </span>
-              </div>
-            ))}
-            <label class="field">
-              Network to join
-              <input
-                value={ssid}
-                disabled={busy}
-                maxLength={32}
-                autoCapitalize="off"
-                spellcheck={false}
-                onInput={e => setSsid(e.currentTarget.value)}
-              />
-            </label>
-            {locked && (
-              <label class="field">
-                Wi-Fi password
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  value={psk}
-                  disabled={busy}
-                  maxLength={64}
-                  placeholder="Leave empty for a saved or open network"
-                  onInput={e => setPsk(e.currentTarget.value)}
+          {care.networks ? (
+            <Reading<{ networks: Saved[] }> key={looked} care={care} call="wifi.list">
+              {({ data: list, put }) => (
+                <SavedNetworks
+                  care={care}
+                  networks={list.networks}
+                  put={put}
+                  found={found}
+                  changed={() => void again()}
                 />
-              </label>
-            )}
-            <button
-              class="secondary"
-              disabled={busy || !ssid}
-              onClick={() =>
-                void run(
-                  'Joining ' + ssid,
-                  async () => {
-                    const result = await care.ask<{ started?: boolean }>('net.connect', {
-                      ssid,
-                      ...(psk && locked && { psk }),
-                    })
-                    setPsk('')
-                    const status = await care.ask<Net>('net.status').catch(() => null)
-                    await again()
-                    if (status?.ssid === ssid && !status.joining && status.ip4) return 'Joined ' + ssid
-                    return result.started ? away : 'Waiting for the network. Refresh to check the address.'
-                  },
-                  [
-                    `${care.duck.name} must stay on the dashboard’s network, or the dashboard loses it. Join ${ssid}?`,
-                    'Join',
-                  ],
-                )
-              }
-            >
-              Join network
-            </button>
-          </Nearby>
+              )}
+            </Reading>
+          ) : (
+            <>
+              <p class="fine">
+                {care.duck.name} can also keep several networks in an order that you choose. That takes a
+                small program on the duck, see{' '}
+                <a href={guide} target="_blank" rel="noreferrer">
+                  how to set it up
+                </a>
+                .
+              </p>
+              <Nearby care={care}>
+                {found.map(n => (
+                  <div class="line" key={n.ssid + n.security}>
+                    <span>
+                      {n.ssid || 'Hidden network'} · {n.signal}%{n.saved && ' · saved'}
+                    </span>
+                    <span class="section-actions">
+                      {n.saved && (
+                        <button
+                          class="text-btn"
+                          aria-label={'Forget ' + n.ssid}
+                          disabled={busy}
+                          onClick={() =>
+                            void run(
+                              'Forgetting',
+                              async () => {
+                                const result = await care.ask<{ started?: boolean }>('net.forget', {
+                                  ssid: n.ssid,
+                                })
+                                if (result.started) {
+                                  await again()
+                                  return away
+                                }
+                                setFound(old =>
+                                  old.map(o => (o.ssid === n.ssid ? { ...o, saved: false } : o)),
+                                )
+                                return 'Forgot ' + n.ssid
+                              },
+                              n.ssid === data.ssid
+                                ? [
+                                    `${care.duck.name} uses this network now and will leave the dashboard. Forget it anyway?`,
+                                    'Forget it',
+                                    true,
+                                  ]
+                                : undefined,
+                            )
+                          }
+                        >
+                          Forget
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        class="text-btn"
+                        aria-label={'Choose ' + n.ssid}
+                        aria-pressed={ssid === n.ssid}
+                        onClick={() => setSsid(n.ssid)}
+                      >
+                        Choose
+                      </button>
+                    </span>
+                  </div>
+                ))}
+                <label class="field">
+                  Network to join
+                  <input
+                    value={ssid}
+                    disabled={busy}
+                    maxLength={32}
+                    autoCapitalize="off"
+                    spellcheck={false}
+                    onInput={e => setSsid(e.currentTarget.value)}
+                  />
+                </label>
+                {locked && (
+                  <label class="field">
+                    Wi-Fi password
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      value={psk}
+                      disabled={busy}
+                      maxLength={64}
+                      placeholder="Leave empty for a saved or open network"
+                      onInput={e => setPsk(e.currentTarget.value)}
+                    />
+                  </label>
+                )}
+                <button
+                  class="secondary"
+                  disabled={busy || !ssid}
+                  onClick={() =>
+                    void run(
+                      'Joining ' + ssid,
+                      async () => {
+                        const result = await care.ask<{ started?: boolean }>('net.connect', {
+                          ssid,
+                          ...(psk && locked && { psk }),
+                        })
+                        setPsk('')
+                        const status = await care.ask<Net>('net.status').catch(() => null)
+                        await again()
+                        if (status?.ssid === ssid && !status.joining && status.ip4) return 'Joined ' + ssid
+                        return result.started
+                          ? away
+                          : 'Waiting for the network. Refresh to check the address.'
+                      },
+                      [
+                        `${care.duck.name} must stay on the dashboard’s network, or the dashboard loses it. Join ${ssid}?`,
+                        'Join',
+                      ],
+                    )
+                  }
+                >
+                  Join network
+                </button>
+              </Nearby>
+            </>
+          )}
           {note}
         </>
       )}

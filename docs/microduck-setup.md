@@ -2,7 +2,7 @@
 
 Do this once on each real duck, and it learns moves from everyone, draws its map and gets a voice.
 
-That is three things: [moves](moves.md) from anyone on Hugging Face, the [map](roam.md) it roams by, and [its own voice](duck-audio.md). Each part is optional. A duck walks, talks in chat and learns Pollen's moves without any of it.
+That is four things: [moves](moves.md) from anyone on Hugging Face, the [map](roam.md) it roams by, [its own voice](duck-audio.md), and [several Wi-Fi networks](#several-wi-fi-networks) to choose from. Each part is optional. A duck walks, talks in chat and learns Pollen's moves without any of it.
 
 ## Log in to the duck
 
@@ -153,3 +153,73 @@ The bridge keeps the microphone closed until a call or the Thinker asks for soun
 - **After an OS update,** repeat steps 5 and 6. An update replaces the system partition and removes the service, but the files in `/var/lib/robot/duck-audio` stay.
 - **To pair again,** press **Unpair** and **Pair**, repeat step 4, then run `sudo systemctl restart duck-audio`.
 - **To remove the bridge,** run `sudo systemctl disable --now duck-audio`, delete the service file the same way it was written, and remove `/var/lib/robot/duck-audio`.
+
+## Several Wi-Fi networks
+
+A duck can know several networks, for example your home and the hotspot of your phone. It joins the first one in reach by itself, also after a restart and without a dashboard. A small [program](../app/duck_wifi.py) on the duck lets you change that list under **Care → Wi-Fi**: add a network before you need it, move it up or down, use another one now, or forget it. When a network further up is in reach again, the program brings the duck back to it within a few minutes.
+
+The duck opens the connection to the dashboard, so the list also answers while the duck is on your phone's hotspot.
+
+!!! note "What works away from home"
+
+    To drive the duck and see through its camera, the dashboard's computer has to be on the same network as the duck. On another one the duck stays switched on, but the dashboard shows it as offline until it is back.
+
+The program needs the pairing key and the Python of [its voice](#speech-to-speech-on-the-duck), steps 1 to 4.
+
+1. From this repository on your computer, copy the program to the duck and log in.
+
+    ```sh
+    scp app/duck_wifi.py microduck@<duck-ip>:/tmp/duck_wifi.py
+    ssh microduck@<duck-ip>
+    ```
+
+2. On the duck, give the program a folder of its own. It runs as root, because only root may change networks, so nobody else may write there. Everything in it, Python and the key included, is therefore a copy.
+
+    ```sh
+    A=/var/lib/robot/duck-audio W=/var/lib/robot/duck-wifi
+    sudo install -d -m 700 "$W" &&
+    sudo cp -r --no-preserve=ownership "$A/python" "$W/" &&
+    sudo install -m 600 "$A/key" "$W/key" &&
+    sudo install -m 600 /tmp/duck_wifi.py "$W/duck_wifi.py" && echo installed
+    ```
+
+3. Start it at boot. Set your dashboard's hostname and the duck's slug first.
+
+    ```sh
+    DASHBOARD=duck.example.com SLUG=duck
+    sudo mount -o remount,rw / &&
+    sudo tee /etc/systemd/system/duck-wifi.service >/dev/null <<EOF &&
+    [Unit]
+    Description=Quack the MicroDuck Wi-Fi networks
+    After=NetworkManager.service
+    RequiresMountsFor=/var/lib/robot
+
+    [Service]
+    WorkingDirectory=/var/lib/robot/duck-wifi
+    Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 HOME=/tmp
+    ExecStart=/var/lib/robot/duck-wifi/python/bin/python3 -I /var/lib/robot/duck-wifi/duck_wifi.py wss://$DASHBOARD/ws/duck-wifi/$SLUG --key-file /var/lib/robot/duck-wifi/key
+    Restart=always
+    RestartSec=10
+    CapabilityBoundingSet=
+    NoNewPrivileges=yes
+    ProtectSystem=strict
+    ReadWritePaths=/var/lib/robot/network
+    ProtectHome=yes
+    PrivateTmp=yes
+    PrivateDevices=yes
+    RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+    [Install]
+    WantedBy=multi-user.target
+    EOF
+    sudo systemctl daemon-reload && sudo systemctl enable duck-wifi
+    sudo mount -o remount,ro /
+    sudo systemctl restart duck-wifi && journalctl -u duck-wifi -n 20 --no-pager
+    ```
+
+Open **Care → Wi-Fi**. The page now shows **Saved networks**.
+
+- **Passwords** stay on the duck, in `/var/lib/robot/network`, where only root can read them. The dashboard passes a new one on and does not store it.
+- **After an OS update,** repeat step 3. The networks and their order stay.
+- **After pairing again,** repeat the line with `key` in step 2, then run `sudo systemctl restart duck-wifi`.
+- **To remove it,** run `sudo systemctl disable --now duck-wifi`, delete the service file the same way it was written, and remove `/var/lib/robot/duck-wifi`. The duck keeps its networks and their order.
