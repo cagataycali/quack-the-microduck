@@ -71,6 +71,12 @@ class OrderTests {
         assertNotNull(asks(Order(Order.Kind.play, "pip", "solo"))); assertNull(asks(Order(Order.Kind.play, "pip", "theremin")))
         for (kind in listOf(Order.Kind.stop, Order.Kind.endGame, Order.Kind.check, Order.Kind.look)) assertNull(asks(Order(kind, "pip", "up")))
     }
+    /** The duck last shown may not be the one that walks. */
+    @Test fun stopWithoutANameIsForEveryDuck() {
+        val c = catalog(entry("pip"), entry("dot"))
+        assertNull(Order(Order.Kind.stop).meant(c)); assertNull(Order(Order.Kind.stop, "").meant(c))
+        assertEquals("pip", Order(Order.Kind.look, what = "up").meant(c)?.id)
+    }
     @Test fun aNameIsAsGoodAsAnId() {
         val c = catalog(entry("a1").copy(name = "Pip"), entry("b2").copy(name = "Dot", moves = listOf(Move("bow", "Bow"))))
         assertEquals("b2", Order(Order.Kind.stop, "dot").meant(c)?.id)

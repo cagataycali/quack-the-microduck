@@ -8,7 +8,7 @@ package technology.tiny.quack.kit
  */
 data class Order(
     val kind: Kind,
-    /** An id or a name. Without one it is the duck last shown in the app. */
+    /** An id or a name. Without one it is the duck last shown in the app, but Stop is for every duck then. */
     val duck: String? = null,
     /** The direction, place, action, steps, words, game or screen. */
     val what: String = "",
@@ -44,8 +44,10 @@ data class Order(
     /** Seconds it may take. A trip or a long combination needs its time; the rest is over soon. */
     val patience: Double get() = if (kind == Kind.send || kind == Kind.combo) 300.0 else 24.0
 
+    /** The one duck it is for. Null when this phone does not know it, and for a Stop that names none: that one is for all. */
     fun meant(catalog: Catalog = Catalog.saved()): Catalog.Entry? {
         if (!duck.isNullOrEmpty()) return catalog.ducks.firstOrNull { it.id == duck || it.name.equals(duck, ignoreCase = true) }
+        if (kind == Kind.stop) return null
         val action = ActionEntity(what)
         return when {
             kind == Kind.make && action.kind == ActionEntity.Kind.move -> catalog.duck(null) { can -> can.moves.any { it.name == action.step } }

@@ -19,7 +19,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import technology.tiny.quack.AppCase
+import technology.tiny.quack.DuckCase
 import technology.tiny.quack.Server
 import technology.tiny.quack.app.AppModel
 import technology.tiny.quack.app.Screen
@@ -40,7 +40,7 @@ import technology.tiny.quack.system.widget.WidgetSettings
 import technology.tiny.quack.system.widget.Widgets
 
 /** What works without the app's screens: commands, notifications and other apps, against a simulated and a pretend real duck. */
-class OutsideTaps : AppCase() {
+class OutsideTaps : DuckCase() {
     private fun start(server: Server = sim) {
         main { Vault.defaults["lastDuck"] = null; Outside.clear() }
         open(server, Screen.shortcuts)
@@ -79,6 +79,19 @@ class OutsideTaps : AppCase() {
         card()!!.press("Stop")
         eventually("it stands") { sim.state().at("control.combo") == null }
         eventually("the card is gone") { Ongoing.cards.isEmpty() }
+    }
+    /** The buttons outside the app say "Stop all ducks". The duck shown last may not be the one that walks. */
+    @Test fun stopReachesADuckThatIsNotShown() = withPuddle { id ->
+        start()
+        main { AppModel.shared.enable(listOf("duck", id)) }
+        eventually("Puddle may move") { sim.state(id).bool("control.armed") && AppModel.shared.flock!!.duck(id)?.ready == true }
+        assertEquals("Duck is the one shown last", "duck", Catalog.saved().duck(null)?.id)
+        main { QuackService.order(context, walking.copy(duck = id)) }
+        eventually("Puddle walks") { sim.state(id).at("control.combo") != null }
+        val said = order(Order(Order.Kind.stop))
+        assertTrue("$said", said is Outcomes.State.Done)
+        // Not after the walk has ended by itself.
+        eventually("Puddle stands", 2.0) { sim.state(id).at("control.combo") == null }
     }
     /** The dashboard hangs. The person has to hear that, and the button for another try has to work. */
     @Test fun stopThatDoesNotArriveSaysSo() {
