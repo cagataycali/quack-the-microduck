@@ -52,6 +52,8 @@ export function Chat({
   cfg,
   open,
   setOpen,
+  message,
+  setMessage,
   show,
   notify,
   onCall,
@@ -63,6 +65,9 @@ export function Chat({
   cfg: Access
   open: boolean
   setOpen: (value: boolean) => void
+  /** What is being written. The camera view writes picked tags into it. */
+  message: string
+  setMessage: (change: string | ((old: string) => string)) => void
   /** Tells the page that the microphone is on, so that every dialog can show it. */
   onCall: (call: Hearing | null) => void
 }) {
@@ -70,7 +75,6 @@ export function Chat({
   const [more, setMore] = useState(false)
   const cursor = useRef(0)
   const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState('')
   /** Several may run at once, so that a new wish can change what the duck is still at. */
   const [asks, setAsks] = useState<Ask[]>([])
   const [following, setFollowing] = useState(true)

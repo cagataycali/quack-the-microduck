@@ -37,12 +37,18 @@ The source of truth is `../app` (server) and `../frontend/src` (how the web clie
 **Who may drive.** Everyone who is signed in, and the newest press counts. Nobody holds a duck for themselves: `busy` is always false and `holder` null. `paused` means that motion is switched off for everybody, which only the owner's `release: true` does, and `arm` switches it on again. Stop leaves it on and raises `epoch`. `by` names somebody else who moves the duck now, and `next` lists what waits. A dashboard from before 23 December 2026 still gives one connection the controls, which the apps also understand.
 
 ## Other sockets
-- `/ws/video?duck=<id>`: send the text `next`, receive one JPEG, repeat. Closes with 1013 when there is no fresh frame. The browser can also request `tags` for a JSON header followed by the JPEG. The apps continue to use `next`.
+- `/ws/video?duck=<id>`: send the text `next`, receive one JPEG, repeat. Closes with 1013 when there is no fresh frame. Send `tags` instead of `next` to get a JSON text before each JPEG: `{frame_time, frame_age_ms, wait_ms, unavailable, apriltags}`. `apriltags` is null or `{size: [w, h], tags: [{id, name, corners_px, center_px, axes_px, distance_m}], issue, lens_corrected, lane}` in pixels of exactly that JPEG. `name`, `axes_px` and `distance_m` can be null. A dashboard from before AprilTags closes with 1008: go on with `next`. The server waits up to 5 s for a new picture, because a duck can be on a phone's hotspot, so wait longer than that before connecting again.
 - `/ws/voice`: send `flock.peer` as text. Receive JSON `ready {input, output, barge}` (sample rates), `reply`, `flush` (drop unplayed sound), `transcript {role: user|reply, id, text, final}`, `tool {name, ok, text}`, `end {text}`, and binary PCM16 mono at `output` Hz. Send binary PCM16 mono at `input` Hz in frames of at most 4096 bytes, and `{"type":"barge","dropped_ms":n}` when the person talks over the reply. See `voice.ts` and `media.ts` (`EchoGuard`).
 - `/ws/thinker`: the live Thinker session. First text `{"peer","duck","epoch","seconds":4|6|15|30|60}`, then `ready {fps, rate, seconds, chunk_bytes, jpeg_bytes, microphone: duck|browser}`. Then `fps` packets a second: 4 bytes big-endian length, PCM16 at `rate` for 1/fps s, and for a **simulated** duck also a JPEG of the phone's camera. Split into messages of `chunk_bytes`. Answer `confirm {id}` with that id as text. Also `thinking {turn}`, `reaction {expression, message, …}`, `retry {seconds}`, `stale`, `end {text}`. See `interaction.ts` and `app/live_thinker.py`.
 
 ## HTTP
 See `API.swift`; every endpoint is there: control, chat (`ask` streams), agents, notes, settings, ducks, friends, moves, runs, recordings and care (`firmware` calls the robot's own software by name; the list is `CALLS` in `app/firmware.py`, and `frontend/src/care/*.tsx` shows how each is used).
+
+A duck's state has two more parts that older dashboards do not send:
+- `found`: `{words, state: looking|ok|unavailable, boxes: [{label, box: [x0, y0, x1, y1]}], age_ms, moved}` while Locate Anything looks through its camera. Boxes are shares of the picture. `moved` means that the duck has walked since, so they no longer fit. `PUT /api/look/<duck>` with `{words: [...]}` says what to look for, an empty list means everything.
+- `away`: the duck is on another Wi-Fi and is reached over the internet. Its answers take longer, and its local address is of no use.
+
+A message to the agents names a tag as `Sock basket (tag 198)`, or `tag 7` without a name. Both apps and the web page write it that way.
 
 Run samples can include an optional `apriltags` reading for the image at `image_t`. It is null in the demo and absent in older runs.
 

@@ -68,6 +68,7 @@ async def test_real_provider_conversation_against_aws_schema(config, store, monk
     assert image == {"format": "jpeg", "source": {"bytes": device.frame}}
     assert set(t["toolSpec"]["name"] for t in first["toolConfig"]["tools"]) == {
         "duck_look",
+        "duck_look_at",
         "duck_stop",
         "duck_get_up",
         "duck_map",

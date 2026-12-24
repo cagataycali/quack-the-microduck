@@ -14,6 +14,7 @@ from app import episodes
 from app.control import Command, Controller
 from app.dataset import archive, listing, timeline
 from app.episodes import connect
+from app.finder import Look
 from app.recorder import Recorder
 from app.sim import Simulator
 from scripts.export_dataset import exclude
@@ -185,13 +186,30 @@ async def test_runs_keep_the_camera_odometry_imu_map_and_depth(hardware_config, 
             "impact_guard": [0] * 15,
         }
     )
+    look = Look(
+        words=["sock"], state="ok", boxes=[{"label": "cup", "box": [0, 0, 1, 1]}], taken=time.monotonic()
+    )
+    ctl.finder = SimpleNamespace(at=lambda slug: look, packet=lambda control: None)
+    robot.sensors["imu"] = {"sensor": "LSM6DSV16X", "hz": 60}
+    robot.imu = {
+        "seq": 5,
+        "t_ns": 7,
+        "gyro": [0.1, 0.0, 0.0],
+        "accel": [0.0, 0.0, 9.8],
+        "quat": [1, 0, 0, 0],
+    }
+    robot.samples["imu"] = time.monotonic() + 9
     try:
         robot.frame, robot.frame_time = b"jpeg", time.monotonic()
         for action in ("arm", "head"):
             await ctl.perform(peer, Command(action=action, epoch=ctl.epoch, stamp=time.monotonic(), yaw=5))
         ctl.effect_until = time.monotonic() + 5
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(0.2)
+        # The answer about a picture of this run arrives. The one before was about a picture from before it.
+        look.taken, look.boxes = time.monotonic() - 0.1, [{"label": "sock", "box": [0.1, 0.2, 0.3, 0.4]}]
+        await asyncio.sleep(0.3)
         key = ctl.capture.key
+        assert robot.watched("camera"), "Locate Anything looks during a run also when nobody watches"
         assert ctl.read_until > time.monotonic(), (
             "Recording the camera keeps the video coming while it plays"
         )
@@ -202,13 +220,24 @@ async def test_runs_keep_the_camera_odometry_imu_map_and_depth(hardware_config, 
         run = json.loads(z.read(f"episodes/{key}/run.json"))
         frames = [json.loads(line) for line in z.read(f"episodes/{key}/frames.jsonl").splitlines()]
         schema = json.loads(z.read("schema.json"))
+    with ZipFile(io.BytesIO(b"".join(archive(fleet.dataset.path, [key], {"camera"})))) as z:
+        whole = [json.loads(line) for line in z.read(f"episodes/{key}/frames.jsonl").splitlines()]
+        talk = json.loads(z.read(f"episodes/{key}/ecot.json"))
+    assert {frame["found"] for frame in frames} == {None}, (
+        "What was found in a picture is shared with the pictures"
+    )
+    [(at, found)] = [(frame["t"], frame["found"]) for frame in whole if frame["found"]]
+    assert found["words"] == ["sock"] and found["boxes"] == look.boxes and at - 0.3 < found["image_t"] < at
+    assert json.loads(talk["messages"][2]["content"])["observation"]["found"] == found
+    assert run["setup"]["head_imu"]["sensor"] == "LSM6DSV16X"
+    assert frames[-1]["head_imu"] == {k: robot.imu[k] for k in ("t_ns", "gyro", "accel", "quat")}
     assert run["setup"]["camera"]["intrinsics"]["fx"] == 900 and run["setup"]["model"]["tof_beams"]
     last = frames[-1]
     assert len(last["odom"]["position"]) == 3 and last["imu"]["gyro"] == [None, 0.0, 0.1]
     assert len(last["map_pose"]) == 3 and last["map_lost"] is None
     assert last["depth"]["rows"] * last["depth"]["cols"] == len(last["depth"]["mm"])
     assert last["sensor_frames"]["tof"]["quat"] and last["impact_guard"] == [0] * 15
-    assert {"odom", "imu", "map_pose", "depth", "setup"} <= schema.keys()
+    assert {"odom", "imu", "head_imu", "found", "map_pose", "depth", "setup"} <= schema.keys()
 
 
 @run_async

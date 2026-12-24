@@ -32,6 +32,7 @@ from .fleet import REMOTE, Fleet, summary
 from .live_thinker import convert
 from .moves import Lesson, Moves
 from .protocol import GAMES, LIGHTS, SOUNDS, TRACKS, Refused, Unsent
+from .tags import number_of
 from .tools import tool
 
 IDLE_SECONDS = providers.TIMEOUT
@@ -422,7 +423,7 @@ def make_tools(
 
         Steps are short texts. They can be any expression, any sound, any move the duck has learned by its
         name, or one of: "look left|right|up|down|ahead", "walk forward|back|left|right SECONDS",
-        "turn left|right DEGREES", "go to X Y" or "go to PLACE" on the duck's map, "explore",
+        "turn left|right DEGREES", "look at TAG", "turn to TAG", "go to X Y" or "go to PLACE" on the duck's map, "explore",
         "look all around", "sit", "stand", "lean left|right|forward|back", "crouch", "stretch",
         "straighten", "open beak", "close beak", "COLOR light", "light off", "wheee SECONDS", "wait SECONDS".
         Body poses end when the duck walks and at the end of the combination. The duck stands up or sits down
@@ -436,6 +437,27 @@ def make_tools(
                 as in "no, turn left". A learned move that plays goes on to its end either way.
         """
         return await perform("perform", name, steps, when)
+
+    @tool
+    async def duck_look_at(tags: list[str], body: bool = False, name: str = "", when: str = "next") -> dict:
+        """Turn a duck to an AprilTag that its camera sees or that is close by: the head alone, or the whole duck. With
+        several tags it goes from one to the next. People pick tags in the camera picture, which writes them into their
+        message like "Sock basket (tag 198)".
+
+        Args:
+            tags: Each tag's name or number, in this order.
+            body: True also turns the body, on its legs, until it faces the tag. False moves only the head.
+            name: A duck's name, several names separated by commas, or "all".
+            when: "next" lines it up after what the duck is at, "now" ends that. See duck_perform.
+        """
+        if unknown := [tag for tag in tags if number_of(tag) is None]:
+            return report(
+                "look at", False, f"There is no tag “{unknown[0][:40]}”. Use its number, such as 198."
+            )
+        way = "turn to" if body else "look at"
+        # A moment at each of them, so that it can be seen which one it means.
+        wanted = [step for tag in tags for step in (f"{way} tag {number_of(tag)}", "wait 1")][:-1]
+        return await perform("look at", name, wanted, when)
 
     @tool
     async def duck_expression(expression: str, name: str = "") -> dict:
@@ -1047,6 +1069,7 @@ def make_tools(
         duck_place,
         duck_report,
         duck_look,
+        duck_look_at,
         duck_expression,
         duck_sound,
         duck_light,

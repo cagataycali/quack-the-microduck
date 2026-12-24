@@ -34,11 +34,13 @@ SCHEMA = {
     "media": "ecot.json media: where camera.mp4 and microphone.wav are in the archive, null when missing or not shared. Each control's _meta.time_span is its start and end in seconds from run start, the clock both files use.",
     "odom": "The robot's own odometry: position [x, y, z] in metres and yaw in radians, from where it started.",
     "imu": "Body IMU: gyro in rad/s and orientation quaternion [w, x, y, z].",
+    "head_imu": "IMU in the head: gyro in rad/s, accel in m/s2 and orientation quaternion [w, x, y, z] in a world of its own. t_ns is the robot's clock, as in robot.state. Null without a reading from the last half second. run.json setup.head_imu names the chip. LSM6DSV16X: x forward, y left, z up in the level head. BMI088: the chip's own tilted axes. sensor_frames.head_imu places them on the body.",
     "map_pose": "[x, y, yaw] on the SLAM map in metres and radians, null while map_lost says why it is unknown.",
     "route": "The planned navigation path ahead, [x, y] map metres from the duck, null with no trip.",
     "depth": "Time-of-flight grid: rows, cols and mm row by row, null for invalid zones. run.json setup.model.tof_beams holds each zone's direction.",
     "sensor_frames": "Camera, ToF and head IMU poses on the body: pos [x, y, z] in metres and quat [w, x, y, z].",
     "detections": "Boxes seen in the camera image from the robot's detectors and YOLOX: label, score and box [x0, y0, x1, y1] from 0 to 1.",
+    "found": "Boxes from Locate Anything: label and box [x0, y0, x1, y1] from 0 to 1, no score. Each answer stands once, in the frame where it arrived. It is about the picture at its own image_t, a second or so earlier. words is what somebody had asked for, empty for its list of things at home. Null without a new answer.",
     "apriltags": "36h11 IDs, corners_px and the arrow tips axes_px (X right, Y up, Z out of the tag), name and distance_m from the camera for tags of the printed set, in the JPEG at image_t, or null without a fresh reading. Lane bar_camera_mm is an estimate from the camera (right, down, forward). image_to_lane maps lens-corrected pixels, when calibrated, to mm towards the basket and left.",
     "setup": "run.json setup: camera size, rotation and calibrated intrinsics, robot model geometry and ToF sensor info.",
 }
@@ -105,7 +107,7 @@ def shared(run, frames, events, share):
     if "camera" not in share:
         run["images"] = 0
         footage["video"] = None
-        frames = [{**f, "image": None, "image_t": None, "apriltags": None} for f in frames]
+        frames = [{**f, "image": None, "image_t": None, "apriltags": None, "found": None} for f in frames]
     if "audio" not in share:
         footage["audio"] = None
     if "text" not in share:
@@ -131,6 +133,14 @@ def timeline(db, key):
     for event in events:
         event["frame_index"] = max(0, bisect_right(times, event["t"]) - 1)
     return frames, events
+
+
+# What a conversation tells of a tag. All of it is in frames.jsonl.
+SAID = ("id", "name", "distance_m", "center_px")
+
+
+def newest(frames):
+    return next((frame["found"] for frame in reversed(frames) if frame.get("found")), None)
 
 
 def ecot(index, run, frames, events):
@@ -162,9 +172,15 @@ def ecot(index, run, frames, events):
             {**said, "tool_calls": [{"type": "function", "id": key, "function": fn}], "_meta": meta}
         )
         observed = frames[hi]
+        tags, found = (observed.get("apriltags") or {}).get("tags"), newest(frames[lo : hi + 1])
         result = {
             "observation": {
-                k: observed[k] for k in ("policy", "applied", "limited_by", "safety", "detections", "image")
+                **{
+                    k: observed[k]
+                    for k in ("policy", "applied", "limited_by", "safety", "detections", "image")
+                },
+                **({"apriltags": [{k: tag.get(k) for k in SAID} for tag in tags]} if tags else {}),
+                **({"found": found} if found else {}),
             }
         }
         if key in results:

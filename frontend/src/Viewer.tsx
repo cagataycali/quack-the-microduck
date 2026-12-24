@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Show } from './Controls'
 import { Icon, Face, type IconName } from './icons'
+import type { Picks } from './AprilTags'
 import { LiveFeed } from './LiveFeed'
 import { LookFor } from './LookFor'
 import { MapView } from './MapView'
@@ -150,6 +151,7 @@ export function Viewer({
   frame,
   setFrame,
   endReplay,
+  picks,
 }: {
   robot: Flock
   show: Show
@@ -157,6 +159,8 @@ export function Viewer({
   frame: Frame | null
   setFrame: (frame: Frame) => void
   endReplay: () => void
+  /** Lets somebody press a tag in the camera picture to write about it. */
+  picks?: Picks
   cfg: Access
   view: Scene
   setView: (view: Scene) => void
@@ -235,6 +239,7 @@ export function Viewer({
           name={name}
           record={can(cfg, 'runs') ? notify : undefined}
           mini={!camera}
+          picks={picks}
           onFresh={setFresh}
           select={() => setView('camera')}
           finder={s.found && <LookFor key={s.id} duck={s} found={s.found} notify={notify} />}

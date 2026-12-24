@@ -20,12 +20,19 @@ In `frames.jsonl`, `apriltags` refers to the JPEG at `image_t`, which can preced
 - `lane.image_to_lane` maps a pixel on the deck to millimetres towards the basket and left of the centre line, measured from the near edge. For `lens_corrected` readings, undistort the pixel first using the supplied JPEG-scale `camera_matrix` and `distortion`. Keep the result in pixel coordinates. Multiply the matrix by `[u, v, 1]` and divide by the third component.
 - `lane.bar_px` outlines the printed reference at (65, 0) mm. `bar_camera_mm` estimates its centre relative to a calibrated camera, in right, down and forward order. It is null without a consistent camera pose. It does not locate the sock or verify a grasp.
 
+## Match readings with pictures
+
+- `head_imu` is the newest reading of the sensor in the head, at most half a second old. `t_ns` is the robot's own clock. The program on the duck that keeps [its Wi-Fi networks](microduck-setup.md#several-wi-fi-networks) brings it. Without that program it is null.
+- `found` stands in the frame where an answer of Locate Anything arrived, once for each answer. It is about the picture at its own `image_t`, about a second earlier, so draw it on that one: `camera/`, or `camera.mp4` at that second. `words` is what somebody had asked for. When it is empty, the answer is about its list of things at home. Boxes are shares of the picture, without a score.
+- Both `found` and `apriltags` belong to the camera. An export without the camera leaves them out.
+
 ## What is recorded
 
 A run starts with an accepted command and ends after one idle second or when control ends. Combos, games and driving all count. Every run keeps:
 
-- **Sensors** at 10 Hz: joints, servo targets, currents and velocities, odometry, body IMU, the pose on the SLAM map, the planned route, the depth grid, sensor poses, safety, detections, impact guard, loop rate and battery.
+- **Sensors** at 10 Hz: joints, servo targets, currents and velocities, odometry, the IMU in the body and the one in the head, the pose on the SLAM map, the planned route, the depth grid, sensor poses, safety, detections, impact guard, loop rate and battery.
 - **Camera frames**: one JPEG per sample, from the existing feed.
+- **What is in the picture**: every [AprilTag](#check-the-printed-lane) with corners, name and distance, and the boxes of [Locate Anything](deployment.md#choose-what-it-recognises) where that is set up. It looks for as long as a run records, also when nobody watches.
 - **Video**: every frame a real duck's camera sends, at its own frame rate, as H.264 in an MP4.
 - **Sound**: a real duck's microphone through its [audio bridge](duck-audio.md), as a 16 kHz WAV. With no bridge connected, the run has no sound.
 - **Text**: what you asked in chat, on Telegram or by voice, what the agent said and reasoned before each command, public tool responses and its answer.

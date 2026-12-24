@@ -61,6 +61,7 @@ UPDATE runs SET status='interrupted' WHERE status='active';
 ADDED = {"setup": "{}", "title": "", "prompt": "", "footage": "{}"}
 # What exports and syncs share, each on unless the owner turns it off.
 SHARED = ("camera", "audio", "text")
+HEAD_IMU = ("t_ns", "gyro", "accel", "quat")
 trace = ContextVar("trace", default=None)
 origin = ContextVar("origin", default=None)
 
@@ -147,6 +148,7 @@ def setup(device):
             "camera": {k: v for k, v in device.video.items() if k not in ("mono_ns", "real_ns")},
             "model": device.model,
             "depth": device.sensors.get("depth"),
+            "head_imu": device.sensors.get("imu"),
         }
     )
 
@@ -270,6 +272,8 @@ class Capture:
         self.title, self.prompt = title or task, prompt
         self.began = self.last = self.due = now
         self.image_time, self.image_index = None, None
+        # The picture that Locate Anything answered about last.
+        self.found_time = now
         self.count = 0
         self.calls = set()
         self.thought_at = 0
@@ -374,6 +378,22 @@ class Capture:
             self.calls.remove(call)
             self.event("tool_result", call=call, ok=ok, result=public_text(text))
 
+    def found(self):
+        """A new answer of Locate Anything, once. It is about a picture from a second or so before."""
+        finder, device = self.control.finder, self.control.device
+        if not finder or self.control.sim:
+            return None
+        device.watch("camera")
+        look = finder.at(self.control.cfg.slug)
+        if look.state != "ok" or look.taken <= self.found_time:
+            return None
+        self.found_time = look.taken
+        return {
+            "image_t": round(look.taken - self.began, 6),
+            "words": [word for word in look.words if public_text(word)],
+            "boxes": look.boxes,
+        }
+
     def sample(self, now):
         c = self.control
         d = c.device
@@ -400,6 +420,7 @@ class Capture:
             "room": s.get("sim_room"),
             "odom": s.get("odom"),
             "imu": s.get("imu"),
+            "head_imu": {k: d.imu.get(k) for k in HEAD_IMU} if d.imu and fresh(d, "imu", now) else None,
             "map_pose": [round(v, 4) for v in pose] if pose else None,
             "map_lost": self.where.lost() or None,
             "route": [[round(v, 4) for v in point] for point in c.route()] or None,
@@ -414,6 +435,7 @@ class Capture:
             "safety": {k: safety.get(k) for k in ("fallen", "picked_up", "limp", "gravity")},
             "games": list(c.games),
             "detections": d.boxes(),
+            "found": self.found(),
             "step": c.show.at if c.show else None,
             "stance": dict(c.stance),
             "api_version": d.version.get("api_version"),

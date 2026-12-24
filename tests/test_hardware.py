@@ -87,8 +87,12 @@ def test_only_valid_packets_refresh_telemetry():
     assert device.snapshot() == b"jpeg"
     device.frame_time -= 2
     assert device.snapshot() is None
+    rpc.close()
     device.clear()
-    assert not device.online() and not device.state and not device.snapshot()
+    rpc.receive(json.dumps({"method": "robot.state", "params": good}))
+    assert not device.online() and not device.state and not device.snapshot(), (
+        "A late message counts no more"
+    )
 
 
 @run_async

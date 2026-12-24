@@ -1,5 +1,6 @@
 import { useMemo } from 'preact/hooks'
 import { Icon } from './icons'
+import type { Named } from './mention'
 import { apart } from './steady'
 import './apriltags.css'
 
@@ -43,7 +44,7 @@ function Arrow({ from, to, name, font }: { from: Point; to: Point; name: string;
     `${to[0] - head * (x + side * y * 0.6)},${to[1] - head * (y - side * x * 0.6)}`
   const path = `M${from}L${to}M${wing(1)}L${to}L${wing(-1)}`
   return (
-    <g class={'axis-' + name.toLowerCase()}>
+    <g class={'axis-' + name.toLowerCase()} aria-hidden="true">
       <path class="casing" d={path} />
       <path d={path} />
       <text x={to[0] + x * font * 0.6} y={to[1] + y * font * 0.6 + font * 0.28} font-size={font * 0.8}>
@@ -69,7 +70,10 @@ function labels(tags: Tag[], font: number, w: number, h: number) {
   })
 }
 
-export function TagOverlay({ reading }: { reading: Reading }) {
+/** What pressing a tag does. */
+export type Picks = { has: (tag: Named) => boolean; toggle: (tag: Named) => void }
+
+export function TagOverlay({ reading, picks }: { reading: Reading; picks?: Picks }) {
   const {
     tags,
     size: [w, h],
@@ -79,28 +83,47 @@ export function TagOverlay({ reading }: { reading: Reading }) {
   const places = labels(tags, font, w, h)
   return (
     // A pixel's coordinates are those of its middle.
-    <svg class="tag-overlay" viewBox={`-0.5 -0.5 ${w} ${h}`} aria-hidden="true">
+    <svg class="tag-overlay" viewBox={`-0.5 -0.5 ${w} ${h}`} aria-hidden={!picks}>
       {lane && (
         <g class="tag-bar">
           <polygon points={lane.bar_px.join(' ')} />
           <circle cx={lane.center_px[0]} cy={lane.center_px[1]} r={font / 5} />
         </g>
       )}
-      {tags.map(({ id, corners_px, center_px, axes_px, late }, i) => {
+      {tags.map((tag, i) => {
+        const { id, corners_px, center_px, axes_px, distance_m, late } = tag
         const { text, x, y } = places[i]
+        const picked = !!picks?.has(tag)
         return (
           <g
             key={id + '-' + tags.slice(0, i).filter(tag => tag.id === id).length}
-            class={late ? 'late' : ''}
+            class={(late ? 'late ' : '') + (picked ? 'picked' : '')}
           >
-            <polygon class="casing" points={corners_px.join(' ')} />
-            <polygon points={corners_px.join(' ')} />
+            <g
+              {...(picks && {
+                role: 'button',
+                // In a drawing the browser knows it only in small letters.
+                tabindex: 0,
+                'aria-pressed': picked,
+                'aria-label': text + (distance_m ? `, ${distance_m.toFixed(1)} metres away` : ''),
+                onClick: () => picks.toggle(tag),
+                onKeyDown: (e: KeyboardEvent) => {
+                  if (e.key !== 'Enter' && e.key !== ' ') return
+                  e.preventDefault()
+                  picks.toggle(tag)
+                },
+              })}
+            >
+              {picks && <polygon class="press" points={corners_px.join(' ')} />}
+              <polygon class="casing" points={corners_px.join(' ')} />
+              <polygon points={corners_px.join(' ')} />
+              <text class="tag-id" x={x} y={y} font-size={font}>
+                {text}
+              </text>
+            </g>
             {axes_px?.map((tip, k) => (
               <Arrow key={k} from={center_px} to={tip} name={'XYZ'[k]} font={font} />
             ))}
-            <text class="tag-id" x={x} y={y} font-size={font}>
-              {text}
-            </text>
           </g>
         )
       })}

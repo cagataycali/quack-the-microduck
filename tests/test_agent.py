@@ -189,6 +189,7 @@ async def test_delayed_model_actions_cannot_cross_stop(monkeypatch, ctl, robot):
     assert set(tools) == {
         "duck_status",
         "duck_look",
+        "duck_look_at",
         "duck_expression",
         "duck_sound",
         "duck_stop",

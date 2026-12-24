@@ -39,6 +39,8 @@ In **Camera** on a real duck, **AprilTags** is on from the start. Each tag gets 
 
 The names and sizes are those of the [printable MicroDuck objects](https://cagataycali.github.io/microduck-objects/): 110 is Waypoint 1, 198 the Sock basket. Any other 36h11 tag shows its number alone. The distance assumes the tag was printed at its original size. Your [agents](agents.md) get the names too when they look through the camera.
 
+Press a tag to pick it for your agent, and press it again to leave it out. You can pick several. Picked tags turn green, and their names go into your message, such as “look at Sock basket (tag 198), Waypoint 1 (tag 110)”. Then press **Ask**, add your words and send. The duck [turns its head or its body](agents.md#what-you-can-say) to them. Anywhere else in the picture a press still makes it look there.
+
 This browser remembers when you switch **AprilTags** off or on again. You can check the view with motion switched off.
 
 When agents may use the camera, people, pets and everyday things in the picture get a box with their name. If you [chose Locate Anything](deployment.md#choose-what-it-recognises), it names more things, and there is a field below **AprilTags**. Type what you want to see, such as `sock, white basket`, and only those get a box. **Clear** brings everything back. The boxes follow when the duck looks around, and fade when it walks until the next answer.

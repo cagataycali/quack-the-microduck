@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .protocol import LIGHTS, SOUNDS, TRACKS, Refused
+from .tags import called, number_of
 
 # The duck's own pad limits, robotd's [pad_drive] defaults: 0.4 m/s forward, 0.3 m/s backward or sideways and
 # 1 rad/s of turn. Its walking policy was trained on this range. Walks and turns use all of it.
@@ -136,6 +137,11 @@ def parse(text):
         seconds = round(max(0.2, angle / TURN_RATE if angle else float_or_refuse(value)), 1)
         label = f"turn {way} {math.degrees(angle):.0f}°" if angle else f"turn {way} {seconds:g} s"
         return Step("drive", label, seconds=seconds, turn=1 if way == "left" else -1, angle=angle)
+    if match := re.fullmatch(r"(look|glance|face|turn)(?: (?:at|to|towards?))?(?: the)? (.+)", words):
+        # Only its head, or all of it.
+        body = match[1] in ("face", "turn")
+        if (tag := number_of(match[2])) is not None:
+            return Step("face", f"{'turn to' if body else 'look at'} {called(tag)}", str(tag), on=body)
     if match := re.fullmatch(
         r"(?:walk|go|move|step|waddle|march)(?: (?:to the )?([a-z]+))??(?: for)?(?: ([\d.]+) ?(?:s|sec|seconds?)?)?",
         words,

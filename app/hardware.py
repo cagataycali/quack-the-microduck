@@ -17,8 +17,9 @@ STREAMS = {"map": "map.stream", "depth": "tof.stream", "pad": "pad.input"}
 MAX_CELLS = 160_000
 # Said when the gateway asks the wrong part of the robot, and the program on the duck is missing or too old.
 HELPER = "On this duck only its Wi-Fi program can read the sensor. Set it up or update it: Several Wi-Fi networks, in the setup guide."
-# How often a duck that is reached over the internet is looked for on the local network, in seconds.
-HOME = 30
+# How often a duck that is reached over the internet is looked for on the local network, and how soon the program on the
+# duck is asked for the head's sensor again after it had none, in seconds.
+HOME, AGAIN = 30, 15
 
 
 def jpeg(frame, rotation):
@@ -310,49 +311,55 @@ class Hardware(Device):
             await asyncio.sleep(0.2)
 
     async def _head_sensor(self):
+        """The motion sensor in the head. The program on the duck reads it all the time. Through the gateway it takes a
+        second connection with a picture of its own, and works only on older boards. So that is for when somebody looks."""
+        ask = 0
         while True:
-            if not self.watched("imu"):
+            roads = self.roads()
+            if roads and roads.reaches(self.config.slug) and time.monotonic() >= ask:
+                await self._head_readings(roads)
+                ask = time.monotonic() + AGAIN
+            elif self.watched("imu"):
+                await self._head_session()
+            else:
                 await asyncio.sleep(0.25)
-                continue
+
+    async def _head_readings(self, roads):
+        """Reads until the connection ends, or not at all when the program is old or this board has its sensor elsewhere."""
+        way = None
+        try:
+            way = await roads.road(self.config.slug, HEAD)
+            async with asyncio.timeout(5):
+                said = json.loads(await way.reader.readline() or "{}").get("result") or {}
+            if not said.get("sensor"):
+                return
+            self.sensors["imu"] = said
             self.trouble.pop("imu", None)
-            try:
-                async with asyncio.TaskGroup() as group:
-                    session = group.create_task(self._head())
-                    while self.watched("imu"):
-                        await asyncio.sleep(0.25)
-                    session.cancel()
-            except ExceptionGroup as errors:
-                exc = errors.exceptions[0]
-                self.trouble["imu"] = str(exc) if isinstance(exc, Refused) else "Head sensor unavailable"
-                await asyncio.sleep(5)
-            finally:
-                self.imu = None
-                self.samples.pop("imu", None)
+            while line := await way.reader.readline():
+                self.samples["imu"], self.imu = time.monotonic(), json.loads(line)["params"]
+        except (Refused, OSError, TimeoutError, ValueError, KeyError):
+            pass
+        finally:
+            if way:
+                way.close()
+            self.imu = None
+            self.samples.pop("imu", None)
 
-    async def _head(self):
-        """The readings of the head's motion sensor: from the program on the duck, which asks the part of the robot that
-        reads it, and else through the gateway. That one asks the wrong part on newer boards."""
-        roads = self.roads()
-        if roads and roads.reaches(self.config.slug):
-            with contextlib.suppress(Refused):
-                way = await roads.road(self.config.slug, HEAD)
-                try:
-                    if await self._head_readings(way.reader):
-                        raise ConnectionResetError("The head sensor’s readings have ended")
-                finally:
-                    way.close()
-        await self.connect(imu=True)
-
-    async def _head_readings(self, reader):
-        """Reads until the connection ends. Nothing when this board's sensor is read elsewhere."""
-        async with asyncio.timeout(5):
-            said = json.loads(await reader.readline() or "{}").get("result") or {}
-        if not said.get("sensor"):
-            return False
-        self.sensors["imu"], self.trouble["imu"] = said, None
-        while line := await reader.readline():
-            self.samples["imu"], self.imu = time.monotonic(), json.loads(line)["params"]
-        return True
+    async def _head_session(self):
+        self.trouble.pop("imu", None)
+        try:
+            async with asyncio.TaskGroup() as group:
+                session = group.create_task(self.connect(imu=True))
+                while self.watched("imu"):
+                    await asyncio.sleep(0.25)
+                session.cancel()
+        except ExceptionGroup as errors:
+            exc = errors.exceptions[0]
+            self.trouble["imu"] = str(exc) if isinstance(exc, Refused) else "Head sensor unavailable"
+            await asyncio.sleep(5)
+        finally:
+            self.imu = None
+            self.samples.pop("imu", None)
 
     async def _return(self):
         """Back to the local network, which is quicker, once the duck answers there and nothing is lost by it."""

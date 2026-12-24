@@ -181,15 +181,14 @@ export function Diagnostics({ care }: { care: Care }) {
     duck,
     robot: { watch },
   } = care
-  const [imu, read] = useState(false)
   useEffect(() => {
     watch('diagnostics', 'diagnostics')
     return () => watch('diagnostics', '')
   }, [watch])
   useEffect(() => {
-    watch('head', imu ? 'imu' : '')
+    watch('head', 'imu')
     return () => watch('head', '')
-  }, [watch, imu])
+  }, [watch])
   return (
     <div class="measurements">
       <Reading<Values> care={care} call="hello">
@@ -198,26 +197,21 @@ export function Diagnostics({ care }: { care: Care }) {
       {duck.diagnostics && <Measurements data={duck.diagnostics} />}
       {duck.online && (
         <>
-          <label class="check">
-            <input type="checkbox" checked={imu} onChange={e => read(e.currentTarget.checked)} />
-            Read the head’s motion sensor too
-          </label>
-          {imu && (
+          {duck.mode === 'robot' && (
             <>
+              <h4>Motion sensor in the head</h4>
               {duck.imu?.info?.sensor && (
-                <>
-                  <p>
-                    {duck.imu.info.sensor === 'BMI088'
-                      ? 'Values use the sensor’s tilted axes.'
-                      : 'x points forward, y to the left and z up, as seen from the head.'}
-                  </p>
-                  <ValuesList data={duck.imu.info} />
-                </>
+                <p>
+                  {duck.imu.info.sensor === 'BMI088'
+                    ? 'Values use the sensor’s tilted axes.'
+                    : 'x points forward, y to the left and z up, as seen from the head.'}
+                </p>
               )}
+              <ValuesList data={duck.imu?.info?.sensor ? duck.imu.info : undefined} />
               {duck.imu?.seen ? (
                 <ValuesList data={duck.imu.seen} />
               ) : (
-                <p>{duck.imu?.trouble || 'Waiting for head samples…'}</p>
+                <p>{duck.imu?.trouble || 'Waiting for its first reading…'}</p>
               )}
             </>
           )}

@@ -489,6 +489,7 @@ class Rpc:
         self.pending = {}
         self.ids = itertools.count(1)
         self.updates = None
+        self.closed = False
 
     def send(self, method, params, key=None):
         packet = {"jsonrpc": "2.0", "method": method, "params": params}
@@ -527,6 +528,9 @@ class Rpc:
             self.updates = key
 
     def receive(self, raw):
+        # A last message on its way must not bring a duck back that has just gone.
+        if self.closed:
+            return
         try:
             msg = json.loads(raw, parse_constant=lambda _: None)
             if not isinstance(msg, dict):
@@ -606,6 +610,7 @@ class Rpc:
             device.pad_report(params)
 
     def close(self):
+        self.closed = True
         for pending in self.pending.values():
             if not pending.done():
                 pending.set_exception(Gone("Lost control channel"))

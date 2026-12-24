@@ -3,6 +3,7 @@
   --axis-x: #ff5a4e;
   --axis-y: #45e08a;
   --axis-z: #5cb0ff;
+  --picked: #45e08a;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -30,6 +31,32 @@
   fill: var(--face-shell);
   stroke: var(--face-ink);
   stroke-width: 4px;
+}
+/* A tag far away is small, so the place to press goes beyond its edge. */
+.tag-overlay polygon.press {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 26px;
+  pointer-events: all;
+  cursor: pointer;
+}
+.tag-overlay [role='button']:focus {
+  outline: none;
+}
+.tag-overlay [role='button']:focus-visible .press {
+  stroke: var(--signal);
+  stroke-opacity: 0.6;
+}
+.tag-overlay .picked polygon:not(.casing) {
+  stroke: var(--picked);
+}
+.tag-overlay .picked .press {
+  fill: var(--picked);
+  fill-opacity: 0.28;
+  stroke: transparent;
+}
+.tag-overlay .picked .tag-id {
+  fill: var(--picked);
 }
 .axis-x {
   stroke: var(--axis-x);

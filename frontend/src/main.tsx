@@ -21,6 +21,7 @@ import { Navigation, type Place } from './Navigation'
 import { glide, Stand } from './SidePanel'
 import { PageQuestion, sure, useQuestion } from './sheet'
 import { firstVisit, Welcome, welcomed } from './Welcome'
+import { PickedTags, useDraft } from './PickedTags'
 import { Viewer, type Scene } from './Viewer'
 import { Arena } from './Arena'
 import { Wall } from './Wall'
@@ -109,6 +110,7 @@ function Dashboard({ initial }: { initial: Access }) {
   }
   const [view, setView] = useState<Scene>('twin')
   const camera = view === 'camera'
+  const { draft, write, picked, picks } = useDraft()
   const [fresh, setFresh] = useState<Record<string, boolean>>({})
   const [replay, setReplay] = useState<Replay | null>(null)
   const [frame, setFrame] = useState<Frame | null>(null)
@@ -298,7 +300,11 @@ function Dashboard({ initial }: { initial: Access }) {
                     frame={replay && frame}
                     setFrame={setFrame}
                     endReplay={() => setReplay(null)}
+                    picks={can(cfg, 'talk') ? picks : undefined}
                   />
+                )}
+                {camera && focus && !replay && !chatOpen && (
+                  <PickedTags name={focus.name} picked={picked} picks={picks} />
                 )}
                 {/* Roam says the same about a game, with the same way to end it. */}
                 {!replay && panel !== 'Roam' && <GameBar robot={robot} notify={notify} />}
@@ -348,6 +354,8 @@ function Dashboard({ initial }: { initial: Access }) {
                   cfg={cfg}
                   open={chatOpen}
                   setOpen={talk}
+                  message={draft}
+                  setMessage={write}
                   show={show}
                   notify={notify}
                   onCall={setCall}

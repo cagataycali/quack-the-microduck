@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import navigate, sightings, steps
+from . import facing, navigate, sightings, steps
 from .config import Config
 from .protocol import (
     API_VERSION,
@@ -1438,7 +1438,9 @@ class Controller:
                     )
             elif step.kind == "express" and step.name not in faces:
                 raise Refused(f"{name} cannot play {step.label} right now")
-            elif step.kind in ("drive", "pose", "go", "explore", "survey"):
+            elif (
+                step.kind in ("drive", "pose", "go", "explore", "survey") or step.kind == "face" and step.on
+            ):
                 seated = False
             if step.kind == "go" and step.name:
                 step = self.place(step)
@@ -1455,7 +1457,11 @@ class Controller:
             actor != "operator"
             and not self.agent_moves()
             and any(
-                s.kind in ("move", "seat", "drive", *TRIPS) or s.kind == "express" and seats(s.name)
+                s.kind in ("move", "seat", "drive", *TRIPS)
+                or s.kind == "face"
+                and s.on
+                or s.kind == "express"
+                and seats(s.name)
                 for s in plan
             )
         ):
@@ -1563,11 +1569,17 @@ class Controller:
         cmd = Command(action="drive", epoch=show.epoch, stamp=time.monotonic(), speed=speed, **way)
         await self.perform(show.peer, cmd, actor=actor, show=show)
 
+    async def turn_head(self, show, actor, action, **where):
+        cmd = Command(action=action, epoch=show.epoch, stamp=time.monotonic(), **where)
+        return await self.perform(show.peer, cmd, actor=actor, show=show)
+
     async def step(self, show, step, actor):
         if step.kind == "wait":
             return await self.rest(show, step.seconds)
         if step.kind in TRIPS:
             return await self.trip(show, step, actor)
+        if step.kind == "face":
+            return await facing.Facing(self, show, step, actor).run()
         if step.kind == "drive":
             heading = self.heading() if step.angle else None
             began = time.monotonic()

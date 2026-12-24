@@ -15,6 +15,7 @@ Name one duck, several, or “all”. Without a name, the agent uses the ducks t
 - “How far has Sky walked?”, “Does Sun need an update?”, “Is the map ready?”
 - “Sun, take a photo”, “Set the volume to 40”
 - “What do you see?” It names the [AprilTags](dashboard.md#see-apriltags-during-a-move) and things in view, once agents may use the camera
+- “Look at the sock basket”, “Turn to tag 110, then to the sock basket”. The head follows a tag with motion off too. Turning the body needs motion on. You can also [pick tags in the camera picture](dashboard.md#see-apriltags-during-a-move)
 - “Get up”, “Sun, wake up”, when a duck has fallen over or has not started
 
 A plain “stop” on any channel is handled before the model sees it.

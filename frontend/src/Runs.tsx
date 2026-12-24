@@ -48,6 +48,8 @@ type Sample = Frame & {
   limited_by: string[]
   safety: { fallen: boolean }
   detections: { label: string }[]
+  /** An answer of Locate Anything, in the sample where it arrived. It is about the picture at `image_t`. */
+  found?: { image_t: number; boxes: { label: string }[] } | null
 }
 type Detail = {
   run: Run
@@ -206,6 +208,7 @@ function Review({
   const { run, frames, events } = detail
   const [at, show] = useState(frames[0])
   const tags = tagsAt(frames, at)
+  const found = frames.filter(f => f.found && f.found.image_t <= at.t).at(-1)?.found
   const replay = useMemo(() => ({ take: run, frames }), [detail])
   const [task, setTask] = useState(run.task)
   const [note, setNote] = useState(run.note)
@@ -371,6 +374,9 @@ function Review({
           </dl>
           {at.limited_by.length > 0 && <p>Held back by {at.limited_by.join(', ')}</p>}
           {at.detections.length > 0 && <p>It saw {at.detections.map(d => d.label).join(', ')}</p>}
+          {found && found.boxes.length > 0 && (
+            <p>Locate Anything found {[...new Set(found.boxes.map(b => b.label))].join(', ')}</p>
+          )}
           <p class="fine">
             {run.seconds.toFixed(1)} s · {run.frames} samples · {run.images} images · ended: {run.status}
           </p>

@@ -1,7 +1,11 @@
 """What each AprilTag stands for. The numbers, names and sizes are those of the printable MicroDuck objects at
 https://cagataycali.github.io/microduck-objects/. The size is the edge of the black square, for the distance."""
 
+import re
 from typing import NamedTuple
+
+# The numbers of the family 36h11 end before this one.
+FAMILY = 587
 
 
 class Tag(NamedTuple):
@@ -54,3 +58,23 @@ TAGS = {
         *("Push T bar left", "Push T bar right", "Push T stem"),
     ),
 }
+
+
+def called(number):
+    """How a tag is spoken of. The dashboard and the apps write it the same way when somebody picks tags for a message."""
+    return f"{TAGS[number].name} (tag {number})" if number in TAGS else f"tag {number}"
+
+
+def number_of(text):
+    """The tag that somebody means by its name, its number, or both. None when it could be another one, or none."""
+    words = " ".join(re.findall(r"[a-z0-9]+", text.lower()))
+    names = {number: tag.name.lower() for number, tag in TAGS.items()}
+    if exact := [number for number, name in names.items() if name == words]:
+        return exact[0]
+    if said := re.findall(r"\b(?:tag|april ?tag|number) (\d{1,3})$", words) or re.fullmatch(
+        r"\d{1,3}", words
+    ):
+        number = int(said[0])
+        return number if number < FAMILY else None
+    part = [number for number, name in names.items() if re.search(rf"\b{re.escape(words)}\b", name)]
+    return part[0] if words and len(part) == 1 else None

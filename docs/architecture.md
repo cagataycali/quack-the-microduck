@@ -85,7 +85,7 @@ The watchdog runs every 40 ms. These are dashboard thresholds. Network delays, C
 
 Picture and commands are WebRTC packets, on a second such connection. For each address the robot names, `app/roads.py` listens on loopback and passes on what aiortc sends there. The answer to the robot names no address of the dashboard's network. The connection delivers everything in order, so a slow one would fall behind. Each side therefore says every 20 ms what has arrived, and packets of the picture are dropped while an earlier one has been on its way for 0.2 seconds longer than the quickest. Commands and telemetry always go. On the duck, packets go only to an address of its own that is not loopback. Every 30 seconds an idle duck is looked for at home again.
 
-**The motion sensor in the head** comes over such a connection too, also at home. On newer boards the robot's gateway asks a part of the robot for it that cannot read it. The program on the duck asks the right one, `robotd`. That socket takes any command without a key, so the program sends only this one request and passes on the answers, about 14 a second. The dashboard cannot send anything there. Without the program the dashboard asks the gateway, which works on older boards.
+**The motion sensor in the head** comes over such a connection too, also at home. On newer boards the robot's gateway asks a part of the robot for it that cannot read it. The program on the duck asks the right one, `robotd`. That socket takes any command without a key, so the program sends only this one request and passes on the answers, about 14 a second. The dashboard cannot send anything there. It reads all the time while the duck is connected, so every recorded run has the readings. Without the program the dashboard asks the gateway, which works on older boards. That takes a second connection with a picture of its own, so it happens only while somebody looks.
 
 The robot's camera adapts to that network, as it does for a browser: `app/pace.py` reports ten times a second when each packet of the picture arrived (transport-wide congestion control), and the robot's own estimator sets the rate. So little has to stay behind. What does is not asked for again, and an answer may take up to `PATIENCE` seconds, because a phone's network stands still now and then and connecting again takes longer.
 
@@ -99,7 +99,7 @@ The decoder drains incoming frames while a background thread rotates and compres
 
 The telemetry summary and picture-in-picture window share the existing dashboard state and Stop action. The detached window follows the selected duck or the whole flock. It opens no additional robot connection. Without Document Picture-in-Picture, the same readings stay on the page.
 
-The browser asks for the map, the distance sensor or the gamepad readout only while it shows them. The robot starts each of these streams when it is first needed and sends it until the link to the robot closes. The picture of the map and the head sensor stop a moment after nobody looks at them.
+The browser asks for the map, the distance sensor or the gamepad readout only while it shows them. The robot starts each of these streams when it is first needed and sends it until the link to the robot closes. The picture of the map stops a moment after nobody looks at it.
 
 The simulator includes two renders of each of eight voice-bank tags alongside the expression audio. A successful action returns the clip URL only to the tab that requested it. **Mute** applies to local playback. The board generates its own voice from its hardware identity. To rebuild the preview files with Rust 2024 support, run `python3 scripts/bake_sounds.py /path/to/microduck` using the [pinned source](research.md).
 
@@ -122,6 +122,7 @@ Each provider keeps its own model and key. The Anthropic, OpenAI and Gemini addr
 | `duck_get_up` | Stand a fallen duck back up, or start one that has not started. Motion, the switches for gestures and moves and the Thinker's **May gesture** have to be on, and nobody may have pressed Stop since the answer began. |
 | `duck_look`, `duck_expression`, `duck_sound`, `duck_light` | One gesture. |
 | `duck_play`, `duck_photo` | Start or end a game, or take a photo. |
+| `duck_look_at` | Turn the head, or the whole duck, to one or more AprilTags by name or number, until the camera has each in the middle. |
 | `duck_volume` | How loud the duck is. |
 | `duck_idle` | Whether a real duck glances around while idle, or keeps its head still. |
 | `duck_report` | Health, lifetime, software, gamepad, policies or map in the robot's own words. |

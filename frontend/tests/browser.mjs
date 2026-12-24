@@ -1436,6 +1436,41 @@ async function lab({
   }
   await page.setViewportSize({ width: 1440, height: 900 })
   await click('Data')
+  // Tags are pressed in the picture, and stand in the message as long as they are picked.
+  const ask = page.locator('#ask')
+  const basket = page.getByRole('button', { name: /^198 Sock basket/ })
+  const lane = page.getByRole('button', { name: /^194 Lane near left/ })
+  const picked = page.getByRole('region', { name: 'Picked tags' })
+  await ask.fill('look at')
+  await page.keyboard.press('Escape')
+  await basket.click()
+  assert.equal(await ask.inputValue(), 'look at Sock basket (tag 198) ')
+  await lane.click()
+  assert.equal(await ask.inputValue(), 'look at Sock basket (tag 198), Lane near left (tag 194) ')
+  assert.deepEqual(
+    [await basket.getAttribute('aria-pressed'), await page.locator('.tag-overlay .picked').count()],
+    ['true', 2],
+  )
+  await picked.getByText('Sock basket, Lane near left').waitFor()
+  await save('fixture-tags-picked')
+  await checkA11y('tags-picked')
+  await page.setViewportSize({ width: 390, height: 780 })
+  await save('fixture-tags-picked-phone')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await basket.press('Enter')
+  assert.equal(await ask.inputValue(), 'look at Lane near left (tag 194) ')
+  assert.equal(await page.locator('.tag-overlay .picked').count(), 1)
+  await picked.getByRole('button', { name: /^Ask/ }).click()
+  assert(await ask.evaluate(el => el === document.activeElement), 'Ask leads to the message')
+  await save('fixture-tags-ask')
+  await ask.fill('look at')
+  assert.equal(
+    await page.locator('.tag-overlay .picked').count(),
+    0,
+    'What is no longer written is not picked',
+  )
+  await ask.fill('')
+  await page.keyboard.press('Escape')
   const wanted = page.getByRole('textbox', { name: 'Look for' })
   const boxes = page.locator('.sights .thing:not(.late) text')
   await page.locator('.look-for [role="status"]').getByText('cup', { exact: true }).waitFor()
