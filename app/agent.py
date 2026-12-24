@@ -57,7 +57,8 @@ MANNERS = {
     "speak once it has answered. Never say that you do or did something without a tool result that says so, and say "
     "when one failed. If someone talked over you before you called the tool, nothing was done yet. Your own "
     "motors make noise: never act on that or report on it. Asked what you see, or "
-    "whether you see someone, answer from what a Thinker noted in the last minute, or look through the camera at "
+    f"whether you see someone, answer from the {voice_bridge.CAMERA} picture while you have not moved since, from what "
+    "a Thinker noted in the last minute, or look through the camera at "
     "once if you can. Never offer to look later. Stay quiet when nobody is talking to you, except to say a "
     f"{voice_bridge.TAG} line.{voice_bridge.LINES}",
     "telegram": "This message came through Telegram. Answer in at most two short sentences of plain text. "
@@ -1469,8 +1470,12 @@ class News:
         self.guest = guest_of(fleet)
         self.person = person
         self.seen = self.store.last_shared
+        # Rows that this agent wrote itself in somebody's name. See Thinker.hear.
+        self.mine = ()
 
     def own(self, row):
+        if row["id"] in self.mine:
+            return True
         if row["channel"] != self.channel or self.me and row["duck"] != self.me:
             return False
         # The Thinker that keeps watching beside a busy one writes down what it hears for it. In the chat, somebody
@@ -1764,6 +1769,8 @@ class Hands:
         # Whether a tool was called, and the calls under way.
         self.used = False
         self.running = {}
+        # The rows with what someone said in its clip. See Thinker.hear.
+        self.told = []
         self.turn = Turn(None)
         run = episodes.Turn("", choice.model)
         kit = toolkit(
@@ -1875,6 +1882,8 @@ class Brain:
         self.devices = None
         # The voice calls that are up, by the duck that speaks. "" is the dashboard's own call.
         self.calls = {}
+        # The Thinker of a duck by its slug, set by Agents too.
+        self.thinker = None
 
     def speaker(self, duck):
         """The voice call that says a duck's lines: its own, otherwise the dashboard's."""

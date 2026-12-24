@@ -14,7 +14,7 @@ Name one duck, several, or “all”. Without a name, the agent uses the ducks t
 - “Where did you last see the cat?”, “Did anyone come by?”, “Go to the dog”
 - “How far has Sky walked?”, “Does Sun need an update?”, “Is the map ready?”
 - “Sun, take a photo”, “Set the volume to 40”
-- “What do you see?” It names the [AprilTags](dashboard.md#see-apriltags-during-a-move) and things in view, once agents may use the camera
+- “What do you see?” It names the [AprilTags](dashboard.md#see-apriltags-during-a-move) and things in view, once agents may use the camera. In a call with OpenAI a real duck sees its picture from the start, if chat uses OpenAI too
 - “Look at the sock basket”, “Turn to tag 110, then to the sock basket”. The head follows a tag with motion off too. Turning the body needs motion on. You can also [pick tags in the camera picture](dashboard.md#see-apriltags-during-a-move)
 - “Get up”, “Sun, wake up”, when a duck has fallen over or has not started
 
@@ -91,7 +91,7 @@ The agents are told never to save passwords, codes or keys, or guesses about who
     - **There is no limit.** With many notes, each answer gets the important ones and those that fit the moment. The agents search for the others.
 
 ??? note "Two more ways to learn, with the model you chose for chat"
-    - **Learn after each conversation** is off at first, because it costs. When nobody has talked for 10 minutes, the model reads what is new and saves what the agents missed. That usually takes one request, and one more for each person who wrote on Telegram. A conversation here is one in chat, in a call or on Telegram. What the Thinker did and heard on its own is read along with it.
+    - **Learn after each conversation** is off at first, because it costs. When nobody has talked for 10 minutes, the model reads what is new and saves what the agents missed. That usually takes one request, and one more for each person who wrote on Telegram. A conversation here is one in chat, in a call, on Telegram or out loud with a Thinker. What the Thinker did and heard on its own is read along with it.
     - **Learn from what happened so far** reads the history from before, once. The page says about how many requests that takes. You can stop it at any time, and it goes on from there the next time.
 
 ## Live interaction

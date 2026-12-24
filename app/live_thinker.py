@@ -274,10 +274,12 @@ class LiveThinker:
                 failures = 0
                 if reaction.expression == "stop":
                     await self.control.stop("Thinker")
+                    self.thinker.hear(reaction.heard)
                     self.thinker.learn(reaction)
                     await ws.send_json({"type": "end", "text": "Interaction stopped."})
                     return
                 self.thinker.learn(reaction)
+                self.thinker.hear(reaction.heard)
                 if number > latest:
                     latest = number
                     pending = (sampled, reaction, seen)

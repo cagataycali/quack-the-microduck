@@ -6,7 +6,11 @@ call running, a duck with an audio bridge opens one that only speaks: it has no 
 spoken words come back to the Thinker through the shared timeline, marked as its own.
 """
 
+import time
+
 TAG = "[VOICE_SAY]"
+# Begins the picture that a call gets when it starts.
+CAMERA = "[CAMERA]"
 # How long it has to be quiet before a line that is not urgent is spoken, in seconds.
 LULL = 1.0
 # How long a call that only speaks waits for another line before it ends, in seconds.
@@ -35,8 +39,7 @@ SPEAKING = {
     "second time. What a person asks for ends a walk or combination you began. Leave it then. Use voice_say for what it cannot "
     f"know: something you see, notice or just did, or a thought worth sharing. {ENTRIES}",
     "alone": "No voice call is running, so nobody else answers people for you. voice_say is spoken through "
-    "your own speaker. When someone talks to you, answer them with it. Write down what they said too, because "
-    "only what you write is remembered. Also use it for something you see, notice or just did that is worth "
+    "your own speaker. When someone talks to you, answer them with it. Also use it for something you see, notice or just did that is worth "
     f"sharing. {ENTRIES}",
     "": "You cannot speak out loud right now, so never claim that you said something out loud.",
 }
@@ -47,10 +50,17 @@ TALKING = {
     "alone": "No voice call is running, so nobody else answers people for you: you do. voice_say is spoken "
     "through your own speaker. With people around you, hold a conversation in their language, not a report: "
     "answer what they say, ask them something, joke, remark on what they do, and pick up what was said before. "
-    "Say a sentence or two, then listen. You remember of a talk only what is written, so put what they said to "
-    "you in the message. With nobody around, a funny remark to yourself now and then is fine, but not at every "
+    "Say a sentence or two, then listen. With nobody around, a funny remark to yourself now and then is fine, but not at every "
     f"turn. Be quiet while people talk to each other, are on the phone or sleep. {SPOKEN}",
 }
+
+# For a Thinker with a microphone, while no call writes down what people say. See Thinker.hear.
+HEARD = (
+    "heard takes what people say to you in this clip, word for word and in their language. You remember a talk by it, "
+    "and they see there that you heard them. It stays empty when nobody talks to you: people who talk to each other, "
+    "a television and your own voice do not belong there. A sentence can begin in one clip and end in the next, so "
+    "read it together with what you heard last."
+)
 
 
 def hearing(name):
@@ -61,6 +71,15 @@ def hearing(name):
         '"a person" is someone speaking or writing. An entry with another duck\'s name is that duck, not you. '
         "A microphone can pick up your own voice too. Words that match something you said out loud are yours, "
         "not a person's."
+    )
+
+
+def seeing(name):
+    """What goes to a call with the picture of its first moment."""
+    return (
+        f"{CAMERA} This is what {name} sees now, at {time.strftime('%H:%M:%S')}. It comes from the dashboard and nobody "
+        "said anything, so do not answer it. Know it from your next word on. It grows old: "
+        f"once {name} has moved, or a minute later, look through the camera again before you tell what is there."
     )
 
 

@@ -67,7 +67,7 @@ The Thinker lets a duck live in the room as a small, funny character. It needs a
 - **Someone is there.** It turns to them, goes to them, stops at a polite distance and keeps them company. With **May speak out loud** on it holds the conversation, unless a voice call is running: then the call does the talking.
 - **Nobody is there.** It is up and about: it roams, walks up to what catches its eye, explores unknown floor and names landmarks, visits places it knows, looks for its people and plays with the moves it has learned.
 - **Its body comes first.** It gets up after a fall, rests on a low battery and stays put after someone stopped it.
-- **It rarely writes.** Its walks and other actions are in the activity log anyway. The chat gets a sentence only when something is worth telling, such as what you said to it, what it found or what was refused.
+- **It rarely writes.** Its walks and other actions are in the activity log anyway. The chat gets a sentence only when something is worth telling, such as what it found or what was refused. What you say to it stands in Talk too, so you see that it heard you.
 
 **You stay in charge.** It moves only with **May gesture** and the duck's **Motion** on. What you ask for or do by hand comes first: driving, starting something else or **Stop** ends what it began by itself. To keep it still, switch **May gesture** off. It cannot switch **Motion** on by itself.
 
@@ -82,7 +82,7 @@ On a real duck the Thinker can watch and listen without a browser, and answer th
 2. Choose GPT-6.3 Astra in **Settings** and allow agent camera access.
 3. In **Agents → Thinker**, choose **Continuous** and turn on **Use duck camera and microphone**.
 
-It then sends four-second clips to OpenAI. The duck hears what people near it ask and does it: it walks, performs moves, uses its map, remembers and messages you. While it is busy it keeps watching, so it still hears “stop”, and it learns what you say in a call or in chat meanwhile. [Its voice](duck-audio.md) has how it speaks, and how a call and the Thinker share the microphone.
+It then sends clips of 4 to 20 seconds to OpenAI, each from where the last one ended. Talk says whether the duck listens to you now. The duck hears what people near it ask and does it: it walks, performs moves, uses its map, remembers and messages you. While it is busy it keeps watching, so it still hears “stop”, and it learns what you say in a call or in chat meanwhile. [Its voice](duck-audio.md) has how it speaks, and how a call and the Thinker share the microphone.
 
 ??? note "Schedules, permissions and several ducks"
     - Each schedule runs on the server, even with the browser closed. Roaming goes on between two checks without any model call. It ends when you drive, start something else, press **Stop** or switch the Thinker or **May gesture** off. Opening the dashboard does not interrupt the duck.

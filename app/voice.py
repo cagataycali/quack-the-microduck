@@ -8,9 +8,10 @@ from dataclasses import dataclass
 from pydantic import BaseModel, ConfigDict, Field
 from strands import Agent
 
-from . import episodes, memory, names, providers, voice_bridge
+from . import astra, episodes, marks, memory, names, providers, voice_bridge
 from .agent import (
     QUIET,
+    ago,
     can_look,
     guest_of,
     instructions,
@@ -113,6 +114,28 @@ def build(provider, model, voice, key, region):
             super().__init__(**config)
             # The calls that need no answer: they set the suggestion chips or saved a note.
             self.quiet = set()
+            # Called when a new connection took over. It knows what was said, but not what was shown.
+            self.renewed = lambda: None
+
+        async def restart(self, *args, **kwargs):
+            await super().restart(*args, **kwargs)
+            self.renewed()
+
+        async def show(self, content):
+            """Put pictures and words before the model without asking for a reply. It knows them when it next speaks."""
+            parts = [
+                {"type": "input_text", "text": block["text"]}
+                if "text" in block
+                else {
+                    "type": "input_image",
+                    "image_url": astra.url(
+                        f"image/{block['image']['format']}", block["image"]["source"]["bytes"]
+                    ),
+                }
+                for block in content
+            ]
+            item = {"type": "message", "role": "user", "content": parts}
+            await self._send_event({"type": "conversation.item.create", "item": item})
 
         async def _send_tool_result(self, result):
             """Report that the chips are set, or a note is saved, without asking for another reply, which would be
@@ -276,6 +299,50 @@ class Voice:
 
         return duck_camera
 
+    async def sight(self, control):
+        """What a duck sees now, or as soon as its camera has a picture."""
+        while not control.device.snapshot():
+            control.request_link()
+            await asyncio.sleep(0.1)
+        return await marks.look(self.fleet.sightings, control)
+
+    async def shown(self, control, model, events, looking):
+        """Give the call the picture of its first moment, before anybody asks for it."""
+        try:
+            if not (views := await looking):
+                return
+            content = pictures(views)
+            await model.show([{"text": voice_bridge.seeing(control.cfg.name)}, *content])
+        except Exception as exc:
+            # The call goes on without it, and can still look through the camera.
+            print(f"Voice got no picture as it began ({type(exc).__name__})")
+            return
+        frames = []
+        Turn(self.store.frames).content(content, frames)
+        found = ", ".join(views[-1].names)
+        text = f"Looked{': ' + found if found else ''}"
+        event = {"type": "tool", "name": "camera", "ok": True, "text": text, "images": frames, "input": ""}
+        self.store.add("agent", "tool", f"camera · {text}", "voice", self.duck, parts=[event])
+        events.put_nowait(event)
+
+    def situation(self):
+        """What the ducks of this call are in the middle of, and what their Thinkers are up to."""
+        if not self.brain.thinker:
+            return ""
+        blocks = []
+        for control in self.talkers():
+            thinker = self.brain.thinker(control.cfg.slug)
+            lines = thinker.situation("Your Thinker began it by itself.")
+            if thinker.ideas:
+                ts, idea = thinker.ideas[-1]
+                lines.append(f"Your Thinker noted for itself {ago(ts)}: {idea}")
+            blocks.append(f"{control.cfg.name} right now: {' '.join(lines)}")
+        return "\nFor your information, never a request:\n" + "\n".join(blocks) if blocks else ""
+
+    def prompt(self):
+        extra = self.situation() if self.hears else ""
+        return instructions(self.scope, self.peer, "voice", extra, speaker=self.duck)
+
     def speaks_for(self):
         """The ducks whose Thinker lines this call says. The dashboard's call covers those without their own."""
         return [self.duck] if self.duck else [n for n in self.fleet.names if n not in self.brain.calls]
@@ -321,10 +388,15 @@ class Voice:
         self.scope = scope(self.fleet, peer)
         guest = guest_of(self.scope)
         agent = None
-        tasks = set()
+        tasks, looks = set(), {}
         talk = Transcript(self.store, say, self.duck, guest.name if guest else "operator")
         requests = Requests(mine["model"])
         try:
+            choice = providers.saved(self.fleet.cfg, self.store)
+            # The picture goes to the voice service. People agreed to that where it is the one that looks through the
+            # camera anyway, see Sharing in the apps. Everybody else's agent looks when it is asked.
+            if self.hears and provider == choice.provider and can_look(self.scope, choice):
+                looks = {c: asyncio.create_task(self.sight(c)) for c in self.talkers() if not c.sim}
             region = self.store.get("region") or self.fleet.cfg.region or "us-east-1"
             kind, model = await asyncio.to_thread(
                 build, provider, mine["model"], mine["voice"], self.store.get("key." + provider), region
@@ -344,7 +416,6 @@ class Voice:
                 speaker=self.duck,
                 request=lambda: requests.turn,
             )
-            choice = providers.saved(self.fleet.cfg, self.store)
             if not self.hears:
                 kit = []
             elif can_look(self.scope, choice):
@@ -356,7 +427,7 @@ class Voice:
             agent = kind(
                 model=model,
                 tools=kit,
-                system_prompt=instructions(self.scope, peer, "voice", speaker=self.duck),
+                system_prompt=self.prompt(),
             )
             rates = model.get_audio_config()
             async with asyncio.timeout(15):
@@ -383,6 +454,20 @@ class Voice:
             asked = set()
             # When someone last began or finished speaking.
             stirred = time.monotonic()
+
+            unseen = asyncio.Event()
+            if hasattr(model, "show") and any(t.tool_name == "duck_camera" for t in kit):
+                model.renewed = unseen.set
+                unseen.set()
+
+            async def eyes():
+                while True:
+                    await unseen.wait()
+                    unseen.clear()
+                    await asyncio.gather(*(self.shown(c, model, events, look) for c, look in looks.items()))
+                    # For a later connection, which needs a picture of its own.
+                    await unseen.wait()
+                    looks.update({c: asyncio.create_task(self.sight(c)) for c in looks})
 
             async def cut(dropped_ms=None):
                 now = time.monotonic()
@@ -485,9 +570,7 @@ class Voice:
                         fit = self.notes()
                         if changed or fit - knows:
                             knows = fit
-                            await model.refresh_context(
-                                instructions(self.scope, peer, "voice", speaker=self.duck)
-                            )
+                            await model.refresh_context(self.prompt())
 
             async def thoughts():
                 """Say what the Thinkers left on the voice bridge, once nobody is speaking."""
@@ -506,7 +589,7 @@ class Voice:
                     elif not self.hears and quiet > voice_bridge.LINGER:
                         return
 
-            jobs = [speaker, report, clock, thoughts, lips.run, *([microphone] if self.hears else [])]
+            jobs = [speaker, report, clock, thoughts, lips.run, eyes, *([microphone] if self.hears else [])]
             tasks = {asyncio.create_task(job()) for job in jobs}
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             for task in done:
@@ -520,6 +603,7 @@ class Voice:
         finally:
             if self.brain.calls.get(self.duck) is self:
                 del self.brain.calls[self.duck]
+            tasks |= set(looks.values())
             for task in tasks:
                 task.cancel()
             try:

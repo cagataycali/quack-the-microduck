@@ -3,12 +3,13 @@ import itertools
 import json
 import time
 from contextlib import asynccontextmanager
+from types import SimpleNamespace
 
 import httpx
 import openai
 import pytest
 
-from app import astra, providers, robot_thinker
+from app import astra, providers, robot_thinker, voice_bridge
 from app.agents import Agents
 from app.protocol import Refused
 from tests.conftest import brain_of, run_async
@@ -199,3 +200,143 @@ async def test_the_thinker_knows_the_tags_in_its_film_by_name(thinker, robot, mo
     assert "In the last picture: AprilTags: 194 “Lane near left”" in json.dumps(
         requests[0]["input"], ensure_ascii=False
     )
+
+
+class Room(Microphone):
+    """A microphone on the test's clock. Each quarter of a second of its sound has a number."""
+
+    def __init__(self):
+        self.at = 0
+
+    async def get(self):
+        await asyncio.sleep(1 / astra.FPS)
+        self.at += 1
+        return astra.RATE, self.at.to_bytes(2, "little") * (astra.PCM_BYTES // 2)
+
+
+def quarters(clip):
+    return [
+        int.from_bytes(clip.audio[i : i + 2], "little") for i in range(0, len(clip.audio), astra.PCM_BYTES)
+    ]
+
+
+@asynccontextmanager
+async def watching(thinker, monkeypatch, *, takes=7.0, answer=None):
+    """The Thinker at its camera and microphone, with a model that needs `takes` seconds for a turn."""
+    clips, moments, room = [], [], Room()
+
+    async def react(choice, clip, *args, hands, **_):
+        clips.append(clip)
+        moments.append(hands.moment if hands else "")
+        await asyncio.sleep(takes)
+        return astra.Reaction(expression="observe", message="", **(answer or {})), 16
+
+    monkeypatch.setattr(thinker, "bridge", lambda: room)
+    monkeypatch.setattr(astra, "react", react)
+    job = asyncio.create_task(robot_thinker.observe(thinker, lambda: None))
+    try:
+        yield clips, moments, job
+    finally:
+        job.cancel()
+        await asyncio.gather(job, return_exceptions=True)
+
+
+@run_async
+@pytest.mark.parametrize("takes", [2.0, 7.0, 15.0])
+async def test_no_word_falls_between_two_turns(thinker, robot, monkeypatch, takes):
+    async with watching(thinker, monkeypatch, takes=takes) as (clips, _, job):
+        await asyncio.sleep(60)
+        assert not job.done() and len(clips) > 3
+        heard = [n for clip in clips for n in quarters(clip)]
+        assert heard == list(range(1, len(heard) + 1)), "Each moment is heard once, and none is left out"
+        assert all(len(clip.frames) == len(quarters(clip)) == clip.seconds * astra.FPS for clip in clips)
+        assert len(clips[0].frames) == astra.SAMPLES and clips[1].seconds >= max(4, takes - 1)
+
+
+def test_a_longer_clip_does_not_cost_more_pictures():
+    def pictures(seconds):
+        fps = float(astra.Clip([], b"", seconds).reading.split(" at ")[1].split()[0])
+        return seconds * fps
+
+    assert astra.Clip([], b"").reading == "Read 0–4 seconds at 4 fps with audio."
+    assert all(pictures(seconds) <= astra.SAMPLES + 1 for seconds in (4, 6.5, 7.25, 12, 16))
+    assert astra.Clip([], b"", 20).reading == "Read 0–20 seconds at 1 fps with audio."
+
+
+@run_async
+async def test_it_listens_on_while_the_camera_pauses(thinker, robot, monkeypatch):
+    async with watching(thinker, monkeypatch) as (clips, moments, job):
+        await asyncio.sleep(12)
+        fresh, asked = robot.snapshot, len(clips)
+        monkeypatch.setattr(robot, "snapshot", lambda: None)
+        await asyncio.sleep(8)
+        assert not job.done() and len(clips) > asked
+        assert "Your camera has had no new picture for" in moments[-1]
+        monkeypatch.setattr(robot, "snapshot", fresh)
+        await asyncio.sleep(8)
+        assert "no new picture" not in moments[-1]
+        heard = [n for clip in clips for n in quarters(clip)]
+        assert heard == list(range(1, len(heard) + 1))
+        monkeypatch.setattr(robot, "snapshot", lambda: None)
+        await asyncio.sleep(robot_thinker.PATIENCE + 1)
+        with pytest.raises(Refused, match="Lost the duck camera"):
+            await job
+
+
+@run_async
+async def test_what_people_say_is_written_down_once_and_known_in_the_next_turn(thinker, store, monkeypatch):
+    thinker.devices = SimpleNamespace(can_speak=lambda _: True, speak=lambda *_: None)
+    words = "Can you find my sock?"
+    say = called("voice_say", "say", text="On my way!", heard=words)
+    requests = scripted_astra(
+        monkeypatch,
+        [READ],
+        [say],
+        [called("duck_status", "how")],
+        [answered("observe", "", heard=words + " Please.", plan="Find the sock.")],
+        [READ],
+        [answered("observe", "", heard="", plan="Look below the couch.")],
+        [READ],
+        [answered("stop", "", heard="Stop now!", plan="")],
+        [READ],
+        [answered("observe", "", heard="")],
+    )
+
+    async def turn():
+        link, hands = thinker.bridge(), thinker.hands(CHOICE)
+        await robot_thinker.react(thinker, CHOICE, clip(), time.monotonic(), link, hands)
+
+    def talk():
+        return [r["text"] for r in store.conversation() if r["channel"] == "voice" and r["kind"] == "user"]
+
+    await turn()
+    schema = requests[0]["text"]["format"]["schema"]
+    assert next(iter(schema["properties"])) == "heard" and voice_bridge.HEARD in requests[0]["instructions"]
+    assert talk() == [words], "One turn hears its clip once, and Talk shows it"
+    told = json.dumps(outputs(requests[3])["how"], ensure_ascii=False)
+    assert words not in told, "It does not hear of its own note as news"
+    store.add("agent", "reply", "On my way!", "voice", "Duck")
+    await turn()
+    opening = requests[4]["input"][0]["content"][1]["text"]
+    assert f"a person talking to you: {words}" in opening and "you, out loud: On my way!" in opening
+    assert opening.endswith("Then live this moment.") and "Find the sock." in opening
+    await turn()
+    opening = requests[6]["input"][0]["content"][1]["text"]
+    before, now = opening.split("What you told yourself at the end of your last turn")
+    assert "What you told yourself before, oldest first:" in before and "Find the sock." in before
+    assert "Look below the couch." in now
+    assert talk() == [words, "Stop now!"]
+    await turn()
+    opening = requests[8]["input"][0]["content"][1]["text"]
+    assert "sock." not in opening and "couch" not in opening, "Stop ends what it was up to as well"
+
+
+@run_async
+async def test_a_call_writes_down_what_people_say_itself(thinker, store, monkeypatch):
+    thinker.brain.calls["Duck"] = SimpleNamespace(hears=True)
+    requests = scripted_astra(monkeypatch, [READ], [answered("observe", "")])
+    link, hands = thinker.bridge(), thinker.hands(CHOICE)
+    await robot_thinker.react(thinker, CHOICE, clip(), time.monotonic(), link, hands)
+    assert "heard" not in requests[0]["text"]["format"]["schema"]["properties"]
+    await hands.kit["voice_say"]("Hello!", heard="Hi duck")
+    assert not [r for r in store.conversation() if r["kind"] == "user"]

@@ -151,6 +151,7 @@ class Agents:
         self.voice = Voice(fleet, brain)
         self.devices = Devices(fleet, brain)
         brain.devices = self.devices
+        brain.thinker = lambda slug: self.worker(slug).subject
         fleet.dataset.devices = self.devices
         self.reflection = Reflection(fleet)
         self.scans = Scans(fleet, brain, lambda slug: self.worker(slug).subject)

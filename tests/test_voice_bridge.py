@@ -17,7 +17,8 @@ from app.fleet import DuckForm
 from app.protocol import Refused
 from app.store import Store
 from app.voice import Requests, Voice
-from tests.conftest import run_async
+from tests.conftest import run_async, run_async_live
+from tests.tag_chart import CAMERA, chart
 from tests.test_agents import Line, agents_of, scripted, sim, speech, until  # noqa: F401
 from tests.test_live_thinker import CHOICE, clip, mock_api
 
@@ -227,7 +228,7 @@ async def test_astra_is_asked_for_a_line_only_while_a_call_runs(monkeypatch):
     quiet, _ = await astra.react(CHOICE, clip(), ["curious"], rows, "Duck")
     assert quiet.voice_say == ""
     schema = seen[0]["text"]["format"]["schema"]
-    fields = ["expression", "message", "chips", "remember"]
+    fields = ["heard", "expression", "message", "chips", "remember"]
     assert schema["required"] == list(schema["properties"]) == fields
     assert voice_bridge.SPEAKING[""] in seen[0]["instructions"]
     context = json.loads(seen[0]["input"][0]["content"][1]["text"].split("Context: ")[1])
@@ -506,3 +507,99 @@ async def test_a_persons_request_ends_what_the_thinker_began(sim, store):
     assert said["status"] == "success" and asked.done(), "The next request waits for the one before"
     assert (await asked)["status"] == "success", "Only the Thinker gives way"
     alive.cancel()
+
+
+def shown(socket):
+    """The pictures the speech model got, each with the words around it."""
+    messages = [e["item"]["content"] for e in socket.received if e["type"] == "conversation.item.create"]
+    return [parts for parts in messages if any(part["type"] == "input_image" for part in parts)]
+
+
+@pytest.fixture
+def watched(ctl, store, robot, monkeypatch):
+    """A real duck with a camera that sees AprilTags, whose voice and chat use the same service."""
+    providers.save(store, CHOICE)
+    store.put("agent_camera", "on")
+    robot.video = CAMERA
+    monkeypatch.setattr(robot, "snapshot", chart)
+    return agents_of(ctl)
+
+
+@run_async_live
+async def test_a_call_sees_what_the_duck_sees_before_anybody_asks(watched, store, speech):
+    thinker = watched.thinker
+    thinker.think("Find out who took the sock.")
+    store.put_place("duck", "the couch", 1.0, 0.5)
+    async with call(Voice(watched.fleet, watched.brain, "Duck"), watched.fleet.join("owner")) as line:
+        await until(lambda: shown(speech))
+        [parts] = shown(speech)
+        words = " ".join(part.get("text", "") for part in parts)
+        assert words.startswith("[CAMERA] This is what Duck sees now") and "do not answer it" in words
+        assert "194 “Lane near left”" in words, "Tags come with their names"
+        [picture] = [part["image_url"] for part in parts if part["type"] == "input_image"]
+        assert base64.b64decode(picture.removeprefix("data:image/jpeg;base64,")).startswith(b"\xff\xd8")
+        await until(lambda: any(p.get("name") == "camera" for p in line.packets if isinstance(p, dict)))
+        await asyncio.sleep(0.4)
+        assert not any(e["type"] == "response.create" for e in speech.received), "Nobody asked for anything"
+        assert len(shown(speech)) == 1
+        prompt = speech.received[0]["session"]["instructions"]
+        assert "Find out who took the sock." in prompt and "Places you know: the couch." in prompt
+        assert "[CAMERA] picture while you have not moved" in prompt
+    row = store.recent()[-1]
+    assert row["text"].startswith("camera · Looked: ") and "Lane near left" in row["text"]
+    [part] = store.conversation()[-1]["parts"]
+    assert part["images"], "Talk shows the picture that the call got"
+
+
+@run_async_live
+async def test_a_call_waits_for_the_first_picture_and_a_new_connection_gets_its_own(
+    watched, speech, robot, monkeypatch
+):
+    monkeypatch.setattr(robot, "snapshot", lambda: None)
+    voice = Voice(watched.fleet, watched.brain, "Duck")
+    models = []
+    from app import voice as module
+
+    build = module.build
+
+    def built(*args):
+        kind, model = build(*args)
+        models.append(model)
+        return kind, model
+
+    monkeypatch.setattr(module, "build", built)
+    async with call(voice, watched.fleet.join("owner")):
+        await asyncio.sleep(0.4)
+        assert voice.active and not shown(speech), "The call does not wait for the camera"
+        monkeypatch.setattr(robot, "snapshot", chart)
+        await until(lambda: len(shown(speech)) == 1)
+        await models[0].restart("Prompt", [], [])
+        await until(lambda: len(shown(speech)) == 2)
+
+        async def broken(content):
+            raise RuntimeError("gone")
+
+        monkeypatch.setattr(models[0], "show", broken)
+        models[0].renewed()
+        await asyncio.sleep(0.4)
+        assert voice.active, "A picture that does not get through ends no call"
+
+
+@run_async_live
+@pytest.mark.parametrize("why", ["camera off", "another service", "only speaks", "simulated"])
+async def test_a_picture_only_goes_where_people_agreed_to(watched, store, speech, why, monkeypatch):
+    if why == "camera off":
+        store.put("agent_camera", "off")
+    if why == "another service":
+        providers.save(store, providers.Choice("anthropic", "m", "sk-" + "x" * 40))
+    if why == "simulated":
+        monkeypatch.setattr(watched.fleet.first, "sim", True)
+    voice, line = Voice(watched.fleet, watched.brain, "Duck"), Line()
+    hear = None if why == "only speaks" else line.hear
+    peer = watched.fleet.join("owner")
+    task = asyncio.create_task(voice.converse(peer, hear, line.say, lambda: True))
+    await until(lambda: watched.brain.calls)
+    await asyncio.sleep(0.5)
+    assert not shown(speech) and not task.done()
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)

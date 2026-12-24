@@ -56,6 +56,15 @@ export function thinkerState(t: Thinker | undefined) {
   return t.state === 'on' ? 'Next look at ' + clock(t.next) : 'Starting'
 }
 
+/** The line below Talk while one duck acts by itself: whether it hears what somebody says to it now. */
+export const talkState = (name: string, t: Thinker) =>
+  name +
+  (t.live || t.listening
+    ? ' listens to you'
+    : t.senses && t.error
+      ? ' cannot listen now'
+      : ' acts by itself')
+
 export function thinkersState({ thinkers, model }: AgentsInfo, ducks: Named[]): State {
   const all = ducks.flatMap(d => (thinkers[d.id] ? [{ name: d.name, t: thinkers[d.id] }] : []))
   const names = list(ducks.map(d => d.name))

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { marks, pause, remedy, thinking, told } from '../src/story.ts'
 import { starters } from '../src/suggest.ts'
-import { memoryState, telegramState, thinkersState, voiceState } from '../src/agents/states.ts'
+import { memoryState, talkState, telegramState, thinkersState, voiceState } from '../src/agents/states.ts'
 
 test('every tool of the agents has words of its own', () => {
   const read = name => readFileSync(new URL('../../app/' + name, import.meta.url), 'utf8')
@@ -138,6 +138,11 @@ test('each agent says how it stands and what it needs', () => {
   })
   const ill = { duck: thinker({ on: true, error: 'No key' }), sky: thinker() }
   assert.deepEqual(thinkersState(info({ thinkers: ill }), ducks), { about: 'No key', warn: true })
+  const hears = { on: true, senses: true, listening: true }
+  assert.equal(talkState('Duck', thinker(hears)), 'Duck listens to you')
+  const deaf = { ...hears, listening: false, error: 'Lost the duck camera' }
+  assert.equal(talkState('Duck', thinker(deaf)), 'Duck cannot listen now')
+  assert.equal(talkState('Duck', thinker({ on: true })), 'Duck acts by itself')
   assert.match(memoryState(info()).about, /Remember that/)
   assert.equal(memoryState(info({ notes_total: 1 })).value, '1 note')
 })

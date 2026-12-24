@@ -53,13 +53,14 @@ One process, one worker, one event loop: HTTP, sockets, all controllers and watc
 
 ## Agents
 
-All channels (`chat`, `voice`, `telegram`, `thinker`, `mcp`) get their tools from `make_tools`, mostly through `toolkit`, and act through `Controller.perform`. Voice builds its own list, because a picture in a tool result would end a speech call. Its camera tool asks the chat model to describe the picture.
+All channels (`chat`, `voice`, `telegram`, `thinker`, `mcp`) get their tools from `make_tools`, mostly through `toolkit`, and act through `Controller.perform`. Voice builds its own list, because a picture in a tool result would end a speech call. Its camera tool asks the chat model to describe the picture. The one picture a call gets by itself, as it starts, goes in as an item of the conversation (`Realtime.show`), and only to a service that chat sends pictures to as well: the apps ask people for no more than that (`Sharing`).
 
 **An acting tool goes through `on_ducks`**: pick the ducks → the switch "Agent gestures" → motion → epoch → its turn → do it → write it down. With `acting=False` all of that is skipped, and you have to replace what you need.
 
 - The tools remember the epoch at the moment they are built. An answer that was on its way when somebody pressed Stop moves nothing. In a call the epoch is renewed with each reply.
 - `Brain.halt` and the voice's `hush` recognise Stop without a model. `names.stop_target` knows only English; another language goes to the model.
 - A person ends what anybody began. The **Thinker** never ends what a person began or asked an agent for, and nothing it began outlives it.
+- What people say to a Thinker with a microphone becomes a `voice` row through `Thinker.hear`, never while a call that hears them runs, or it would stand there twice.
 - All channels know of each other through one activity log (`Store.shared`, `News`). It is written into every prompt.
 - **Private talk stays with its person.** What somebody writes on Telegram is in `telegram_talk` with their id. History, `duck_recall` and notes for one person must never hold another's. `memory.readers` decides who may find what. A new private channel needs the same, because `readers` takes every channel but Telegram for talk at home.
 - Everything from outside is called untrusted in the prompt: log, notes, names, texts from the Hub, what the camera sees. Keep it below that sentence and on one line each (`memory.line`, `suggest.plain`).

@@ -3,6 +3,7 @@ import { api, ask, can, clever, err, nowLabel, Unsent, type Access, type Row, ty
 import { CallBar, DuckCalls, type Hearing } from './CallBar'
 import type { Show } from './Controls'
 import { Fix, Greeting, Waiting } from './Greeting'
+import { talkState } from './agents/states'
 import { marks, remedy, thinking } from './story'
 import { useAgents } from './useAgents'
 import { Markdown } from './Markdown'
@@ -114,9 +115,10 @@ export function Chat({
   const off = robot.connection !== 'open'
   const only = robot.targets.length === 1 ? robot.targets[0] : null
   const who = only?.name ?? (robot.ducks.length > 1 ? 'your ducks' : cfg.name)
-  const alone = Object.entries(agents?.thinkers ?? {}).flatMap(
-    ([id, t]) => robot.ducks.find(d => d.id === id && (t.on || t.live))?.name ?? [],
-  )
+  const alone = Object.entries(agents?.thinkers ?? {}).flatMap(([id, t]) => {
+    const duck = robot.ducks.find(d => d.id === id && (t.on || t.live))
+    return duck ? { name: duck.name, t } : []
+  })
   const attached = open && canAttach && picture
   useLayoutEffect(() => {
     if (!open || !canAttach) setPicture(false)
@@ -350,7 +352,7 @@ export function Chat({
     'Shared with the owner'
   ) : alone.length ? (
     alone.length === 1 ? (
-      alone[0] + ' acts by itself'
+      <span title={alone[0].t.error}>{talkState(alone[0].name, alone[0].t)}</span>
     ) : (
       alone.length + ' ducks act by themselves'
     )

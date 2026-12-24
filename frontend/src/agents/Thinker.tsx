@@ -218,7 +218,7 @@ export function Thinker({
                 change={value => set({ senses: value, on: value, minutes: 0 })}
               />
               <p>
-                {duck.name} sends clips of four seconds to OpenAI, even after you close the dashboard, and
+                {duck.name} sends clips of a few seconds to OpenAI, even after you close the dashboard, and
                 can walk on its own. A voice call can share this microphone. Each duck costs separately.
               </p>
               {!device?.connected && (

@@ -124,7 +124,7 @@ async def test_the_answer_is_in_the_chat_and_comes_from_the_same_agent(
     said = []
 
     async def use(tools):
-        said.append(await tools["voice_say"](text="A dance? Coming up!"))
+        said.append(await tools["voice_say"](text="A dance? Coming up!", heard="dance"))
 
     scripted.use, scripted.reply = use, "I danced."
     thinker = agents.worker("duck").subject
@@ -135,6 +135,7 @@ async def test_the_answer_is_in_the_chat_and_comes_from_the_same_agent(
     assert said[0] == "A dance? Coming up!" and said[1]["status"] == "success"
     talk = [(row["actor"], row["kind"], row["text"]) for row in store.recent(chat=True)]
     assert ("agent", "reply", "I danced.") in talk
+    assert ("operator", "user", "dance") not in talk, "A tag is nobody who spoke"
     assert any(actor == scans.SPEAKER and "It says “dance”" in text for actor, _, text in talk)
     prompt = scripted.calls[0]["system_prompt"]
     assert "Take them as the wish of a guest" in prompt and "voice_say" in prompt

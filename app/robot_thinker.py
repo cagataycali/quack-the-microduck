@@ -9,6 +9,13 @@ from .protocol import TRACKS, Refused
 
 __all__ = ["convert", "observe", "react"]
 
+# The most that one turn takes in, in seconds. A turn takes longer than the shortest clip, and what people say meanwhile
+# is in the next one.
+LONGEST = 20
+# How long the camera may stand still before the Thinker waits for it. A duck's Wi-Fi pauses for a few seconds now and
+# then, and it can listen on.
+PATIENCE = 10
+
 
 def available(thinker):
     c = thinker.control
@@ -63,6 +70,7 @@ async def react(thinker, choice, clip, sampled, link, hands=None, doing=""):
         # A fact stays true when the moment for an answer has passed.
         if result.expression != "stop" and thinker.allowed("senses") and name == c.cfg.name:
             thinker.learn(result)
+            thinker.hear(result.heard, hands.told if hands else None)
         acted = hands is not None and hands.used
         # What it did stays worth telling, even when the bridge or the model changed in the meantime.
         if not acted and (
@@ -76,7 +84,8 @@ async def react(thinker, choice, clip, sampled, link, hands=None, doing=""):
         if result.expression == "stop":
             await c.stop("Thinker")
             thinker.learn(result)
-            thinker.plan = ""
+            thinker.hear(result.heard, hands.told if hands else None)
+            thinker.drop_plans()
             return
         thinker.voice(result)
         thinker.put_chips(result)
@@ -100,7 +109,7 @@ async def react(thinker, choice, clip, sampled, link, hands=None, doing=""):
                 parts=[*parts, {"type": "text", "text": result.message}],
             )
         if hands:
-            thinker.plan = result.plan
+            thinker.think(result.plan)
         thinker.last = result.message.strip() or result.plan or thinker.last
         thinker.last_at = time.time()
     finally:
@@ -118,9 +127,12 @@ async def observe(thinker, ready):
     await thinker.telegram.wake(camera=True, control=c)
     if not c.device.snapshot():
         raise Refused("Waiting for this duck’s camera.")
-    frames = deque(maxlen=astra.SAMPLES)
+    # Everything since the last clip, so that no word falls between two turns.
+    frames = deque(maxlen=astra.FPS * LONGEST)
     audio = bytearray()
     next_turn = 0
+    # The newest picture, and when the camera last had a fresh one.
+    last, seen = None, time.monotonic()
     rate = 0
     # The turns under way with their tools: one that thinks, and beside it one that is busy with its tools.
     jobs = {}
@@ -140,11 +152,12 @@ async def observe(thinker, ready):
                 if thinker.bridge() is not link or not thinker.allowed("senses"):
                     return
                 c.request_link()
-                image = c.device.snapshot()
-                if not image:
-                    raise Refused("Lost the duck camera. Waiting for fresh pictures.")
                 now = time.monotonic()
-                if frames and now - frames[-1][0] > 1:
+                if image := c.device.snapshot():
+                    last, seen = image, now
+                elif not (image := last) or now - seen > PATIENCE:
+                    raise Refused("Lost the duck camera. Waiting for fresh pictures.")
+                if frames and now - frames[-1][0] > PATIENCE:
                     frames.clear()
                 frames.append((now, image, bytes(audio[: astra.PCM_BYTES])))
                 del audio[: astra.PCM_BYTES]
@@ -163,16 +176,23 @@ async def observe(thinker, ready):
                 thinker.thinking = bool(jobs)
                 if len(frames) < astra.SAMPLES or now < next_turn or len(jobs) > bool(busy):
                     continue
-                if not astra.SECONDS - 1 <= now - frames[0][0] <= astra.SECONDS + 1:
-                    continue
-                if all(frame is image for _, frame, _ in frames):
+                still = seen == now and now - frames[0][0] >= astra.SECONDS - 1
+                if still and all(frame is image for _, frame, _ in frames):
                     raise Refused("The duck camera stopped updating.")
                 clip = astra.Clip(
-                    [frame for _, frame, _ in frames], b"".join(chunk for _, _, chunk in frames)
+                    [frame for _, frame, _ in frames],
+                    b"".join(chunk for _, _, chunk in frames),
+                    len(frames) / astra.FPS,
                 )
+                frames.clear()
                 next_turn = now + astra.SECONDS
                 thinker.next = time.time() + astra.SECONDS
                 hands = None if busy else thinker.hands(choice)
+                if hands and now - seen > 1:
+                    hands.moment += (
+                        f"\nYour camera has had no new picture for {now - seen:.0f} s. You hear what goes on, but the last "
+                        "pictures of this clip are old: do not walk by them."
+                    )
                 doing = (busy.doing or "finishing what you began") if busy else ""
                 jobs[asyncio.create_task(react(thinker, choice, clip, now, link, hands, doing))] = hands
                 thinker.thinking = True
