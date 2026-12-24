@@ -47,6 +47,9 @@ import technology.tiny.quack.app.LocalFlock
 import technology.tiny.quack.app.RoundButton
 import technology.tiny.quack.app.Screen
 import technology.tiny.quack.app.StatusBar
+import technology.tiny.quack.camera.CameraCovers
+import technology.tiny.quack.camera.CameraTagBar
+import technology.tiny.quack.camera.coversCamera
 import technology.tiny.quack.flock.DuckPicker
 import technology.tiny.quack.flock.Moving
 import technology.tiny.quack.kit.Duck
@@ -64,22 +67,22 @@ internal fun DriveControls(deck: DriveDeck, wide: Boolean, low: Boolean, width: 
         Row(Modifier.weight(1f), Arrangement.spacedBy(12.dp)) {
             if (wall) DriveWall(targets, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
             val tray = if (wide) deck.tray else null
-            if (tray != null) DriveTrayPanel(deck, tray, Modifier.width(370.dp).height(minOf(520.dp, height * 0.5f))) else Corner(deck, if (wide) 200.dp else 118.dp)
+            if (tray != null) DriveTrayPanel(deck, tray, Modifier.coversCamera(CameraCovers.SMALL + " tray").width(370.dp).height(minOf(520.dp, height * 0.5f))) else Corner(deck, if (wide) 200.dp else 118.dp)
         }
-        Column(Modifier.widthIn(max = 460.dp).hints(deck), Arrangement.spacedBy(8.dp)) { Notices(deck, targets) }
+        Column(Modifier.widthIn(max = 460.dp).hints(deck).coversCamera("drive hints"), Arrangement.spacedBy(8.dp)) { Notices(deck, targets) }
         if (wide) {
             // The drawers' names need more room than an upright small tablet or an open foldable has between the sticks.
             val between = width > 760.dp
-            Chips(deck)
+            Chips(deck, Modifier.coversCamera("drive chips"))
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.Bottom) {
-                Walk(deck, targets, 180.dp)
+                Box(Modifier.coversCamera("drive walk")) { Walk(deck, targets, 180.dp) }
                 Column(Modifier.weight(1f), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { DrivePace(deck, across = true); Eye(deck) }
-                    if (between) DriveTrayBar(deck)
+                    Row(Modifier.coversCamera("drive pace"), Arrangement.spacedBy(10.dp)) { DrivePace(deck, across = true); Eye(deck) }
+                    if (between) DriveTrayBar(deck, Modifier.coversCamera("drive tray"))
                 }
-                Turn(deck, targets, 180.dp)
+                Box(Modifier.coversCamera("drive turn")) { Turn(deck, targets, 180.dp) }
             }
-            if (!between) DriveTrayBar(deck)
+            if (!between) DriveTrayBar(deck, Modifier.coversCamera("drive tray"))
         } else {
             AnimatedContent(
                 deck.tray, contentKey = { it != null }, label = "tray",
@@ -115,22 +118,22 @@ private fun Sideways(deck: DriveDeck, targets: List<Duck>, height: Dp) {
         }
         Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.Bottom) {
             // Over the left thumb, so the middle stays free for the picture.
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.coversCamera("drive left"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AnimatedVisibility(deck.tray == null) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Eye(deck); DrivePace(deck, across = true) } }
                 Walk(deck, targets, pad)
             }
             Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(8.dp, Alignment.Bottom), Alignment.CenterHorizontally) {
                 if (focus == null && targets.isNotEmpty()) DriveWall(targets, Modifier.weight(1f))
-                Column(Modifier.widthIn(max = 460.dp).hints(deck), Arrangement.spacedBy(8.dp)) { Notices(deck, targets) }
-                Chips(deck, edge = 18.dp)
-                DriveTrayBar(deck, small = true)
+                Column(Modifier.widthIn(max = 460.dp).hints(deck).coversCamera("drive hints"), Arrangement.spacedBy(8.dp)) { Notices(deck, targets) }
+                Chips(deck, Modifier.coversCamera("drive chips"), edge = 18.dp)
+                DriveTrayBar(deck, Modifier.coversCamera("drive tray"), small = true)
             }
             AnimatedContent(
                 deck.tray, contentKey = { it != null }, label = "tray", contentAlignment = Alignment.BottomEnd,
                 transitionSpec = { (slideInHorizontally { it / 3 } + fadeIn()) togetherWith (slideOutHorizontally { it / 3 } + fadeOut()) },
             ) { shown ->
-                if (shown != null) DriveTrayPanel(deck, shown, Modifier.width(300.dp).fillMaxHeight())
-                else Column(Modifier.fillMaxHeight(), Arrangement.SpaceBetween, Alignment.End) { Corner(deck, 118.dp); Turn(deck, targets, pad, deck.tray == null) }
+                if (shown != null) DriveTrayPanel(deck, shown, Modifier.coversCamera(CameraCovers.SMALL + " tray").width(300.dp).fillMaxHeight())
+                else Column(Modifier.fillMaxHeight(), Arrangement.SpaceBetween, Alignment.End) { Corner(deck, 118.dp); Box(Modifier.coversCamera("drive turn")) { Turn(deck, targets, pad, deck.tray == null) } }
             }
         }
     }
@@ -187,7 +190,9 @@ private fun Modifier.hints(deck: DriveDeck) = onGloballyPositioned { deck.hints 
 
 @Composable
 private fun ColumnScope.Notices(deck: DriveDeck, targets: List<Duck>) {
-    ControlsNotice(showsRelease = false)
+    val duck = LocalFlock.current.calm.focus
+    if (duck != null && deck.main(duck) == DriveDeck.Scene.camera) CameraTagBar(duck.name)
+    ControlsNotice()
     if (targets.isNotEmpty() && targets.all { it.ready && it.live.seat == true }) {
         // It sits, so it cannot walk.
         DriveHint("It sits. It must stand up before it can walk.", "chair.fill") {

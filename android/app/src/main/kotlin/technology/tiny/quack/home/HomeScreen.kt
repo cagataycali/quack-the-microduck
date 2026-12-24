@@ -1,9 +1,13 @@
 package technology.tiny.quack.home
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import technology.tiny.quack.app.AppModel
 import technology.tiny.quack.app.Args
 import technology.tiny.quack.app.LocalFlock
@@ -38,9 +42,9 @@ fun HomeScreen() = TabStack(Screen.duck) {
 /** One duck: its picture, how it is, and the things one does most. */
 @Composable
 private fun HomeDuck(id: String) = HomePage(id, { top, modifier -> HomeHero(id, top, modifier) }) { inset ->
-    HomeHeadline(id, inset)
-    ControlsNotice(inset)
-    HomeActions(id, inset)
-    HomeDemo(inset)
+    HomeActions(id, Modifier.widthIn(max = 760.dp).fillMaxWidth())
+    // Motion has its chip on the picture. What else keeps the duck from moving needs more words.
+    ControlsNotice(inset, skipsMotion = true)
     HomeAgents(id, inset)
+    HomeDemo(inset)
 }

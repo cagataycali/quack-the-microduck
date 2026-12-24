@@ -155,7 +155,7 @@ private fun End() {
     val busy by remember(flock) { derivedStateOf { flock.working } }
     Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
         // The answer says that the duck did not move; this says why, with the way out.
-        if (chat.stumbled && !chat.answering && held) ControlsNotice(Modifier.padding(top = 14.dp), showsRelease = false)
+        if (chat.stumbled && !chat.answering && held) ControlsNotice(Modifier.padding(top = 14.dp))
         val working = working(chat, busy)
         if (working.isNotEmpty()) Thinking("$working · Thinking…", Modifier.padding(top = 12.dp))
         Spacer(Modifier.height(4.dp))

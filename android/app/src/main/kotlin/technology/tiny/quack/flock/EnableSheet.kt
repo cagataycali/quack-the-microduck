@@ -30,14 +30,14 @@ import technology.tiny.quack.look.BatteryLabel
 import technology.tiny.quack.look.DuckBadge
 import technology.tiny.quack.look.Theme
 
-/** A real duck needs a person's yes before it may move: where it stands, its battery, and whether the controls stay on. */
+/** A real duck needs a person's yes before it may move: where it stands, its battery, and whether motion stays on. */
 @Composable
 fun EnableSheet(ids: List<String>, onDismiss: () -> Unit) {
     val flock = LocalFlock.current
     val ducks by remember(flock, ids) { derivedStateOf { flock.facts.filter { it.id in ids } } }
     val real = ducks.filter { it.isReal }
     var keep by rememberSaveable { mutableStateOf(true) }
-    Sheet(onDismiss, if (ducks.size == 1) "Enable ${ducks[0].name}?" else "Enable ${ducks.size} ducks?") { close ->
+    Sheet(onDismiss, "Switch motion on for ${if (ducks.size == 1) ducks[0].name else "${ducks.size} ducks"}?") { close ->
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(20.dp)) {
             Section(
                 color = Theme.base,
@@ -59,19 +59,19 @@ fun EnableSheet(ids: List<String>, onDismiss: () -> Unit) {
             Section(
                 color = Theme.base,
                 footer = (if (keep) "You and the agents keep control through Stop, a closed app, a short loss of signal or a fall. Commands wait while the duck is unsafe or out of touch."
-                    else "Stop, a closed app, a fall or a lost link turns the controls off until you enable them again.") +
+                    else "Stop, a closed app, a fall or a lost link turns motion off until you switch it on again.") +
                     " Stop ends walking. It cannot cut the motors' power or interrupt a move that already runs.",
-            ) { switch("Keep controls on until I release them", keep) { keep = it } }
+            ) { switch("Keep motion on until I switch it off", keep) { keep = it } }
         }
         // The sheet covers the Stop bar, and another duck may be walking.
         Row(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             StopButton()
-            Button({ close { AppModel.shared.enable(ids, keep); onDismiss() } }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Enable controls", style = MaterialTheme.typography.titleMedium) }
+            Button({ close { AppModel.shared.enable(ids, keep); onDismiss() } }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Switch motion on", style = MaterialTheme.typography.titleMedium) }
         }
     }
 }
 
-/** Switches the controls on, and takes them over politely where another of the owner's screens holds them. */
+/** Switches motion on, and takes it over politely where another of the owner's screens holds it. */
 fun AppModel.enable(ids: List<String>, keep: Boolean? = null) {
     val flock = flock ?: return
     attempt {

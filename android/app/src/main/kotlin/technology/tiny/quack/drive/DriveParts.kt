@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import technology.tiny.quack.app.Floating
+import technology.tiny.quack.flock.bigText
 import technology.tiny.quack.kit.DrivePin
 import technology.tiny.quack.look.Theme
 import technology.tiny.quack.look.symbol
@@ -54,13 +55,18 @@ import technology.tiny.quack.settings.Haptic
 @Composable
 fun DriveHint(text: String, sign: String, modifier: Modifier = Modifier, detail: String = "", action: @Composable () -> Unit = {}) {
     Floating(modifier.fillMaxWidth()) {
-        Row(Modifier.heightIn(min = 60.dp).padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Icon(symbol(sign), null, tint = Theme.amberText)
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                Text(text, style = MaterialTheme.typography.labelLarge)
-                if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, color = Theme.faint)
+        val big = bigText
+        Column(Modifier.padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp)) {
+            Row(Modifier.heightIn(min = 44.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Icon(symbol(sign), null, tint = Theme.amberText)
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                    Text(text, style = MaterialTheme.typography.labelLarge)
+                    if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, color = Theme.faint)
+                }
+                if (!big) action()
             }
-            action()
+            // Beside a big button the words would have a letter in each line.
+            if (big) action()
         }
     }
 }

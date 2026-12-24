@@ -57,7 +57,7 @@ private val Double.shortened: Double get() = (this * 100).roundToInt() / 100.0
 
 /** Somebody listens or switches instead of looking and touching. */
 @Composable
-private fun hasHelper(): Boolean {
+internal fun hasHelper(): Boolean {
     val context = LocalContext.current
     val manager = remember(context) { context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager }
     return produceState(manager.isEnabled, manager) {

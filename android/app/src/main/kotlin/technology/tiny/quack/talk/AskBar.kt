@@ -155,6 +155,7 @@ fun AskBar(modifier: Modifier = Modifier, inTalk: Boolean = false) {
     LaunchedEffect(canSee) { if (!canSee) chat.picture = false }
     LaunchedEffect(calls) { if (calls) dictation.stop() }
     if (!inTalk) LaunchedEffect(flock.lastChat) { chat.settle() }
+    if (inTalk && chat.types) LaunchedEffect(Unit) { focus.requestFocus(); chat.types = false }
     // `ask` sends, `draft` types, `typing` opens the keyboard.
     if (inTalk || model.tab == Screen.duck || Args.bool("peek")) LaunchedEffect(Unit) {
         if (begun) return@LaunchedEffect

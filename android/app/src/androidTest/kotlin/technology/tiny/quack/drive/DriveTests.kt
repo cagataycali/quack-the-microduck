@@ -101,10 +101,8 @@ class DriveTests : AppCase() {
     @Test fun stopWhileHolding() {
         open()
         ends("Stop", more = arrayOf(Way.tap(middle(need(named("Stop all ducks"))), 1.2)))
-        // Stop pauses the controls, so a new touch alone moves nothing.
-        need(By.text("Resume"))
-        val paused = watch(forward(1.0)); assertTrue("Nothing moves before Resume\n${paused.story}", paused.drove.isEmpty())
-        tap("Resume"); eventually("the controls are on") { sim.state().bool("control.armed") }
+        // Stop ends what goes on, and motion stays on: only a person switches that off.
+        assertTrue("Motion is still on", sim.state().bool("control.armed"))
         drove(watch(forward(1.4)), 4)
     }
     @Test fun turnThePhoneWhileHolding() { open(); ends("Turning the phone") { phone.setOrientationLeft() } }
@@ -202,18 +200,18 @@ class DriveTests : AppCase() {
         open(robot)
         val early = watch(forward(1.0), on = robot)
         assertTrue("Without a yes it does not move\n${early.story}", early.drove.isEmpty())
-        tap("Enable"); need(By.text("Enable controls")); phone.pressBack()
-        eventually("the sheet is gone") { !has(By.text("Enable controls")) }
-        assertFalse("Going back enables nothing", robot.state().bool("control.busy"))
+        tap("Switch motion on"); need(By.textStartsWith("Switch motion on for")); phone.pressBack()
+        eventually("the sheet is gone") { !has(By.textStartsWith("Switch motion on for")) }
+        assertFalse("Going back enables nothing", robot.state().bool("control.armed"))
         eventually("this phone has the controls", 25.0) {
-            if (has(By.text("Enable"))) { tap("Enable"); tap("Enable controls") }
-            phone.waitForIdle(300); Thread.sleep(1200); robot.state().bool("control.busy")
+            if (has(By.text("Switch motion on"))) { tap("Switch motion on"); agree() }
+            phone.waitForIdle(300); Thread.sleep(1200); robot.state().bool("control.armed")
         }
-        eventually("the notice is gone") { !has(By.text("Enable")) }
+        eventually("the notice is gone") { !has(By.text("Switch motion on")) }
         val now = watch(forward(1.6), on = robot)
         drove(now, 5); still(now)
         tap(named("What to show")); tap("Release the controls")
-        eventually("it is released") { !robot.state().bool("control.busy") }
-        need(By.text("Enable"))
+        eventually("it is released") { !robot.state().bool("control.armed") }
+        need(By.text("Switch motion on"))
     }
 }

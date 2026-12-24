@@ -31,11 +31,13 @@ import androidx.compose.ui.unit.dp
 import technology.tiny.quack.app.Section
 import technology.tiny.quack.kit.CareTag
 import technology.tiny.quack.kit.CareTopic
+import technology.tiny.quack.kit.MapAge
 import technology.tiny.quack.kit.QuackError
 import technology.tiny.quack.kit.json
 import technology.tiny.quack.look.Theme
 import technology.tiny.quack.look.reduceMotion
 import technology.tiny.quack.look.symbol
+import technology.tiny.quack.map.rememberNow
 
 private const val waiting = "Hold the sticker to the duck now"
 
@@ -46,6 +48,8 @@ fun TagsPage(care: Care) {
     var own by rememberSaveable { mutableStateOf("") }
     var seen by retain { mutableStateOf<CareTag?>(null) }
     val tags = care.links?.tags.orEmpty()
+    val last = care.calm.live.scanned
+    val now = rememberNow()
     val known = tags.entries.sortedBy { it.value }.map { it.key }
     // The list may arrive after the page opened. What somebody chose or wrote stays.
     LaunchedEffect(tags.isEmpty()) { if (kind.isEmpty() && own.isEmpty()) kind = known.firstOrNull() ?: "" }
@@ -68,6 +72,7 @@ fun TagsPage(care: Care) {
             }
         }
         Section("Look at one") {
+            if (last != null) fact("Last tag", "${last.words(tags)}, ${MapAge.words(now - last.at)}")
             action("Read a sticker", "wave.3.right", enabled = able) {
                 seen = null
                 care.run(waiting, on = CareTopic.tags) {

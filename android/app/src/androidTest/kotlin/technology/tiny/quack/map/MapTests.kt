@@ -31,8 +31,8 @@ class MapTests : AppCase() {
         Thread.sleep(800)
     }
     private fun goOn() {
-        eventually("it can walk or offers to go on") { can("Wander") || has(By.text("Resume")) }
-        phone.findObject(By.text("Resume"))?.click()
+        eventually("it can walk or offers to go on") { can("Wander") || has(By.text("Switch motion on")) }
+        phone.findObject(By.text("Switch motion on"))?.click()
         try { eventually("it can walk", 12.0) { can("Wander") } } catch (e: AssertionError) { throw AssertionError("${e.message}. ${beliefs()}") }
     }
     /** What each side takes for true, to tell a lost command from a slow screen. */
@@ -82,7 +82,6 @@ class MapTests : AppCase() {
         tap(named("Stop all ducks"))
         eventually("Stop ends the trip") { steps() == null }
         eventually("it stands") { !walks() }
-        need(By.text("Resume"))
     }
     /** The preview's agent cannot name places, and the page says so instead of doing nothing. */
     @Test fun nameAPlace() {
@@ -138,11 +137,10 @@ class MapTests : AppCase() {
     @Test fun aRealDuckAsksFirst() {
         robot.stop(release = true)
         open(robot, Screen.map)
-        need(By.text("One map at a time")); tap("Duck"); need(starts("Map of "))
-        assertFalse("Without its controls it cannot", can("Explore"))
-        tap("Enable"); tap("Enable controls")
-        // Only the screen that has the controls is told that they are its own. For others the duck is busy.
-        eventually("the controls are taken") { robot.state().bool("control.busy") }
+        need(starts("Map of "))
+        assertFalse("Without motion it cannot", can("Explore"))
+        tap("Switch motion on"); agree()
+        eventually("motion is on") { robot.state().bool("control.armed") }
         for ((name, asks) in listOf("Look around" to "Look all around?", "Explore" to "Explore?")) {
             eventually("$name is possible") { can(name) }; Thread.sleep(400)
             tap(name); need(By.text(asks)); need(By.textContains("Is the floor clear, with no stairs or edges?")); tap("Cancel"); Thread.sleep(500)

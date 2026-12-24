@@ -84,7 +84,7 @@ class DriveTests {
         until("the controls are off") { s.flock.duck("duck")?.live?.control?.armed == false }
         drive.set(Drive.Input.zero, "stick"); drive.set(forward, "stick")
         until("the drive ends") { !drive.active }
-        assertEquals("Enable the controls first.", drive.trouble)
+        assertEquals("Switch motion on first.", drive.trouble)
         s.pass(2)
         assertTrue(s.socket.packets("drive").isEmpty())
     }

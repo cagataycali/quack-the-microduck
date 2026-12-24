@@ -62,8 +62,10 @@ import technology.tiny.quack.app.LocalFlock
 import technology.tiny.quack.app.LocalRoom
 import technology.tiny.quack.app.RoundButton
 import technology.tiny.quack.camera.CameraFloatOption
+import technology.tiny.quack.camera.CameraCovers
 import technology.tiny.quack.camera.CameraKeeper
 import technology.tiny.quack.camera.CameraView
+import technology.tiny.quack.camera.coversCamera
 import technology.tiny.quack.camera.hasCamera
 import technology.tiny.quack.flock.Moving
 import technology.tiny.quack.kit.DriveGrid
@@ -123,7 +125,7 @@ internal fun DriveCorner(deck: DriveDeck, duck: Duck, width: Dp) {
     val small = deck.small(duck) ?: return
     val shape = RoundedCornerShape(18.dp)
     var open by remember { mutableStateOf(false) }
-    Box(Modifier.size(width, width * 0.75f).shadow(8.dp, shape).clip(shape).background(Theme.stage)) {
+    Box(Modifier.coversCamera(CameraCovers.SMALL + " drive").size(width, width * 0.75f).shadow(8.dp, shape).clip(shape).background(Theme.stage)) {
         DriveScene(small, duck, Modifier.fillMaxSize().clearAndSetSemantics {})
         // Over the picture, which would keep the finger for itself.
         Box(

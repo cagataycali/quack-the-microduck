@@ -2,6 +2,7 @@ package technology.tiny.quack.moves
 
 import android.widget.EditText
 import androidx.test.uiautomator.By
+import java.util.regex.Pattern
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -20,10 +21,11 @@ class MovesTests : DuckCase() {
         need(By.clazz(EditText::class.java))
         phone.findObject(named("Clear the search"))?.click()
         eventually("nothing is searched") { !has(named("Clear the search")) }
-        // Every test begins with a Stop, and after one no move runs before somebody resumes.
+        // Every test begins with a Stop, which leaves motion on.
         need(starts("Run "), 12.0)
-        eventually("a paused duck runs nothing") { !canRun() }
-        tap("Resume"); eventually("it may move") { canRun() }
+        eventually("it may move") { canRun() }
+        // A cleared search moves the list once more, and a tap would miss.
+        phone.waitForIdle(1000); Thread.sleep(800)
     }
     /** A button's description is a node of its own that knows nothing of the button being off; its parent does. */
     private fun canRun() = need(starts("Run ")).parent.isEnabled
@@ -50,7 +52,7 @@ class MovesTests : DuckCase() {
         eventually("it runs") { effect().isNotEmpty() }
         tap(named("Stop all ducks"))
         eventually("it stopped at once", 1.0) { effect().isEmpty() }
-        eventually("no move runs until somebody resumes") { !canRun() }
+        eventually("motion stays on, so the next one can run") { canRun() }
     }
     @Test fun searchFilterAndPage() {
         library()
@@ -65,7 +67,9 @@ class MovesTests : DuckCase() {
         library()
         tap(By.text(known().first { has(By.text(it)) }))
         find(By.text("Rehearse")).click()
-        eventually("the rehearsal has an answer", 60.0) { has(By.text("It stayed up")) || has(By.text("It fell over")) }
+        eventually("the rehearsal can be watched", 60.0) { has(named("The rehearsal in 3D")) }
+        // Its answer is below it, which may be further down than the screen shows.
+        find(By.text(Pattern.compile("It stayed up|It fell over")))
         assertEquals("Only the rehearsal moved", "", effect())
     }
     /** Learning, running and forgetting a published move. */

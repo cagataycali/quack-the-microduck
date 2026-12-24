@@ -31,6 +31,7 @@ private suspend fun DemoWorld.route(r: DemoRequest): DemoAnswer {
         "agents", "notes", "memory" -> DemoAnswer(agentsAnswer(r))
         "ducks" -> DemoAnswer(ducksAnswer(r))
         "guests" -> DemoAnswer(guestsAnswer(r))
+        "look" -> if (r.method == "PUT" && path.size == 2) DemoAnswer(lookAnswer(r)) else throw DemoRefused("Not Found", 404)
         "moves" -> DemoAnswer(movesAnswer(r))
         "models" -> DemoAnswer(modelsAnswer(r))
         "runs" -> runsAnswer(r)

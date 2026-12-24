@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,10 +47,16 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 import technology.tiny.quack.app.AppModel
+import technology.tiny.quack.app.Args
+import technology.tiny.quack.app.DarkInside
 import technology.tiny.quack.app.Floating
 import technology.tiny.quack.app.LocalFlock
+import technology.tiny.quack.camera.CameraTagBar
 import technology.tiny.quack.camera.CameraView
+import technology.tiny.quack.camera.coversCamera
 import technology.tiny.quack.camera.hasCamera
+import technology.tiny.quack.camera.tagsArePicked
+import technology.tiny.quack.flock.EnableSheet
 import technology.tiny.quack.flock.Moving
 import technology.tiny.quack.flock.Seeing
 import technology.tiny.quack.kit.Duck
@@ -64,7 +71,7 @@ import technology.tiny.quack.twin.TwinView
 
 /**
  * The duck in 3D and what it sees: one large, the other small in a corner. A tap on the small one swaps them.
- * What the duck does now floats over both.
+ * What the duck does now and how it is float over both.
  *
  * @param top what the bar at the top covers
  */
@@ -82,6 +89,8 @@ internal fun HomeHero(id: String, top: Dp, modifier: Modifier = Modifier) {
     val sees = now.hasCamera
     val camera = HomePlace.side == HomeSide.camera && shows
     var seen by remember { mutableStateOf(true) }
+    // `asks` opens what a real duck asks for, for pictures.
+    var asks by remember { mutableStateOf(Args.bool("asks")) }
     // 0 is the duck large, 1 its camera. Only the layout reads it while it moves.
     val turn = animateFloatAsState(if (camera) 1f else 0f, if (still) snap() else spring(dampingRatio = 0.86f, stiffness = 320f), label = "swap")
     fun swap() { HomePlace.side = if (HomePlace.side == HomeSide.twin) HomeSide.camera else HomeSide.twin }
@@ -99,7 +108,7 @@ internal fun HomeHero(id: String, top: Dp, modifier: Modifier = Modifier) {
             if (!seen) Spacer(Modifier.fillMaxSize().background(Color.Black)) else {
                 // Its own button keeps clear of the bar and of the small picture.
                 val clear = if (!camera) PaddingValues() else PaddingValues(top = top + 4.dp, start = if (corner == HomeCorner.topLeading) small.width + 20.dp else 0.dp)
-                Seeing(id, frames = camera) { CameraView(it, Modifier.fillMaxSize(), boxes = camera, insets = clear, floats = camera) }
+                Seeing(id, frames = camera) { CameraView(it, Modifier.fillMaxSize(), boxes = camera, aims = camera, insets = clear, floats = camera) }
                 if (camera) HomeRoof(top)
             }
         }
@@ -107,10 +116,23 @@ internal fun HomeHero(id: String, top: Dp, modifier: Modifier = Modifier) {
         val other = HomeCorner.size(room, camera = !camera, seen = sees).width
         val left = corner != HomeCorner.bottomLeading
         val most = room.width - 40.dp - if (corner.isLow) other + 12.dp else 0.dp
-        HomeNow(id, if (left) Alignment.Start else Alignment.End, Modifier.zIndex(3f).align(if (left) Alignment.BottomStart else Alignment.BottomEnd).padding(horizontal = 20.dp, vertical = 14.dp).widthIn(max = max(120.dp, most)))
+        val side = if (left) Alignment.Start else Alignment.End
+        // Over the camera it is dark, like everything there.
+        DarkInside(camera) {
+            Column(Modifier.zIndex(3f).align(if (left) Alignment.BottomStart else Alignment.BottomEnd).padding(horizontal = 20.dp, vertical = 14.dp).widthIn(max = max(120.dp, most)).coversCamera("home notes"), horizontalAlignment = side) {
+                if (camera) CameraTagBar(now.name, Modifier.widthIn(max = 460.dp))
+                // Further up the bar would lie over the next tag to pick, so it takes this place.
+                if (!camera || !tagsArePicked) {
+                    // The frames in the picture say what the duck sees.
+                    HomeNow(id, side, Modifier.padding(bottom = 6.dp), sees = !camera)
+                    HomeFacts(id) { model.drive?.release(); asks = true }
+                }
+            }
+        }
         HomeLink(Modifier.zIndex(4f).align(Alignment.TopCenter).padding(top = top + 8.dp))
     }
     Haptic(HapticFeedbackType.ContextClick, HomePlace.side)
+    if (asks) EnableSheet(listOf(id)) { asks = false }
 }
 
 private val Duck.blindness: String get() = if (!isReal) "A simulated duck has no camera." else if (live.online) "$name sends no pictures now." else "$name is offline."

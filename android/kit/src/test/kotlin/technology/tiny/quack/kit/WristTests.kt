@@ -196,7 +196,7 @@ class WristTests {
         TwoDevices.with(this) { both ->
             both.board.change = { duck -> duck + ("control" to JSON.of(duck.getValue("control").fields!! + mapOf("armed" to JSON.of(false), "paused" to JSON.of(true)))) }
             both.start()
-            assertTrue(!both.watch.canWalk && both.watch.obstacle == "Controls paused" && both.watch.way == WristDuck.Way.resume)
+            assertTrue(!both.watch.canWalk && both.watch.obstacle == "Motion is off" && both.watch.way == WristDuck.Way.resume)
             both.watch.hold.pad(Drive.Input(x = 1.0))
             assertTrue(!both.watch.hold.active && both.board.sent("drive").isEmpty())
             both.watch.enable(keep = false)

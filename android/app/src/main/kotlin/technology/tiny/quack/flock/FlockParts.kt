@@ -175,8 +175,8 @@ fun Seeing(id: String, frames: Boolean = false, content: @Composable (Duck) -> U
     val duck by remember(flock, id, frames) {
         derivedStateOf {
             if (frames) flock.duck(id) else flock.calm.duck(id)?.let { calm ->
-                val names = flock.duck(id)?.sees.orEmpty().map { it.copy(box = emptyList(), score = 0.0) }
-                calm.copy(live = calm.live.copy(sees = names))
+                val names = flock.duck(id)?.shownBoxes.orEmpty().map { it.copy(box = emptyList(), score = null) }
+                calm.copy(live = calm.live.copy(sees = names, found = null))
             }
         }
     }

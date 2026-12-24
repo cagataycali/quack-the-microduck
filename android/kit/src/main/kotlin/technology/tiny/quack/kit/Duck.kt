@@ -76,10 +76,10 @@ data class Sighting(val label: String, val x: Double, val y: Double, val last: D
             Sighting(json["label"].string ?: return null, json["x"].double ?: return null, json["y"].double ?: return null, json["last"].double ?: return null)
     }
 }
-/** Something in the camera picture now. `box` is its left, top, right and bottom edge, each 0…1 of the picture. */
-data class Seen(val label: String, val box: List<Double>, val score: Double) {
+/** Something in the camera picture now. `box` is its left, top, right and bottom edge, each 0…1 of the picture. What was looked for by name has no score. */
+data class Seen(val label: String, val box: List<Double>, val score: Double? = null) {
     companion object : Reads<Seen> {
-        override fun read(json: JSON): Seen? = Seen(json["label"].string ?: return null, json["box"].doubles ?: return null, json["score"].double ?: return null)
+        override fun read(json: JSON): Seen? = Seen(json["label"].string ?: return null, json["box"].doubles ?: return null, json["score"].double)
     }
 }
 /** Another duck heard over Bluetooth. */
@@ -212,9 +212,18 @@ data class MapView(
         )
     }
 }
-data class Depth(val rows: Int, val cols: Int, val mm: List<Double?>) {
+data class Depth(
+    val rows: Int, val cols: Int, val mm: List<Double?>,
+    /** Where each of them is in the camera's picture, or null outside it. A simulated duck and older dashboards have none. */
+    val at: List<DepthSpot?>? = null,
+) {
     companion object : Reads<Depth> {
-        override fun read(json: JSON): Depth? = Depth(json["rows"].int ?: return null, json["cols"].int ?: return null, json["mm"].gaps ?: return null)
+        override fun read(json: JSON): Depth? {
+            val mm = json["mm"].gaps ?: return null
+            // One place too few would put every distance after it somewhere else.
+            val at = json["at"].array?.map { it.read(DepthSpot) }?.takeIf { it.size == mm.size }
+            return Depth(json["rows"].int ?: return null, json["cols"].int ?: return null, mm, at)
+        }
     }
 }
 data class Pad(val seen: JSON? = null, val age: Double? = null, val info: JSON? = null, val trouble: String? = null, val imu: Sensor<JSON>? = null) {
@@ -227,6 +236,8 @@ data class Pad(val seen: JSON? = null, val age: Double? = null, val info: JSON? 
 /** How a duck is now. Arrives about 15 times a second in the `state` message. */
 data class Live(
     val online: Boolean = false,
+    /** On another Wi-Fi than the dashboard, and reached over the internet. */
+    val away: Boolean = false,
     val error: String = "",
     val policy: String? = null,
     val locomotion: String? = null,
@@ -255,6 +266,10 @@ data class Live(
     val games: List<GameName> = emptyList(),
     val play: JSON = JSON.Null,
     val sees: List<Seen> = emptyList(),
+    /** Null where the dashboard cannot look for things by name. */
+    val found: Found? = null,
+    /** Nothing before the first tag, for a simulated duck and on older dashboards. */
+    val scanned: Scanned? = null,
     val nearby: List<Heard> = emptyList(),
     val stance: Stance = Stance(),
     val light: Light? = null,
@@ -280,13 +295,13 @@ data class Live(
         override fun read(json: JSON): Live? {
             if (json.fields == null) return null
             return Live(
-                online = json["online"].bool ?: false, error = json["error"].string ?: "", policy = json["policy"].string, locomotion = json["locomotion"].string,
+                online = json["online"].bool ?: false, away = json["away"].bool ?: false, error = json["error"].string ?: "", policy = json["policy"].string, locomotion = json["locomotion"].string,
                 joints = json["joints"].doubles, targets = json["targets"].doubles, velocities = json["velocities"].doubles, currents = json["currents_ma"].doubles,
                 head = json["head"].doubles, simPose = json["sim_pose"].doubles, simBody = json["sim_body"].gaps, simRoom = json["sim_room"].doubles,
                 t = json["t"].double ?: 0.0, loop = json["loop"].read(Loop), move = json["move"].read(Motion), safety = json["safety"].read(Safety),
                 health = json["health"].read(Health) ?: Health(), readiness = json["readiness"].read(Readiness) ?: Readiness(), seat = json["seat"].bool,
                 games = json["games"].array?.mapNotNull { it.one<GameName>() } ?: emptyList(), play = json["play"],
-                sees = json["sees"].list(Seen) ?: emptyList(), nearby = json["nearby"].list(Heard) ?: emptyList(), stance = json["stance"].read(Stance) ?: Stance(),
+                sees = json["sees"].list(Seen) ?: emptyList(), found = json["found"].read(Found), scanned = json["scanned"].read(Scanned), nearby = json["nearby"].list(Heard) ?: emptyList(), stance = json["stance"].read(Stance) ?: Stance(),
                 light = json["light"].read(Light), volume = json["volume"].double, petted = json["petted"].bool ?: false, camera = json["camera"].bool ?: false,
                 collecting = json["collecting"].bool ?: false, captureError = json["capture_error"].bool ?: false,
                 recording = json["recording"].double, cue = json["cue"].orNull, control = json["control"].read(Control) ?: Control(),
@@ -324,7 +339,7 @@ data class Duck(val about: About, val live: Live = Live()) {
             if (fallen && !busy) return Mood("Fallen", true)
             if (live.safety?.pickedUp == true) return Mood("Held", true)
             if (live.safety?.limp == true) return Mood("Limp", true)
-            if (c.paused) return Mood("Paused", true)
+            if (c.paused) return Mood("Motion off", true)
             if (live.petted) return Mood("Petted", false)
             val policy = live.policy ?: ""
             return Mood(about.moves.firstOrNull { it.name == policy }?.label ?: if (policy.isEmpty()) "Ready" else policy.titled, false)
@@ -348,6 +363,7 @@ data class Duck(val about: About, val live: Live = Live()) {
     val expressions: List<String> get() = about.expressions
     val moves: List<Move> get() = about.moves
     val online: Boolean get() = live.online
+    val away: Boolean get() = live.away
     val error: String get() = live.error
     val policy: String? get() = live.policy
     val locomotion: String? get() = live.locomotion
@@ -364,6 +380,8 @@ data class Duck(val about: About, val live: Live = Live()) {
     val games: List<GameName> get() = live.games
     val play: JSON get() = live.play
     val sees: List<Seen> get() = live.sees
+    val found: Found? get() = live.found
+    val shownBoxes: List<Seen> get() = live.shownBoxes
     val nearby: List<Heard> get() = live.nearby
     val stance: Stance get() = live.stance
     val light: Light? get() = live.light

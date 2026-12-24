@@ -299,7 +299,7 @@ class Flock(val api: API, val scope: CoroutineScope, open: String? = null) {
                 if (!c.blocked.isNullOrEmpty()) return c.blocked
                 if (c.effect != null || c.combo != null) return "${duck.name} is still busy: ${duck.performing}."
                 if (c.busy) return if (c.guest) "${c.holder ?: "A friend"} has the controls." else "Another screen has the controls."
-                if (!c.armed) return "Enable the controls first."
+                if (!c.armed) return "Switch motion on first."
             }
             return if (targets.isEmpty()) "Choose a duck first." else null
         }

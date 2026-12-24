@@ -20,6 +20,18 @@ class HomeTests : DuckCase() {
         need(named("Edit favourites"), 15.0)
     }
 
+    /** The test's duck is called Duck too, and its name is further up. */
+    private fun tab(name: String) { need(By.text(name)); phone.findObjects(By.text(name)).maxBy { it.visibleCenter.y }.click(); phone.waitForIdle(500) }
+    /** Pushes the row of favourites until this one is in sight. */
+    private fun swipe(name: String) {
+        repeat(6) {
+            if (has(By.text(name))) return
+            val row = need(named("Favourites")).visibleBounds
+            phone.swipe(row.right - 120, row.centerY(), row.left + 120, row.centerY(), 20)
+            // A finger on a row that still rolls only stops it.
+            Thread.sleep(1200)
+        }
+    }
     /** Favourites are shared with Drive, so the change must arrive there too. */
     @Test fun favourites() {
         alone(); home()
@@ -28,12 +40,14 @@ class HomeTests : DuckCase() {
             tap(named("Edit favourites"))
             find(By.text("Laugh")).click()
             tap("Done"); goOn()
-            find(By.text("Laugh")).click()
+            swipe("Laugh"); tap("Laugh")
             eventually("it laughs") { sim.state().text("control.effect") == "laugh" }
             tap(named("Stop all ducks"))
-            tap(By.text("Drive")); need(By.text("Laugh"))
-            tap(By.text("Duck")); tap(named("Edit favourites")); find(By.text("Laugh")).click(); tap("Done")
-            eventually("it is gone again") { !has(By.text("Laugh")) }
+            tab("Drive"); swipe("Laugh"); need(By.text("Laugh"))
+            tab("Duck"); tap(named("Edit favourites"))
+            // The first one is only for its place in the row. The ticked one below takes it out.
+            find(By.checked(true).hasDescendant(By.text("Laugh"))).click(); tap("Done")
+            eventually("it is gone again") { AppModel.shared.shelf.pins?.none { it.name == "laugh" } == true }
         } finally { main { AppModel.shared.shelf.let { shelf -> before?.let(shelf::arrange) } } }
     }
     /** The handle carries a favourite below the next one, and the page shows them in that order. */
@@ -61,7 +75,7 @@ class HomeTests : DuckCase() {
             drag(middle(need(named("Camera"))), to)
             eventually("it is at $corner") { HomePlace.corner == corner && (need(named("Camera")).visibleCenter.x < wide / 2) == corner.isLeft }
         }
-        tap(By.text("Map")); tap(By.text("Duck"))
+        tab("Map"); tab("Duck")
         assertTrue("The corner is remembered", need(named("Camera")).visibleCenter.x < wide / 2)
     }
     /** A simulated duck has no camera, so a tap says so and swaps nothing. */
@@ -84,6 +98,24 @@ class HomeTests : DuckCase() {
         need(named("Edit favourites"))
         eventually("Puddle is shown") { has(starts("Puddle,")) }
         assertNotEquals("duck", AppModel.shared.flock?.focus?.id)
+    }
+    /** Motion is switched on the picture itself, and a real duck asks before it may move. */
+    @Test fun motionOnThePicture() {
+        robot.stop(release = true); home(robot)
+        tap("Switch motion on"); need(By.textStartsWith("Switch motion on for")); phone.pressBack()
+        eventually("the sheet is gone") { !has(By.textStartsWith("Switch motion on for")) }
+        assertTrue("Going back switches nothing on", !robot.state().bool("control.armed"))
+        tap("Switch motion on"); agree()
+        eventually("it may move", 20.0) { robot.state().bool("control.armed") }
+        tap(starts("Duck: ")); tap("Switch motion off")
+        eventually("it may not") { !robot.state().bool("control.armed") }
+        need(By.text("Switch motion on"))
+    }
+    /** Picture, favourites and agents are above the suggestions, so nobody has to scroll. */
+    @Test fun everythingFitsOnOneScreen() {
+        alone(); home()
+        val thinker = need(named("Thinker")).visibleBounds
+        assertTrue("Thinker ends at ${thinker.bottom}", thinker.height() > 0 && thinker.bottom < need(By.text("Battery?")).visibleBounds.top)
     }
     @Test fun waysOut() {
         alone(); home()

@@ -41,7 +41,8 @@ data class DriveNotice(
                 elsewhere.isNotEmpty() -> Way.takeOver to elsewhere
                 else -> null to emptyList()
             }
-            val detail = if (way == Way.enable) stuck.firstNotNullOfOrNull { it.live.control.pauseReason.ifEmpty { null } } ?: "" else ""
+            // The dashboard gives the same words as its reason, and once is enough.
+            val detail = if (way == Way.enable) stuck.firstNotNullOfOrNull { it.live.control.pauseReason.takeIf { why -> why.isNotEmpty() && why != reason } } ?: "" else ""
             return DriveNotice(reason, detail, stuck, way, helps)
         }
         internal fun obstacle(duck: Duck): String? {
@@ -49,7 +50,7 @@ data class DriveNotice(
             if (!c.blocked.isNullOrEmpty()) return c.blocked
             if (c.armed) return null
             if (c.busy) return if (c.guest) "${c.holder ?: "A friend"} has control" else "Another of your screens has control"
-            return if (c.paused) "Controls paused" else "Controls are off"
+            return "Motion is off"
         }
     }
 }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import technology.tiny.quack.camera.TagPicks
 import technology.tiny.quack.kit.Channel
 import technology.tiny.quack.kit.Chip
 import technology.tiny.quack.kit.Conversation
@@ -68,6 +69,12 @@ class ChatModel internal constructor(private val home: Home) {
     var draft: String
         get() = this.field.text.toString()
         set(value) = this.field.setTextAndPlaceCursorAtEnd(value)
+    /** The AprilTags that the draft mentions, for the marks on the camera. Another dashboard starts a new draft, so that comes first. */
+    val tags = TagPicks({ draft }) { change -> flock.let { draft = change(draft) } }
+    /** Talk opens the keyboard as soon as it is shown. */
+    var types by mutableStateOf(false)
+    /** Goes on with what is typed. */
+    fun type() { draft = draft; types = true }
     /** The next message takes along what the duck sees. */
     var picture by mutableStateOf(false)
     private var shown by mutableStateOf<Channel?>(null)

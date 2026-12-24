@@ -39,6 +39,7 @@ internal fun DemoWorld.liveJSON(d: DemoDuck, peer: DemoPeer?, detailed: Boolean)
             "combo" to c.show?.let { show -> json("steps" to show.steps.map { it.label }, "at" to show.at) },
         ),
     )
+    if (d.isReal) data["found"] = foundJSON(d)
     if (!online) {
         for (key in listOf("t", "policy", "loop", "move", "safety", "joints", "head", "sim_pose", "sim_body", "sim_room", "light", "volume", "seat")) data[key] = null
         data["health"] = json()
@@ -88,7 +89,7 @@ internal fun DemoWorld.sensor(view: String, d: DemoDuck, t: Double): JSON {
                 "sightings" to d.sightings.map { json("label" to it.label, "x" to reading(it.x), "y" to reading(it.y), "last" to it.last) },
             )
         }
-        "depth" -> fresh(depthJSON(d).with("at" to null), if (d.isReal) json("seq" to (t * 15).rounded(), "rows" to 8, "cols" to 8) else JSON.Null)
+        "depth" -> fresh(depthJSON(d, places = true), if (d.isReal) json("seq" to (t * 15).rounded(), "rows" to 8, "cols" to 8) else JSON.Null)
         "pad" -> (if (!d.isReal) nothing else fresh(
             json(
                 "name" to "Xbox Wireless Controller", "held" to emptyList<String>(), "last" to "BTN_SOUTH",
@@ -105,7 +106,12 @@ internal fun DemoWorld.sensor(view: String, d: DemoDuck, t: Double): JSON {
         )
     }
 }
-internal fun depthJSON(d: DemoDuck): JSON = json("rows" to 8, "cols" to 8, "mm" to d.depth())
+internal fun depthJSON(d: DemoDuck, places: Boolean = false): JSON {
+    val all = d.depth()
+    val depth = json("rows" to 8, "cols" to 8, "mm" to all.map { it?.first })
+    // Only a real duck's sensor and camera are known well enough for this.
+    return if (places) depth.with("at" to if (d.isReal) all.map { hit -> hit?.second?.let { listOf(it.x, it.y) } } else null) else depth
+}
 private fun DemoWorld.diagnostics(d: DemoDuck, t: Double, gaze: List<Double>): JSON {
     val seen = json(
         "odom" to json("position" to readings(d.x, d.y, 0.2), "yaw" to reading(d.yaw)), "model" to json("trunk_height_m" to 0.2),

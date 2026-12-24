@@ -49,17 +49,17 @@ import technology.tiny.quack.look.monospacedDigit
 import technology.tiny.quack.look.symbol
 import technology.tiny.quack.twin.StageMeter
 
-/** What the duck does and notices, as small pills. Each leads to where one can do something about it. */
+/** What the duck does and notices, as small pills. Each leads to where one can do something about it. `sees` leaves in what it recognises. */
 @Composable
-internal fun HomeNow(id: String, side: Alignment.Horizontal, modifier: Modifier = Modifier) {
+internal fun HomeNow(id: String, side: Alignment.Horizontal, modifier: Modifier = Modifier, sees: Boolean = true) {
     val flock = LocalFlock.current
     val model = AppModel.shared
     // Worked out with every reading, but composed again only when the words change.
-    val now by remember(flock, id) {
+    val now by remember(flock, id, sees) {
         derivedStateOf {
             var all = flock.duck(id)?.doings(flock.calls, flock.working).orEmpty()
             if (model.voice.isOn) all = listOf(Doing(Doing.Kind.call, "On a call with you")) + all.filter { it.kind != Doing.Kind.call }
-            all.take(3)
+            all.filter { sees || it.kind != Doing.Kind.sees }.take(2)
         }
     }
     val canEnd by remember(flock, id) { derivedStateOf { flock.calm.duck(id)?.live?.run { online && games.isNotEmpty() } ?: false } }

@@ -70,6 +70,8 @@ data class Settings(
     val agentGestures: Boolean = false,
     val agentMoves: Boolean = false,
     val agentCamera: Boolean = false,
+    /** Answers NFC tags without being asked. Older dashboards cannot, and leave this out. */
+    val agentTags: Boolean? = null,
 ) {
     data class Agent(val provider: String, val locked: Boolean, val options: List<Provider>) {
         val current: Provider? get() = options.firstOrNull { it.id == provider }
@@ -81,15 +83,15 @@ data class Settings(
         override fun read(json: JSON): Settings? = if (json.fields == null) null else Settings(
             json["name"].string ?: "Quack", json["id"].string ?: "", json["origin"].string ?: "", json["sounds"].strings ?: emptyList(), json["lights"].strings ?: emptyList(),
             json["preview"].bool ?: false, json["with_posture"].strings ?: emptyList(), json["reach"].read(Reach) ?: Reach.usual, json["agent"].read(Agent),
-            json["personality"].string ?: "", json["agent_gestures"].bool ?: false, json["agent_moves"].bool ?: false, json["agent_camera"].bool ?: false,
+            json["personality"].string ?: "", json["agent_gestures"].bool ?: false, json["agent_moves"].bool ?: false, json["agent_camera"].bool ?: false, json["agent_tags"].bool,
         )
     }
 }
 /** `PUT /api/config`. Leave `agent` out to keep the model. */
-data class Preferences(val personality: String, val agentGestures: Boolean, val agentMoves: Boolean, val agentCamera: Boolean?, val agent: ModelChoice? = null) : Writes {
-    constructor(s: Settings, agent: ModelChoice? = null) : this(s.personality, s.agentGestures, s.agentMoves, s.agentCamera, agent)
+data class Preferences(val personality: String, val agentGestures: Boolean, val agentMoves: Boolean, val agentCamera: Boolean?, val agentTags: Boolean?, val agent: ModelChoice? = null) : Writes {
+    constructor(s: Settings, agent: ModelChoice? = null) : this(s.personality, s.agentGestures, s.agentMoves, s.agentCamera, s.agentTags, agent)
     override val json: JSON
-        get() = sparse("personality" to personality, "agent_gestures" to agentGestures, "agent_moves" to agentMoves, "agent_camera" to agentCamera, "agent" to agent)
+        get() = sparse("personality" to personality, "agent_gestures" to agentGestures, "agent_moves" to agentMoves, "agent_camera" to agentCamera, "agent_tags" to agentTags, "agent" to agent)
 }
 /** `POST /api/ducks` and `PUT /api/ducks/{id}`. An empty `setup` keeps the saved one. */
 data class DuckForm(

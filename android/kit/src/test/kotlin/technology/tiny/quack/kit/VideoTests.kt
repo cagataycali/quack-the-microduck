@@ -97,6 +97,55 @@ class VideoTests {
         assertEquals(1, transport.sockets.size)
         view.cancel()
     }
+    private fun header(size: Int = 64, vararg ids: Int) = json("unavailable" to false, "apriltags" to json("size" to listOf(size, 48), "tags" to ids.map { id ->
+        json("id" to id, "corners_px" to listOf(listOf(1, 1), listOf(9, 1), listOf(9, 9), listOf(1, 9)), "center_px" to listOf(5, 5))
+    }))
+    @Test fun asksForTagsWhileALargeViewWantsThem() = alone {
+        val (api, transport) = scriptedAPI { it.onSend = { socket, text -> if (text == "tags") socket.say(header(64, 198)); socket.say(camera()) } }
+        val feed = VideoFeed("duck", api, this, quick.copy(stale = 20.0, gone = 30.0, answer = 20.0))
+        launch { feed.hold() }
+        until("a small view gets pictures") { (feed.frame?.number ?: 0) >= 2 }
+        assertNull(feed.frame!!.tags)
+        val one = launch { feed.readTags() }
+        val two = launch { feed.readTags() }
+        until("the tags come") { feed.frame?.tags != null }
+        assertEquals(listOf(198), feed.frame!!.tags!!.tags.map { it.id })
+        one.cancel()
+        until("one large view is left") { feed.readers == 1 }
+        val later = feed.frame!!.number
+        until("it still gets them") { feed.frame!!.number > later + 2 }
+        assertNotNull(feed.frame!!.tags)
+        two.cancel()
+        until("they are gone") { feed.frame?.tags == null }
+        val sent = transport.sockets.single().sent
+        assertTrue("$sent", sent.first() == "next" && "tags" in sent)
+        // One request for each picture, also when a text comes before it.
+        assertTrue(sent.size in feed.frame!!.number..feed.frame!!.number + 1)
+    }
+    @Test fun tagsOfAnotherPictureAreNotDrawn() = alone {
+        val (api, _) = scriptedAPI { it.onSend = { socket, _ -> socket.say(header(65, 198)); socket.say(camera()) } }
+        val feed = VideoFeed("duck", api, this, quick)
+        launch { feed.hold() }
+        launch { feed.readTags() }
+        until("pictures come") { (feed.frame?.number ?: 0) >= 2 }
+        assertNull(feed.frame!!.tags)
+    }
+    @Test fun anOlderDashboardGoesOnWithoutTags() = alone {
+        val (api, transport) = scriptedAPI { it.onSend = { socket, text -> if (text == "next") socket.say(camera()) else socket.end(1008) } }
+        val feed = VideoFeed("duck", api, this, quick.copy(answer = 20.0, gone = 30.0))
+        val view = launch { feed.hold() }
+        launch { feed.readTags() }
+        until("pictures come") { (feed.frame?.number ?: 0) >= 3 }
+        assertEquals(listOf("tags"), transport.sockets[0].sent)
+        assertTrue(transport.sockets.size == 2 && transport.sockets[1].sent.all { it == "next" } && feed.frame!!.tags == null)
+        view.cancel()
+        until("the camera closes") { feed.viewers == 0 && transport.sockets[1].isClosed }
+        // It may be a newer one by now.
+        launch { feed.hold() }
+        until("it asks once more") { transport.sockets.size >= 3 && transport.sockets[2].sent.isNotEmpty() }
+        assertEquals("tags", transport.sockets[2].sent.first())
+    }
+    @Test fun waitsLongerThanTheDashboard() = assertTrue(VideoFeed.Timing().let { it.answer > 5 && it.stale == 1.0 })
     @Test fun smallerForSmallScreens() = alone {
         assertEquals(160, VideoFrame.decode(picture(640, 480), number = 1, largest = 160)?.image?.width)
         assertNull(VideoFrame.decode(ByteArray(0), number = 1))

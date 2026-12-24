@@ -71,7 +71,9 @@ fun WifiPage(care: Care) {
                 fact("Address", net.address)
                 if (net.mac.isNotEmpty()) fact("Hardware address", net.mac)
                 val ip = net.ip4; val links = care.links
-                if (ip != null && links != null && !links.locked && links.host != ip) action("Use $ip for this duck", enabled = !busy) { sure.value = care.moving(to = ip, from = links.host) }
+                if (care.calm.away) note("On another Wi-Fi. You reach it over the internet, so it answers a little later.", "globe")
+                // An address of that other network leads nowhere from here.
+                else if (ip != null && links != null && !links.locked && links.host != ip) action("Use $ip for this duck", enabled = !busy) { sure.value = care.moving(to = ip, from = links.host) }
             }
         }
         JobNote(care, CareTopic.wifi)

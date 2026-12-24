@@ -44,6 +44,8 @@ import androidx.compose.ui.zIndex
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import technology.tiny.quack.camera.CameraCovers
+import technology.tiny.quack.camera.coversCamera
 import technology.tiny.quack.look.reduceMotion
 
 /**
@@ -80,7 +82,7 @@ internal fun HomePane(big: Boolean, grown: () -> Float, small: DpSize, room: DpS
             clip = true
             shadowElevation = (8 + 10 * lift.value) * less * this.density
             if (!still) { scaleX = 1 + 0.05f * lift.value; scaleY = scaleX }
-        },
+        }.then(if (big) Modifier else Modifier.coversCamera(CameraCovers.SMALL + " home")),
     ) {
         // The small picture cannot grow with the letters; TalkBack has its own words for it.
         CompositionLocalProvider(LocalDensity provides Density(density.density, if (big) density.fontScale else min(1f, density.fontScale))) { content() }

@@ -75,6 +75,9 @@ internal fun LazyListScope.agents(model: AppModel, flock: Flock, path: TabPath) 
             switch("Gestures and sounds", settings.agentGestures) { change(settings.copy(agentGestures = it)) }
             switch("Walking and moves", settings.agentMoves, enabled = settings.agentGestures) { change(settings.copy(agentMoves = it)) }
             switch("Look through the camera", settings.agentCamera, enabled = !settings.isLocal) { change(settings.copy(agentCamera = it)) }
+            settings.agentTags?.let { on ->
+                switch("Answer NFC tags", on, "Do what a tag says as soon as somebody holds it to the duck’s head, also when nobody has the app open", enabled = !settings.isLocal) { change(settings.copy(agentTags = it)) }
+            }
         }
     }
 }

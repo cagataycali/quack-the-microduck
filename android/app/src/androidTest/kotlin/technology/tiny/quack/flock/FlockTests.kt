@@ -32,7 +32,9 @@ class FlockTests : DuckCase() {
     @Test fun commandsForSeveral() = withPuddle { id ->
         open(screen = Screen.flock)
         fun seats() = listOf("duck", id).map { sim.state(it).bool("seat") }
-        need(text("Commands go to all 2 ducks"), 15.0); goOn()
+        // Opening the app chose only the first one.
+        need(text("Commands go to Duck"), 15.0); tap("Choose"); tap("Every duck")
+        need(text("Commands go to all 2 ducks")); goOn()
         tap("Sit"); eventually("both sit", 15.0) { seats() == listOf(true, true) }
         tap("Stand"); eventually("both stand", 15.0) { seats() == listOf(false, false) }
         find(named("Commands go to Puddle")).click()

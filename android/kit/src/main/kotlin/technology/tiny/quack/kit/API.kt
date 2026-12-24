@@ -91,6 +91,8 @@ class API(
     }
     suspend fun state(duck: String = ""): Duck = get("/api/state", { all -> About.read(all)?.let { Duck(it, Live.read(all) ?: Live()) } }, one(duck))
     suspend fun snapshot(duck: String = ""): ByteArray = data("/api/camera/snapshot", one(duck))
+    /** What to look for in this duck's picture from now on, for everybody. An empty list means everything. */
+    suspend fun lookFor(words: List<String>, duck: String): Found = call("PUT", "/api/look/$duck", Found, json("words" to words))
     private fun one(duck: String) = if (duck.isEmpty()) emptyMap() else mapOf("duck" to duck)
 
     // Agents and chat

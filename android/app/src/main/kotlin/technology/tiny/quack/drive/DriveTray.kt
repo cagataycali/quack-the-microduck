@@ -2,6 +2,7 @@ package technology.tiny.quack.drive
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -135,6 +136,14 @@ private fun TrayAction(deck: DriveDeck, tray: DriveTray) {
     }
 }
 
+/** A row that scrolls sideways fades at its ends, so it shows that there is more. */
+internal fun Modifier.fadesAtEnds(scroll: ScrollState, edge: Dp) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val side = edge.toPx()
+    if (scroll.value > 0) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, side), size = Size(side, size.height), blendMode = BlendMode.DstIn)
+    if (scroll.value < scroll.maxValue) drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - side, size.width), Offset(size.width - side, 0f), Size(side, size.height), blendMode = BlendMode.DstIn)
+}
+
 /** The person's favourites, one tap away while driving. */
 @Composable
 internal fun DriveFavourites(deck: DriveDeck, edge: Dp) {
@@ -143,13 +152,7 @@ internal fun DriveFavourites(deck: DriveDeck, edge: Dp) {
     val held = calm.targets.filter { it.isReal && it.live.control.holding }
     val scroll = rememberScrollState()
     Row(
-        // At the ends it fades, so it shows that there is more.
-        Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-            drawContent()
-            val side = edge.toPx()
-            if (scroll.value > 0) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, side), size = Size(side, size.height), blendMode = BlendMode.DstIn)
-            if (scroll.value < scroll.maxValue) drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - side, size.width), Offset(size.width - side, 0f), Size(side, size.height), blendMode = BlendMode.DstIn)
-        }.horizontalScroll(scroll).padding(horizontal = edge).semantics { contentDescription = "Favourites"; testTag = "Favourites" },
+        Modifier.fadesAtEnds(scroll, edge).horizontalScroll(scroll).padding(horizontal = edge).semantics { contentDescription = "Favourites"; testTag = "Favourites" },
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
         calm.focus?.let { CameraClipChip(VideoFeed.shared(it.id, flock)) }

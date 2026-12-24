@@ -92,7 +92,8 @@ internal class DemoWorld(
             while (lines > 0) {
                 // After the app was held up it goes on from here instead of racing through what it missed.
                 if (clock.uptime - now > 1) now = clock.uptime - BEAT
-                while (now + BEAT <= clock.uptime) beat()
+                // Just after its installation an app can be too slow to catch up at all, and the camera and the map wait for this.
+                repeat(3) { if (now + BEAT <= clock.uptime) beat() }
                 clock.sleep(max(0.004, now + BEAT - clock.uptime))
             }
             loop = null

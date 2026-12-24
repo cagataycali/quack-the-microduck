@@ -164,7 +164,7 @@ class NoticeTests {
         val off = only(duck())
         assertTrue(off.way == DriveNotice.Way.enable && off.asksFirst)
         val paused = only(duck(real = false, control = Control(paused = true, pauseReason = "operator pressed Stop")))
-        assertTrue(paused.reason == "Controls paused" && paused.detail == "operator pressed Stop" && !paused.asksFirst)
+        assertTrue(paused.reason == "Motion is off" && paused.detail == "operator pressed Stop" && !paused.asksFirst)
         assertEquals(DriveNotice.Way.takeOver, only(duck(control = Control(busy = true))).way)
         val friend = only(duck(control = Control(busy = true, guest = true, holder = "Ada")))
         assertTrue(friend.way == DriveNotice.Way.takeBack && friend.reason == "Ada has control")

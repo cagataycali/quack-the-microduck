@@ -71,6 +71,7 @@ private class DemoBrush(private val page: DemoPage, private val eye: DemoEye, pr
         for (solid in solids) if (solid.z0 < 0.12 && solid.z1 < 2.3) shadow(solid)
         order(solids).forEach(::draw)
         shot.dot?.let(::laser)
+        for (tag in shot.tags) tag.paint(page, wide / 640)
         // A small lens is darker towards its edges.
         page.fill(all, DemoLight((wide / 2).toFloat(), (tall / 2).toFloat(), (wide * 0.64).toFloat(), intArrayOf(0, 0, 0x33000000), floatArrayOf(0f, 0.55f, 1f)))
     }

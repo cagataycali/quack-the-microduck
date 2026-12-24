@@ -2,19 +2,19 @@ package technology.tiny.quack.home
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -32,9 +32,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import technology.tiny.quack.app.AppModel
 import technology.tiny.quack.app.Args
-import technology.tiny.quack.app.Heading
 import technology.tiny.quack.app.LocalFlock
 import technology.tiny.quack.app.Question
+import technology.tiny.quack.drive.fadesAtEnds
 import technology.tiny.quack.kit.DrivePin
 import technology.tiny.quack.kit.action
 import technology.tiny.quack.kit.isAble
@@ -46,7 +46,7 @@ import technology.tiny.quack.look.Theme
 import technology.tiny.quack.look.symbol
 import technology.tiny.quack.twin.StageMeter
 
-/** The person's favourite expressions, sounds, moves and combinations. The same ones as on the Drive screen. */
+/** The person's favourite expressions, sounds, moves and combinations in one row, from edge to edge. The same ones as on the Drive screen. */
 @Composable
 internal fun HomeActions(id: String, modifier: Modifier = Modifier) {
     val flock = LocalFlock.current
@@ -63,12 +63,13 @@ internal fun HomeActions(id: String, modifier: Modifier = Modifier) {
     fun warning(pin: DrivePin) = pin.warning(duck, model.settings?.withPosture.orEmpty())
     fun play(pin: DrivePin) = model.send(pin.action, pin.parameters.fields.orEmpty(), quiet = pin.kind == DrivePin.Kind.face) { it.id == id && pin.isAble(it) }
 
-    Column(modifier, Arrangement.spacedBy(4.dp)) {
-        Heading("Favourites") { TextButton({ editing = true }, Modifier.semantics { contentDescription = "Edit favourites" }) { Text("Edit") } }
-        if (pins.isEmpty()) Text("Choose a few expressions, sounds and moves to have them here.", style = MaterialTheme.typography.bodyMedium, color = Theme.sub)
-        else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        val scroll = rememberScrollState()
+        if (pins.isEmpty()) Text("Choose a few expressions, sounds and moves to have them here.", Modifier.weight(1f).padding(start = 20.dp), style = MaterialTheme.typography.bodyMedium, color = Theme.sub)
+        else Row(Modifier.weight(1f).fadesAtEnds(scroll, 20.dp).horizontalScroll(scroll).padding(start = 20.dp, end = 12.dp).semantics { contentDescription = "Favourites" }, Arrangement.spacedBy(8.dp)) {
             for (pin in pins) Favourite(pin, pin.label(duck), on = playing == pin.name, able = pin.id in able) { if (warning(pin) == null) play(pin) else asked = pin }
         }
+        FilledTonalIconButton({ editing = true }, Modifier.padding(end = 20.dp).size(48.dp)) { Icon(symbol("pencil"), "Edit favourites", Modifier.size(20.dp)) }
     }
     if (editing) HomeActionEditor(duck, pins) { editing = false }
     asked?.let { pin -> Question("${pin.label(duck)}?", warning(pin).orEmpty(), pin.label(duck), { asked = null }) { play(pin) } }

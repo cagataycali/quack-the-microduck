@@ -34,18 +34,24 @@ interface VideoDecoder {
     companion object { @Volatile var phone: VideoDecoder? = null }
 }
 
-/** One picture of a duck's camera, decoded and ready to draw. */
-class VideoFrame(val image: VideoImage, val glow: VideoImage?, val jpeg: ByteArray, val number: Int, val date: Instant) {
+/** One picture of a duck's camera, decoded and ready to draw, with the AprilTags in it where somebody asked for them. */
+class VideoFrame(val image: VideoImage, val glow: VideoImage?, val jpeg: ByteArray, val number: Int, val date: Instant, val tags: TagReading? = null) {
     /** Width divided by height. */
     val aspect: Double get() = image.width.toDouble() / maxOf(1, image.height)
 
     companion object {
-        /** Decodes away from the main thread: a picture is only drawn once it is ready. */
-        suspend fun decode(jpeg: ByteArray, number: Int, largest: Int? = null): VideoFrame? = withContext(Dispatchers.Default) {
+        /**
+         * Decodes away from the main thread: a picture is only drawn once it is ready. `header` is what the dashboard said
+         * about its tags, null when nobody asked, and `last` what was drawn before.
+         */
+        suspend fun decode(jpeg: ByteArray, number: Int, largest: Int? = null, header: String? = null, last: TagReading? = null): VideoFrame? = withContext(Dispatchers.Default) {
             val decoder = VideoDecoder.phone ?: return@withContext null
             val image = runCatching { decoder.decode(jpeg, largest) }.getOrNull()?.takeIf { it.width > 0 && it.height > 0 } ?: return@withContext null
-            VideoFrame(image, runCatching { decoder.soften(image) }.getOrNull(), jpeg, number, Instant.now())
+            VideoFrame(image, runCatching { decoder.soften(image) }.getOrNull(), jpeg, number, Instant.now(), header?.let { TagReading.steady(last, tags(it, image), Clock.now()) })
         }
+        /** Tags measured in a picture of another size would be drawn beside the real ones. */
+        private fun tags(header: String, image: VideoImage) =
+            JSON.parse(header)?.get("apriltags")?.read(TagReading)?.takeIf { it.width == image.width && it.height == image.height }
     }
 }
 
@@ -53,7 +59,7 @@ class VideoFrame(val image: VideoImage, val glow: VideoImage?, val jpeg: ByteArr
  * A duck's camera, live. Every view of the same duck shares one feed; it runs while at least one of them holds it.
  *
  *     val feed = VideoFeed.shared(duck.id, flock)
- *     LaunchedEffect(feed) { feed.hold() }
+ *     LaunchedEffect(feed) { feed.hold() }        LaunchedEffect(feed) { feed.readTags() }
  */
 class VideoFeed(val duck: String, internal val api: API, private val scope: CoroutineScope, internal var timing: Timing = Timing()) {
     enum class State {
@@ -70,8 +76,8 @@ class VideoFeed(val duck: String, internal val api: API, private val scope: Coro
     data class Timing(
         val stale: Double = 1.0,
         val gone: Double = 10.0,
-        /** The dashboard closes after 1.5 s without a new picture. Longer silence means a dead link. */
-        val answer: Double = 2.5,
+        /** The dashboard closes after 5 s without a new picture: a duck may be reached over a phone's hotspot. Longer silence means a dead link. */
+        val answer: Double = 6.5,
         val retry: Double = 0.4,
         val slowest: Double = 5.0,
         /** Swapping two views must not reconnect. */
@@ -84,6 +90,10 @@ class VideoFeed(val duck: String, internal val api: API, private val scope: Coro
     var largest: Int? = null
 
     internal var viewers = 0; private set
+    /** The views that want the AprilTags. One is enough to ask for them. */
+    internal var readers = 0; private set
+    /** False for a dashboard from before the AprilTags. It may have been updated by the time the camera is opened again. */
+    var readsTags by mutableStateOf(true); private set
     private var runner: Job? = null
     private var clock: Job? = null
     private var ending: Job? = null
@@ -110,8 +120,14 @@ class VideoFeed(val duck: String, internal val api: API, private val scope: Coro
             }
         }
     }
+    /** Asks for the AprilTags with each picture until the caller is cancelled. Reading them takes the dashboard some work, so only a large view does. */
+    suspend fun readTags(): Nothing = withContext(scope.coroutineContext[ContinuationInterceptor] ?: EmptyCoroutineContext) {
+        readers += 1
+        try { awaitCancellation() } finally { readers -= 1 }
+    }
     private suspend fun pause(seconds: Double) = delay((seconds * 1000).toLong())
     private fun start() {
+        readsTags = true
         state = State.waiting; put(null); last = Clock.now()
         scope.begin({ runner = it }) { run() }
         scope.begin({ clock = it }) { while (true) { pause(timing.tick); look() } }
@@ -143,14 +159,19 @@ class VideoFeed(val duck: String, internal val api: API, private val scope: Coro
             val socket = api.socket("/ws/video", mapOf("duck" to duck))
             this.socket = socket
             var code = 1006
+            var wish = "next"
             try {
                 while (true) {
                     // Asking only after the last picture is shown keeps the feed at the speed of the link, never behind it.
                     asked = Clock.now()
-                    socket.send(SocketFrame.Text("next"))
-                    val answer = socket.receive() as? SocketFrame.Data ?: continue
+                    wish = if (readers > 0 && readsTags) "tags" else "next"
+                    socket.send(SocketFrame.Text(wish))
+                    // What the dashboard says about the tags comes just before the picture it is about.
+                    var header: String? = null
+                    var answer = socket.receive()
+                    while (answer !is SocketFrame.Data) { header = (answer as SocketFrame.Text).text; answer = socket.receive() }
                     asked = null
-                    val next = VideoFrame.decode(answer.data, count + 1, largest) ?: break
+                    val next = VideoFrame.decode(answer.data, count + 1, largest, header.takeIf { wish == "tags" }, frame?.tags) ?: break
                     count += 1
                     last = Clock.now(); put(next); state = State.fresh
                     Snapshot.sendApplyNotifications()
@@ -161,6 +182,7 @@ class VideoFeed(val duck: String, internal val api: API, private val scope: Coro
             asked = null
             // The phone was removed: the live link says so and the app returns to pairing.
             if (code == 4401) return
+            if (code == 1008 && wish == "tags") { readsTags = false; continue }
             pause(pause)
             pause = minOf(timing.slowest, pause * 1.7)
         }

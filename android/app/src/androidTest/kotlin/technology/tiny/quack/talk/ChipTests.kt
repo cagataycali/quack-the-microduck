@@ -53,6 +53,7 @@ class ChipTests : TalkCase() {
         need(By.text("“Walk back to your charger”"))
         tap("Edit first")
         eventually("the words are in the field") { AppModel.shared.chat.draft == "Walk back to your charger" }
+        eventually("the keyboard is up") { keyboard }
         main { AppModel.shared.chat.draft = "" }
         hideKeyboard()
         need(By.text("Hello there")).longClick(); tap("Clear suggestions")

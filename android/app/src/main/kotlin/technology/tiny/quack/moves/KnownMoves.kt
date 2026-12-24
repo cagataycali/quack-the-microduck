@@ -65,7 +65,7 @@ internal fun KnownMoves(library: MovesLibrary, open: (MoveTopic) -> Unit) {
     val stuck by remember(flock) { derivedStateOf { DriveNotice.all(flock.calm.targets).isNotEmpty() } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         MovesHeading(if (ducks.size == 1) "${ducks[0].name} knows" else "Your ducks know", detail = if (known.isEmpty()) "" else "${known.size}")
-        if (stuck) ControlsNotice(showsRelease = false)
+        if (stuck) ControlsNotice()
         if (known.isEmpty()) NoneKnown(ducks) else BoxWithConstraints {
             val all = known.chunked(if (LocalDensity.current.fontScale > 1.5f) 1 else 3)
             val wide = minOf(420.dp, if (all.size > 1) maxWidth * 0.92f else maxWidth)

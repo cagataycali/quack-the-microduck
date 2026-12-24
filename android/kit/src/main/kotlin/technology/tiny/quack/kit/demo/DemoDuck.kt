@@ -95,6 +95,7 @@ internal class DemoDuck(val id: String, var name: String, var color: Shell, val 
     var walked = 0.0
         private set
     var sees = listOf<Seen>()
+    var look = DemoLook()
     var sightings = listOf<Sighting>()
     /** Where somebody it follows walks around. */
     var friend = DemoSpot(1.0, 0.0)
@@ -234,13 +235,16 @@ internal class DemoDuck(val id: String, var name: String, var color: Shell, val 
                 ),
             )
         }
-    fun depth(): List<Double?> = (0..63).map { n ->
+    /** What each zone of the distance sensor hits: how many millimetres away, and where that is in the camera's picture. */
+    fun depth(): List<Pair<Double, DepthSpot?>?> = (0..63).map { n ->
         val down = head.nod + head.neck + ((n / 8 + 0.5) / 8 - 0.5) * DemoMap.VIEW
         val side = yaw + head.look - ((n % 8 + 0.5) / 8 - 0.5) * DemoMap.VIEW
         val dz = -sin(down)
         var far = room.reach(x, y, LENS, cos(down) * cos(side), cos(down) * sin(side), dz, DemoMap.REACH)
         if (dz < -1e-6) far = min(far, -LENS / dz)
-        if (far >= DemoMap.REACH) null else (far * 1000 * (1 + random.double(-0.01, 0.01))).rounded()
+        if (far >= DemoMap.REACH) return@map null
+        val hit = DemoEye.of(this).see(x + far * cos(down) * cos(side), y + far * cos(down) * sin(side), LENS + far * dz)
+        (far * 1000 * (1 + random.double(-0.01, 0.01))).rounded() to if (hit.ahead > 0.01 && hit.inside) DepthSpot(reading(hit.x), reading(hit.y)) else null
     }
 
     companion object {

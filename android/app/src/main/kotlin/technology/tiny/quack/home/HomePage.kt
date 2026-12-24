@@ -43,11 +43,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.min
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -112,8 +114,9 @@ internal fun HomePage(focus: String?, stage: @Composable (Dp, Modifier) -> Unit,
                 if (asksBelow) HomeGround { AskBar(Modifier.padding(bottom = LocalRoom.current.calculateBottomPadding())) }
             }
         } else Box(Modifier.fillMaxSize()) {
-            // A part of what the bars leave free, so that the controls and the first favourites are seen without scrolling.
-            val high = ((view.height - room.calculateBottomPadding()) * if (big) 0.48f else if (focus == null) 0.6f else 0.58f).coerceIn(320.dp, 660.dp)
+            val free = view.height - room.calculateBottomPadding()
+            // One duck is as large as leaves room for its favourites and agents, so that nothing has to be scrolled for.
+            val high = (if (big) free * 0.48f else if (focus == null) free * 0.6f else free - with(LocalDensity.current) { 254.dp + 56.sp.toDp() }).coerceIn(320.dp, 660.dp)
             Refreshing(top) {
                 HomeStack(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = room.calculateBottomPadding() + 20.dp)) {
                     stage(top, Modifier.widthIn(max = 760.dp).fillMaxWidth().height(high))
@@ -152,7 +155,7 @@ private fun Refreshing(top: Dp, content: @Composable () -> Unit) {
 
 /** Puts things below each other. A part with nothing to say has no height and leaves no gap either. */
 @Composable
-private fun HomeStack(modifier: Modifier, gap: Dp = 22.dp, content: @Composable () -> Unit) = Layout(content, modifier) { all, room ->
+private fun HomeStack(modifier: Modifier, gap: Dp = 18.dp, content: @Composable () -> Unit) = Layout(content, modifier) { all, room ->
     val parts = all.map { it.measure(room.copy(minWidth = 0, minHeight = 0)) }
     // A part that comes or goes softly takes its gap with it.
     val gaps = parts.mapIndexed { i, part -> if (i == parts.lastIndex) 0 else min(gap.roundToPx(), part.height) }

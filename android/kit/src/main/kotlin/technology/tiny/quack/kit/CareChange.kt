@@ -27,11 +27,11 @@ suspend fun CareDesk.change(duck: String, program: String, call: String, version
     } finally { flock.watch("care change", null) }
 }
 
-private class Found(val releases: List<CareRelease>, val program: CareProgram?)
-private suspend fun CareDesk.look(duck: String, program: String): Found {
+private class Offered(val releases: List<CareRelease>, val program: CareProgram?)
+private suspend fun CareDesk.look(duck: String, program: String): Offered {
     suspend fun tried(call: String, params: JSON = json()): JSON? = try { ask(duck, call, params) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
     val releases = tried("update.listInstalled", json("component" to program))?.let(CareRelease::list) ?: emptyList()
     val programs = tried("update.status")?.let(CareProgram::list) ?: emptyList()
     tried("update.log")
-    return Found(releases, programs.firstOrNull { it.id == program })
+    return Offered(releases, programs.firstOrNull { it.id == program })
 }

@@ -22,6 +22,6 @@ internal val Live.calmed: Live
         joints = null, targets = null, velocities = null, currents = null, head = null, simPose = null, simBody = null, simRoom = null,
         t = 0.0, loop = null, move = null, safety = safety?.copy(gravity = null),
         health = health.copy(cpuTempC = null, motors = null, battery = health.battery?.let { Health.Battery(it.percent.rounded()) }),
-        play = JSON.Null, sees = emptyList(), nearby = emptyList(), stance = Stance(), recording = recording?.let { 0.0 }, cue = null,
+        play = JSON.Null, sees = emptyList(), found = found?.let { Found(it.words) }, nearby = emptyList(), stance = Stance(), recording = recording?.let { 0.0 }, cue = null,
         control = control.copy(stamp = 0.0), map = null, depth = null, pad = null, updates = null, diagnostics = null, imu = null,
     )

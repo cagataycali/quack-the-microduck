@@ -24,6 +24,12 @@ object AppPreferences {
     enum class Appearance { system, light, dark; val title: String get() = if (this == system) "Automatic" else name.replaceFirstChar(Char::uppercase) }
 
     var haptics by Kept("haptics", true, { it == "true" }, Boolean::toString)
+    /** Marks on the AprilTags in the large camera picture. */
+    var aprilTags by Kept("aprilTags", true, { it == "true" }, Boolean::toString)
+    /** Frames around what the duck recognises, in every camera picture. The duck and its agents go on recognising things without them. */
+    var cameraObjects by Kept("cameraObjects", true, { it == "true" }, Boolean::toString)
+    /** How far away things are, over that picture. */
+    var cameraDepth by Kept("cameraDepth", false, { it == "true" }, Boolean::toString)
     var appearance by Kept("appearance", Appearance.system, { name -> Appearance.entries.firstOrNull { it.name == name } }, Appearance::name)
     var first by Kept("firstScreen", Screen.duck, { name -> Screen.tabs.firstOrNull { it.name == name } }, Screen::name)
     /** The pace of the Drive screen. */
