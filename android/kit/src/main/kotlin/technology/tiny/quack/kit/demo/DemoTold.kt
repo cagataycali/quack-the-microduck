@@ -23,6 +23,7 @@ internal fun DemoWorld.liveJSON(d: DemoDuck, peer: DemoPeer?, detailed: Boolean)
     val data = mutableMapOf<String, Any?>(
         "online" to online, "away" to false, "error" to if (online) "" else blocked(d), "locomotion" to if (online) "walk" else null, "petted" to (now < d.pettedUntil), "camera" to (online && d.isReal),
         "glances" to if (d.isReal) true else null,
+        "scanned" to null,
         "collecting" to (d.id in captures), "capture_error" to false, "recording" to takes.under[d.id]?.let { floor(now - it.since) },
         "stance" to json("height" to c.stance.height, "roll" to c.stance.roll, "pitch" to c.stance.pitch, "open" to c.stance.open),
         "beak" to if (online) json("open" to c.stance.open, "holds" to if (d.isReal && c.stance.open == 0.0) false else null) else null,
@@ -87,7 +88,7 @@ internal fun DemoWorld.sensor(view: String, d: DemoDuck, t: Double): JSON {
                 "sightings" to d.sightings.map { json("label" to it.label, "x" to reading(it.x), "y" to reading(it.y), "last" to it.last) },
             )
         }
-        "depth" -> fresh(depthJSON(d), if (d.isReal) json("seq" to (t * 15).rounded(), "rows" to 8, "cols" to 8) else JSON.Null)
+        "depth" -> fresh(depthJSON(d).with("at" to null), if (d.isReal) json("seq" to (t * 15).rounded(), "rows" to 8, "cols" to 8) else JSON.Null)
         "pad" -> (if (!d.isReal) nothing else fresh(
             json(
                 "name" to "Xbox Wireless Controller", "held" to emptyList<String>(), "last" to "BTN_SOUTH",

@@ -399,12 +399,12 @@ class Device:
         now = time.monotonic()
         return [box for at, found in self.sights.values() if now - at < 1.5 for box in found]
 
-    def depths(self):
+    def zones(self):
+        """The zones of the distance sensor as the duck sees them: from the upper left, row by row."""
         frame = self.depth or {}
-        rows, cols = frame.get("rows"), frame.get("cols")
-        values, status = frame.get("distance_mm"), frame.get("status") or []
+        rows, cols, values = frame.get("rows"), frame.get("cols"), frame.get("distance_mm")
         if type(rows) is not int or type(cols) is not int or not vector(values, rows * cols) or not values:
-            return None
+            return []
         order = list(range(len(values)))
         if len(self.beams) == len(values) and all(vector(beam, 3) for beam in self.beams):
             order.sort(key=lambda i: -self.beams[i][2])
@@ -413,6 +413,13 @@ class Device:
                 for r in range(rows)
                 for i in sorted(order[r * cols : (r + 1) * cols], key=lambda i: -self.beams[i][1])
             ]
+        return order
+
+    def depths(self):
+        if not (order := self.zones()):
+            return None
+        rows, cols = self.depth["rows"], self.depth["cols"]
+        values, status = self.depth["distance_mm"], self.depth.get("status") or []
         good = [
             values[i] if values[i] > 0 and (len(status) <= i or status[i] in (5, 9)) else None
             for i in order

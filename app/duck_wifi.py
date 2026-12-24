@@ -9,7 +9,8 @@ On another network than its own, the dashboard cannot reach the duck. The duck c
 the dashboard asks, this program opens connections to it and passes on what they carry to the robot's own gateway, on
 this duck and nowhere else. The gateway lets nobody in without the duck's setup code, which this program does not know.
 
-It also reads the motion sensor in the duck's head for the dashboard, which the gateway cannot do on every board."""
+It also reads the motion sensor in the duck's head for the dashboard, which the gateway cannot do on every board, and
+tells it when somebody holds an NFC tag to the duck, which the robot only writes into its log."""
 
 import argparse
 import asyncio
@@ -52,6 +53,12 @@ ROADS = 12
 # A packet of the picture stays behind while others have been on their way for this many seconds longer than the quickest
 # one. How many packets may be on their way at all, and how soon the other side hears which have arrived.
 LATE, MANY, TELL = 0.2, 3000, 0.02
+
+
+# The robot's program for NFC tags. Every line of its log that names a tag goes to the dashboard, and no others.
+READER, NAMES_A_TAG, LONGEST = "nfcd", " tag=", 4000
+# The robot writes its log in colour.
+COLOUR = re.compile(r"\x1b\[[0-9;]*m")
 
 
 class Refused(Exception):
@@ -519,6 +526,28 @@ def own_address():
         return way.getsockname()[0]
 
 
+async def tell_tags(ws):
+    """Pass on what the robot's log says about NFC tags, from now on."""
+    while True:
+        process = await asyncio.create_subprocess_exec(
+            *("journalctl", "--unit", READER, "--follow", "--lines", "0", "--output", "cat"),
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        try:
+            while line := await process.stdout.readline():
+                text = COLOUR.sub("", line.decode(errors="replace")).strip()
+                if NAMES_A_TAG in text:
+                    await ws.send(json.dumps({"tag": text[:LONGEST]}))
+        finally:
+            with contextlib.suppress(ProcessLookupError):
+                process.kill()
+            await process.wait()
+        # It ends when the log itself starts anew.
+        await asyncio.sleep(5)
+
+
 async def serve(ws, networks, roads=None):
     async for packet in ws:
         asked = json.loads(packet)
@@ -549,7 +578,12 @@ async def run(url, key):
                     delay = 1
                     # At home the dashboard then finds the duck directly, also when it has got another address there.
                     await ws.send(json.dumps({"address": own_address()}))
-                    await serve(ws, networks, roads)
+                    telling = asyncio.create_task(tell_tags(ws))
+                    try:
+                        await serve(ws, networks, roads)
+                    finally:
+                        telling.cancel()
+                        await asyncio.gather(telling, return_exceptions=True)
             except InvalidStatus as exc:
                 # It goes on: the order of the networks is worth keeping without a dashboard too.
                 if exc.response.status_code in (401, 403):

@@ -27,7 +27,7 @@ The duck also stops walking when you type in a field, open Talk or hide the pane
 | --- | --- |
 | **Camera** | What a real duck sees. A simulated duck shows a practice room from its head. Click on something and the duck looks at it. The buttons in the corner save a photo or a clip from a real duck. |
 | **Map** | The duck's own floor map. Press a spot or a place to send the duck there. |
-| **Depth**, a button in the camera view | The distance sensor, 8 by 8 values in centimetres. |
+| **Lidar**, a button in the camera view | What the distance sensor hits, as dots at their place in the camera picture: the nearer, the larger and brighter. **Numbers** shows all 8 by 8 values in centimetres. |
 
 ### Keep its head still
 

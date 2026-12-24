@@ -173,6 +173,8 @@ export async function bridge(page, mode = 'preview') {
     fall: () => rpc({ action: 'fall' }),
     /** It counts as a real duck, so only one person has its controls. */
     real: (duck, on) => rpc({ action: 'real', duck, on }),
+    /** A line of the robot's log about an NFC tag. */
+    tag: (duck, line) => rpc({ action: 'tag', duck, line }),
     updating: on => rpc({ action: 'updating', on }),
     suggest: (duck, chips) => rpc({ action: 'suggest', duck, chips }),
     asked: async () => (await rpc({ action: 'asked' })).calls,

@@ -67,7 +67,7 @@ extension DemoWorld {
                 "preview": false, "with_posture": .strings(content.faces.filter(\.value.seats).keys.sorted()), "reach": ["head": ranges(DemoStep.head), "body": ranges(DemoStep.body), "speed": .number(DemoStep.top)],
                 "guest": .null, "robot_id": .string(ducks.first?.robotID ?? ""), "allow_motion": true, "color": .string(ducks.first?.color.rawValue ?? "cream"), "model": .string(preferences.model),
                 "agent": ["provider": .string(preferences.provider), "locked": false, "options": .array(options)], "personality": .string(preferences.personality),
-                "agent_gestures": .bool(preferences.gestures), "agent_moves": .bool(preferences.moves), "agent_camera": .bool(preferences.camera)]
+                "agent_gestures": .bool(preferences.gestures), "agent_moves": .bool(preferences.moves), "agent_camera": .bool(preferences.camera), "agent_tags": .bool(preferences.tags)]
     }
     private func change(_ body: JSON) throws -> JSON {
         guard let personality = body["personality"].string, let gestures = body["agent_gestures"].bool else { throw DemoRefused("Invalid request", status: 422) }
@@ -78,7 +78,7 @@ extension DemoWorld {
             store.add("operator", "settings", "Agent · \(provider.capitalized) · \(preferences.model)")
         }
         preferences.personality = personality.trimmingCharacters(in: .whitespacesAndNewlines); preferences.gestures = gestures
-        preferences.moves = body["agent_moves"].bool ?? false; preferences.camera = body["agent_camera"].bool ?? preferences.camera
+        preferences.moves = body["agent_moves"].bool ?? false; preferences.camera = body["agent_camera"].bool ?? preferences.camera; preferences.tags = body["agent_tags"].bool ?? preferences.tags
         store.add("operator", "settings", "Updated cockpit preferences")
         return configJSON()
     }

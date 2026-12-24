@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import beak, facing, navigate, sightings, steps
+from . import beak, facing, lidar, navigate, sightings, steps
 from .config import Config
 from .protocol import (
     API_VERSION,
@@ -37,7 +37,7 @@ ALONGSIDE = ("head", "aim", "mouth", "sound", "light", "volume")
 PLAYFUL = ("sound", "light", "volume", "play", "drive")
 LASTING = {"photo": "Only the owner takes photos", "volume": "Only the owner changes the volume"}
 # Agents that work without a dashboard.
-REMOTE = ("telegram", "thinker", "mcp")
+REMOTE = ("telegram", "thinker", "mcp", "tag")
 # What takes the duck's whole body, so only one of them goes on at a time. A person's press ends the one before.
 BODY = ("combo", "move", "seat", "express", "photo", "play", "pose")
 PACE = {
@@ -276,6 +276,8 @@ class Controller:
         self.beak, self.grip = None, beak.Grip()
         self.ride = -math.inf
         self.lamp = {"color": "white", "level": 1.0}
+        # The last NFC tag somebody held to it, see scans.py.
+        self.scanned = None
         self.attended = lambda: True
         # When Stop was last pressed, by whom. An AI app's key stands for itself, "" for everyone else.
         self.stops = {}
@@ -778,6 +780,11 @@ class Controller:
                             if r["x"] is not None
                         ],
                     }
+                elif view == "depth":
+                    data[view] = d.sensor(view)
+                    if seen := data[view]["seen"]:
+                        # Where the zones are in the camera picture, so that every screen draws them at the same place.
+                        data[view]["seen"] = {**seen, "at": lidar.spots(d)}
                 else:
                     data[view] = d.sensor(view)
         return {
@@ -795,6 +802,7 @@ class Controller:
             "stance": self.stance,
             # How far open the beak really is, and whether it is shut on something. Null when nobody can tell.
             "beak": {"open": beak.reading(state), "holds": self.grip.holds} if online else None,
+            "scanned": self.scanned,
             "light": {"on": bool(d.switches.get("flashlight")), **self.lamp} if recent else None,
             "volume": d.loudness if recent else None,
             "glances": None if self.sim else self.lively,

@@ -58,6 +58,15 @@ def ray(video, rotation, x, y):
     return [right, down, 1.0]
 
 
+def unray(video, rotation, right, down):
+    """The way back: where in the picture (-1 to 1) something is that lies so far to the right and down, 1 ahead."""
+    # `ray` is linear in both directions, so three of its answers are enough.
+    (a, b, _), (ax, bx, _), (ay, by, _) = (ray(video, rotation, *at) for at in ((0, 0), (1, 0), (0, 1)))
+    ax, bx, ay, by = ax - a, bx - b, ay - a, by - b
+    p, q, size = right - a, down - b, ax * by - ay * bx
+    return (p * by - q * ay) / size, (q * ax - p * bx) / size
+
+
 def apart(sdp):
     """A description without the addresses in it, and those addresses the way they come one by one."""
     kept, found, line, mid = [], [], -1, None

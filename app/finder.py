@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from .hardware import ray
+from .hardware import ray, unray
 from .protocol import Refused, rotate, vector
 
 log = logging.getLogger(__name__)
@@ -101,12 +101,8 @@ def shifted(box, then, now, video, rotation):
     right, down, ahead = rotate([w, -i, -j, -k], [c * way[0] - s * way[1], s * way[0] + c * way[1], way[2]])
     if ahead < 0.1:
         return None
-    # `ray` is linear in both directions, so three of its answers are enough to go back from a ray to the picture.
-    (a, b, _), (ax, bx, _), (ay, by, _) = (ray(video, rotation, *at) for at in ((0, 0), (1, 0), (0, 1)))
-    ax, bx, ay, by = ax - a, bx - b, ay - a, by - b
-    p, q, size = right / ahead - a, down / ahead - b, ax * by - ay * bx
-    dx = ((p * by - q * ay) / size - (x0 + x1 - 1)) / 2
-    dy = ((q * ax - p * bx) / size - (y0 + y1 - 1)) / 2
+    x, y = unray(video, rotation, right / ahead, down / ahead)
+    dx, dy = (x - (x0 + x1 - 1)) / 2, (y - (y0 + y1 - 1)) / 2
     x0, x1 = (min(1.0, max(0.0, v + dx)) for v in (x0, x1))
     y0, y1 = (min(1.0, max(0.0, v + dy)) for v in (y0, y1))
     return [round(v, 4) for v in (x0, y0, x1, y1)] if min(x1 - x0, y1 - y0) > 0.01 else None

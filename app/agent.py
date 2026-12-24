@@ -14,12 +14,14 @@ from strands.models.model import Model
 from . import (
     astra,
     episodes,
+    lidar,
     mapview,
     marks,
     memory,
     names,
     navigate,
     providers,
+    scans,
     sightings,
     steps,
     suggest,
@@ -500,6 +502,60 @@ def make_tools(
             return await on_ducks("beak", name, act(action="mouth", points=[list(point) for point in way]))
         motion = "beak " + " ".join(f"{at:g}:{wide:g}" for at, wide in way)
         return await perform("beak", name, [motion, *steps], when, beside=False)
+
+    @tool
+    async def duck_lidar(name: str = "") -> dict:
+        """Measure how far away things are in front of the duck's head, in metres: the nearest thing, and the nearest in
+        each part of what the sensor sees. It needs no light, and points where the head looks. duck_look aims it.
+
+        Args:
+            name: A duck's name, several names separated by commas, or "all".
+        """
+
+        async def measured(control, *_):
+            return lidar.words(await lidar.measure(control.device))
+
+        return await on_ducks("lidar", name, measured, acting=False)
+
+    @tool
+    async def duck_read_tag(name: str = "") -> dict:
+        """Ask for an NFC tag and read it: the duck makes a questioning sound and waits up to 30 seconds until somebody
+        holds one to its head. Use it when someone wants to show it a tag. At other times a tag comes to you by itself.
+
+        Args:
+            name: The duck's name.
+        """
+
+        async def read(control, *_):
+            tag = await firmware.call(control, "nfc.read", actor="agent")
+            if not tag.get("read"):
+                raise Refused(tag.get("reason") or "Nobody held a tag to it")
+            said = (
+                scans.quoted(tag.get("records") or []) or f"nothing ({tag.get('reason') or 'it is empty'})"
+            )
+            return f"Tag {tag.get('uid')} says {said}"
+
+        return await on_ducks("read_tag", name, read, acting=False)
+
+    @tool
+    async def duck_write_tag(text: str, name: str = "") -> dict:
+        """Write a text on an NFC tag, in place of what is on it: the duck makes a questioning sound and waits up to 30
+        seconds until somebody holds one to its head. Later you get that text whenever the tag is held to a duck.
+
+        Args:
+            text: What the tag says from then on, such as "dance for me", up to 300 letters.
+            name: The duck's name.
+        """
+
+        async def write(control, *_):
+            if not 0 < len(text.strip()) <= 300:
+                raise Refused("A tag needs a text of up to 300 letters")
+            tag = await firmware.call(control, "nfc.write", {"text": text.strip()}, actor="agent")
+            if not tag.get("written"):
+                raise Refused(tag.get("reason") or "Nobody held a tag to it")
+            return f"Tag {tag.get('uid')} now says “{text.strip()}”"
+
+        return await on_ducks("write_tag", name, write, acting=False)
 
     @tool
     async def duck_expression(expression: str, name: str = "") -> dict:
@@ -1113,6 +1169,7 @@ def make_tools(
         duck_look,
         duck_look_at,
         duck_beak,
+        duck_lidar,
         duck_expression,
         duck_sound,
         duck_light,
@@ -1129,6 +1186,8 @@ def make_tools(
         duck_play,
         duck_photo,
         duck_volume,
+        duck_read_tag,
+        duck_write_tag,
         duck_idle,
         duck_find_moves,
         duck_learn_move,
@@ -1452,6 +1511,7 @@ READ_ONLY = {
     "duck_recall",
     "duck_find_moves",
     "duck_camera",
+    "duck_lidar",
     "duck_video_result",
 }
 

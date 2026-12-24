@@ -4,8 +4,11 @@ import { boxesOf } from './LookFor'
 import { follow, type Kept } from './steady'
 import { free, type Flock } from './useFlock'
 
+/** From 1 for right in front of the beak to 0 for 2.5 m and more. */
+export const nearness = (mm: number) => 1 - Math.min(1, Math.max(0, (mm - 80) / 2400)) ** 0.6
+
 function shade(mm: number) {
-  const near = 1 - Math.min(1, Math.max(0, (mm - 80) / 2400)) ** 0.6
+  const near = nearness(mm)
   const share = near > 0.55 ? 76 + (near - 0.55) * 53 : near * 100
   return {
     background: `color-mix(in srgb, #00532f ${share.toFixed(0)}%, #e6f4ea)`,

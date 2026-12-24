@@ -4,7 +4,7 @@ import kotlin.math.max
 
 internal data class DemoPreferences(
     val personality: String = "Warm, curious and brief. A little proud of its walking.",
-    val gestures: Boolean = true, val moves: Boolean = true, val camera: Boolean = true,
+    val gestures: Boolean = true, val moves: Boolean = true, val camera: Boolean = true, val tags: Boolean = true,
     val provider: String = "openai", val model: String = "gpt-6.3-astra", val effort: String = "auto", val tier: String = "auto", val verbosity: String = "default",
 )
 internal class DemoThinker(on: Boolean = false, var next: Double = 0.0) {

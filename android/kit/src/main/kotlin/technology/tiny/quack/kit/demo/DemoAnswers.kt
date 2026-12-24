@@ -84,7 +84,7 @@ private fun DemoWorld.configJSON(): JSON {
         "preview" to false, "with_posture" to content.faces.filter { it.value.seats }.keys.sorted(), "reach" to json("head" to ranges(DemoStep.head), "body" to ranges(DemoStep.body), "speed" to DemoStep.TOP),
         "guest" to null, "robot_id" to first.robotID, "allow_motion" to true, "color" to first.color, "model" to preferences.model,
         "agent" to json("provider" to preferences.provider, "locked" to false, "options" to options), "personality" to preferences.personality,
-        "agent_gestures" to preferences.gestures, "agent_moves" to preferences.moves, "agent_camera" to preferences.camera,
+        "agent_gestures" to preferences.gestures, "agent_moves" to preferences.moves, "agent_camera" to preferences.camera, "agent_tags" to preferences.tags,
     )
 }
 private fun DemoWorld.change(body: JSON): JSON {
@@ -93,7 +93,7 @@ private fun DemoWorld.change(body: JSON): JSON {
     val old = preferences
     val choice = body["agent"]
     val provider = choice["provider"].string
-    preferences = old.copy(personality = personality.trim(), gestures = gestures, moves = body["agent_moves"].bool ?: false, camera = body["agent_camera"].bool ?: old.camera)
+    preferences = old.copy(personality = personality.trim(), gestures = gestures, moves = body["agent_moves"].bool ?: false, camera = body["agent_camera"].bool ?: old.camera, tags = body["agent_tags"].bool ?: old.tags)
     if (provider != null) {
         preferences = preferences.copy(
             provider = provider, model = choice["model"].string.orEmpty().ifEmpty { models[provider]?.first() ?: "" },

@@ -2,7 +2,7 @@ import Foundation
 
 struct DemoPreferences {
     var personality = "Warm, curious and brief. A little proud of its walking."
-    var gestures = true, moves = true, camera = true
+    var gestures = true, moves = true, camera = true, tags = true
     var provider = "openai", model = "gpt-6.3-astra", effort = "auto", tier = "auto", verbosity = "default"
 }
 struct DemoThinker {

@@ -84,11 +84,11 @@ export function Preferences({
     setBusy(true)
     setError('')
     try {
-      const { personality, agent_gestures, agent_moves, agent_camera } = cfg
+      const { personality, agent_gestures, agent_moves, agent_camera, agent_tags } = cfg
       update(
         await api<Settings>(
           'config',
-          { personality, agent_gestures, agent_moves, agent_camera, agent: null, ...change },
+          { personality, agent_gestures, agent_moves, agent_camera, agent_tags, agent: null, ...change },
           'PUT',
         ),
       )
@@ -149,6 +149,15 @@ export function Preferences({
               on={cfg.agent_camera}
               disabled={busy}
               change={on => void save({ agent_camera: on })}
+            />
+          )}
+          {cfg.agent.provider !== 'local' && (
+            <Toggle
+              title="Answer NFC tags"
+              about="Do what a tag says as soon as somebody holds it to the duck’s head, also when nobody is on the dashboard"
+              on={cfg.agent_tags}
+              disabled={busy}
+              change={on => void save({ agent_tags: on })}
             />
           )}
         </Group>

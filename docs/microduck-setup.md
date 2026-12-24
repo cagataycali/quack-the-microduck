@@ -166,7 +166,7 @@ The same program keeps the way to your dashboard open. At home the two talk over
     - **Mobile data.** The camera takes 1 to 2 GB an hour on a fast connection and less on a slow one, while somebody has the dashboard open.
     - **Private.** Everything goes through your own tunnel. The robot's gateway still asks for the setup code, and controls and care stay encrypted between the duck and your dashboard.
 
-It also reads the motion sensor in the duck's head for **Care → Diagnostics**. On newer boards the robot's gateway cannot.
+It also reads the motion sensor in the duck's head for **Care → Diagnostics**. On newer boards the robot's gateway cannot. And it tells the dashboard when somebody holds an [NFC tag](agents.md#nfc-tags) to the duck: it follows the log of the robot's tag reader, and passes on the lines about tags and nothing else.
 
 The program needs the pairing key and the Python of [its voice](#speech-to-speech-on-the-duck), steps 1 to 4.
 

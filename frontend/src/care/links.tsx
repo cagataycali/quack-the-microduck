@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { api, titleCase, type DuckSettings } from '../api'
+import { ago } from '../map'
 import { Switch } from '../parts'
 import { away, Details, Line, Nearby, Reading, day, size, useJob, type Care } from './kit'
 import { SavedNetworks, type Saved } from './networks'
@@ -532,7 +533,17 @@ export function TagTopic({ care }: { care: Care }) {
   const text = kind || own.trim()
   return (
     <>
-      <p>Touch the duck with an NFC tag and it does what the tag says. Any blank NTAG sticker works.</p>
+      <p>
+        Hold an NFC tag to the duck’s head and it does what the tag says. Any blank NTAG sticker works.
+        Write your own words, such as “dance for me”, and the agent answers them, or tell it in the chat
+        what a tag means.
+      </p>
+      {care.duck.scanned && (
+        <Line label="Last tag">
+          {care.duck.scanned.records.map(r => tags[r.value] ?? r.value).join(', ') || care.duck.scanned.uid}
+          {', ' + ago(Date.now() / 1000 - care.duck.scanned.at)}
+        </Line>
+      )}
       <Nearby care={care}>
         <label class="field">
           What the tag does

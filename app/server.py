@@ -82,6 +82,7 @@ class Preferences(BaseModel):
     # None leaves a switch as it is.
     agent_moves: bool | None = None
     agent_camera: bool | None = None
+    agent_tags: bool | None = None
     agent: providers.ModelChoice | None = None
 
 
@@ -140,6 +141,7 @@ def create_app(config: Config | None = None, device=None, hub=None, finder=None)
         fleet.finder = Finder(fleet, finder) if cfg.vision == "locate-anything" else None
         brain = Brain(fleet, moves, firmware)
         agents = Agents(fleet, brain)
+        firmware.networks.heard = agents.scans.heard
         app.state.fleet, app.state.gate, app.state.agents, app.state.moves = fleet, gate, agents, moves
         fleet.start()
         jobs = [*agents.jobs(), fleet.sightings.supervise()]
@@ -153,6 +155,7 @@ def create_app(config: Config | None = None, device=None, hub=None, finder=None)
             for task in workers:
                 task.cancel()
             await asyncio.gather(*workers, return_exceptions=True)
+            await agents.scans.close()
             await agents.devices.close()
             await firmware.close()
             await fleet.close()
@@ -317,6 +320,7 @@ def create_app(config: Config | None = None, device=None, hub=None, finder=None)
             "personality": store.get("personality"),
             "agent_gestures": store.allows("agent_gestures"),
             "agent_moves": store.allows("agent_moves"),
+            "agent_tags": store.allows("agent_tags"),
             "agent_camera": store.get("agent_camera", "off") == "on",
         }
 
@@ -331,7 +335,7 @@ def create_app(config: Config | None = None, device=None, hub=None, finder=None)
             agents.provider_changed()
         store.put("personality", settings.personality.strip())
         store.put("agent_gestures", "on" if settings.agent_gestures else "off")
-        for key in ("agent_moves", "agent_camera"):
+        for key in ("agent_moves", "agent_camera", "agent_tags"):
             if (on := getattr(settings, key)) is not None:
                 store.put(key, "on" if on else "off")
         store.add("operator", "settings", "Updated cockpit preferences")

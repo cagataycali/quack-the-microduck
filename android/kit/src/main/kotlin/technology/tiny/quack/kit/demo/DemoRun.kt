@@ -54,7 +54,7 @@ internal class DemoRun(
                 "footage" to json(),
                 "setup" to json(
                     "camera" to if (real) json("width" to 640, "height" to 480, "rotate" to 0) else json(), "model" to json("trunk_height_m" to 0.2, "tof_beams" to beams),
-                    "depth" to if (real) json("rows" to 8, "cols" to 8) else null,
+                    "depth" to if (real) json("rows" to 8, "cols" to 8) else null, "head_imu" to null,
                 ),
             )
         }

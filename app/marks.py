@@ -12,7 +12,7 @@ from typing import NamedTuple
 
 from PIL import Image, ImageDraw, ImageFont
 
-from . import sightings
+from . import lidar, sightings
 from .beak import TOES
 from .hardware import read_tags
 from .tags import TAGS
@@ -174,6 +174,8 @@ async def look(watch, control, seconds=0):
         # Where the camera pointed is known for the newest one.
         others, place = (own, standing(control)) if i == len(frames) else ((), None)
         views.append(await asyncio.to_thread(view, caption, frame, camera, detector, others, place))
+    if views and (grid := await lidar.measure(device, 0.8)):
+        views[-1] = views[-1]._replace(words=f"{views[-1].words} {lidar.words(grid)}".strip())
     return views
 
 

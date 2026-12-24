@@ -333,3 +333,17 @@ ANSWERS = {
 
 def answer(method):
     return copy.deepcopy(ANSWERS.get(method, {"accepted": True}))
+
+
+def beside(sensor):
+    """Where the robot says its sensors are, for a camera that sits at the distance sensor and looks the same way."""
+    w, x, y, z = sensor["quat"]
+    # From the camera's right, down and ahead to the sensor's ahead, left and up.
+    a, b, c, d = 0.5, -0.5, 0.5, -0.5
+    camera = [
+        w * a - x * b - y * c - z * d,
+        w * b + x * a + y * d - z * c,
+        w * c - x * d + y * a + z * b,
+        w * d + x * c - y * b + z * a,
+    ]
+    return {"tof": sensor, "camera": {"pos": sensor["pos"], "quat": camera}}

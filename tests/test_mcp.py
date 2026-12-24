@@ -479,7 +479,10 @@ async def test_an_app_sees_through_the_duck_with_its_own_model(hardware_config, 
             dash.store.put("agent_camera", "on")
             assert "duck_camera" in {t.name for t in (await client.list_tools()).tools}
             result = await client.call_tool("duck_camera", {})
-            assert [part.type for part in result.content] == ["text", "text", "image"]
+            assert [part.type for part in result.content] == ["text", "text", "text", "image"]
+            assert any(
+                "Distance sensor in the head: the nearest" in part.text for part in result.content[:3]
+            )
             assert result.content[-1].mime_type == "image/jpeg"
             assert any(
                 row.startswith("camera ·") and row.endswith("for Test app") for row in rows(dash.store)

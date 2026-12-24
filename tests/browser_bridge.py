@@ -25,7 +25,7 @@ from app.protocol import Device, Move, Refused
 from app.sim import Simulator
 from tests.hub import DatasetHub, FakeHub, rolls_over
 from tests.offline import stay_here
-from tests.robot_answers import answer
+from tests.robot_answers import answer, beside
 
 output = threading.Lock()
 
@@ -143,6 +143,7 @@ class LabDuck(Simulator):
             }
         else:
             self.state.pop("follow", None)
+        self.state["frames"] = beside(self.state["frames"]["tof"])
         self.state["velocities"] = [0.1] * 15
         self.state["currents_ma"] = [35] * 15
         self.state["ducks"] = [
@@ -410,6 +411,10 @@ def serve(cfg, telegram=None, lab=False):
                     simulated = dict(mode="sim", allow_motion=False)
                     control.cfg = replace(control.cfg, **(real if req["on"] else simulated))
                     control.sim, control.off = not req["on"], req["on"]
+                    emit(id=req["id"])
+                elif action == "tag":
+                    scans, control = app.state.agents.scans, app.state.fleet.get(req["duck"])
+                    client.portal.call(scans.heard, control, req["line"])
                     emit(id=req["id"])
                 elif action == "updating":
                     device.updating = req["on"]

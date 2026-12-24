@@ -18,7 +18,7 @@ What it can do, how far it moves, how you look after it, and what no dashboard c
 | **Teach** | [Moves from Hugging Face](moves.md), alone or in a combo. |
 | **Roam** | The [map](roam.md#going-somewhere), [games](roam.md#games) and photos. |
 | **Camera** | Frames around the ducks and people the robot recognises, and around the ball and the dot during a game. |
-| **Depth**, in the camera view | The distance sensor, 8 by 8 values in centimetres. |
+| **Lidar**, in the camera view | The distance sensor, as dots on the picture or 8 by 8 values in centimetres. |
 
 ## How far it moves
 
@@ -57,7 +57,7 @@ Press the duck's name at the top left and choose **Care**. Only the owner sees *
 | How it moves | Its policies: replace and restore slots, search the catalogue, tune moves, inspect load errors and install the official set | Change between feet and roller skates |
 | Gamepad | Battery, buttons, a live test, forget one | Pair one |
 | Photos | | All of it |
-| Tags | | Write and read NFC tags that start something |
+| Tags | The last tag somebody held to its head. [What tags can do](agents.md#nfc-tags) | Write and read NFC tags that start something |
 | Recognition | Install the duck and person detectors | |
 | Name and looks | The robot's own name, shell and stickers | |
 | Wi-Fi | Status, networks in reach | Join or forget a network. With [a small program on the duck](microduck-setup.md#several-wi-fi-networks): add networks ahead, put them in order, change between them, and reach the duck while it is on another one |

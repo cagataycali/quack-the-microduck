@@ -332,6 +332,7 @@ extension DemoWorld {
         var data: [String: JSON] = [
             "online": .bool(online), "away": false, "error": online ? "" : .maybe(blocked(d)), "locomotion": online ? "walk" : .null, "petted": .bool(now < d.pettedUntil), "camera": .bool(online && d.isReal),
             "glances": d.isReal ? true : .null,
+            "scanned": .null,
             "beak": online ? ["open": .number(c.stance.open), "holds": d.isReal && c.stance.open == 0 ? false : .null] : .null,
             "collecting": .bool(captures[d.id] != nil), "capture_error": false, "recording": takes.recording[d.id].map { .number((now - $0).rounded(.down)) } ?? .null,
             "stance": ["height": .number(c.stance.height), "roll": .number(c.stance.roll), "pitch": .number(c.stance.pitch), "open": .number(c.stance.open)],
@@ -385,7 +386,7 @@ extension DemoWorld {
                 "sightings": .array(d.sightings.map { ["label": .string($0.label), "x": .reading($0.x), "y": .reading($0.y), "last": .number($0.last)] }),
             ])
         case .depth:
-            return fresh(["rows": 8, "cols": 8, "mm": .array(d.depth().map { $0.map(JSON.number) ?? .null })], info: d.isReal ? ["seq": .number((t * 15).rounded()), "rows": 8, "cols": 8] : .null)
+            return fresh(["rows": 8, "cols": 8, "mm": .array(d.depth().map { $0.map(JSON.number) ?? .null }), "at": .null], info: d.isReal ? ["seq": .number((t * 15).rounded()), "rows": 8, "cols": 8] : .null)
         case .pad:
             guard d.isReal else { return ["seen": .null, "age": .null, "info": .null, "trouble": .null, "imu": ["seen": [:], "age": .null, "info": .null, "trouble": .null]] }
             return fresh(["name": "Xbox Wireless Controller", "held": [], "last": "BTN_SOUTH", "axes": ["ABS_X": .number((300 * sin(t)).rounded()), "ABS_Y": .number((260 * cos(t * 0.8)).rounded()), "ABS_RX": 0, "ABS_RY": 0]])

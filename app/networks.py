@@ -60,6 +60,8 @@ class Networks:
         self.links = {}
         # The connections that a duck was asked to open: ticket -> the link it was asked on, what for, and the wait.
         self.coming = {}
+        # Hears what a duck's log says about NFC tags, see scans.py.
+        self.heard = lambda control, line: None
 
     def trusted(self, link):
         """Whether the key it came with still opens this duck."""
@@ -177,6 +179,9 @@ class Networks:
                 said = json.loads(text)
                 if "address" in said:
                     link.address = str(ipaddress.IPv4Address(said["address"]))
+                    continue
+                if "tag" in said:
+                    self.heard(control, str(said["tag"]))
                     continue
                 answer = link.waiting.get(said.get("id"))
                 if answer and not answer.done():

@@ -200,7 +200,7 @@
     padding: 8px;
   }
   /* There is room for one of them. */
-  .tag-panel:has(.tag-data) .look-for {
+  .tag-panel:has(.tag-data) :is(.look-for, .lidar-row) {
     display: none;
   }
 }

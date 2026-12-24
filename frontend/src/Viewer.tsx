@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Show } from './Controls'
 import { Icon, Face, type IconName } from './icons'
 import type { Picks } from './AprilTags'
+import { LidarDots, LidarRow } from './Lidar'
 import { LiveFeed } from './LiveFeed'
 import { LookFor } from './LookFor'
 import { MapView } from './MapView'
@@ -170,7 +171,9 @@ export function Viewer({
   const s = robot.focus
   const { watch } = robot
   const camera = view === 'camera'
-  const sense = view === 'map' || view === 'depth' ? view : ''
+  const [lidar, setLidar] = useState(() => localStorage.getItem('duck-lidar') === 'true')
+  const measures = can(cfg, 'map')
+  const sense = view === 'map' || view === 'depth' ? view : camera && lidar && measures ? 'depth' : ''
   useEffect(() => {
     watch('stage', sense)
     return () => watch('stage', '')
@@ -179,20 +182,20 @@ export function Viewer({
   const name = s?.name ?? cfg.name
   const filmed = useLately(!sim && !!s?.camera, s?.id ?? '')
   const live = !!s && filmed
-  const mini = !!sense || (camera && !sim)
+  const mini = (!!sense && !camera) || (camera && !sim)
   const act = s && !s.games.length && playing(s)
-  const depth = can(cfg, 'map') && (
+  const depth = measures && (
     <button
       aria-pressed={view === 'depth'}
       title="How far away things are"
       onClick={() => setView(view === 'depth' ? 'camera' : 'depth')}
     >
-      Depth
+      Lidar
     </button>
   )
 
   return (
-    <div class={'viewer ' + (camera ? 'camera-mode ' : '') + (sense ? 'sense-mode' : '')}>
+    <div class={'viewer ' + (camera ? 'camera-mode ' : '') + (sense && !camera ? 'sense-mode' : '')}>
       <StageMenu
         view={view}
         map={can(cfg, 'map')}
@@ -206,7 +209,9 @@ export function Viewer({
       {s && view === 'depth' && <DepthView duck={s} />}
       <div
         class={
-          'twin ' + (mini ? 'inset ' : '') + ((sense ? live : camera && !sim && !live) ? 'covered' : '')
+          'twin ' +
+          (mini ? 'inset ' : '') +
+          ((sense && !camera ? live : camera && !sim && !live) ? 'covered' : '')
         }
       >
         <DuckView
@@ -242,10 +247,24 @@ export function Viewer({
           picks={picks}
           onFresh={setFresh}
           select={() => setView('camera')}
-          finder={s.found && <LookFor key={s.id} duck={s} found={s.found} notify={notify} />}
+          finder={
+            <>
+              {measures && (
+                <LidarRow
+                  duck={s}
+                  on={lidar}
+                  change={on => {
+                    localStorage.setItem('duck-lidar', String(on))
+                    setLidar(on)
+                  }}
+                  numbers={() => setView('depth')}
+                />
+              )}
+              {s.found && <LookFor key={s.id} duck={s} found={s.found} notify={notify} />}
+            </>
+          }
           tools={
             <>
-              {depth}
               <a
                 aria-label="Save snapshot"
                 title="Save a photo"
@@ -263,7 +282,14 @@ export function Viewer({
             </>
           }
         >
-          {size => camera && <Sights key={s.id} duck={s} robot={robot} size={size} notify={notify} />}
+          {size =>
+            camera && (
+              <>
+                {lidar && measures && <LidarDots duck={s} size={size} />}
+                <Sights key={s.id} duck={s} robot={robot} size={size} notify={notify} />
+              </>
+            )
+          }
         </LiveFeed>
       )}
       {camera && !sim && !live && (
@@ -289,7 +315,7 @@ export function Viewer({
             </button>
             {can(cfg, 'map') && s?.online && (
               <button class="secondary" title="How far away things are" onClick={() => setView('depth')}>
-                Depth
+                Lidar
               </button>
             )}
           </div>

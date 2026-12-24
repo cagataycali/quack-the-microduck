@@ -37,7 +37,7 @@ struct DemoRun: Sendable {
          "note": .string(note), "title": .string(title), "prompt": .string(prompt), "footage": "{}"]
     }
     var detail: JSON {
-        row.with(["footage": [:], "setup": ["camera": mode == "robot" ? ["width": 640, "height": 480, "rotate": 0] : [:], "model": ["trunk_height_m": 0.2, "tof_beams": Self.beams], "depth": mode == "robot" ? ["rows": 8, "cols": 8] : .null]])
+        row.with(["footage": [:], "setup": ["camera": mode == "robot" ? ["width": 640, "height": 480, "rotate": 0] : [:], "model": ["trunk_height_m": 0.2, "tof_beams": Self.beams], "depth": mode == "robot" ? ["rows": 8, "cols": 8] : .null, "head_imu": .null]])
     }
     /// Every event with the number of the sample it belongs to.
     var story: [JSON] {
@@ -167,10 +167,10 @@ extension DemoWorld {
         let live = liveJSON(d, nil, detailed: true), more = sensor(.diagnostics, d, now - began), t = now - c.began, n = c.run.samples.count
         var one: [String: JSON] = [
             "i": .number(Double(n)), "t": .reading(t), "state_age": 0.02, "robot_time": live["t"], "effect": live["control"]["effect"], "pose": live["sim_pose"], "body": live["sim_body"], "room": live["sim_room"],
-            "odom": more["odom"], "imu": more["imu"], "map_pose": .readings([d.x, d.y, d.yaw]), "map_lost": .null, "depth": ["rows": 8, "cols": 8, "mm": .array(d.depth().map { $0.map(JSON.number) ?? .null })],
+            "odom": more["odom"], "imu": more["imu"], "head_imu": .null, "map_pose": .readings([d.x, d.y, d.yaw]), "map_lost": .null, "depth": ["rows": 8, "cols": 8, "mm": .array(d.depth().map { $0.map(JSON.number) ?? .null })],
             "route": d.control.show.flatMap { $0.route.isEmpty ? nil : .array($0.route.map { .readings([$0.x, $0.y]) }) } ?? .null, "sensor_frames": more["frames"], "hearing": d.isReal ? ["noises": 0, "voices": 0] : .null,
             "impact_guard": d.isReal ? .array(Array(repeating: 0, count: 15)) : .null, "requested": live["move"]["requested"], "applied": live["move"]["applied"], "limited_by": live["move"]["limited_by"], "detections": live["sees"],
-            "step": d.control.show.map { .number(Double($0.at)) } ?? .null, "api_version": 79, "battery": live["health"]["battery"]["percent"], "image": .null, "image_t": .null, "apriltags": .null,
+            "step": d.control.show.map { .number(Double($0.at)) } ?? .null, "api_version": 79, "battery": live["health"]["battery"]["percent"], "image": .null, "image_t": .null, "apriltags": .null, "found": .null,
         ]
         for name in ["policy", "joints", "head", "loop", "safety", "games", "stance", "locomotion", "targets", "velocities", "currents_ma"] { one[name] = live[name] }
         if d.isReal { c.run.shots[n] = shot(d); one["image"] = .number(Double(n)); one["image_t"] = .reading(t) }

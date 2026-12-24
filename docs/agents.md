@@ -38,6 +38,18 @@ They all share one memory, the same tools and one timeline. Words from Telegram,
 ??? note "Pictures, steps and earlier messages"
     In chat, press a step for what was asked and what came back, and tap a picture to enlarge it. Picture previews expire after 15 minutes, or sooner when space runs out or the server restarts. Scroll up for earlier messages and choose **Latest** to come back.
 
+## NFC tags
+
+Hold an NFC tag to the duck's head and its agent answers, also when nobody has the dashboard open. A sticker on the sock basket can say “put the sock in here”, one by the door “who is home?”.
+
+- **Give a tag a meaning.** Write a text on it under **Care → Tags**, or ask in the chat: “write *dance for me* on this tag”. You can also hold an empty tag to the head and tell the duck what it stands for. It remembers the tag by its number.
+- **What the duck does.** The agent hears what the tag says and does what fits, as far as it may move. It speaks through the duck when it has a voice, and the chat shows the whole answer. “Stop” on a tag stops the duck at once.
+- **In the beak.** A tag on a thing that the duck holds in its beak does not wake the agent. It tells an agent that is picking something up what the duck has caught.
+- **Whose words they are.** Anybody can write a tag, so the agent treats it like the wish of a guest.
+- **Tags of the robot itself**, such as the one that changes between feet and skates, work without an agent, as before.
+
+Each scanned tag is one paid answer from your model. Switch it off with **Answer NFC tags** in **Settings → What agents may do**. A real duck needs [the program that keeps its Wi-Fi networks](microduck-setup.md#several-wi-fi-networks), because only the robot's own log says that a tag was there.
+
 ## What agents may do
 
 - **Two switches in Settings → What agents may do** cover real ducks: one for gestures, one for walking, sitting, moves, games and photos. Both start on.

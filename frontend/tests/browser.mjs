@@ -676,16 +676,16 @@ async function places({ page, service, button, click, save, checkA11y, until, ha
   assert.equal(await seen('Camera'), 'true', 'The view from before Roam comes back')
   await click('Roam')
   await map.waitFor()
-  // Depth is another way to see with the camera, so it is a button there.
+  // Lidar is another way to see with the camera, so it is a button there.
   await click('Camera')
-  await click('Depth')
+  await click('Lidar')
   await page.keyboard.press('Escape')
   assert(await panel.isHidden())
-  assert.equal(await seen('Depth'), 'true', 'A view chosen while roaming stays')
+  assert.equal(await seen('Lidar'), 'true', 'A view chosen while roaming stays')
   assert.equal(await seen('Camera'), 'true')
   assert(await button('Roam').evaluate(el => el === document.activeElement))
-  await click('Depth')
-  assert.equal(await seen('Depth'), 'false', 'The same button goes back to the camera')
+  await click('Lidar')
+  assert.equal(await seen('Lidar'), 'false', 'The same button goes back to the camera')
   await click('3D')
 
   await click('Teach')
@@ -1494,6 +1494,32 @@ async function lab({
   await page.locator('.sights .thing text:has-text("cup")').waitFor()
   assert.equal(await wanted.inputValue(), '')
   await page.setViewportSize({ width: 1440, height: 900 })
+  const lidar = page.locator('.lidar-row')
+  assert.equal(
+    await page.locator('.lidar').count(),
+    0,
+    'The distances are only there when somebody wants them',
+  )
+  await lidar.getByRole('button', { name: 'Lidar' }).click()
+  await lidar.getByText(/^Nearest \d/).waitFor()
+  await page.locator('svg.lidar circle').nth(8).waitFor({ state: 'attached' })
+  assert.match(
+    await page.locator('svg.lidar text').textContent(),
+    /^\d.* c?m$/,
+    'The nearest one tells how far it is',
+  )
+  assert(await page.locator('.sights .thing').count(), 'The boxes stay')
+  await save('fixture-lidar')
+  await checkA11y('lidar')
+  await page.setViewportSize({ width: 390, height: 780 })
+  await save('fixture-lidar-phone')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await lidar.getByRole('button', { name: 'Numbers' }).click()
+  await page.locator('.depth-view').waitFor()
+  await click('Lidar')
+  await page.locator('svg.lidar').waitFor()
+  await lidar.getByRole('button', { name: 'Lidar' }).click()
+  await page.locator('svg.lidar').waitFor({ state: 'detached' })
   await page.evaluate(() => Promise.allSettled(document.getAnimations().map(a => a.finished)))
   await click('Switch motion on')
   await page.locator('button[aria-label="Forward"]:enabled').waitFor()
@@ -1957,14 +1983,14 @@ async function friend({
     'Agents',
     'Add a duck',
     'Map',
-    'Depth',
+    'Lidar',
     'Care',
     'All ducks',
   ])
     assert.equal(await other.getByRole('button', { name: new RegExp('^' + hidden) }).count(), 0, hidden)
   await other.getByRole('button', { name: 'Camera', exact: true }).click()
   await other.getByText('Simulated camera').waitFor()
-  assert.equal(await other.getByRole('button', { name: 'Depth' }).count(), 0, 'Depth is for the owner')
+  assert.equal(await other.getByRole('button', { name: 'Lidar' }).count(), 0, 'Lidar is for the owner')
   await other.getByRole('button', { name: '3D', exact: true }).click()
   await other.getByRole('button', { name: /^Menu/ }).click()
   for (const hidden of [
@@ -2190,7 +2216,7 @@ async function features({ page, service, button, click, find, save, checkA11y, u
   await save('map')
   await checkA11y('map')
   await click('Camera')
-  await click('Depth')
+  await click('Lidar')
   await page.getByRole('img', { name: /Nearest thing|Nothing in reach/ }).waitFor()
   await save('depth')
   await checkA11y('depth')
@@ -2335,7 +2361,7 @@ async function features({ page, service, button, click, find, save, checkA11y, u
     ['features-compact', 320, 670],
   ]) {
     await page.setViewportSize({ width, height })
-    for (const view of ['Map', 'Camera', 'Depth']) {
+    for (const view of ['Map', 'Camera', 'Lidar']) {
       await click(view)
       const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       assert.equal(extra, 0, 'Overflow on ' + key)
@@ -2752,6 +2778,13 @@ async function care({
   await says('The tag is ready')
   await press('Read tag')
   await says('04:a1:22')
+  await service.tag(
+    'duck',
+    'WARN nfcd: neither a pairing nor a mode tag tag=04:b7:01 records=[Text("dance for me")]',
+  )
+  await says('dance for me, just now')
+  await save('care-tags')
+  await checkA11y('care tags')
   await open('Wi-Fi')
   await press('Find networks')
   await press('Choose Garden')

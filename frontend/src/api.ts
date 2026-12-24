@@ -66,6 +66,8 @@ export type Settings = Site & {
   agent_gestures: boolean
   agent_moves: boolean
   agent_camera: boolean
+  /** Whether an NFC tag held to a duck's head starts an answer. */
+  agent_tags: boolean
 }
 
 /** Without its settings for a friend who has neither Settings nor Agents. */
@@ -222,6 +224,16 @@ export type Live = {
   volume: number | null
   /** Whether a real duck glances around by itself while idle. Null for a simulated one. */
   glances: boolean | null
+  /** The last NFC tag somebody held to it, or that is in its beak. */
+  scanned?: {
+    uid: string
+    place: 'head' | 'beak'
+    kind: 'text' | 'empty' | 'unreadable' | 'robot'
+    records: { type: string; value: string }[]
+    at: number
+  } | null
+  /** How far open the beak is (0 to 1), and whether it is shut on something. */
+  beak?: { open: number | null; holds: boolean | null } | null
   petted: boolean
 
   sim_room: [number, number, number, number] | null
@@ -231,7 +243,13 @@ export type Live = {
     route?: [number, number][]
     sightings?: Sighting[]
   }
-  depth?: View<{ rows: number; cols: number; mm: (number | null)[] }>
+  /** `at` has the place of each zone in the camera picture (0 to 1), or null when it is not in it. */
+  depth?: View<{
+    rows: number
+    cols: number
+    mm: (number | null)[]
+    at?: ([number, number] | null)[] | null
+  }>
   pad?: { imu?: View<Record<string, unknown>> } & View<{
     dropped?: number
     name: string

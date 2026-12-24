@@ -94,10 +94,10 @@ private fun DemoWorld.sample(d: DemoDuck, c: DemoCapture) {
     val route = d.control.show?.route.orEmpty()
     val one = json(
         "i" to n, "t" to reading(t), "state_age" to 0.02, "robot_time" to live["t"], "effect" to live["control"]["effect"], "pose" to live["sim_pose"], "body" to live["sim_body"], "room" to live["sim_room"],
-        "odom" to more["odom"], "imu" to more["imu"], "map_pose" to readings(d.x, d.y, d.yaw), "map_lost" to null, "depth" to depthJSON(d),
+        "odom" to more["odom"], "imu" to more["imu"], "head_imu" to null, "map_pose" to readings(d.x, d.y, d.yaw), "map_lost" to null, "depth" to depthJSON(d),
         "route" to if (route.isEmpty()) null else route.map { readings(it.x, it.y) }, "sensor_frames" to more["frames"], "hearing" to if (d.isReal) json("noises" to 0, "voices" to 0) else null,
         "impact_guard" to if (d.isReal) Collections.nCopies(15, 0) else null, "requested" to live["move"]["requested"], "applied" to live["move"]["applied"], "limited_by" to live["move"]["limited_by"], "detections" to live["sees"],
-        "step" to d.control.show?.at, "api_version" to 79, "battery" to live["health"]["battery"]["percent"], "image" to if (d.isReal) n else null, "image_t" to if (d.isReal) reading(t) else null, "apriltags" to null,
+        "step" to d.control.show?.at, "api_version" to 79, "battery" to live["health"]["battery"]["percent"], "image" to if (d.isReal) n else null, "image_t" to if (d.isReal) reading(t) else null, "apriltags" to null, "found" to null,
     ).with(copied.associateWith { live[it] })
     if (d.isReal) c.run.shots[n] = shot(d)
     c.run.samples += one.line.encodeToByteArray()

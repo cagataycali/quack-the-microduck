@@ -12,6 +12,7 @@ from . import astra, memory, providers
 from .device_voice import Devices
 from .protocol import Refused
 from .reflection import Reflection
+from .scans import Scans
 from .telegram import Telegram
 from .thinker import Thinker
 from .voice import Voice, VoiceChoice
@@ -152,6 +153,7 @@ class Agents:
         brain.devices = self.devices
         fleet.dataset.devices = self.devices
         self.reflection = Reflection(fleet)
+        self.scans = Scans(fleet, brain, lambda slug: self.worker(slug).subject)
         self.store.migrate_thinker(self.cfg.slug if self.cfg.slug in fleet.ducks else fleet.first.cfg.slug)
         self.bot = Service("telegram", self.telegram.run, self.store)
         self.workers = {}
