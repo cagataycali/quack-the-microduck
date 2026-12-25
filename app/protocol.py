@@ -3,6 +3,7 @@ import hashlib
 import itertools
 import json
 import math
+import re
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -14,6 +15,7 @@ TRACKS = {
 }
 SOUNDS = ("greet", "chirp", "coo", "inquire", "peck", "bwep", "wheee", "alarm")
 LIGHTS = ("white", "red", "green", "blue", "yellow", "cyan", "magenta")
+COMMIT = re.compile(r"/[0-9a-f]{40}/")
 STAND = [0, -0.0873, -0.4579, -0.0049, 0.453, 0.3491, 0.3491, 0, 0, 0, 0, 0.0873, 0.4579, 0.0049, -0.453]
 NEUTRAL = dict(neck_pitch=0, head_pitch=0, head_yaw=0, head_roll=0)
 ZERO = dict(vx=0, vy=0, vyaw=0)
@@ -453,6 +455,10 @@ class Device:
         names.sort(key=lambda name: -learned.get(name, -1))
         return {name: self.move(name) for name in names}
 
+    def added(self, name):
+        """Whether somebody put this move on the robot, so that it can go again. The rest came with its software."""
+        return (self.skills.get(name) or {}).get("overridden") is True
+
     def move(self, name):
         known, skill = self.known.get(name), self.skills.get(name) or {}
         failed = bool(skill.get("error"))
@@ -461,7 +467,8 @@ class Device:
         if name in self.unverified:
             known = None
         path = skill.get("path") if isinstance(skill.get("path"), str) else ""
-        if known and "/library/" in path and known.source.split("@")[-1] not in path:
+        # The robot keeps each version in a folder with the name of its commit.
+        if known and COMMIT.search(path) and known.source.split("@")[-1] not in path:
             known = None
         seconds, unwind = (
             v if type(v) in (int, float) and 0 <= v <= 60 else 0
@@ -473,9 +480,7 @@ class Device:
             or Move(
                 "",
                 4.0,
-                trusted=not (
-                    failed or name in self.unverified or skill.get("overridden") or "/library/" in path
-                ),
+                trusted=not (failed or name in self.unverified or self.added(name)),
             ),
             label=words[:1].upper() + words[1:],
             seconds=seconds + unwind or (known.seconds if known else 4.0),

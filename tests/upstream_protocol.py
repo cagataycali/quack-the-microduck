@@ -272,10 +272,10 @@ class Recorder:
             if packet["method"] == "policy.fetch":
                 self.responses["policy.fetch"] = {
                     "commit": params["revision"],
-                    "path": "/data/policies/library/" + params["file"],
+                    "path": "/var/lib/robot/policies/{repo}/{revision}/{file}".format(**params),
                 }
             elif packet["method"] == "robot.setSkill":
-                skills.append(params)
+                skills.append({**params, "overridden": True})
             elif packet["method"] == "robot.removeSkill":
                 skills[:] = [row for row in skills if row["name"] != params["name"]]
             self.responses["robot.policies"] = {

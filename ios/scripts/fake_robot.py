@@ -248,7 +248,7 @@ def serve(port, flags):
             elif method == "policy.search":
                 return {"models": [{"id": "pollen-robotics/microduck-policies", "description": "The official set", "origin": "official", "likes": 41, "downloads": 5300}]}
             elif method == "policy.fetch":
-                return {"commit": params["revision"], "path": f"/data/policies/library/{params['revision']}/{params['file']}"}
+                return {"commit": params["revision"], "path": f"/var/lib/robot/policies/{params['repo']}/{params['revision']}/{params['file']}"}
             elif method == "os.check":
                 memory["os.status"]["available"] = answer("os.status")["available"]
                 return memory["os.status"]

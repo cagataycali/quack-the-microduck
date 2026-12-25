@@ -169,8 +169,7 @@ class Moves:
                 raise Refused("Wait for the current action to finish")
             control.device.forget(name)
         else:
-            path = (control.device.skills.get(name) or {}).get("path") or ""
-            if "/library/" not in path:
+            if not control.device.added(name):
                 raise Refused(f"{moves[name].label} is part of the robot's own set")
             async with control.settled(homing=True):
                 await control.device.ask("robot.removeSkill", {"name": name}, timeout=10)

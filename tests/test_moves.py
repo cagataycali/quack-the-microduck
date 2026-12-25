@@ -22,6 +22,19 @@ from tests.hub import OFFICIAL, TOPPLE, entry, network, rolls_over, single
 HOP = "friend/microduck-tiny-hop"
 
 
+def where(repo, commit, file="policy.onnx"):
+    """Where the robot keeps a policy that it fetched, as robotd 0.24.2 reports it."""
+    return f"/var/lib/robot/policies/{repo}/{commit}/{file}"
+
+
+def on_robot(name, repo, commit, duration=4.0):
+    """A row of `robot.skills` for a move that somebody added."""
+    return {
+        **{"name": name, "path": where(repo, commit), "duration": duration, "chain": False},
+        **{"overridden": True, "command": [0.0, 0.0, 0.0], "unwind": [0.0, 0.0, 0.0], "unwind_s": 0.0},
+    }
+
+
 async def until(check):
     async with asyncio.timeout(8):
         while not check():
@@ -377,8 +390,7 @@ async def test_physical_moves_need_their_own_switch_and_a_passed_rehearsal(ctl, 
     }
     robot.policies["skills"] = list(robot.known)
     robot.skills = {
-        name: {"name": name, "duration": 0.2, "path": f"/var/library/a/b/{move.source[-40:]}/p.onnx"}
-        for name, move in robot.known.items()
+        name: on_robot(name, "a/b", move.source[-40:], duration=0.2) for name, move in robot.known.items()
     }
     peer = ctl.join("owner")
     await ctl.perform(peer, Command(action="arm", epoch=0, stamp=time.monotonic()))
@@ -391,7 +403,7 @@ async def test_physical_moves_need_their_own_switch_and_a_passed_rehearsal(ctl, 
     with pytest.raises(Refused, match="not passed a rehearsal"):
         ctl.plan(["topple"], "agent")
     assert ctl.plan(["topple"]), "A person may still run it"
-    robot.skills["tiny-hop"]["path"] = f"/var/library/a/b/{'3' * 40}/p.onnx"
+    robot.skills["tiny-hop"] = on_robot("tiny-hop", "a/b", "3" * 40, duration=0.2)
     assert not robot.moves()["tiny-hop"].trusted, "Somebody put another version on the robot"
 
 
@@ -414,7 +426,8 @@ class Teachable:
     def __init__(self, robot):
         self.robot, self.calls, self.commit, self.error = robot, [], None, None
         self.skills = {
-            "kick": {"name": "kick", "duration": 0.5, "path": "/opt/robot/policies/current/kick.onnx"}
+            # The owner's own policy for the robot's kick. That is a slot, and no move that can be removed.
+            "kick": {"name": "kick", "duration": 0.5, "path": where("me/microduck-kick", "4" * 40)}
         }
         robot.ask, robot.read_skills = self.ask, self.read
         robot.policies["skills"] = list(self.skills)
@@ -428,11 +441,11 @@ class Teachable:
         if method == "policy.fetch":
             return {
                 "commit": self.commit or params["revision"],
-                "path": f"/data/library/{params['repo']}/{params['revision']}/{params['file']}",
+                "path": where(params["repo"], params["revision"], params["file"]),
                 "origin": "community",
             }
         if method == "robot.setSkill":
-            self.skills[params["name"]] = params
+            self.skills[params["name"]] = {**params, "overridden": True}
         if method == "robot.removeSkill":
             self.skills.pop(params["name"])
         if method == "robot.policies":
@@ -461,7 +474,7 @@ async def test_a_real_duck_learns_the_commit_that_was_rehearsed(ctl, robot, move
         "robot.setSkill",
         {
             "name": "tiny-hop",
-            "path": f"/data/library/{HOP}/{hub.sha(HOP)}/policy.onnx",
+            "path": where(HOP, hub.sha(HOP)),
             "duration": 0.4,
             "chain": False,
         },
@@ -475,7 +488,9 @@ async def test_a_real_duck_learns_the_commit_that_was_rehearsed(ctl, robot, move
     assert not ctl.device.moves()["topple"].trusted
     with pytest.raises(Refused, match="own set"):
         await moves.forget(ctl, "kick")
-    await moves.forget(ctl, "topple")
+    assert await moves.forget(ctl, "topple") == "Duck forgot topple"
+    assert ("robot.removeSkill", {"name": "topple"}) in real.calls
+    assert [r["name"] for r in moves.store.moves("duck")] == ["tiny-hop"]
     assert list(ctl.device.moves()) == ["tiny-hop", "kick"]
     real.commit = "f" * 40
     with pytest.raises(Refused, match="another version"):
