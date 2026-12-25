@@ -35,6 +35,10 @@ You set up voice, Telegram and the Thinker under **Agents**, in Talk or in the m
 
 They all share one memory, the same tools and one timeline. Words from Telegram, from a call and from a duck that acts by itself say so. Recent activity from every channel goes to the agents as context, so connect only people and providers you trust with it.
 
+### See what it thinks
+
+::clip real-talk | A question to a real duck, its reasoning and its plan. Then the **Thinker** is switched on. The film is shortened.
+
 ??? note "Pictures, steps and earlier messages"
     In chat, press a step for what was asked and what came back, and **Its reasoning** for how the agent came to it. OpenAI shares that only with some accounts, and short commands have none. Tap a picture to enlarge it. Picture previews expire after 15 minutes, or sooner when space runs out or the server restarts. Scroll up for earlier messages and choose **Latest** to come back.
 

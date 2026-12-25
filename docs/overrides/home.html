@@ -99,6 +99,16 @@
     </div>
   </section>
 
+  {#- What the four chapters look like with a robot in a room: recordings of a real duck's dashboard. -#}
+  <section class="l-section l-real" id="real" aria-labelledby="l-real">
+    <header class="l-big" data-scrub>
+      <h2 id="l-real">This one is real.</h2>
+      <p data-ink>A MicroDuck at home, filmed from its dashboard. The picture is what its own camera sees.</p>
+    </header>
+    {{ clip("real-walk", caption="It stands up, walks, looks around and sits down.") }}
+    {{ clip("real-talk", caption="Asked how it would get a sock into its basket, it shows its reasoning and its plan. Then its Thinker is switched on. The film is shortened.") }}
+  </section>
+
   <section class="l-apps" id="app" aria-label="Get the app">
     {% for platform, title, about, button, link, guide, screens in [
       ("ios", "iPhone, iPad and Apple Watch", "With widgets, Siri and Control Center. The App Store version is with Apple for review.", "Get it on TestFlight", "https://testflight.apple.com/join/SHYrvmfY", "ios-app/",

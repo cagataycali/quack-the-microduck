@@ -6,6 +6,12 @@ Hold the controls, take your MicroDuck for a walk, and see what it sees.
 
 ::clip controls | **Drive** opens the panel. Hold an arrow to walk, turn the head, tap an expression. || **Drive** opens the controls. Push the stick, and it walks. Let go, and it stops.
 
+### On a real duck
+
+The picture is what its own camera sees. The small view shows its body, which follows its motors.
+
+::clip real-walk | A real duck stands up, walks forward and back, looks around and sits down.
+
 ## Keys and gamepad
 
 | Input | What it does |
