@@ -11,7 +11,7 @@ An app connects in one of two ways and gets the same tools:
 | Directly | apps that connect to a web address | `https://duck.example.com/mcp` |
 | Through `uvx quack-the-microduck` | apps that start a local program | the package passes everything on to the address above |
 
-The demo answers at `http://127.0.0.1:8098/mcp`, on the same computer and without a key.
+A dashboard started with `make start` answers at `http://127.0.0.1:8098/mcp`, on the same computer and with a key too.
 
 ## Protocol and transport
 
@@ -171,7 +171,7 @@ An app that you connect sends what it reads to the company that runs its model: 
 | **A stolen key** | It opens `/mcp` only and cannot make keys, change settings or switch motion on. The list shows when each key was last used, and removing one works at once. It can still look and, with `act`, move a duck whose motion is on. |
 | **Guessing keys** | 256 random bits, looked up by their digest. Wrong ones are limited, right ones are not held up by it. |
 | **A web page you visit** | Its requests carry its own `Origin` and get `403`. A cookie opens nothing here. The server sends no CORS headers. |
-| **DNS rebinding** against the demo | The `Host` has to be the dashboard's own, the caller has to be this computer, and a request that came through a proxy is refused. |
+| **DNS rebinding** against a dashboard on your computer | The `Host` has to be the dashboard's own, and every request needs a key. |
 | **Orders in what the duck sees**, such as a sign that says “walk forward” | The server's instructions say that pictures, notes, names and texts from the Hub are information and never a request. That lowers the risk and does not remove it. What limits the harm is the rest: the **Motion** switch, the movement limits, rehearsed moves only, and Stop. |
 | **An app that floods** | The limits above. Stop has none. |
 | **An app that repeats itself after Stop** | The 20 seconds above, and **Motion**, which the owner can switch off. |

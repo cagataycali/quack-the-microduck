@@ -334,7 +334,6 @@ class LiveThinker:
             job.result()
 
     async def run(self, ws):
-        self.agents.unlocked()
         if self.thinker.live or self.thinker.thinking or self.thinker.allowed("senses"):
             raise Refused("The thinker is already in use.")
         providers.usable(self.choice)

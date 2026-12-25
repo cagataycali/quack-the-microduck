@@ -338,7 +338,7 @@ def router(current):
 
         return {
             **(await asyncio.to_thread(load) if data.ready else {"runs": [], "ducks": []}),
-            "can_sync": not data.fleet.cfg.preview,
+            "can_sync": True,  # Phones with an older app read it.
             "enabled": data.enabled,
             **{kind: kind in data.share for kind in SHARED},
             "error": data.error,
@@ -367,8 +367,6 @@ def router(current):
 
     @api.post("/hub")
     async def upload(form: Destination):
-        if current().fleet.cfg.preview:
-            raise HTTPException(403, "Sync is unavailable in preview")
         ids = await asyncio.to_thread(selection, form.id, form.duck, form.outcome, form.q)
         return sync.start(current().path, ids, form, frozenset(current().share))
 

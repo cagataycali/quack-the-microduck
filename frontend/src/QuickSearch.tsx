@@ -1,4 +1,4 @@
-import { can, type Access } from './api'
+import { can, homebound, type Access } from './api'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { sections, type Panel, type Section, type Show } from './Controls'
 import { Icon, type IconName } from './icons'
@@ -42,7 +42,7 @@ export function QuickSearch({
   const input = useRef<HTMLInputElement>(null)
   const results = useRef<HTMLDivElement>(null)
   const { ducks, focus } = robot
-  const { guest, preview } = cfg
+  const { guest } = cfg
   const destinations: Destination[] = []
   const add = (group: string, title: string, icon: IconName, open: () => void, note = '', keywords = '') =>
     destinations.push({ group, title, icon, open, note, keywords })
@@ -72,7 +72,7 @@ export function QuickSearch({
     )
   if (can(cfg, 'settings'))
     add(all, 'Settings', 'settings', () => show('settings'), '', 'model provider reasoning passkeys phones')
-  if (!guest && !preview)
+  if (!guest && !homebound(cfg))
     add(all, 'Invite a friend', 'friends', () => show('friends'), '', 'guests share invitation friends')
   if (can(cfg, 'runs'))
     add(
@@ -126,8 +126,7 @@ export function QuickSearch({
     '',
     'appearance',
   )
-  if (!preview)
-    add('More', guest ? 'Leave' : 'Lock dashboard', 'lock', lock, '', 'sign out log out session')
+  add('More', guest ? 'Leave' : 'Lock dashboard', 'lock', lock, '', 'sign out log out session')
   // These have their own way in, so they only answer somebody who looks for them.
   if (query.trim()) {
     if (can(cfg, 'talk'))

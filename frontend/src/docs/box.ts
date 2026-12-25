@@ -24,7 +24,7 @@ function print(color: string) {
     ctx.fillStyle = 'rgba(58, 38, 16, .78)'
     ctx.textAlign = 'center'
     ctx.font = font
-    ctx.fillText('make demo', 256, 372)
+    ctx.fillText('make start', 256, 372)
     ctx.beginPath()
     for (const x of [196, 272]) ctx.roundRect(x, 206, 44, 82, [20, 20, 8, 8])
     ctx.fill()

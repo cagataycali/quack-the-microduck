@@ -26,7 +26,7 @@ No. Quack is an independent project by [Cagatay Cali](https://github.com/cagatay
 
 ## Do I need a robot?
 
-No. [The demo](quickstart.md) starts simulated ducks on your computer with three commands. They walk, learn moves, play and understand short commands. The [iPhone](ios-app.md) and [Android](android-app.md) apps have a demo flock inside, so you can look around on your phone first.
+No. [Three commands](quickstart.md) start your dashboard with a simulated duck on your computer. It walks, learns moves, plays and understands short commands, and with a model anything you say. The [iPhone](ios-app.md) and [Android](android-app.md) apps have a demo flock inside, so you can look around on your phone first.
 
 ## Where can I get a MicroDuck?
 
@@ -42,7 +42,7 @@ If you choose an AI model from a company such as OpenAI or Anthropic, that compa
 
 | To | You need |
 | --- | --- |
-| Try [the demo](quickstart.md) | A Mac or Linux computer with Git, Make, Node.js 24 and either uv or Python 3.12 |
+| [Start with a simulated duck](quickstart.md) | A Mac or Linux computer with Git, Make, Node.js 24 and either uv or Python 3.12 |
 | [Give your duck a home](deployment.md) | A small Linux computer that stays on, with Docker, and a domain of your own on Cloudflare |
 | Use the [iPhone app](ios-app.md) | iOS 26 or iPadOS 26, and watchOS 26 for the watch app |
 | Use the [Android app](android-app.md) | Android 9 or later, and Wear OS 3 or later for the watch app |

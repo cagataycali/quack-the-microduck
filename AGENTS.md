@@ -60,12 +60,12 @@ Large files on purpose: `app/control.py`, `app/agent.py`, `frontend/tests/browse
 ```sh
 make install                                      # once: server, test packages, dashboard
 (cd frontend && npx playwright install chromium)  # once: for the browser tests
-make demo                                         # simulated ducks on http://127.0.0.1:8098
+make start                                        # the dashboard with a simulated duck on http://127.0.0.1:8098
 make dev-api                                      # with `npm run dev` in frontend/: reloads as you edit
 make help                                         # everything else
 ```
 
-A demo of your own, beside others on the same computer: `DUCK_DATA=<folder> .venv/bin/python -m app --preview --port 8123`.
+One of your own, beside others on the same computer: `DUCK_DATA=<folder> .venv/bin/python -m app --port 8123`. It prints a link that signs you in, and keeps its owner token in `<folder>/local/owner-token`. Without `DUCK_DATA` it uses `.data/local`, which may hold somebody's real keys.
 
 | You changed | Run |
 | --- | --- |
@@ -170,6 +170,6 @@ The README, landing page, docs, dashboard and apps tell one story with the same 
 - "walk forward 2" is two seconds. "turn right 90" is degrees, "turn right 5" is seconds.
 - +x is forward, +y is **left**, +turn is left, +pitch is **down**. Commands use degrees and millimetres, the wire radians and metres.
 - `duck.bin` is in `frontend/public/` and in `ios/Quack/`, and Android builds with the second. The demo flock's `demo.json` is in both apps. Change both copies.
-- `make demo` cannot pair phones, call or sign in. For those see `tests/browser_bridge.py` and `ios/scripts/fake_robot.py`.
+- A dashboard on a loopback address hides phones, friends and passkeys, and a duck's own microphone needs HTTPS. For those see `tests/browser_bridge.py` and `ios/scripts/fake_robot.py`.
 
 Found something here that is no longer true? Correct it in the same change. `tests/test_docs.py` checks that every file named in these pages exists.

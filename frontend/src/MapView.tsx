@@ -258,7 +258,7 @@ function GoalCard({
   const [asking, setAsking] = useState(false)
   const { control, name: who } = duck
   const places = duck.map?.places ?? []
-  // Only an agent can name a spot, and the built-in commands of the demo are none.
+  // Only an agent can name a spot, and the built-in short commands are none.
   const agent = clever(cfg)
   const named = name && places.find(p => p.name.toLowerCase() === name.trim().toLowerCase())
   useEffect(() => {

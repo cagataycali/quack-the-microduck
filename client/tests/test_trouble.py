@@ -98,7 +98,7 @@ def test_a_wrong_a_removed_and_a_missing_key(fake):
     anyio.run(removed)
 
 
-def test_the_demo_needs_no_key(fake):
+def test_without_a_key_nothing_is_sent_in_its_place(fake):
     fake.key = None
 
     async def go():

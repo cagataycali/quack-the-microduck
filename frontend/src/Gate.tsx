@@ -202,11 +202,17 @@ export function Gate({ session, refresh, note }: { session: Session; refresh: ()
             <summary>
               Where do I find it? <Icon name="chevron" size={16} />
             </summary>
-            <p>
-              On the computer that runs Quack, in the file <code>.env</code>, after{' '}
-              <code>DUCK_OWNER_TOKEN</code>. Once you are in, add a passkey in Settings and you will not
-              need it again.
-            </p>
+            {['127.0.0.1', 'localhost'].includes(location.hostname) ? (
+              <p>
+                You do not need it. The terminal in which you started Quack shows a link that signs you in.
+              </p>
+            ) : (
+              <p>
+                On the computer that runs Quack, in the file <code>.env</code>, after{' '}
+                <code>DUCK_OWNER_TOKEN</code>. Once you are in, add a passkey in Settings and you will not
+                need it again.
+              </p>
+            )}
           </details>
         </>
       )}

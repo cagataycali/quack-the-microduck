@@ -124,7 +124,7 @@ class Simulator(Device):
         elif method == "robot.mouth":
             self.beak = params["open"]
         else:
-            raise Refused("Unsupported preview command")
+            raise Refused("The simulator does not know this command")
 
     async def command(self, method, params):
         if method == "robot.stop":
@@ -157,7 +157,7 @@ class Simulator(Device):
         elif method == "photo.take":
             raise Refused("A simulated duck has no camera of its own")
         else:
-            raise Refused("Unsupported preview command")
+            raise Refused("The simulator does not know this command")
         return {"accepted": True}
 
     switch_of = {

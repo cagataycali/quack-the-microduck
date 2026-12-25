@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import secrets
 import sqlite3
 import time
@@ -18,7 +19,7 @@ from fido2.webauthn import (
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import keys, phones
-from .config import LOCAL, Config
+from .config import Config
 from .guests import feature_of
 from .store import Store
 
@@ -26,6 +27,11 @@ from .store import Store
 class SignIn(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     token: str = Field(max_length=512)
+
+
+class Start(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    code: str = Field(min_length=1, max_length=100)
 
 
 class Join(BaseModel):
@@ -50,8 +56,12 @@ class Gate:
         self.phones = phones.Phones(self)
         self.keys = keys.Keys(self)
         self.cookie = ("__Host-" if cfg.secure else "") + f"duck-{cfg.slug}"
+        if cfg.local:
+            # A browser sends the cookies of one port to every other, and two of these can run beside each other.
+            self.cookie += "-" + cfg.authority.rpartition(":")[2]
         self.guest_cookie = self.cookie + "-guest"
-        self.sessions = {}
+        # What the link says that opens a dashboard on the computer it runs on. See `start_link`.
+        self.start = ""
         self.pending = {}
         self.attempts = deque()
         self.server = Fido2Server(
@@ -61,25 +71,22 @@ class Gate:
         )
 
     def host_ok(self, req):
-        if req.headers.get("host") != self.cfg.authority:
-            return False
-        if self.cfg.preview:
-            return (
-                req.client is not None
-                and req.client.host in LOCAL
-                and not any(
-                    h in req.headers
-                    for h in ("forwarded", "cf-connecting-ip", "x-forwarded-for", "x-forwarded-host")
-                )
-            )
-        return True
+        return req.headers.get("host") == self.cfg.authority
+
+    def start_link(self):
+        """Signs in whoever sees it, as long as this program runs. Only for its own computer, and for nobody to pass on."""
+        assert self.cfg.local
+        self.start = self.start or secrets.token_urlsafe(24)
+        return f"{self.cfg.origin}/#start={self.start}"
+
+    def mark(self, session):
+        """What the database keeps of a session, so that an update signs nobody out. A new owner token ends them all."""
+        return hmac.new(self.cfg.owner.encode(), session.encode(), hashlib.sha256).hexdigest()
 
     def check_token(self, value: str):
         return bool(self.cfg.owner and value.isascii() and secrets.compare_digest(value, self.cfg.owner))
 
     def identity(self, req):
-        if self.cfg.preview and self.host_ok(req):
-            return "preview"
         header = req.headers.get("authorization", "")
         if header.startswith("Bearer "):
             if self.check_token(header[7:]):
@@ -87,7 +94,7 @@ class Gate:
             if phone := self.phones.who(header[7:]):
                 return phone
         token = req.cookies.get(self.cookie)
-        if token and self.sessions.get(token, 0) > time.monotonic():
+        if token and self.store.session(self.mark(token)):
             return token
         return None
 
@@ -124,6 +131,7 @@ class Gate:
             "/api/health",
             "/api/auth/status",
             "/api/auth/token",
+            "/api/auth/start",
             "/api/auth/join",
             "/api/auth/login/begin",
             "/api/auth/login/finish",
@@ -154,12 +162,8 @@ class Gate:
         )
 
     def session(self, response: Response):
-        now = time.monotonic()
-        self.sessions = {k: exp for k, exp in self.sessions.items() if exp > now}
-        if len(self.sessions) >= 64:
-            self.sessions.pop(next(iter(self.sessions)))
         token = secrets.token_urlsafe(32)
-        self.sessions[token] = now + self.max_age
+        self.store.add_session(self.mark(token), time.time() + self.max_age)
         self.remember(response, self.cookie, token, self.max_age)
         return {"ok": True}
 
@@ -172,7 +176,8 @@ class Gate:
             guest = None if owner else self.visitor(req)
             return {
                 "authenticated": owner or guest is not None,
-                "preview": self.cfg.preview,
+                # Phones with an older app read it.
+                "preview": False,
                 "guest": guest.about() if guest else None,
                 "has_keys": bool(self.store.keys()),
                 "name": self.cfg.name,
@@ -197,10 +202,17 @@ class Gate:
                 raise HTTPException(401, "Invalid owner token")
             return self.session(response)
 
+        @router.post("/start")
+        async def start(body: Start, response: Response):
+            self.limit()
+            if not self.start or not secrets.compare_digest(body.code.encode(), self.start.encode()):
+                raise HTTPException(401, "This link is from an earlier start. Use the one in the terminal.")
+            return self.session(response)
+
         @router.post("/logout")
         async def logout(req: Request, response: Response):
             if self.identity(req):
-                self.sessions.pop(req.cookies.get(self.cookie), None)
+                self.store.end_sessions(self.mark(req.cookies.get(self.cookie, "")))
                 response.delete_cookie(
                     self.cookie, path="/", secure=self.cfg.secure, httponly=True, samesite="strict"
                 )
@@ -222,7 +234,7 @@ class Gate:
         async def remove(key: str):
             if not self.store.remove_key(key):
                 raise HTTPException(404, "Passkey not found")
-            self.sessions.clear()
+            self.store.end_sessions()
             self.pending.clear()
             self.store.add("owner", "access", "Removed a passkey and signed out all browsers")
             return {"ok": True}
@@ -230,8 +242,6 @@ class Gate:
         @router.post("/{operation}/begin")
         async def begin(operation: Literal["register", "login"], req: Request):
             self.limit()
-            if self.cfg.preview:
-                raise HTTPException(403, "Passkeys are disabled in local preview")
             credentials = [AttestedCredentialData(k["data"]) for k in self.store.keys()]
             opts = {"credentials": credentials, "user_verification": UserVerificationRequirement.REQUIRED}
             account = None

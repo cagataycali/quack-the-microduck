@@ -16,7 +16,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from . import __version__
 
-DEMO = "http://127.0.0.1:8098"
+HERE = "http://127.0.0.1:8098"
 # This version of MCP has no sessions, so a dashboard that restarts simply answers the next request.
 PROTOCOL = "2026-07-28"
 WHERE = "in the dashboard under Settings, “Connect an AI app”"
@@ -56,7 +56,7 @@ def address(url):
     if parts.username is not None:
         raise BadSettings("QUACK_URL must hold only the address, without a name or password in it.")
     if host == "localhost":
-        host = "127.0.0.1"  # The demo answers only to this name, and nobody can point it elsewhere.
+        host = "127.0.0.1"  # A dashboard on this computer answers only to this name, and nobody can point it elsewhere.
     if parts.scheme == "http" and not loopback(host):
         raise BadSettings(
             "QUACK_URL starts with http://, so others on the network could read your key and move your duck. "
@@ -85,7 +85,7 @@ def credential(key):
 
 class Dashboard:
     def __init__(self, url="", key=""):
-        self.url = address(url or DEMO)
+        self.url = address(url or HERE)
         self._key = credential(key)
 
     @asynccontextmanager
@@ -166,7 +166,7 @@ class Dashboard:
                 f"{self.url} has no valid https, so your key was not sent. Check the address in QUACK_URL."
             )
         if loopback(urlsplit(self.url).hostname):
-            hint = "Start the demo with “make demo”" if self.url == DEMO else "Start it"
+            hint = "Start one with “make start”" if self.url == HERE else "Start it"
             return Trouble(
                 f"No dashboard answers at {self.url}. {hint}, or put the address of yours in QUACK_URL.",
                 down=True,

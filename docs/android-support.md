@@ -49,7 +49,7 @@ On your dashboard, open **Settings → Phones**, type a name and choose **Pair a
 | “That is not a Quack dashboard” | Check the address. If it is right, update the dashboard: older ones cannot pair phones. |
 | “… does not use https” | Open the dashboard at its `https` address and make a new code there. |
 | “Quack may not use your network” | From Android 17 on, an app needs your permission to reach things on your own network. In Android's settings, open **Apps → Quack → Permissions** and allow **Nearby devices**. |
-| The dashboard has no **Phones** in its settings | It is the demo (`make demo`), which only answers the computer it runs on. Phones need a [deployed dashboard](deployment.md). |
+| The dashboard has no **Phones** in its settings | It was started with `make start` and only answers the computer it runs on. Phones need a [deployed dashboard](deployment.md). |
 | The camera does not open or does not read the code | Allow the camera under **Apps → Quack → Permissions** in Android's settings. Or choose **Copy link** beside the code, send the link to your phone and choose **Use a pairing link**. |
 | “No longer paired” | The dashboard's owner removed this phone. Scan a new code. |
 

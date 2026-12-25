@@ -259,7 +259,7 @@ export function Memory({ info, act, busy, back, choose }: Card & { back: () => v
       {list && !list.total && !query && (
         <p>Nothing noted yet. Say “Remember that my keys hang by the door”, or write it above.</p>
       )}
-      {!info.locked && <Learning info={info} act={act} busy={busy} choose={choose} />}
+      <Learning info={info} act={act} busy={busy} choose={choose} />
       <p>
         What you say also stays in the chat history, so do not tell your ducks passwords or codes.
         {info.model && ' The notes that fit go to your model provider together with a question.'}

@@ -65,10 +65,6 @@ class Phones:
 
         @router.post("/pairing")
         async def pair(body: Pairing):
-            if cfg.preview:
-                raise HTTPException(
-                    403, "Pair a phone with a deployed dashboard. This preview only answers this computer."
-                )
             now = time.monotonic()
             self.codes = {code: pending for code, pending in self.codes.items() if pending[0] > now}
             code = secrets.token_urlsafe(24)

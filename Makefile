@@ -8,20 +8,20 @@ PY := .venv/bin/python
 DUCK := python3 scripts/duck.py
 WEB_FILES := $(shell find frontend/src frontend/public -type f) frontend/index.html frontend/tsconfig.json frontend/vite.config.ts
 
-.PHONY: help setup install web demo dev-api test e2e media webrtc protocol lint check docs-motion docs docs-serve init list up deploy tunnel token probe verify provision logs down publish
+.PHONY: help setup install web start dev-api test e2e media webrtc protocol lint check docs-motion docs docs-serve init list up deploy tunnel token probe verify provision logs down publish
 help: ## Show available commands
 	@awk 'BEGIN { FS = ":.*?## " } /^[a-z-]+:.*?## / { printf "  %-15s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 $(PY):
 	@if command -v uv >/dev/null; then uv venv --python 3.12 .venv; else $(PYTHON) -m venv .venv; fi
 
-.venv/.base: requirements.txt | $(PY)
-	@if command -v uv >/dev/null; then uv pip install --python $(PY) -r $<; else $(PY) -m pip install -r $<; fi
+.venv/.base: requirements.txt requirements-robot.txt | $(PY)
+	@if command -v uv >/dev/null; then uv pip install --python $(PY) -r requirements-robot.txt; else $(PY) -m pip install -r requirements-robot.txt; fi
 	@touch $@
 
-setup: .venv/.base web ## Install simulator dependencies and build the frontend
+setup: .venv/.base web ## Install everything that the dashboard needs, and build its page
 
-install: .venv/.base web ## Install live robot and test dependencies too
+install: .venv/.base web ## Install what the tests need too
 	@if command -v uv >/dev/null; then uv pip install --python $(PY) -r requirements-test.txt; else $(PY) -m pip install -r requirements-test.txt; fi
 
 frontend/node_modules/.ready: frontend/package-lock.json frontend/package.json
@@ -34,11 +34,11 @@ frontend/dist/.ready: frontend/node_modules/.ready $(WEB_FILES)
 
 web: frontend/dist/.ready ## Build the dashboard
 
-demo: setup ## Run the simulator and local Strands tools on 127.0.0.1
-	$(PY) -m app --preview --port $(PORT)
+start: setup ## Start the dashboard on this computer and open it, with a simulated duck
+	$(PY) -m app --open --port $(PORT)
 
 dev-api: .venv/.base ## Run the API for Vite (run npm run dev in frontend too)
-	$(PY) -m app --preview --vite --port 8098
+	$(PY) -m app --vite --port 8098
 
 test: web ## Run Python and frontend tests after make install
 	$(PY) -m pytest -q

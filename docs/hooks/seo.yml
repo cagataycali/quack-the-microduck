@@ -30,7 +30,7 @@ pages:
   quickstart.md:
     title: "Quickstart: a simulated MicroDuck on your computer"
     description: Start Quack with three commands on macOS or Linux and drive a simulated MicroDuck in your browser. No robot, account or AI model needed.
-    card: a sky blue MicroDuck beside the command make demo
+    card: a sky blue MicroDuck beside the command make start
 
   deployment.md:
     title: "Set up a MicroDuck dashboard at home with Docker"

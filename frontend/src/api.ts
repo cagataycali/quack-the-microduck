@@ -16,7 +16,6 @@ export type Guest = {
 }
 export type Session = {
   authenticated: boolean
-  preview: boolean
   has_keys: boolean
   name: string
   color: Shell
@@ -48,7 +47,6 @@ type Site = {
   mode: Mode
   sounds: string[]
   lights: string[]
-  preview: boolean
   with_posture: string[]
   reach: Reach
 }
@@ -61,7 +59,7 @@ export type Reach = {
 }
 export type Settings = Site & {
   guest: Guest | null
-  agent: { provider: string; locked: boolean; options: Provider[] }
+  agent: { provider: string; options: Provider[] }
   personality: string
   agent_gestures: boolean
   agent_moves: boolean
@@ -74,6 +72,8 @@ export type Settings = Site & {
 export type Access = Settings | (Site & { guest: Guest; agent?: undefined })
 /** Whether this is there for whoever looks: always for the owner, for a friend when the owner switched it on. */
 export const can = ({ guest }: Access, what: Feature) => !guest || guest.features.includes(what)
+/** Whether it answers only the computer it runs on, so that no phone and no friend can reach it. */
+export const homebound = ({ origin }: Site) => ['127.0.0.1', 'localhost'].includes(new URL(origin).hostname)
 /** Whether the dashboard was updated since this page was opened. An open page would leave out everything new. */
 export async function outdated() {
   const mine = document.querySelector('script[type="module"][src]')?.getAttribute('src')
@@ -380,7 +380,6 @@ export type Note = {
 }
 export type NotesPage = { notes: Note[]; found: number; total: number; page: number; more: boolean }
 export type AgentsInfo = {
-  locked: boolean
   model: boolean
   voice: {
     provider: string

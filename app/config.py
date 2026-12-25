@@ -26,7 +26,6 @@ class Config:
     owner: str = field(default="", repr=False)
     model: str = ""
     region: str = "us-east-1"
-    preview: bool = False
     allow_motion: bool = False
     receiver: str = field(default="", repr=False)
     bluetooth: bool = False
@@ -68,9 +67,7 @@ class Config:
             raise ValueError("DUCK_ORIGIN must be an exact HTTPS origin, or a loopback development origin")
         if url.port in (0, 80, 443):
             raise ValueError("Omit default ports from DUCK_ORIGIN")
-        if self.preview and (url.hostname not in LOCAL or self.mode != "sim" or self.model):
-            raise ValueError("Preview requires loopback, simulation and the offline agent")
-        if not self.preview and (
+        if (
             not 32 <= len(self.owner) <= 512
             or not self.owner.isascii()
             or not self.owner.isprintable()
@@ -91,6 +88,11 @@ class Config:
     @property
     def secure(self):
         return self.origin.startswith("https://")
+
+    @property
+    def local(self):
+        """Whether it answers only the computer it runs on."""
+        return self.rp in LOCAL
 
     @property
     def authority(self):
@@ -117,7 +119,6 @@ class Config:
             owner=get("DUCK_OWNER_TOKEN", ""),
             model=get("STRANDS_MODEL_ID", "").strip(),
             region=get("AWS_REGION", "us-east-1"),
-            preview=get("DUCK_PREVIEW") == "1",
             allow_motion=get("DUCK_ALLOW_MOTION") == "1",
             receiver=get("DUCK_FRAME_RECEIVER", ""),
             bluetooth=get("DUCK_BLUETOOTH") == "1",

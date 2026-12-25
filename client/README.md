@@ -13,14 +13,14 @@ Ask Claude, Codex or another AI app to walk your duck, look through its camera o
 > ```sh
 > git clone https://github.com/cagataycali/quack-the-microduck.git
 > cd quack-the-microduck
-> make demo
+> make start
 > ```
 >
 > For real ducks, [give your duck a home](https://cagataycali.github.io/quack-the-microduck/deployment/).
 
 ## Set it up
 
-1. **Get a key.** In your dashboard, open **Settings → Connect an AI app** and choose whether it may only look, or look and act. The demo needs no key.
+1. **Get a key.** In your dashboard, open **Settings → Connect an AI app** and choose whether it may only look, or look and act.
 2. **Tell your app.** It starts the program with [uv](https://docs.astral.sh/uv/), so there is nothing to install first. In most apps, such as Claude Desktop, this goes into a settings file:
 
    ```json
@@ -60,8 +60,8 @@ It says whether the dashboard answers, whether your key works and how your ducks
 
 | Variable | What it is |
 | --- | --- |
-| `QUACK_URL` | The address of your dashboard. Without it, the demo on this computer: `http://127.0.0.1:8098`. |
-| `QUACK_API_KEY` | A key from the dashboard. The demo needs none. |
+| `QUACK_URL` | The address of your dashboard. Without it, the one on this computer: `http://127.0.0.1:8098`. |
+| `QUACK_API_KEY` | A key from the dashboard. |
 
 `--url` does the same as `QUACK_URL`. There is no option for the key, because other programs on your computer can read a command line.
 

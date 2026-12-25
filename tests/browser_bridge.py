@@ -374,7 +374,7 @@ def serve(cfg, telegram=None, lab=False):
 
             agent.build_agent = visual
     with TestClient(app, base_url=cfg.origin, client=("127.0.0.1", 40123)) as client:
-        emit(origin=cfg.origin, owner=cfg.owner)
+        emit(origin=cfg.origin, owner=cfg.owner, start=app.state.sign_in() if cfg.local else "")
         for line in sys.stdin:
             req = json.loads(line)
             try:
@@ -466,7 +466,8 @@ if __name__ == "__main__":
     dataset = DatasetHub()
     hub_sync.client = lambda token: dataset
     lab = "--lab" in sys.argv
-    preview = not lab and "--owner" not in sys.argv
+    # As `make start` runs it: on this computer alone, with a simulated duck and a link that signs in.
+    local = not lab and "--owner" not in sys.argv
     telegram = None
     if "--owner" in sys.argv:
         from app import providers
@@ -501,10 +502,9 @@ if __name__ == "__main__":
             Config(
                 "duck",
                 "Test fixture" if lab else "Duck",
-                "http://127.0.0.1:8098" if preview else "https://duck.example.com",
+                "http://127.0.0.1:8098" if local else "https://duck.example.com",
                 Path(root),
-                owner="" if preview else secrets.token_urlsafe(),
-                preview=preview,
+                owner=secrets.token_urlsafe(),
                 vision="locate-anything" if lab else "yolox",
                 **options,
             ),

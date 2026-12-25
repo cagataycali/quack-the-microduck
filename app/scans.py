@@ -139,7 +139,7 @@ class Scans:
                 self.jobs[slug] = asyncio.create_task(self.work(control))
 
     def listens(self):
-        return self.store.allows("agent_tags") and not self.fleet.cfg.preview
+        return self.store.allows("agent_tags")
 
     async def work(self, control):
         """One tag after the other. Of those that come meanwhile the last one counts."""

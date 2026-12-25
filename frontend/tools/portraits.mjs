@@ -24,7 +24,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { ROOT } from './preview.mjs'
+import { ROOT } from './dashboard.mjs'
 
 const OUT = join(ROOT, 'docs/media/story')
 const FONT = join(

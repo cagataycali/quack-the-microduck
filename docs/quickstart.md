@@ -5,12 +5,12 @@ Three commands, and a simulated MicroDuck walks across your screen.
 ```sh
 git clone https://github.com/cagataycali/quack-the-microduck.git
 cd quack-the-microduck
-make demo
+make start
 ```
 
 You need no robot, only macOS or Linux with Git, Make, Node.js 24 and [uv](https://docs.astral.sh/uv/) or Python 3.12.
 
-**Open [127.0.0.1:8098](http://127.0.0.1:8098). Your duck is waiting.** The first start takes a few minutes: it installs everything into the project's folder and builds the dashboard.
+**Your dashboard opens in the browser, and your duck is waiting.** The first start takes a few minutes: it installs everything into the project's folder and builds the dashboard. <kbd>Ctrl</kbd> <kbd>C</kbd> in the terminal ends it, and `make start` brings it back with everything your duck has learned.
 
 ## Four things to try
 
@@ -20,7 +20,7 @@ You need no robot, only macOS or Linux with Git, Make, Node.js 24 and [uv](https
 
 2. <picture><source media="(prefers-reduced-motion: reduce)" srcset="media/story/talk-still.webp"><img src="media/story/talk.webp" width="240" height="180" alt="A duck looks left, then turns right"></picture>
 
-    **Talk.** Type `Look left, then turn right 45 degrees and chirp`. The agent turns it into steps, and the duck does them.
+    **Talk.** Type `Look left, then turn right 45 degrees and chirp`. The agent turns it into steps, and the duck does them. With [a model](agents.md#choose-a-model), under **Settings → Agent**, it understands anything you say.
 
 3. <picture><source media="(prefers-reduced-motion: reduce)" srcset="media/story/teach-still.webp"><img src="media/story/teach.webp" width="240" height="180" alt="A duck kicks with one foot, then with the other"></picture>
 
@@ -45,18 +45,21 @@ You need no robot, only macOS or Linux with Git, Make, Node.js 24 and [uv](https
 > - Speeds, head travel and body lean follow [the robot's own limits](robot.md#how-far-it-moves). A walk or turn has no time limit, so stop one that goes wrong.
 > - Charge the duck before long sessions.
 
-## The demo and a deployed dashboard
+## On this computer, or at home around the clock
 
-The demo runs on your computer while the command runs. It has no sign-in, so it answers only this computer: never expose it through a tunnel. A [deployed dashboard](deployment.md) is the same page, always on, on a small Linux machine at home.
+`make start` runs the whole dashboard on your computer for as long as the command runs. It answers only this computer: never lead a tunnel to it. A [deployed dashboard](deployment.md) is the same page on a small Linux machine at home, always on.
 
-| | The demo | Deployed dashboard |
+| | On this computer | Deployed dashboard |
 | --- | :-: | :-: |
-| Simulated ducks: walking, moves, combos, games and the map | ✓ | ✓ |
-| Talk | Short commands | Your model, or short commands |
-| Voice, Telegram and the Thinker | – | ✓ |
-| Real ducks, with their camera, microphone and speaker | – | ✓ |
-| Your own ducks in the phone app | – | ✓ |
-| Sign-in, and invitations for friends | – | ✓ |
-| Sharing runs on Hugging Face | – | ✓ |
+| Ducks, simulated and real | ✓ | ✓ |
+| Drive, moves, games and the map | ✓ | ✓ |
+| Talk with your own model, voice, Telegram and the Thinker | ✓ | ✓ |
+| Runs, as files or on Hugging Face | ✓ | ✓ |
+| From your phone, and from anywhere | – | ✓ |
+| Friends | – | ✓ |
+| The duck's own microphone and speaker | – | ✓ |
+| Passkeys | – | ✓ |
+
+**No sign-in to remember.** The terminal shows a link that signs you in, and `make start` opens it. Whoever has the link can use the dashboard on this computer until the next start. What your dashboard knows, model keys too, is in `.data/local` in the project's folder. Delete that folder to begin again.
 
 The app for [iPhone](ios-app.md) and [Android](android-app.md) has a demo flock inside, so you can try it right away and [pair it](phones.md) with your deployed dashboard later.

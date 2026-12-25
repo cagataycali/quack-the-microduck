@@ -14,6 +14,7 @@ import {
   type Live,
   type Sense,
 } from './api'
+import { renew } from './renew'
 
 export type StopSource = '' | 'button' | 'space key' | 'gamepad' | 'feed' | 'live' | 'bar'
 
@@ -202,7 +203,7 @@ export function useFlock(notify: (message: string) => void, visitor: Guest | nul
           if (lost) {
             lost = false
             // A restart is what closes most connections, and it may have brought an update.
-            void outdated().then(old => old && !closed && window.dispatchEvent(new Event('locked')))
+            void outdated().then(old => old && !closed && renew())
           }
           delay = 400
           peer.current = data.peer

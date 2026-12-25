@@ -175,11 +175,6 @@ export function Roam(props: Props) {
         </p>
       )}
       <Games robot={robot} cfg={cfg} notify={notify} />
-      {can(cfg, 'agents') && cfg.preview && (
-        <p class="hint">
-          On a deployed dashboard, the Thinker lets a duck decide for itself what to do next.
-        </p>
-      )}
       {duck && can(cfg, 'map') && <AboutMap {...props} duck={duck} />}
     </div>
   )

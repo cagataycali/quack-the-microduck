@@ -1,4 +1,5 @@
 import json
+import secrets
 import time
 from dataclasses import replace
 from urllib.parse import parse_qs, urlsplit
@@ -8,6 +9,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app import phones
+from app.auth import Gate
 from app.server import create_app
 
 
@@ -237,16 +239,55 @@ def test_phone_keys_are_kept_hashed_and_codes_run_out(config, monkeypatch):
         )
 
 
-def test_preview_rejects_forwarders_and_remote_clients(config):
-    local = replace(config, origin="http://127.0.0.1:8098", preview=True, owner="")
+def test_an_update_signs_nobody_out(config, monkeypatch):
+    with browser(config) as client:
+        sign_in(client, config)
+        cookies = dict(client.cookies)
+
+    def after(cfg=config, **changes):
+        """What the same browser is told by the next version of the dashboard."""
+        with browser(replace(cfg, **changes)) as later:
+            later.cookies.update(cookies)
+            return later.get("/api/auth/status").json()["authenticated"]
+
+    assert after() and after(), "However often it starts"
+    stored = b"".join(path.read_bytes() for path in config.folder.glob("memory.db*"))
+    assert not any(value.encode() in stored for value in cookies.values()), (
+        "A copy of the database opens nothing"
+    )
+    assert not after(owner=secrets.token_urlsafe(40)), "A new owner token signs everybody out"
+    now = time.time()
+    monkeypatch.setattr("app.store.time.time", lambda: now + Gate.max_age + 1)
+    assert not after(), "A session ends after its time"
+    monkeypatch.undo()
+    with browser(config) as client:
+        client.cookies.update(cookies)
+        assert client.post("/api/auth/logout", json={}).is_success
+    assert not after(), "Locked stays locked"
+
+
+def test_only_a_link_from_its_own_terminal_opens_a_dashboard_on_this_computer(config):
+    local = replace(config, origin="http://127.0.0.1:8098")
     with browser(local) as client:
-        assert client.get("/api/config").json()["preview"]
-        for key in ["Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "CF-Connecting-IP"]:
-            assert client.get("/api/state", headers={key: "127.0.0.1"}).status_code == 403
-        assert client.post("/api/auth/register/begin", json={}).status_code == 403
-        assert client.post("/api/phones/pairing", json={"name": "Phone"}).status_code == 403
-    with TestClient(create_app(local), base_url=local.origin, client=("192.0.2.3", 1234)) as client:
-        assert client.get("/api/config").status_code == 403
+        assert client.post("/api/auth/start", json={"code": "x"}).status_code == 401, (
+            "Nobody asked for a link"
+        )
+        page, _, code = client.app.state.sign_in().partition("/#start=")
+        assert page == local.origin and client.app.state.sign_in().endswith(code), "Each start has one link"
+        assert client.post("/api/auth/start", json={"code": code + "x"}).status_code == 401
+        assert client.get("/api/config").status_code == 401
+        assert client.post("/api/auth/start", json={"code": code}).is_success
+        assert client.get("/api/config").is_success
+    with browser(local) as client:
+        assert client.post("/api/auth/start", json={"code": code}).status_code == 401, (
+            "The next start has another"
+        )
+    beside = replace(local, origin="http://127.0.0.1:8099", folder=config.folder / "beside")
+    assert Gate(local, None).cookie != Gate(beside, None).cookie, (
+        "Two on one computer keep their own sign-in"
+    )
+    with browser(config) as client, pytest.raises(AssertionError):
+        client.app.state.sign_in()
 
 
 def test_four_independent_databases_and_credentials(config, tmp_path):
@@ -391,7 +432,7 @@ def test_frames_and_audio_do_not_invent_camera_data(config):
         assert client.get("/api/camera/snapshot").status_code == 503
 
 
-def test_accepted_voice_cues_are_scoped_to_preview(config, hardware_config, robot):
+def test_accepted_voice_cues_are_scoped_to_simulated_ducks(config, hardware_config, robot):
     with browser(config) as client:
         sign_in(client, config)
         with websocket(client, config) as sock:

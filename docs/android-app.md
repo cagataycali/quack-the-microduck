@@ -85,7 +85,7 @@ Nobody has to do this, but everybody can. You need a computer with the file on i
 
 That is all. Your ducks appear, and widgets and tiles know them from now on. The code works once, within five minutes. No camera at hand? **Copy link** on the dashboard gives the same code as text, and **Use a pairing link** in the app takes it. If you open that link on the phone, it leads to Quack too.
 
-You need a [deployed dashboard](deployment.md). The demo on your computer (`make demo`) only answers that computer, so it cannot pair phones. Its simulated ducks work on a deployed dashboard as well.
+You need a [deployed dashboard](deployment.md). One that you started with `make start` only answers its own computer, so no phone can reach it. Simulated ducks work on a deployed dashboard as well.
 
 ??? note "At home and away"
     The code holds your dashboard's `https` address, and the app uses that one address everywhere. If you set up the [Cloudflare Tunnel](deployment.md), the whole app works on your Wi-Fi and on mobile data alike. If the address only opens in your own network, so does the app.

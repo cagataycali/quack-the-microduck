@@ -229,7 +229,7 @@ def test_a_guest_neither_sees_nor_changes_the_chips(config):
         assert client.portal.call(said, store) == ["Go home"]
 
 
-def test_the_preview_can_try_chips_without_a_model(config):
+def test_short_commands_can_try_chips_without_a_model(config):
     with browser(config) as client:
         sign_in(client, config)
         store = client.app.state.fleet.store

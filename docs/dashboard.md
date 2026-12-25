@@ -2,7 +2,7 @@
 
 Hold the controls, take your MicroDuck for a walk, and see what it sees.
 
-**Hold W, and it walks. Let go, and it stops.** Open **Drive** in [the demo](quickstart.md) or on your dashboard. A real duck that is new here waits until you press **Switch motion on**. [Stay safe](quickstart.md#stay-safe) first.
+**Hold W, and it walks. Let go, and it stops.** Open **Drive** in your dashboard. A real duck that is new here waits until you press **Switch motion on**. [Stay safe](quickstart.md#stay-safe) first.
 
 ::clip controls | **Drive** opens the panel. Hold an arrow to walk, turn the head, tap an expression. || **Drive** opens the controls. Push the stick, and it walks. Let go, and it stops.
 
@@ -21,10 +21,11 @@ The duck also stops walking when you press <kbd>⌘</kbd>, <kbd>Ctrl</kbd> or <k
 
 ## What you look at
 
-**3D** shows the duck as it stands now. Drag to orbit, pinch or scroll to zoom. The other views show what the duck itself knows.
+A real duck opens with **Camera**, with its 3D model small beside it. A simulated duck, or one that sends no picture, opens in **3D**. The view you choose stays until you load the page again.
 
 | View | What it shows |
 | --- | --- |
+| **3D** | The duck as it stands now. Drag to orbit, pinch or scroll to zoom. |
 | **Camera** | What a real duck sees. A simulated duck shows a practice room from its head. Click on something and the duck looks at it. The buttons in the corner save a photo or a clip from a real duck. |
 | **Map** | The duck's own floor map. Press a spot or a place to send the duck there. |
 | **Objects**, a button in the camera view | Frames and names what the duck recognises. Switch it off for a clear picture: that hides the frames on this screen, while the duck and its agents go on recognising things. **Find** switches it on again. |

@@ -3,6 +3,7 @@ import contextlib
 import logging
 import socket
 import time
+from dataclasses import replace
 
 import httpx2
 import pytest
@@ -33,7 +34,7 @@ async def dashboard(cfg=None, device=None, folder=None):
     """A dashboard on a port of its own, because what counts here is how streams begin, flow and break."""
     with socket.create_server(("127.0.0.1", 0)) as sock:
         port = sock.getsockname()[1]
-        cfg = cfg or Config("duck", "Duck", f"http://127.0.0.1:{port}", folder / "duck", preview=True)
+        cfg = cfg or Config("duck", "Duck", f"http://127.0.0.1:{port}", folder / "duck", owner="o" * 40)
         app = create_app(cfg, device)
         server = uvicorn.Server(
             uvicorn.Config(app, access_log=False, log_level="debug", timeout_graceful_shutdown=1)
@@ -72,7 +73,7 @@ class Dashboard:
 
     @contextlib.asynccontextmanager
     async def app(self, token=None, mode="auto"):
-        async with self.http(token) as http:
+        async with self.http(token or self.key()[1]) as http:
             async with Client(streamable_http_client(self.url, http_client=http), mode=mode) as client:
                 yield client
 
@@ -183,9 +184,7 @@ async def test_a_walk_moves_the_duck_and_tells_how_it_goes(tmp_path, mode, monke
         assert heard[0][1] == "Duck: walk forward 1 s (1 of 2)"
         # They came while the duck walked, not all at the end.
         assert ended - heard[0][0] > 0.5
-        assert any(
-            "perform" in row and row.endswith("for an app on this computer") for row in rows(dash.store)
-        )
+        assert any("perform" in row and row.endswith("for Test app") for row in rows(dash.store))
 
 
 @run_async_live
@@ -319,20 +318,16 @@ def test_a_guest_makes_no_key_and_does_not_get_in(config):
         assert client.post("/api/keys", json={"name": "x", "access": "act"}).status_code == 403
 
 
-def test_the_demo_needs_no_key_and_answers_this_computer_alone(config, tmp_path):
-    cfg = Config("duck", "Duck", "http://127.0.0.1:8841", tmp_path / "demo", preview=True)
+def test_a_dashboard_on_this_computer_wants_a_key_too(config, tmp_path):
+    cfg = replace(config, origin="http://127.0.0.1:8841", folder=tmp_path / "local")
     with browser(cfg) as client:
-        assert client.post("/mcp", **modern("server/discover")).status_code == 200
-        assert client.post("/mcp", **modern("server/discover", Host="duck.evil.example")).status_code == 403
-        assert (
-            client.post("/mcp", **modern("server/discover", **{"X-Forwarded-For": "1.2.3.4"})).status_code
-            == 403
-        )
-        assert (
-            client.post("/mcp", **modern("server/discover", Origin="https://evil.example")).status_code
-            == 403
-        )
-        assert client.post("/api/keys", json={"name": "x", "access": "act"}).status_code == 403
+        sign_in(client, cfg)
+        assert client.post("/mcp", **modern("server/discover")).status_code == 401
+        key = client.post("/api/keys", json={"name": "x", "access": "act"}).json()["key"]
+        right = {"Authorization": f"Bearer {key}"}
+        assert client.post("/mcp", **modern("server/discover", **right)).status_code == 200
+        for wrong in ({"Host": "duck.evil.example"}, {"Origin": "https://evil.example"}):
+            assert client.post("/mcp", **modern("server/discover", **right, **wrong)).status_code == 403
 
 
 def test_wrong_keys_run_into_a_limit_that_right_ones_do_not_feel(config):

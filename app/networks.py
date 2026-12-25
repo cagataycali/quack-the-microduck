@@ -155,8 +155,7 @@ class Networks:
         slug = control.cfg.slug
         saved = self.fleet.store.get("audio." + slug)
         if (
-            self.fleet.cfg.preview
-            or not self.fleet.cfg.secure
+            not self.fleet.cfg.secure
             or control.cfg.mode != "robot"
             or not secrets.compare_digest(saved, fingerprint(control, token))
         ):

@@ -1,4 +1,4 @@
-"""The program with a real dashboard and a simulated duck: start one with make demo and give its address in QUACK_DEMO."""
+"""The program with a real dashboard and a simulated duck: start one with make start, and give its address and a key."""
 
 import os
 import re
@@ -9,13 +9,13 @@ import pytest
 from mcp import Client, types
 from test_link import PROGRAM, program, words
 
-DEMO = os.getenv("QUACK_DEMO", "")
-pytestmark = pytest.mark.skipif(not DEMO, reason="QUACK_DEMO names no dashboard")
+URL, KEY = os.getenv("QUACK_TEST_URL", ""), os.getenv("QUACK_TEST_KEY", "")
+pytestmark = pytest.mark.skipif(not URL, reason="QUACK_TEST_URL names no dashboard")
 
 
 @pytest.fixture(params=["legacy", "auto"])
 def app(request):
-    return lambda: Client(program(DEMO, key=""), mode=request.param)
+    return lambda: Client(program(URL, key=KEY), mode=request.param)
 
 
 def test_an_app_looks_left_reads_the_status_and_gets_a_picture(app):
@@ -74,6 +74,12 @@ def test_what_the_dashboard_refuses_is_said_in_its_words(app):
 
 
 def test_check():
-    done = subprocess.run([*PROGRAM, "check", "--url", DEMO], capture_output=True, text=True, timeout=30)
+    done = subprocess.run(
+        [*PROGRAM, "check", "--url", URL],
+        env={**os.environ, "QUACK_API_KEY": KEY},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
     assert done.returncode == 0 and not done.stderr
     assert re.search(r"answers and offers \d+ tools\. It sees .+\. .*Battery", done.stdout)

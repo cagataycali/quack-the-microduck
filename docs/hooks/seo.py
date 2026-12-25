@@ -239,7 +239,7 @@ def listing(sections: list, seo: dict, base: str) -> str:
         f"> {seo['pages']['index.md']['description']}",
         "",
         "MicroDuck is a robot by Pollen Robotics. Quack is an independent, MIT licensed project: a dashboard that people "
-        "run themselves (`make demo` starts it with simulated ducks), apps for iPhone and Android, and agents that drive "
+        "run themselves (`make start` opens it with a simulated duck), apps for iPhone and Android, and agents that drive "
         "the duck. A dashboard has an HTTP API of its own and no public server.",
         "",
         f"Every page is also in one file: {base}llms-full.txt",

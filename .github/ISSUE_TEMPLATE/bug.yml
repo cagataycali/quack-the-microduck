@@ -32,8 +32,8 @@ body:
     attributes:
       label: How can we see it too?
       placeholder: |
-        1. Run make demo
-        2. Open Controls
+        1. Run make start
+        2. Open Drive
         3. ...
   - type: input
     id: commit

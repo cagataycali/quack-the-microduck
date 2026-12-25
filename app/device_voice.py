@@ -243,7 +243,7 @@ class Devices:
 
     def control(self, slug):
         c = self.fleet.get(slug)
-        if self.fleet.cfg.preview or not self.fleet.cfg.secure or c.cfg.mode != "robot":
+        if not self.fleet.cfg.secure or c.cfg.mode != "robot":
             raise Refused("Duck audio requires a physical duck and HTTPS.")
         return c
 
@@ -359,7 +359,6 @@ def router(agents, gate):
 
     @api.get("/api/agents/device/bridge")
     async def bridge():
-        agents().unlocked()
         return FileResponse(
             Path(__file__).with_name("duck_audio.py"), filename="duck_audio.py", media_type="text/plain"
         )

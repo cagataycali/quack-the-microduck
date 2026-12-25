@@ -3,6 +3,7 @@ import './panels.css'
 import { render } from 'preact'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { api, can, err, outdated, type Access, type Session } from './api'
+import { before, remember, renew } from './renew'
 import { useFlock } from './useFlock'
 import { useStop } from './useStop'
 import { ignoreDoublePress } from './doublePress'
@@ -22,7 +23,7 @@ import { glide, Stand } from './SidePanel'
 import { PageQuestion, sure, useQuestion } from './sheet'
 import { firstVisit, Welcome, welcomed } from './Welcome'
 import { PickedTags, useDraft } from './PickedTags'
-import { Viewer, type Scene } from './Viewer'
+import { useLately, Viewer, type Scene } from './Viewer'
 import { Arena } from './Arena'
 import { Wall } from './Wall'
 import { type Frame, type Replay } from './Replay'
@@ -74,9 +75,13 @@ function Dashboard({ initial }: { initial: Access }) {
   const [cfg, setCfg] = useState(initial)
   const [dialog, setDialog] = useState<DialogName | null>(null)
   const [about, setAbout] = useState('')
-  const [chatOpen, setChatOpen] = useState(false)
+  const [chatOpen, setChatOpen] = useState(before?.panel === 'Talk')
   const [arena, setArena] = useState(() => can(initial, 'settings') && location.hash === '#arena')
-  const [panel, setPanel] = useState<Panel | null>(() => (firstVisit() && !arena ? 'Welcome' : null))
+  const [panel, setPanel] = useState<Panel | null>(() => {
+    const last = before?.panel
+    if (last) return last === 'Talk' ? null : last
+    return firstVisit() && !arena ? 'Welcome' : null
+  })
   const [tall, setTall] = useState(false)
   const [jump, setJump] = useState<{ section: Section } | null>(null)
   // The duck's own panel lies over the place that was open, and gives it back.
@@ -110,9 +115,7 @@ function Dashboard({ initial }: { initial: Access }) {
     setChatOpen(false)
     history.replaceState(null, '', location.pathname + location.search + (active ? '#arena' : ''))
   }
-  const [view, setView] = useState<Scene>('twin')
-  const camera = view === 'camera'
-  const { draft, write, picked, picks } = useDraft()
+  const { draft, write, picked, picks } = useDraft(before?.draft)
   const [fresh, setFresh] = useState<Record<string, boolean>>({})
   const [replay, setReplay] = useState<Replay | null>(null)
   const [frame, setFrame] = useState<Frame | null>(null)
@@ -120,10 +123,10 @@ function Dashboard({ initial }: { initial: Access }) {
   const [toast, setToast] = useState('')
   const [call, setCall] = useState<Hearing | null>(null)
   const timer = useRef<number | undefined>(undefined)
-  const notify = useCallback((text: string) => {
+  const notify = useCallback((text: string, least = 3200) => {
     setToast(text)
     clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setToast(''), Math.max(3200, text.length * 70))
+    timer.current = window.setTimeout(() => setToast(''), Math.max(least, text.length * 70))
   }, [])
   const seen = useCallback((duck: string, ok: boolean) => {
     setFresh(old => (old[duck] === ok ? old : { ...old, [duck]: ok }))
@@ -134,6 +137,12 @@ function Dashboard({ initial }: { initial: Access }) {
     if (name === 'care') robot.show(duck)
   }
   const robot = useFlock(notify, cfg.guest)
+  /** What somebody chose. Until then a duck that sends a picture opens with it, and any other in 3D. */
+  const [chosen, setView] = useState<Scene | null>(before?.view ?? null)
+  const sees = (robot.focus ? [robot.focus] : robot.ducks).some(d => d.mode === 'robot' && d.camera)
+  const first = useLately(sees, robot.focus?.id ?? 'all') ? 'camera' : 'twin'
+  const view = chosen ?? first
+  const camera = view === 'camera'
   const alive = lively(cfg) && !arena
   const agents = useAgents(
     lively(cfg) && robot.connection === 'open',
@@ -148,6 +157,22 @@ function Dashboard({ initial }: { initial: Access }) {
     .join(', ')
   const pinned = usePinned(robot, dark, notify)
   useStop(robot, pinned.floating)
+  useEffect(() => {
+    if (!before) return
+    // A page in the background updates too. It tells whoever comes back to it.
+    const tell = () => {
+      if (document.hidden) return
+      document.removeEventListener('visibilitychange', tell)
+      notify('Your dashboard was updated. This is the new version.', 7000)
+    }
+    document.addEventListener('visibilitychange', tell)
+    tell()
+    return () => document.removeEventListener('visibilitychange', tell)
+  }, [])
+  useEffect(
+    () => remember({ panel: chatOpen ? 'Talk' : panel, view: chosen, draft }),
+    [chatOpen, panel, chosen, draft],
+  )
   const asking = useQuestion()
   const { ducks, focus, targets } = robot
   // A friend moves the duck now. The owner hears about it wherever they are in the dashboard, and once for a while,
@@ -172,7 +197,7 @@ function Dashboard({ initial }: { initial: Access }) {
   const roaming = panel === 'Roam' && !!focus && can(cfg, 'map')
   useLayoutEffect(() => {
     if (!roaming) return
-    const before = view
+    const before = chosen
     setReplay(null)
     setView('map')
     return () => setView(now => (now === 'map' ? before : now))
@@ -185,14 +210,14 @@ function Dashboard({ initial }: { initial: Access }) {
     setReplay(null)
   }, [shown])
   /** Shows a recording or a rehearsal in the big picture. After a rehearsal the view from before comes back. */
-  const viewed = useRef<Scene | null>(null)
+  const viewed = useRef<{ chosen: Scene | null } | null>(null)
   const stage = (next: Replay | null) => {
     if (next) {
-      if (next.title) viewed.current ??= view
+      if (next.title) viewed.current ??= { chosen }
       setFrame(null)
       setView('twin')
     } else if (viewed.current) {
-      const before = viewed.current
+      const before = viewed.current.chosen
       viewed.current = null
       setView(now => (now === 'twin' ? before : now))
     }
@@ -430,7 +455,8 @@ function Dashboard({ initial }: { initial: Access }) {
   )
 }
 
-const invitation = () => new URLSearchParams(location.hash.slice(1)).get('invite') ?? ''
+const linked = (name: string) => new URLSearchParams(location.hash.slice(1)).get(name) ?? ''
+const invitation = () => linked('invite')
 
 function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -460,14 +486,26 @@ function App() {
   useEffect(() => {
     const lock = async () => {
       setCfg(null)
-      if (await outdated()) return location.reload()
+      if (await outdated()) return renew()
       void refresh()
     }
     const onLock = () => void lock()
-    const changed = () => setCode(invitation())
+    /** The link that a dashboard on this computer prints when it starts signs in, and then leaves the address bar. */
+    const enter = () => {
+      const start = linked('start')
+      if (!start) return void refresh()
+      history.replaceState(null, '', location.pathname)
+      void api('auth/start', { code: start })
+        .catch(e => setNote(err(e)))
+        .then(refresh)
+    }
+    const changed = () => {
+      setCode(invitation())
+      if (linked('start')) enter()
+    }
     window.addEventListener('locked', onLock)
     window.addEventListener('hashchange', changed)
-    void refresh()
+    enter()
     return () => {
       window.removeEventListener('locked', onLock)
       window.removeEventListener('hashchange', changed)

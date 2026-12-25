@@ -54,6 +54,7 @@ class Store:
                 id TEXT PRIMARY KEY, label TEXT NOT NULL, data BLOB NOT NULL,
                 counter INTEGER NOT NULL, created REAL NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY, expires REAL NOT NULL);
             CREATE TABLE IF NOT EXISTS phones (
                 id TEXT PRIMARY KEY, name TEXT NOT NULL, digest TEXT NOT NULL UNIQUE,
                 created REAL NOT NULL, seen REAL NOT NULL
@@ -535,6 +536,26 @@ class Store:
 
     def keys(self):
         return self.db.execute("SELECT * FROM credentials ORDER BY created").fetchall()
+
+    def session(self, digest):
+        """Whether a browser is still signed in."""
+        row = self.db.execute("SELECT 1 FROM sessions WHERE digest=? AND expires>?", (digest, time.time()))
+        return row.fetchone() is not None
+
+    def add_session(self, digest, expires, most=64):
+        """The oldest make room when too many browsers are signed in."""
+        self.db.execute("DELETE FROM sessions WHERE expires<=?", (time.time(),))
+        self.db.execute(
+            "DELETE FROM sessions WHERE rowid NOT IN (SELECT rowid FROM sessions ORDER BY rowid DESC LIMIT ?)",
+            (most - 1,),
+        )
+        self.db.execute("INSERT INTO sessions VALUES (?,?)", (digest, expires))
+
+    def end_sessions(self, digest=""):
+        """One of them, or without a name all."""
+        self.db.execute(
+            "DELETE FROM sessions" + (" WHERE digest=?" if digest else ""), (digest,) if digest else ()
+        )
 
     def add_key(self, key, label, data, count):
         self.db.execute(

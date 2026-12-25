@@ -190,8 +190,6 @@ class Guests:
 
     def invite(self, form, known):
         name = " ".join(form.name.split())
-        if self.cfg.preview:
-            raise Refused("Friends can join a deployed dashboard, not the local preview")
         if (
             not name
             or not name.isprintable()

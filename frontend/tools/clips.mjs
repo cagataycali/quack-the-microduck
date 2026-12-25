@@ -1,6 +1,6 @@
 // clips.mjs: films the dashboard for the docs site.
 //
-// For each clip below it starts a fresh demo (the same as `make demo`), opens the dashboard in Chrome,
+// For each clip below it starts a fresh one with a simulated duck (as `make start` does), opens the dashboard in Chrome,
 // sets the stage, then films the steps through the browser's own screencast while a drawn pointer moves to each
 // click and held keys show in the corner. scripts/encode_clip.py turns the frames into docs/media/clips/<name>.mp4,
 // a poster and a small JSON file that docs/hooks/motion.py reads (`::clip <name>` in a page).
@@ -10,13 +10,13 @@
 //   cd frontend && node tools/clips.mjs arena     # some of them
 //
 // Needs the dashboard built (make web), the Python environment (make setup) and Google Chrome, which draws the 3D
-// views at full speed. The team arena needs its model files in .data/preview/arena (docs/arena.md).
+// views at full speed. The team arena needs its model files in .data/local/arena (docs/arena.md).
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { ROOT, preview, sleep } from './preview.mjs'
+import { ROOT, dashboard, sleep } from './dashboard.mjs'
 
 const VIEW = { width: 1280, height: 800 }
 const PHONE = { width: 390, height: 780 }
@@ -273,7 +273,7 @@ function director(page, view) {
 }
 
 async function film(name, clip, browser, port) {
-  const server = await preview(port)
+  const server = await dashboard(port)
   const folder = mkdtempSync(join(tmpdir(), `duck-clip-${name}-`))
   const view = clip.view ?? VIEW
   const phone = view === PHONE
@@ -287,7 +287,7 @@ async function film(name, clip, browser, port) {
   try {
     await page.addInitScript(overlay, phone)
     await page.addInitScript(() => localStorage.setItem('duck-welcomed', 'yes'))
-    await page.goto(server.url)
+    await page.goto(server.start)
     await page.getByRole('button', { name: 'Talk', exact: true }).waitFor()
     await sleep(2500)
     const d = director(page, view)

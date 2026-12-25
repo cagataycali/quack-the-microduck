@@ -219,7 +219,6 @@ def api_page(repo: str, ref: str = "main", root: Path = ROOT) -> str:
         "- **duck key**: the audio bridge on a paired duck, with its own pairing key.\n",
         "AI apps use `/mcp` with a key of their own, which opens none of these routes. See the "
         "[MCP specification](../mcp-spec.md).\n",
-        "The demo (`make demo`) answers loopback requests without a sign-in.\n",
         '<div class="filterable" data-id="route" data-key="2" markdown>\n',
     ]
     for title, intro, match in sections:

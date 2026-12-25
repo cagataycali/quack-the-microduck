@@ -111,21 +111,13 @@ export function Agents({
   return (
     <>
       {failed}
-      {!info.locked && (
-        <Group>
-          {line('bulb', 'Thinker', 'thinker', thinkersState(info, robot.ducks))}
-          {line('mic', 'Voice', 'voice', voiceState(info, who))}
-          {/* Whoever is on Telegram stays there, so only the owner lets people in. */}
-          {!cfg.guest && line('send', 'Telegram', 'telegram', telegramState(info, who))}
-        </Group>
-      )}
+      <Group>
+        {line('bulb', 'Thinker', 'thinker', thinkersState(info, robot.ducks))}
+        {line('mic', 'Voice', 'voice', voiceState(info, who))}
+        {/* Whoever is on Telegram stays there, so only the owner lets people in. */}
+        {!cfg.guest && line('send', 'Telegram', 'telegram', telegramState(info, who))}
+      </Group>
       <Group>{line('note', 'Memory', 'memory', memoryState(info))}</Group>
-      {info.locked && (
-        <p>
-          In the demo {who} talks and remembers. On a dashboard of your own it also listens and speaks,
-          answers on Telegram and acts by itself.
-        </p>
-      )}
     </>
   )
 }

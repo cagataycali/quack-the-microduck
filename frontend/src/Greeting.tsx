@@ -94,8 +94,6 @@ export function Greeting({
           )
         ) : cfg.guest ? (
           `${one ? 'I' : 'We'} know short commands, like these.`
-        ) : cfg.agent?.locked ? (
-          `This is the demo. ${one ? 'I' : 'We'} know short commands, like these.`
         ) : (
           <>
             {one ? 'I' : 'We'} know short commands, like these.{' '}

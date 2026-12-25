@@ -2,7 +2,7 @@
 
 Can four simulated ducks trade places in one room without touching?
 
-Open **Arena** and find out. The four share one MuJoCo world, and each adjusts its route as the others move. It needs [two public files](#assets), and works in the demo too. Only the owner can start it, and it sends no robot commands: the scene is a separate experiment with its own starting poses.
+Open **Arena** and find out. The four share one MuJoCo world, and each adjusts its route as the others move. It needs [two public files](#assets), and works on your own computer too. Only the owner can start it, and it sends no robot commands: the scene is a separate experiment with its own starting poses.
 
 - **Crossing** trades opposite corners, **Orbit** rotates a square by 90 degrees, and **Wedge** brings the middle pair of a line forward.
 - Each round is a new 8.4-second simulation to play back, pause, scrub or change in speed. Switch controllers to replay the same start. **New start** changes the seed.
@@ -13,7 +13,7 @@ The four slots take the names and shell colors of your first four ducks. Missing
 
 ## Assets
 
-Keep both files under `arena/` inside the instance data directory. For the demo this is `.data/preview/arena/`. For a deployed dashboard it is `/data/<DUCK_ID>/arena/` inside the persistent volume. The server account needs read access. Weights stay outside the frontend and Git.
+Keep both files under `arena/` inside the instance data directory. For a dashboard started with `make start` this is `.data/local/arena/`. For a deployed dashboard it is `/data/<DUCK_ID>/arena/` inside the persistent volume. The server account needs read access. Weights stay outside the frontend and Git.
 
 | File | Origin | SHA-256 for the tested version |
 | --- | --- | --- |
@@ -22,10 +22,10 @@ Keep both files under `arena/` inside the instance data directory. For the demo 
 
 The independent baseline requires only the gait. The MAPPO actor uses relative positions and velocities from MuJoCo. The central critic runs only during training. The gait drives all four bodies through the dashboard servo model at a shared 5 ms physics step. Arena poses and scores come from the server. The client displays 25 frames per second.
 
-Both files are public. To install them for the demo, run this from the repository root:
+Both files are public. To install them for the dashboard on this computer, run this from the repository root:
 
 ```sh
-mkdir -p .data/preview/arena && (cd .data/preview/arena &&
+mkdir -p .data/local/arena && (cd .data/local/arena &&
 curl -fsSLo velstand.onnx https://huggingface.co/pollen-robotics/microduck-policies/resolve/df9dd1a8dc0d266234776c71637a34a3da255644/velstand.onnx &&
 curl -fsSLo actor.npz https://huggingface.co/cagataydev/microduck-team-crossing/resolve/fb57a36416decaba74896845b20469119b6f8167/actor.npz &&
 printf '%s  %s\n' ce894d30b3343036d499bfac1102bdaa58d59a21c1b58401ecb70fb6a2f63e0a velstand.onnx \
@@ -33,4 +33,4 @@ printf '%s  %s\n' ce894d30b3343036d499bfac1102bdaa58d59a21c1b58401ecb70fb6a2f63e
 ```
 
 Then check the weights with
-`DUCK_ARENA_ASSETS="$PWD/.data/preview/arena" .venv/bin/python -m pytest -q tests/test_arena.py`.
+`DUCK_ARENA_ASSETS="$PWD/.data/local/arena" .venv/bin/python -m pytest -q tests/test_arena.py`.

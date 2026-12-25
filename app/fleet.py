@@ -286,8 +286,6 @@ class Fleet:
         }
         if form.mode == "sim" or key and self.locked(key):
             return row
-        if self.cfg.preview:
-            raise Refused("The local preview only runs simulated ducks")
         host = form.host.strip()
         if not (self.cfg.bluetooth and not host) and (not HOST.fullmatch(host) or ".." in host):
             raise Refused("Enter the duck's name or IP address on your network, such as duck-2.local")

@@ -1,6 +1,6 @@
 // scenes.mjs: records the docs site's 3D scenes from the dashboard's own simulator.
 //
-// For each scene below it starts a fresh demo (`python -m app --preview`, the same as `make demo`), opens
+// For each scene below it starts a fresh dashboard with a simulated duck (`python -m app`, as `make start` does), opens
 // the dashboard in a browser, types the requests into the real chat and lets the offline agent and the simulator do
 // the rest. Meanwhile it samples the duck's joints, body and travel 50 times a second and notes when each chat
 // line appeared. It writes docs/media/scenes/<name>.json, which src/docs/motion.ts plays in the twin view.
@@ -12,7 +12,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { ROOT, preview, sleep } from './preview.mjs'
+import { ROOT, dashboard, sleep } from './dashboard.mjs'
 
 const OUT = join(ROOT, 'docs/media/scenes')
 const round = (v, d = 4) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d)
@@ -70,11 +70,11 @@ const readChat = () =>
     )
 
 async function record(name, spec, browser, port) {
-  const server = await preview(port)
+  const server = await dashboard(port)
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   try {
     await page.addInitScript(() => localStorage.setItem('duck-welcomed', 'yes'))
-    await page.goto(server.url)
+    await page.goto(server.start)
     const box = page.getByRole('textbox', { name: /^Ask / })
     await box.waitFor()
     await sleep(1500)
@@ -88,7 +88,9 @@ async function record(name, spec, browser, port) {
     const clock = () => (performance.now() - zero) / 1000
     const sampler = (async () => {
       while (sampling) {
-        const s = await fetch(`${server.url}/api/state?duck=duck`).then(r => r.json())
+        const s = await fetch(`${server.url}/api/state?duck=duck`, { headers: server.headers }).then(r =>
+          r.json(),
+        )
         const room = s.sim_room || []
         if (clock() >= 0)
           samples.push({

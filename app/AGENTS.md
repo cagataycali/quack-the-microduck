@@ -126,9 +126,9 @@ All channels (`chat`, `voice`, `telegram`, `thinker`, `mcp`) get their tools fro
 - A trained move that runs is not cut short by Stop on a real duck, only in the simulator.
 - `strands-agents` is pinned, because `Realtime` in `voice.py` overrides private names of it. Read that class before you raise the version.
 - `httpx` has to stay at WARNING: the address of Telegram's API holds the bot's token.
-- Heavy SDKs are imported inside functions, so that the demo starts without them.
+- Heavy SDKs are imported inside functions, so that the dashboard starts fast, and without them.
 - `API_VERSION` is only what we announce. Newer fields are read when a robot sends them.
-- `LocalCommands` is the model of the demo and of many tests. It is a closed list on purpose and never learns the name of a move.
+- `LocalCommands` answers where no model is connected, and in many tests. It is a closed list on purpose and never learns the name of a move.
 
 ## Tests
 

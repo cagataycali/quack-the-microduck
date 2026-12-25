@@ -3,8 +3,8 @@ import { Icon } from './icons'
 import { has, toggle, type Named } from './mention'
 
 /** The message to the duck, and the tags that somebody picked for it in the camera picture. */
-export function useDraft() {
-  const [draft, write] = useState('')
+export function useDraft(begun = '') {
+  const [draft, write] = useState(begun)
   // Names of tags that were picked once. Which of them are picked now, only the message says.
   const [known, learn] = useState<Named[]>([])
   return {

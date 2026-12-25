@@ -428,7 +428,6 @@ export function Dialog({
                 key={about}
                 robot={robot}
                 id={about}
-                preview={cfg.preview}
                 done={done}
                 notify={notify}
                 care={id => void go('care', id)}

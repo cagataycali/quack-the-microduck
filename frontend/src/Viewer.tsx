@@ -130,7 +130,7 @@ export function gameTargets(duck?: Duck | null): Pick<ViewProps, 'ball' | 'dot'>
 }
 
 /** Also true for a moment after `now`, for the same duck: a short gap in its Wi-Fi must not take its view apart. */
-function useLately(now: boolean, id: string) {
+export function useLately(now: boolean, id: string) {
   const [last, keep] = useState('')
   useEffect(() => {
     if (now) return keep(id)

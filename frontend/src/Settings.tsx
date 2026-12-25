@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'preact/hooks'
 import { AgentModel, draftFor, type Draft } from './AgentModel'
-import { api, can, err, type Duck, type Friend, type KeyInfo, type PhoneInfo, type Settings } from './api'
+import {
+  api,
+  can,
+  homebound,
+  err,
+  type Duck,
+  type Friend,
+  type KeyInfo,
+  type PhoneInfo,
+  type Settings,
+} from './api'
 import type { DialogName } from './Controls'
 import { Keys } from './Keys'
 import { colors } from './model'
@@ -58,7 +68,7 @@ export function Preferences({
   const real = robot.ducks.some(d => d.mode === 'robot')
   useUnsaved(edited ? 'Close without saving the changes to the agent?' : '')
   useEffect(() => {
-    if (cfg.preview || cfg.guest || page) return
+    if (cfg.guest || page) return
     void Promise.all([
       api<PhoneInfo[]>('phones'),
       api<{ friends: Friend[] }>('guests'),
@@ -74,7 +84,7 @@ export function Preferences({
         }),
       () => {},
     )
-  }, [cfg.preview, page])
+  }, [page])
   const back = () => {
     setError('')
     if (page === first) done()
@@ -191,13 +201,11 @@ export function Preferences({
             </label>
           )}
           {failed}
-          {!cfg.agent.locked && (
-            <div class="foot">
-              <button class="primary" disabled={busy || !edited}>
-                Save agent
-              </button>
-            </div>
-          )}
+          <div class="foot">
+            <button class="primary" disabled={busy || !edited}>
+              Save agent
+            </button>
+          </div>
         </form>
       </Page>
     )
@@ -253,8 +261,18 @@ export function Preferences({
       </Group>
       {!cfg.guest && (
         <Group title="People and phones">
-          {cfg.preview ? (
-            <p>Phones and friends can join a deployed dashboard. The demo only answers this computer.</p>
+          {homebound(cfg) ? (
+            <p>
+              This dashboard answers only this computer. For your phone and your friends,{' '}
+              <a
+                href="https://cagataycali.github.io/quack-the-microduck/deployment/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                give your duck a home
+              </a>
+              .
+            </p>
           ) : (
             <>
               <Row
@@ -293,9 +311,9 @@ export function Preferences({
         <Toggle icon="moon" title="Dark theme" on={dark} change={toggleTheme} />
         <Row icon="keyboard" title="Keyboard shortcuts" open={() => go('keys')} />
       </Group>
-      {(can(cfg, 'log') || (!cfg.preview && !cfg.guest)) && (
+      {(can(cfg, 'log') || !cfg.guest) && (
         <Group title="Safety">
-          {!cfg.preview && !cfg.guest && (
+          {!cfg.guest && !homebound(cfg) && (
             <Row
               icon="key"
               title="Passkeys"
@@ -312,7 +330,7 @@ export function Preferences({
               open={() => go('activity')}
             />
           )}
-          {!cfg.preview && !cfg.guest && (
+          {!cfg.guest && (
             <Row icon="lock" title="Lock now" about="Sign out this browser" plain open={lock} />
           )}
         </Group>

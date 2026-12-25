@@ -244,7 +244,7 @@ class Voice:
             "provider": current["id"],
             "active": self.active,
             "error": self.error,
-            "ready": not self.fleet.cfg.preview and (current["has_key"] or not current["key"]),
+            "ready": current["has_key"] or not current["key"],
             "options": [self.saved(name) for name in SPEECH],
         }
 
@@ -389,8 +389,6 @@ class Voice:
             raise Refused(
                 f"{friend.name} is on a call now." if friend else "Voice is already in use in another tab."
             )
-        if self.fleet.cfg.preview:
-            raise Refused("The local preview has no voice.")
         mine = self.saved()
         provider, label = mine["id"], mine["label"]
         if mine["key"] and not mine["has_key"]:

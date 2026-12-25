@@ -84,8 +84,6 @@ export function AgentModel({
       setBusy(false)
     }
   }
-  if (cfg.agent.locked)
-    return <p>The demo knows short commands. In your own dashboard you can connect a model here.</p>
   return (
     <>
       <label class="field">

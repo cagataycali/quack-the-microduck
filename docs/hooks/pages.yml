@@ -44,10 +44,10 @@ roam.md:
 
 flock.md:
   open: picture media/story/flock.webp | Three ducks side by side, sky blue, cream and lavender
-  needs: the demo or a real duck
+  needs: a simulated duck or a real one
 
 dataset.md:
-  needs: the demo or a real duck
+  needs: a simulated duck or a real one
 
 arena.md:
   open: picture media/open/arena.webp | Four ducks at the corners of a square, about to trade places
@@ -82,12 +82,12 @@ android-privacy.md:
 
 mcp.md:
   open: shot app hello | A duck looks up and is excited, because an AI app asked it to
-  needs: the demo or a deployed dashboard
+  needs: a dashboard, on your computer or deployed
 
 architecture.md: {}
 
 mcp-spec.md:
-  needs: the demo or a deployed dashboard
+  needs: a dashboard, on your computer or deployed
 
 reference/tools.md:
   dek: Every tool the agents can use, with the words the model reads.

@@ -10,7 +10,7 @@ import anyio
 from mcp import MCPError, types
 
 from . import __version__
-from .dashboard import DEMO, BadSettings, Dashboard, Trouble
+from .dashboard import HERE, BadSettings, Dashboard, Trouble
 from .relay import Relay
 
 ABOUT = """\
@@ -18,8 +18,8 @@ Connects an AI app to the dashboard of your MicroDuck. Your app starts this prog
 It is only the connection: you also need a Quack dashboard, on this computer or at home."""
 SETTINGS = f"""\
 environment:
-  QUACK_URL       the address of your dashboard (default: {DEMO}, the demo)
-  QUACK_API_KEY   a key from the dashboard: Settings, “Connect an AI app”. The demo needs none.
+  QUACK_URL       the address of your dashboard (default: {HERE}, on this computer)
+  QUACK_API_KEY   a key from the dashboard: Settings, “Connect an AI app”.
 
 guide: https://cagataycali.github.io/quack-the-microduck/mcp/"""
 

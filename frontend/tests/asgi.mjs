@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
-export async function bridge(page, mode = 'preview') {
+export async function bridge(page, mode = 'local') {
   const root = fileURLToPath(new URL('../../', import.meta.url))
   const python =
     process.env.PYTHON || (existsSync(root + '.venv/bin/python') ? '.venv/bin/python' : 'python3')
@@ -15,7 +15,7 @@ export async function bridge(page, mode = 'preview') {
       ...(mode === 'chat' ? ['--chat'] : []),
       ...(['live', 'independent'].includes(mode) ? ['--live'] : []),
       ...(![
-        'preview',
+        'local',
         'monitor',
         'features',
         'gallery',
@@ -27,6 +27,7 @@ export async function bridge(page, mode = 'preview') {
         'sheet',
         'stop',
         'teach',
+        'update',
       ].includes(mode)
         ? ['--' + (['lab', 'stick', 'care', 'chat', 'memory'].includes(mode) ? 'lab' : 'owner')]
         : []),
@@ -101,7 +102,7 @@ export async function bridge(page, mode = 'preview') {
       pending.set(id, { resolve, reject })
       send({ id, ...data })
     })
-  const { origin, owner } = await started
+  const { origin, owner, start } = await started
 
   async function attach(page) {
     await page.route('**/*', async route => {
@@ -148,6 +149,8 @@ export async function bridge(page, mode = 'preview') {
   return {
     origin,
     owner,
+    /** Where the page begins: in the dashboard on this computer with the link that signs in. */
+    start: start || origin,
     attach,
     drives: () => drives,
     /** Ends every connection of the page, as a router that goes away does. The page may connect again. */

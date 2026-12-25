@@ -3,10 +3,8 @@ import base64
 import json
 import sqlite3
 import time
-from dataclasses import replace
 
 import pytest
-from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 import app.agent as agent_module
@@ -730,20 +728,6 @@ def test_agent_routes(config):
             with client.websocket_connect(address, headers={"Origin": config.origin}) as voice:
                 voice.send_text(peer)
                 assert "API key" in voice.receive_json()["text"]
-
-
-def test_preview_runs_only_the_chat_agent(config):
-    cfg = replace(config, preview=True, origin="http://127.0.0.1:8098", owner="")
-    with TestClient(
-        browser(cfg).app, base_url=cfg.origin, client=("127.0.0.1", 40222), headers={"Origin": cfg.origin}
-    ) as client:
-        page = client.get("/api/agents")
-        assert page.json()["locked"] and "microphone=()," in page.headers["permissions-policy"]
-        assert (
-            client.put("/api/agents/voice", json={"provider": "openai", "api_key": SECRET}).status_code
-            == 409
-        )
-        assert client.put("/api/agents/telegram", json={"on": True, "token": TOKEN}).status_code == 409
 
 
 @run_async

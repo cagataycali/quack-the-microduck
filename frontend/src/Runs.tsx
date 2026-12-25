@@ -28,7 +28,6 @@ type Run = Take & {
   footage?: { video?: Recorded | null; audio?: Recorded | null }
 }
 type Index = Options & {
-  can_sync: boolean
   active: string[]
   error: string
   count: number
@@ -104,7 +103,7 @@ function dayOf(ts: number) {
 }
 
 /** Everything that takes runs away from here: one of them, or the ones the list shows. */
-function Share({ count, id, which, sync }: { count: number; id?: string; which?: Which; sync: boolean }) {
+function Share({ count, id, which }: { count: number; id?: string; which?: Which }) {
   const query = new URLSearchParams(id ? { id } : which).toString()
   return (
     <>
@@ -122,7 +121,7 @@ function Share({ count, id, which, sync }: { count: number; id?: string; which?:
         Download as ZIP
       </a>
       <p class="fine">For training and analysis: ECoT and JSONL, with the pictures as files.</p>
-      {sync && <HubSync count={count} id={id} {...which} />}
+      <HubSync count={count} id={id} {...which} />
     </>
   )
 }
@@ -186,7 +185,6 @@ function Footage({ run }: { run: Run }) {
 }
 
 function Review({
-  canSync,
   detail,
   duck,
   back,
@@ -195,7 +193,6 @@ function Review({
   total,
   saved,
 }: {
-  canSync: boolean
   detail: Detail
   duck: string
   back: (message?: string) => void
@@ -247,7 +244,7 @@ function Review({
   if (sharing)
     return (
       <Page title="Share this run" back={() => share(false)}>
-        <Share count={1} id={run.id} sync={canSync} />
+        <Share count={1} id={run.id} />
       </Page>
     )
   const [, by] = source(run)
@@ -385,9 +382,7 @@ function Review({
           <Row
             icon="download"
             title="Share this run"
-            about={
-              dirty ? 'Save your review first' : canSync ? 'As a file, or to Hugging Face' : 'As a ZIP file'
-            }
+            about={dirty ? 'Save your review first' : 'As a file, or to Hugging Face'}
             disabled={dirty || busy}
             open={() => share(true)}
           />
@@ -554,7 +549,6 @@ export function Runs({ robot, notify }: { robot: Flock; notify: (text: string) =
     return (
       <Review
         key={detail.run.id}
-        canSync={data.can_sync}
         detail={detail}
         duck={called(detail.run.duck)}
         position={index + 1}
@@ -586,7 +580,7 @@ export function Runs({ robot, notify }: { robot: Flock; notify: (text: string) =
   if (page === 'share')
     return (
       <Page title={data.count === 1 ? 'Share this run' : 'Share ' + runs(data.count)} back={() => turn('')}>
-        <Share count={data.count} which={which} sync={data.can_sync} />
+        <Share count={data.count} which={which} />
       </Page>
     )
   const days = new Map<string, Run[]>()
@@ -726,7 +720,7 @@ export function Runs({ robot, notify }: { robot: Flock; notify: (text: string) =
                 ? 'Share this run'
                 : `Share ${filtered ? 'these' : 'all'} ${runs(data.count)}`
             }
-            about={data.can_sync ? 'As a file, or to Hugging Face' : 'As a ZIP file'}
+            about="As a file, or to Hugging Face"
             open={() => turn('share')}
           />
         )}

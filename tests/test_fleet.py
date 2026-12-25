@@ -1,7 +1,6 @@
 import asyncio
 import json
 import re
-import secrets
 import sqlite3
 import time
 from dataclasses import replace
@@ -703,7 +702,7 @@ OWNERS = {
 # Whoever has no session yet needs these.
 DOOR = {
     *("GET /api/health", "GET /api/auth/status", "POST /api/auth/join", "POST /api/auth/token"),
-    "POST /api/phones/claim",
+    *("POST /api/phones/claim", "POST /api/auth/start"),
 }
 
 
@@ -755,22 +754,6 @@ def test_a_friend_with_everything_uses_the_pages_of_the_owner(config, hub):
         assert "agent" not in friend.get("/api/config").json()
         answer = friend.post("/api/firmware/sky", json={"call": "robot.shutdown"})
         assert "not control" in answer.text, "Care moves a duck only for who may drive it"
-
-
-def test_preview_has_no_friends_and_no_real_ducks(config):
-    local = replace(config, origin="http://127.0.0.1:8098", preview=True, owner="")
-    with browser(local) as client:
-        assert "deployed dashboard" in invite(client, ducks=["duck"]).json()["detail"]
-        answer = client.post(
-            "/api/ducks",
-            json={
-                "name": "Sky",
-                "mode": "robot",
-                "host": "duck.local",
-                "setup": "md1:a:" + secrets.token_hex(32),
-            },
-        )
-        assert answer.status_code == 409 and "simulated" in answer.json()["detail"]
 
 
 @run_async

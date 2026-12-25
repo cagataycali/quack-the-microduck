@@ -27,10 +27,6 @@ class Key:
     access: str
 
 
-# The demo answers this computer alone, and without a key.
-LOCAL_APP = Key("local", "an app on this computer", "act")
-
-
 class NewKey(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     name: str = Field(min_length=1, max_length=50)
@@ -68,9 +64,6 @@ class Keys:
 
     def admit(self, req):
         """Let a request in to /mcp and remember whose it is, or return the status that refuses it."""
-        if self.gate.cfg.preview:
-            req.state.key = LOCAL_APP
-            return None
         scheme, _, token = req.headers.get("authorization", "").partition(" ")
         if scheme.lower() == "bearer" and (key := self.who(token.strip())):
             req.state.key = key
@@ -94,8 +87,6 @@ class Keys:
 
         @router.post("")
         async def make(body: NewKey):
-            if gate.cfg.preview:
-                raise HTTPException(403, "The demo needs no key. It answers every app on this computer.")
             if len(gate.store.api_keys()) >= MOST:
                 raise HTTPException(409, "Remove a key first. There is room for 50.")
             name = " ".join(body.name.split()) or "AI app"

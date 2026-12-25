@@ -97,7 +97,7 @@ def probe(env, public=False):
         if get("/api/health") != {"ok": True}:
             raise ValueError("Health check failed")
         status = get("/api/auth/status")
-        if status.get("authenticated") is not False or status.get("preview") is not False:
+        if status.get("authenticated") is not False:
             raise ValueError("Unexpected anonymous access. Check the host immediately.")
         if status.get("name") != cfg.name:
             raise ValueError("Unexpected dashboard name. Check the tunnel and port.")

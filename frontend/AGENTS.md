@@ -67,7 +67,7 @@ On a touch screen, Stop acts when the finger comes down (`AtOnce` in `StopButton
 ## Tests of the dashboard
 
 - `npm test`: small `.ts` files are imported directly by Node. Such a file may not import other sources as values. That is why pure logic lives in files without JSX.
-- `npm run e2e`: `tests/browser.mjs` drives Chromium against the real server, which `tests/browser_bridge.py` runs without a port. `DUCK_SUITE=<name>` runs one suite. Three worlds: the demo, the owner with simulated ducks, and the "lab" with one duck that answers like a real one.
+- `npm run e2e`: `tests/browser.mjs` drives Chromium against the real server, which `tests/browser_bridge.py` runs without a port. `DUCK_SUITE=<name>` runs one suite. Three worlds: a dashboard on this computer, as `make start` opens it, the owner of a deployed one with simulated ducks, and the "lab" with one duck that answers like a real one.
 - **A new suite has to be named in two places**: at the end of `browser.mjs`, and in the list in `tests/asgi.mjs` if it does not want the owner's world.
 - Use the helpers: `click(label)`, `find(text)`, `until(predicate, note, duck)`, `checkA11y`, `narrow`. `until` waits for the **server's** state. Check movement with it, not with what the page shows.
 - `service.drives()` counts drive packets. Use it to prove that nothing drove.

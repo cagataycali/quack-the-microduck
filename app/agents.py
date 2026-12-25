@@ -171,8 +171,7 @@ class Agents:
         self.store.migrate_thinker(self.cfg.slug if self.cfg.slug in fleet.ducks else fleet.first.cfg.slug)
         self.bot = Service("telegram", self.telegram.run, self.store)
         self.workers = {}
-        if not self.cfg.preview:
-            fleet.supervise = self.supervise
+        fleet.supervise = self.supervise
 
     def worker(self, slug=""):
         control = self.fleet.get(slug)
@@ -204,7 +203,7 @@ class Agents:
         return run()
 
     def jobs(self):
-        return [] if self.cfg.preview else [self.bot.supervise(), self.reflection.supervise()]
+        return [self.bot.supervise(), self.reflection.supervise()]
 
     def provider_changed(self):
         for service in self.workers.values():
@@ -240,7 +239,8 @@ class Agents:
         video = astra.supported(providers.saved(self.cfg, self.store))
         thinkers = {c.cfg.slug: self.describe_thinker(c, video) for c in self.fleet.controls}
         return {
-            "locked": self.cfg.preview,
+            # Phones with an older app read it.
+            "locked": False,
             "model": providers.saved(self.cfg, self.store).cloud,
             "voice": {**self.voice.describe(), "devices": self.devices.describe()},
             "telegram": {
@@ -317,12 +317,7 @@ class Agents:
             new["person"] = ""
         return self.note(self.store.change_note(key, **new))
 
-    def unlocked(self):
-        if self.cfg.preview:
-            raise Refused("The local preview runs only the chat agent")
-
     def change_telegram(self, body):
-        self.unlocked()
         if body.token is not None:
             self.telegram.change_token(body.token)
         if body.on and not self.store.get("telegram.token"):
@@ -330,7 +325,6 @@ class Agents:
         self.bot.switch(body.on)
 
     def change_thinker(self, body, slug=""):
-        self.unlocked()
         service = self.worker(slug)
         thinker = service.subject
         choice = providers.saved(self.cfg, self.store)
@@ -352,7 +346,6 @@ class Agents:
 
     def switch_thinker(self, on, slug=""):
         """The switch that is always in sight: on as it was the last time, and off."""
-        self.unlocked()
         service = self.worker(slug)
         thinker = service.subject
         if on == service.on:
@@ -388,12 +381,10 @@ def router(agents):
 
     @api.post("/agents/telegram/link")
     async def link():
-        agents().unlocked()
         return agents().telegram.invite()
 
     @api.post("/agents/telegram/people")
     async def allow_person(body: TelegramPerson):
-        agents().unlocked()
         agents().telegram.allow(body.id, body.name, body.owner)
         return agents().describe()
 
@@ -424,7 +415,6 @@ def router(agents):
     @api.post("/agents/thinker/now")
     @api.post("/agents/thinker/{slug}/now")
     async def think(slug: str = ""):
-        agents().unlocked()
         service = agents().worker(slug)
         worker = service.subject
         if not service.on or service.state != "on" or worker.thinking or worker.live or worker.listening:
@@ -434,7 +424,6 @@ def router(agents):
 
     @api.put("/agents/voice")
     async def voice(body: VoiceChoice):
-        agents().unlocked()
         agents().voice.change(body)
         return agents().describe()
 
@@ -446,13 +435,11 @@ def router(agents):
 
     @api.put("/memory")
     async def memory_settings(body: MemorySettings):
-        agents().unlocked()
         agents().reflection.switch(body.reflect)
         return agents().describe()
 
     @api.post("/memory/past")
     async def learn_past():
-        agents().unlocked()
         agents().reflection.learn_past()
         return agents().describe()
 

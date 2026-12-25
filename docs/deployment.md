@@ -109,7 +109,7 @@ python3 scripts/duck.py init wren --name Wren --domain example.com --port 8102 -
 ??? note "What runs, and what must stay closed"
     The dashboard runs in Docker with host networking and binds only to IPv4 loopback. Cloudflare Tunnel carries HTTPS and WebSockets to that listener. The app image supplies Python 3.12, the Linux media packages and a compiled frontend. Build from the same checkout for every instance.
 
-    Never expose the robot gateway, WebRTC signalling service, the demo, or raw robot services to the internet. A public cloud VM needs a verified private route to the robot and working ICE connectivity. Use one Linux host with LAN access to the ducks, or repeat the steps on separate hosts.
+    Never expose the robot gateway, WebRTC signalling service, a dashboard started with `make start`, or raw robot services to the internet. A public cloud VM needs a verified private route to the robot and working ICE connectivity. Use one Linux host with LAN access to the ducks, or repeat the steps on separate hosts.
 
     `make list` verifies all local profiles without printing credentials. It rejects duplicate origins, host addresses, ports, owner tokens, device IDs, setup secrets and run tokens. These checks apply within this checkout. Keep separate hosts mapped to distinct physical devices.
 
@@ -155,7 +155,7 @@ Verify the public hostname before attaching a real duck: `make verify ID=duck` c
 2. Go to the public URL. Enter the owner token, open **Settings → Passkeys**, name the device and choose **Add a passkey**. Lock the dashboard and test signing back in with that passkey.
 3. On a phone, [pair the app](phones.md). Or use the browser's Add to Home Screen or Install command, which takes this dashboard's name. Enroll a passkey on each hostname.
 
-Sessions expire after twelve hours or a process restart. Removing a passkey signs out all browsers for this duck. Never paste these credentials into chat, issues, logs or Git.
+Sessions expire after twelve hours. An update or a restart signs nobody out: the open page loads the new version by itself, where you were, and says so. Removing a passkey or changing the owner token signs out all browsers for this duck. Never paste these credentials into chat, issues, logs or Git.
 
 ??? note "If a token got out"
     - **Recovery token:** replace it with a newly generated high-entropy token, redeploy and revoke unrecognized passkeys.

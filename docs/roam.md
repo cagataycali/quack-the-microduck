@@ -2,7 +2,7 @@
 
 A MicroDuck maps your home, remembers what it saw, goes where you ask, and wanders when you don't.
 
-**Say “go to the kitchen door”, and it finds the way.** A real duck draws the map of your home by itself. In [the demo](quickstart.md) a simulated duck has a practice room: it maps it, plays the games and wanders there, but it recognises nothing and has no Thinker.
+**Say “go to the kitchen door”, and it finds the way.** A real duck draws the map of your home by itself. A [simulated duck](quickstart.md) has a practice room: it maps it, plays the games and wanders there, but it recognises nothing.
 
 ## Going somewhere
 

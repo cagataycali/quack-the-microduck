@@ -18,15 +18,15 @@ Then try more:
 - “Call this spot the kitchen door”
 - “What did the ducks do today?”
 
-## Try it with the demo
+## Try it with a simulated duck
 
-[The demo](quickstart.md) needs no key. Start it with `make demo` and add it to an app on the same computer, for example Claude Code:
+[Start a dashboard](quickstart.md) on your computer with `make start`, make a key in it and add it to an app on the same computer, for example Claude Code:
 
 ```sh
-claude mcp add --transport http quack http://127.0.0.1:8098/mcp
+claude mcp add --transport http --scope user quack http://127.0.0.1:8098/mcp --header "Authorization: Bearer quack_your_key"
 ```
 
-The demo answers only the computer it runs on.
+That dashboard answers only the computer it runs on.
 
 ## Set up your app
 
@@ -199,7 +199,7 @@ QUACK_URL=https://duck.example.com QUACK_API_KEY=quack_your_key uvx quack-the-mi
 | The app cannot find `uvx` | Install [uv](https://docs.astral.sh/uv/). If it is installed, write its full path into the settings instead. `which uvx` shows it. |
 | “No dashboard answers” | Start it, or correct the address. The tools appear once it answers. In some apps you have to connect again. |
 | “does not accept this key”, or error 401 | The key is mistyped, or somebody removed it. Make a new one. |
-| “turned this program away”, or error 403 | Use exactly the address you open the dashboard at. For the demo that is `http://127.0.0.1:8098`. |
+| “turned this program away”, or error 403 | Use exactly the address you open the dashboard at. For one on this computer that is `http://127.0.0.1:8098`. |
 | “AI apps cannot connect there”, or error 404 | Check the address. If it is right, [update your dashboard](deployment.md). |
 | “QUACK_URL starts with http://” | Use the `https://` address. Without it, others on the network could read your key. Only a dashboard on the same computer can do without. |
 | “This key may only look” | Make a key that may **Look and act**. |

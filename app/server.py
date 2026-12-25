@@ -167,6 +167,7 @@ def create_app(config: Config | None = None, device=None, hub=None, finder=None)
 
     gate = Gate(cfg, None)
     app.include_router(gate.router())
+    app.state.sign_in = gate.start_link
     app.include_router(gate.phones.router())
     app.include_router(gate.keys.router())
     apps = mcp_server.Apps(gate)
@@ -219,9 +220,7 @@ def create_app(config: Config | None = None, device=None, hub=None, finder=None)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Permissions-Policy"] = (
-            f"microphone=({'' if cfg.preview else 'self'}),camera=({'' if cfg.preview else 'self'}),geolocation=()"
-        )
+        response.headers["Permissions-Policy"] = "microphone=(self),camera=(self),geolocation=()"
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; "
             "style-src 'self' 'unsafe-inline'; connect-src 'self' "
@@ -298,7 +297,8 @@ def create_app(config: Config | None = None, device=None, hub=None, finder=None)
             "mode": fleet.first.cfg.mode,
             "sounds": SOUNDS,
             "lights": LIGHTS,
-            "preview": cfg.preview,
+            # Phones with an older app read it.
+            "preview": False,
             "with_posture": [name for name, keys in TRACKS.items() if any(k.get("skill") for k in keys)],
             "reach": {"head": steps.REACH, "body": steps.POSE, "speed": steps.TOP_SPEED},
         }

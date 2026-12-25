@@ -10,7 +10,7 @@ import { createReadStream, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { ROOT } from './preview.mjs'
+import { ROOT } from './dashboard.mjs'
 
 const OUT = join(ROOT, 'docs/media/cards')
 const FONT = join(
@@ -46,7 +46,7 @@ const CARDS = {
   quickstart: {
     line: 'Three commands, and a simulated duck walks.',
     ducks: [duck('hello', 6, 'sky', 790, 420, 520)],
-    html: '<p class="typed" style="left:270px;top:372px"><i>$</i> make demo</p>',
+    html: '<p class="typed" style="left:270px;top:372px"><i>$</i> make start</p>',
   },
   deployment: {
     line: 'One small computer looks after every duck.',

@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
+from app.__main__ import at_home
 from app.config import ROOT, Config
 from deploy import cloudflare, profiles
 from scripts import duck
@@ -24,8 +25,6 @@ def isolated_profiles(tmp_path, monkeypatch):
         {"origin": "https://duck.example.com/"},
         {"origin": "https://user@duck.example.com"},
         {"origin": "https://*.example.com"},
-        {"preview": True},
-        {"preview": True, "origin": "http://localhost:8098", "model": "cloud"},
         {"owner": "short"},
         {"owner": " " * 50},
         {"slug": "../../hosts"},
@@ -98,19 +97,19 @@ def test_attach_requires_the_right_factory_identity_and_explicit_enablement():
 
 
 def test_env_is_not_shell_code_or_ambient_config(monkeypatch):
-    monkeypatch.setenv("DUCK_PREVIEW", "1")
+    monkeypatch.setenv("DUCK_UNHEARD_OF", "1")
     monkeypatch.setenv("STRANDS_MODEL_ID", "never-copy-this")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "never-copy-this")
     env = profiles.init("duck", name="Duck $(pwd)")
     assert env["DUCK_NAME"] == profiles.read("duck")["DUCK_NAME"]
-    assert not Config.env(env).preview and not env["STRANDS_MODEL_ID"] and not env["AWS_SECRET_ACCESS_KEY"]
+    assert not env["STRANDS_MODEL_ID"] and not env["AWS_SECRET_ACCESS_KEY"]
     path = profiles.folder("duck") / ".env"
     path.chmod(0o644)
     with pytest.raises(ValueError, match="chmod"):
         profiles.read("duck")
     path.chmod(0o600)
     with path.open("a") as f:
-        f.write("DUCK_PREVIEW=1\n")
+        f.write("DUCK_UNHEARD_OF=1\n")
     with pytest.raises(ValueError, match="unknown"):
         profiles.read("duck")
 
@@ -308,7 +307,7 @@ def test_public_probe_never_transmits_credentials(monkeypatch):
         def getresponse(self):
             payloads = {
                 "/api/health": {"ok": True},
-                "/api/auth/status": {"name": "Duck", "preview": False, "authenticated": False},
+                "/api/auth/status": {"name": "Duck", "authenticated": False},
             }
             body = json.dumps(payloads.get(self.path, {})).encode()
             return SimpleNamespace(status=200 if self.path in payloads else 401, read=lambda size: body)
@@ -319,3 +318,13 @@ def test_public_probe_never_transmits_credentials(monkeypatch):
     monkeypatch.setattr(duck.http.client, "HTTPSConnection", lambda *args, **kwargs: Public())
     duck.verify_public(env)
     assert calls == [{"Host": "duck.example.com"}] * 4
+
+
+def test_a_start_without_settings_makes_a_dashboard_for_this_computer(tmp_path, monkeypatch):
+    for name in ("DUCK_ORIGIN", "DUCK_OWNER_TOKEN", "DUCK_ID", "DUCK_MODE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("DUCK_DATA", str(tmp_path))
+    first = at_home("http://127.0.0.1:8098")
+    assert first.local and first.mode == "sim" and first.folder == tmp_path / "local"
+    assert at_home("http://127.0.0.1:8098").owner == first.owner, "The next start knows the same browsers"
+    assert stat.S_IMODE((tmp_path / "local" / "owner-token").stat().st_mode) == 0o600

@@ -9,7 +9,7 @@ import { still, type Flock } from './useFlock'
 import './life.css'
 
 /** Who sees the switches: the owner and friends who have the agents, on a dashboard that has any. */
-export const lively = (cfg: Access) => can(cfg, 'agents') && !cfg.preview
+export const lively = (cfg: Access) => can(cfg, 'agents')
 
 function Pill({
   icon,
@@ -71,7 +71,6 @@ export function Life({
   show: Show
   notify: (text: string) => void
 }) {
-  if (info?.locked) return null
   const ducks = robot.targets
   const names = list(ducks.map(d => d.name)) || cfg.name
   const lost = !info || robot.connection !== 'open' || !ducks.length

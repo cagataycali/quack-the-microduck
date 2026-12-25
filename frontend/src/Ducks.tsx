@@ -173,7 +173,6 @@ function Joining({
 export function DuckForm({
   robot,
   id,
-  preview,
   done,
   notify,
   care,
@@ -181,17 +180,16 @@ export function DuckForm({
   robot: Flock
   /** The duck to change. Empty to add one. */
   id: string
-  preview: boolean
   done: () => void
   notify: (text: string) => void
   care: (id: string) => void
 }) {
-  const fresh: Draft = { ...blank, mode: preview ? 'sim' : 'robot' }
+  const fresh: Draft = { ...blank, mode: 'robot' }
   const [draft, setDraft] = useState(fresh)
   const [ducks, setDucks] = useState<DuckSettings[]>([])
   const [bluetooth, setBluetooth] = useState(false)
   const [setup, setSetup] = useState('')
-  const [step, setStep] = useState<Step>(preview || id ? 'name' : 'kind')
+  const [step, setStep] = useState<Step>(id ? 'name' : 'kind')
   // The duck this form is about, once there is one.
   const [mine, setMine] = useState(id)
   const [wrong, setWrong] = useState<Wrong>({})
@@ -511,31 +509,25 @@ export function DuckForm({
       </Page>
     )
   if (!id) {
-    const form = (
-      <form
-        noValidate
-        inert={busy}
-        onSubmit={e => {
-          e.preventDefault()
-          if (named()) void save()
-        }}
-      >
-        {preview && <p>The demo runs simulated ducks. You can add a real one on a deployed dashboard.</p>}
-        {looks}
-        {real && <Group>{movement}</Group>}
-        {failed}
-        <div class="foot">
-          <button class="primary" disabled={busy}>
-            Add duck
-          </button>
-        </div>
-      </form>
-    )
-    return preview ? (
-      form
-    ) : (
+    return (
       <Page title="Name your duck" back={() => setStep(real ? 'link' : 'kind')}>
-        {form}
+        <form
+          noValidate
+          inert={busy}
+          onSubmit={e => {
+            e.preventDefault()
+            if (named()) void save()
+          }}
+        >
+          {looks}
+          {real && <Group>{movement}</Group>}
+          {failed}
+          <div class="foot">
+            <button class="primary" disabled={busy}>
+              Add duck
+            </button>
+          </div>
+        </form>
       </Page>
     )
   }
@@ -560,8 +552,6 @@ export function DuckForm({
       </Group>
       {saved?.locked ? (
         <p>Its address and setup code are set on the server, in the environment, and change only there.</p>
-      ) : preview ? (
-        <p>The demo runs simulated ducks. You can add a real one on a deployed dashboard.</p>
       ) : (
         <section class="group">
           <h3>Connection</h3>

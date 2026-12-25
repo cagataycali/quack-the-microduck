@@ -2,7 +2,7 @@
 
 Pick a move that somebody trained, watch it rehearsed, and your duck knows it by name.
 
-**Watch it first. Then teach it.** Open **Teach → Find moves** and press a move to see its film. **Rehearse** plays it in physics and installs nothing. **Teach Duck** teaches it to your duck, in [the demo](quickstart.md) too.
+**Watch it first. Then teach it.** Open **Teach → Find moves** and press a move to see its film. **Rehearse** plays it in physics and installs nothing. **Teach Duck** teaches it to your duck, a [simulated one](quickstart.md) too.
 
 ## Moves to try
 
