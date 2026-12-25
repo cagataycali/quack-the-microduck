@@ -12,7 +12,7 @@ final class TourTests: AppCase {
         if demo.waitForExistence(timeout: 5) {
             demo.tap()
             // The cards after it differ from time to time; all of them go on or can be skipped.
-            for _ in 0..<12 where !app.tabBars.firstMatch.exists {
+            for _ in 0..<12 where !tabButton("Drive").exists {
                 for name in ["Skip", "Not now", "Continue", "Next", "Start", "Done", "Meet your ducks", "Let’s go"] {
                     let button = button(name)
                     if button.exists, button.isHittable { button.tap(); break }
@@ -20,7 +20,7 @@ final class TourTests: AppCase {
                 try await wait(1)
             }
         }
-        see(app.tabBars.buttons["Drive"].firstMatch, 10)
+        see(tabButton("Drive"), 10)
         for name in ["Drive", "Map", "Talk", "Flock", "Duck"] { try tab(name); try await wait(2.5); keep(name) }
         for round in 1...(env("ROUNDS").flatMap(Int.init) ?? 1) {
             for screen in screens {
@@ -32,7 +32,7 @@ final class TourTests: AppCase {
             print("TOUR \(round)")
         }
         app.open(URL(string: "quack://open/duck")!)
-        see(app.tabBars.buttons["Duck"].firstMatch)
+        see(tabButton("Duck"))
     }
     private func keep(_ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = name; shot.lifetime = .keepAlways

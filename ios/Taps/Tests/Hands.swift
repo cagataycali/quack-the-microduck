@@ -71,10 +71,11 @@ extension AppCase {
     }
     /// Scrolled down, the tabs fold up into one button.
     func tab(_ name: String, file: StaticString = #filePath, line: UInt = #line) throws {
-        let button = app.tabBars.buttons[name].firstMatch
-        for _ in 0..<3 where !button.exists { app.swipeDown() }
-        try need(button, file: file, line: line).tap()
+        for _ in 0..<3 where !tabButton(name).exists { app.swipeDown() }
+        try need(tabButton(name), file: file, line: line).tap()
     }
+    /// The tabs are below on an iPhone. An iPad has them at the top, and does not call them a tab bar.
+    func tabButton(_ name: String) -> XCUIElement { (app.tabBars.firstMatch.exists ? app.tabBars.buttons[name] : app.buttons[name]).firstMatch }
     /// The way back in the navigation bar: always the first button in it.
     func back() { app.navigationBars.buttons["BackButton"].firstMatch.exists ? app.navigationBars.buttons["BackButton"].firstMatch.tap() : app.navigationBars.buttons.firstMatch.tap() }
     /// Buttons whose name starts so.
