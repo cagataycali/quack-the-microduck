@@ -87,7 +87,7 @@ private fun DemoWorld.thinkerJSON(d: DemoDuck): JSON {
     return s.json.with(
         "state" to if (s.on) "on" else "off", "error" to "", "live" to t.live, "video" to watches, "thinking" to t.thinking,
         "listening" to (s.on && s.senses || t.live.isNotEmpty() && d.isReal), "next" to if (s.on && s.minutes > 0) (clock.wall + max(0.0, t.next - now)).rounded() else 0,
-        "last" to t.last, "last_at" to t.lastAt, "mind" to emptyList<Any>(), "thoughts" to store.thoughts(d.name).map(DemoStore::json),
+        "last" to t.last, "last_at" to t.lastAt, "mind" to emptyList<Any>(), "set_up" to (s.on || t.last.isNotEmpty()), "thoughts" to store.thoughts(d.name).map(DemoStore::json),
     )
 }
 
