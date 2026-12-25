@@ -1,0 +1,2333 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The dashboard records what your MicroDuck did, with sensors, camera and sound. Replay a run in 3D, rate it, and export it as a robot learning dataset.">
+      
+      
+      
+        <link rel="canonical" href="https://cagataycali.github.io/quack-the-microduck/dataset/">
+      
+      
+        <link rel="prev" href="../flock/">
+      
+      
+        <link rel="next" href="../arena/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../media/quack-icon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    <title>MicroDuck runs: replay them, share them for training · Quack</title>
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/duck.css">
+    
+      <link rel="stylesheet" href="../stylesheets/landing.css">
+    
+      <link rel="stylesheet" href="../stylesheets/motion.css">
+    
+      <link rel="stylesheet" href="../stylesheets/open.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <script>document.documentElement.classList.replace("no-js", "js")</script>
+  <link rel="preload" href="../assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Quack the MicroDuck">
+  <meta property="og:title" content="MicroDuck runs: replay them, share them for training · Quack">
+  <meta property="og:description" content="The dashboard records what your MicroDuck did, with sensors, camera and sound. Replay a run in 3D, rate it, and export it as a robot learning dataset.">
+  <meta property="og:url" content="https://cagataycali.github.io/quack-the-microduck/dataset/">
+  <meta property="og:image" content="https://cagataycali.github.io/quack-the-microduck/media/cards/dataset.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Runs: watch again, rate and share: one MicroDuck in four moments of a kick, above a timeline">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7f5">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111714">
+  <link rel="alternate " type="text/markdown" title="This page as Markdown" href="index.md">
+  <link rel="describedby" type="text/markdown" href="../llms.txt">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Quack the MicroDuck","item":"https://cagataycali.github.io/quack-the-microduck/"},{"@type":"ListItem","position":2,"name":"Runs","item":"https://cagataycali.github.io/quack-the-microduck/dataset/"}]},{"@type":"TechArticle","headline":"MicroDuck runs: replay them, share them for training","description":"The dashboard records what your MicroDuck did, with sensors, camera and sound. Replay a run in 3D, rate it, and export it as a robot learning dataset.","image":"https://cagataycali.github.io/quack-the-microduck/media/cards/dataset.jpg","url":"https://cagataycali.github.io/quack-the-microduck/dataset/","inLanguage":"en","author":{"@type":"Person","name":"Cagatay Cali","url":"https://github.com/cagataycali"},"dateModified":"2026-12-24T03:15:44-05:00"}]}</script>
+  
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#runs-watch-again-rate-and-share" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Quack the MicroDuck" class="md-header__button md-logo" aria-label="Quack the MicroDuck" data-md-component="logo">
+      
+  <img width="32" height="32" src="../media/quack-icon.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Quack the MicroDuck
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Runs
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Follow the system"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Follow the system" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/cagataycali/quack-the-microduck" title="Go to repository" class="md-source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cagataycali/quack-the-microduck
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../what-is-microduck/" class="md-tabs__link">
+          
+  
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../dashboard/" class="md-tabs__link">
+          
+  
+  
+  Use
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../ios-app/" class="md-tabs__link">
+          
+  
+  
+  Apps
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../robot/" class="md-tabs__link">
+          
+  
+  
+  Real ducks
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../architecture/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../project/contributing/" class="md-tabs__link">
+          
+  
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Quack the MicroDuck" class="md-nav__button md-logo" aria-label="Quack the MicroDuck" data-md-component="logo">
+      
+  <img width="32" height="32" src="../media/quack-icon.svg" alt="logo">
+
+    </a>
+    Quack the MicroDuck
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/cagataycali/quack-the-microduck" title="Go to repository" class="md-source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cagataycali/quack-the-microduck
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../what-is-microduck/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is MicroDuck?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Give your duck a home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../microduck-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prepare a MicroDuck
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../phones/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pair a phone
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Use
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Drive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Talk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Teach
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roam/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roam
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flock/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ducks and friends
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runs
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#check-the-printed-lane" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check the printed lane
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#match-readings-with-pictures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Match readings with pictures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-recorded" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is recorded
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-leaves-the-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What leaves the dashboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sync-to-hugging-face" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sync to Hugging Face
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#files-and-timing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files and timing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#convert-offline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Convert offline
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arena/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Team arena
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apps
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Apps
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    iPhone
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    iPhone
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ios-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The iPhone app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ios-support/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ios-privacy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Privacy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Android
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Android
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../android-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Android app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../android-support/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../android-privacy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Privacy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connect an AI app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Real ducks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Real ducks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../robot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Everything it can do
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../duck-audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Its voice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How it works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP specification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project/credits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Credits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#check-the-printed-lane" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check the printed lane
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#match-readings-with-pictures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Match readings with pictures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-recorded" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is recorded
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-leaves-the-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What leaves the dashboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sync-to-hugging-face" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sync to Hugging Face
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#files-and-timing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files and timing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#convert-offline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Convert offline
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  <header class="head"><h1 id="runs-watch-again-rate-and-share">Runs: watch again, rate and share</h1><p class="dek">Whenever a duck does something, the dashboard records it, so you can watch it again and say how it went.</p><p class="needs">You need a simulated duck or a real one.</p></header>
+<p><picture><source media="(max-width: 45em)" srcset="../screens/runs-phone.png"><img height="900" src="../screens/runs.png" width="1440" alt="One recorded run of a ball game, played again in 3D"></picture></p>
+<ol>
+<li>Open <strong>Runs</strong>. Find a run by its words, or filter by duck and outcome.</li>
+<li>Choose a run to replay it in 3D, video and sound, and to check commands and safety limits.</li>
+<li>Say how it went, what it was about, and add a note.</li>
+<li>Share it if you like. <strong>Share this run</strong> saves one run as a ZIP file. <strong>Share these runs</strong> at the end of the list saves the entire selection across pages.</li>
+<li><strong>Delete run</strong> asks first. There is no way back.</li>
+</ol>
+<h2 id="check-the-printed-lane">Check the printed lane<a class="headerlink" href="#check-the-printed-lane" title="Permanent link">#</a></h2>
+<p>Open a run and choose <strong>Show camera</strong> if you are watching the 3D view. Pause and expand <strong>AprilTags</strong> below the picture to see the IDs, pixel positions and lane fit for that sample. Choose <strong>First lane fit</strong> to pause on the first picture that passes both geometry checks. The totals count each camera image once. A picture without a measurement has no overlay. Only the camera sharing option includes these observations in an export.</p>
+<p>In <code>frames.jsonl</code>, <code>apriltags</code> refers to the JPEG at <code>image_t</code>, which can precede the joint measurement at <code>t</code>. Match by timestamp and skip repeated image indices when counting independent observations. A missing or null field means no reading. An empty <code>tags</code> array means the detector saw no 36h11 tags. Coordinates start at the middle of the top left pixel of the JPEG and increase right and down. <code>corners_px</code> goes from the tag's own top left corner to its top right, bottom right and bottom left. <code>axes_px</code> has the tips of the arrows X (to the tag's right), Y (to its top) and Z (out of its face), which start at <code>center_px</code>. It is null without a calibrated lens and missing in older runs. <code>name</code> and <code>distance_m</code>, from the camera to the tag's middle, are known for tags of the <a href="https://cagataycali.github.io/microduck-objects/">printed set</a> and assume its original sizes. The arrows show directions. On a small tag they are drawn longer than its side.</p>
+<ul>
+<li>The four 40 mm floor tags 194–197 define a plane. The basket sign 198 is upright and excluded. Missing or repeated floor IDs, inconsistent corners or a bar outside the picture leave <code>lane</code> null. The maximum corner residual must be at most 2 mm, and at most 3 mm when predicting each tag from the other three. These checks measure agreement with the layout. They do not guarantee physical accuracy.</li>
+<li><code>lane.image_to_lane</code> maps a pixel on the deck to millimetres towards the basket and left of the centre line, measured from the near edge. For <code>lens_corrected</code> readings, undistort the pixel first using the supplied JPEG-scale <code>camera_matrix</code> and <code>distortion</code>. Keep the result in pixel coordinates. Multiply the matrix by <code>[u, v, 1]</code> and divide by the third component.</li>
+<li><code>lane.bar_px</code> outlines the printed reference at (65, 0) mm. <code>bar_camera_mm</code> estimates its centre relative to a calibrated camera, in right, down and forward order. It is null without a consistent camera pose. It does not locate the sock or verify a grasp.</li>
+</ul>
+<h2 id="match-readings-with-pictures">Match readings with pictures<a class="headerlink" href="#match-readings-with-pictures" title="Permanent link">#</a></h2>
+<ul>
+<li><code>head_imu</code> is the newest reading of the sensor in the head, at most half a second old. <code>t_ns</code> is the robot's own clock. The program on the duck that keeps <a href="../microduck-setup/#several-wi-fi-networks">its Wi-Fi networks</a> brings it. Without that program it is null.</li>
+<li><code>found</code> stands once for each answer of Locate Anything, in the frame whose picture it is about. The answer itself came about a second later, sometimes after the end of the run. Its own <code>image_t</code> is the exact moment it saw, at most 0.1 s from the picture of that frame. <code>words</code> is what somebody had asked for. When it is empty, the answer is about its list of things at home. Boxes are shares of the picture, without a score.</li>
+<li>Both <code>found</code> and <code>apriltags</code> belong to the camera. An export without the camera leaves them out.</li>
+</ul>
+<h2 id="what-is-recorded">What is recorded<a class="headerlink" href="#what-is-recorded" title="Permanent link">#</a></h2>
+<p>A run starts with an accepted command and ends after one idle second or when control ends. Combos, games and driving all count. Every run keeps:</p>
+<ul>
+<li><strong>Sensors</strong> at 10 Hz: joints, servo targets, currents and velocities, odometry, the IMU in the body and the one in the head, the pose on the SLAM map, the planned route, the depth grid, sensor poses, safety, detections, impact guard, loop rate and battery.</li>
+<li><strong>Camera frames</strong>: one JPEG per sample, from the existing feed.</li>
+<li><strong>What is in the picture</strong>: every <a href="#check-the-printed-lane">AprilTag</a> with corners, name and distance, and the boxes of <a href="../deployment/#choose-what-it-recognises">Locate Anything</a> where that is set up. It looks for as long as a run records, also when nobody watches.</li>
+<li><strong>What it touches</strong>: an <a href="../agents/#nfc-tags">NFC tag</a> held to its head or put into its beak, when, and what is written on it. Passwords and links are left out.</li>
+<li><strong>Video</strong>: every frame a real duck's camera sends, at its own frame rate, as H.264 in an MP4.</li>
+<li><strong>Sound</strong>: a real duck's microphone through its <a href="../duck-audio/">audio bridge</a>, as a 16 kHz WAV. With no bridge connected, the run has no sound.</li>
+<li><strong>Text</strong>: what you asked in chat, on Telegram or by voice, what the agent said and reasoned before each command, public tool responses and its answer.</li>
+</ul>
+<p>The browser's own camera and microphone and the sound of voice replies stay out. So do idle chat, rejected commands, watching videos, rehearsals, maintenance and motion started outside this dashboard.</p>
+<p>Recording is on by default, also while guests drive, so tell them before sharing control. The owner can pause it in <strong>Runs → Recording</strong>. Old runs are never deleted automatically; delete them yourself, including after removing a duck.</p>
+<details class="note">
+<summary>The finer points of recording</summary>
+<ul>
+<li>Each duck gets its own timeline. A shared group ID links ducks that start together and consecutive two-minute segments of long sessions. Moving agent turns record their source tool and the resolved controls. A command acknowledgement alone leaves the outcome unrated.</li>
+<li>Live Thinker expressions use the source <code>thinker</code> and tool <code>duck_expression</code>, with the Thinker's reason as the thought. Guest runs use the source <code>guest</code> without invitation details.</li>
+<li>A take with <strong>Record</strong> under <strong>Details</strong> also keeps a run open for as long as it records, with the source <code>recording</code>, so the take's camera frames and sensors land in the run too. Commands during a take open their own runs in the same way as without one.</li>
+<li>A camera frame older than 250 ms or larger than 1 MiB is missing, and so are the first frames while the video link opens. Repeated observations reference one image. Each video frame keeps the time it arrived, measured from the run's start.</li>
+<li>The first sound sample is the run's start. A run opens the bridge's microphone while it records and shares it with voice calls and the Thinker.</li>
+<li>A voice request is what the voice model heard you say, and its answer is what the duck said back. Text keeps its Markdown and line breaks. Private instructions, memory history and uploaded chat images are excluded.</li>
+<li>While a run records, the dashboard keeps the duck's map and depth streams on, and keeps the camera coming even when no browser is watching. The simulation records scene state instead of a camera and can reconstruct its head view offline.</li>
+</ul>
+</details>
+<h2 id="what-leaves-the-dashboard">What leaves the dashboard<a class="headerlink" href="#what-leaves-the-dashboard" title="Permanent link">#</a></h2>
+<p>A run stays on the dashboard until you export or sync it. <strong>Share for training</strong> in <strong>Runs → Recording</strong> then decides what goes along. Sensors and commands always do. These three are on by default; turn one off to leave it out:</p>
+<ul>
+<li><strong>Camera frames and video</strong> include the JPEGs, AprilTag readings and the MP4.</li>
+<li><strong>Microphone sound</strong>: the WAV.</li>
+<li><strong>Agent text and thoughts</strong>: the request, the agent's thoughts and reasoning, tool responses and answer. Without it, a run's task falls back to the command's title unless a reviewer wrote one.</li>
+</ul>
+<p><code>run.json</code> lists what was shared under <code>shared</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Runs show your home. Look at the pictures and the text before you share them. A filter drops an entire text field if it detects a possible secret or URL, but it cannot detect all personal information. Protect the data volume and its backups. Deleting a run deletes its video and sound.</p>
+</div>
+<h2 id="sync-to-hugging-face">Sync to Hugging Face<a class="headerlink" href="#sync-to-hugging-face" title="Permanent link">#</a></h2>
+<p>On a deployed dashboard, runs can go straight to a dataset of yours.</p>
+<ol>
+<li>Open <strong>Runs</strong> and search or filter, or open a single run. Save any review changes first.</li>
+<li>Choose <strong>Share</strong> and go to <strong>Sync to Hugging Face</strong>. Enter the dataset ID <code>owner/name</code> or its Hugging Face dataset URL. Use a <a href="https://huggingface.co/settings/tokens">write token</a> authorized for the destination. The dashboard remembers the repository in this browser and uses the token for the current transfer only.</li>
+<li>For a new dataset, select <strong>Create a private dataset if missing</strong>. Existing public destinations require separate confirmation. Verify the run count and choose <strong>Sync</strong>. Matching runs include all pages and exclude active recordings.</li>
+<li>Reopen the page to check progress. The server compares file hashes and verifies each commit. Retry after a failure or restart to pick up missing files. One transfer can run at a time. Training is a separate step.</li>
+</ol>
+<p>Review edits replace that run’s files in a new commit. Removing a run locally leaves the uploaded files and their Git history intact, so use a private destination for sensitive data.</p>
+<details class="note">
+<summary>Where the files go</summary>
+<p>Each run has a complete <code>microduck/runs/ab/&lt;run_id&gt;.zip</code> archive and a matching <code>microduck/ecot/ab/&lt;run_id&gt;.jsonl</code> example, where <code>ab</code> is the first two characters of the run ID. Each archive contains one episode, so use <code>run_id</code> across files. The landing repository may already contain other data. Reserve these paths for Duck.</p>
+</details>
+<h2 id="files-and-timing">Files and timing<a class="headerlink" href="#files-and-timing" title="Permanent link">#</a></h2>
+<p>The rest of this page is for people who work with the data.</p>
+<details class="note">
+<summary>How a run is captured</summary>
+<p>The capture process samples at a nominal 10 Hz. Actual times are preserved. A bounded queue feeds a background SQLite writer in <code>runs.db</code> alongside the dashboard database. The writer commits in batches roughly every 200 ms. Abrupt shutdown can lose a pending batch. On restart, partially committed runs are marked interrupted. A storage failure, an overfull queue or less than 1 GiB free pauses capture. Check disk space and restart the dashboard to resume. SQLite can reuse freed pages after deletion.</p>
+</details>
+<details class="note">
+<summary>How a thought finds its moment in the video</summary>
+<p>The <a href="https://arxiv.org/abs/2407.08693">ECoT paper</a> connects language, visual grounding and actions. Each run's <code>ecot.json</code> follows that chain: the request, then for each command what the agent said and reasoned before it, the command itself and what the duck observed after it. Each command's <code>_meta.time_span</code> gives its start and end in seconds from the run's start, the clock <code>camera.mp4</code> and <code>microphone.wav</code> use, so you can play the moment each thought led to. <code>media</code> names both files in the archive. A synced run's files are in its <code>microduck/runs/</code> archive.</p>
+<p>Thoughts come from the agent's own words and, for models that share it, its reasoning. Manual commands have none. The dashboard records them as they happen and does not write explanations afterwards.</p>
+</details>
+<p>Each ZIP contains <code>schema.json</code> and one <code>episodes/&lt;id&gt;/</code> folder per run.</p>
+<table role="table" data-shape="pair">
+<thead>
+<tr role="row">
+<th role="columnheader">File</th>
+<th role="columnheader">Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr role="row">
+<td role="cell" data-label="File"><code>run.json</code></td>
+<td role="cell" data-label="Contents">Duck, mode, group, source, model, wall time, task, command title, outcome, notes, duration and end status, what was shared, <code>footage</code>, and <code>setup</code>: the camera's size, rotation and calibrated intrinsics, the robot model's sensor geometry with each depth zone's direction, and the depth sensor</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="File"><code>frames.jsonl</code></td>
+<td role="cell" data-label="Contents">Joint angles, optional targets, currents and velocities, requested and applied twists, limits, policy, safety, battery and image reference. Odometry, body IMU, the pose on the SLAM map or why it is unknown, the planned route, the depth grid, camera, depth and head IMU poses on the body, hearing, impact guard and control loop rate. Detections from the robot's detectors and YOLOX. Optional scene pose</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="File"><code>events.jsonl</code></td>
+<td role="cell" data-label="Contents">Accepted command arguments, combo step indices, policy source when available, agent tool associations and results, the agent's <code>thought</code> and <code>reasoning</code> before a command, NFC tags (<code>nfc</code>), releases and stops</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="File"><code>ecot.json</code></td>
+<td role="cell" data-label="Contents">A ChatML-style task, then each control call with the agent's thought as its content and reasoning as <code>reasoning_content</code>, paired with observed results. Inclusive frame spans, time spans in the video and sound, the <code>media</code> files, action chunks and annotations</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="File"><code>camera/*.jpg</code></td>
+<td role="cell" data-label="Contents">Head camera observations, one per sample, when the camera is shared</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="File"><code>camera.mp4</code></td>
+<td role="cell" data-label="Contents">The head camera at its own frame rate, H.264, timestamps in seconds from the run's start, when the camera is shared. <code>run.json</code> <code>footage.video</code> gives its frames, measured frame rate, size and first and last times</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="File"><code>microphone.wav</code></td>
+<td role="cell" data-label="Contents">The duck's microphone, 16 kHz mono, starting at the run's start, when sound is shared. <code>run.json</code> <code>footage.audio</code> gives its length and how much of it was heard</td>
+</tr>
+</tbody>
+</table>
+<details class="note">
+<summary>What the clocks and indices mean</summary>
+<p><code>ts</code> is Unix time. Relative <code>t</code> and <code>image_t</code> are seconds from the monotonic start. <code>state_age</code> is the age of the latest device update. <code>frame_index</code> identifies the last sample at or before a command. An action span starts with the next available sample and ends at the next command boundary. Very short commands can share a sample. Use the raw events for exact ordering. The applied twist reports the velocity selected by the controller. <code>odom</code> is the robot's own estimate of where it went since it started, and <code>map_pose</code> places it on the SLAM map. <code>schema.json</code> describes each field and its units. Simulated joints and camera views come from the simulator. Values that are not finite numbers are saved as null.</p>
+</details>
+<h2 id="convert-offline">Convert offline<a class="headerlink" href="#convert-offline" title="Permanent link">#</a></h2>
+<p>Use the <a href="https://huggingface.co/docs/lerobot/en/lerobot-dataset-v3">LeRobot v3</a> writer from a separate environment. From the project root, choose a new destination directory.</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--no-project<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12<span class="w"> </span>--with<span class="w"> </span><span class="nv">lerobot</span><span class="o">==</span><span class="m">0</span>.5.1<span class="w"> </span>scripts/export_dataset.py<span class="w"> </span>duck-runs.zip<span class="w"> </span>--output<span class="w"> </span>.data/drive<span class="w"> </span>--mode<span class="w"> </span>sim
+</code></pre></div>
+<details class="note">
+<summary>What a sample holds, and what is skipped</summary>
+<p>The converter accepts multiple ZIPs and skips duplicate IDs, interrupted sessions, missing actions, stale measurements and timing gaps. It expects one observation per 100 ms interval and keeps the actual time of each sample. It saves one episode per segment. <code>observation.state</code> has 15 joint angles in radians. The default <code>action</code> contains forward and lateral speed in m/s and yaw rate in rad/s. For expressions and posture policies, <code>--action targets</code> selects the 15 servo targets in radians where available. These samples are intended for post-training at dashboard rate. The firmware control loop runs at a different rate.</p>
+</details>
+<ul>
+<li><code>--outcome success</code> selects reviewed examples.</li>
+<li><code>--mode robot --camera</code> requires complete camera coverage. The camera feature is RGB at 320 × 240.</li>
+<li><code>--sensors</code> adds <code>observation.odometry</code> (x, y in metres and yaw) and <code>observation.imu</code> (gyro and orientation quaternion), and skips runs without them. Every other measurement stays in the raw frames next to each episode.</li>
+</ul>
+<p>For synthetic head views, install the frontend dependencies and Chromium once.</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>frontend<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npx<span class="w"> </span>playwright<span class="w"> </span>install<span class="w"> </span>chromium<span class="o">)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>uv<span class="w"> </span>run<span class="w"> </span>--no-project<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12<span class="w"> </span>--with<span class="w"> </span><span class="nv">lerobot</span><span class="o">==</span><span class="m">0</span>.5.1<span class="w"> </span>scripts/export_dataset.py<span class="w"> </span>duck-runs.zip<span class="w"> </span>--output<span class="w"> </span>.data/sim-vision<span class="w"> </span>--render-sim<span class="w"> </span>--action<span class="w"> </span>targets
+</code></pre></div>
+<details class="note">
+<summary>How the synthetic views are made</summary>
+<p>The renderer uses the local practice room, saved joint angles, body pose and toy positions. It runs in an offline browser and accepts simulated runs only. LeRobot uses a regular 10 Hz clock. The <code>timing</code> feature preserves observed elapsed time and telemetry age. <code>quality</code> records limits, falls and simulation mode. <code>reasoning/episode_*.ecot.json</code> links annotations and control spans to the chosen actions and identifies the image source. Raw frame and event timelines stay alongside it.</p>
+</details>
+<p class="edit"><a href="https://github.com/cagataycali/quack-the-microduck/edit/main/docs/dataset.md" rel="edit">Edit this page</a></p>
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+  
+        <footer class="md-footer">
+  
+  
+  <nav class="next" aria-label="Footer">
+    
+    <a class="next__on" href="../arena/" rel="next">
+      <span class="next__words">
+        <span>Next</span>
+        <b>Team arena</b>
+        <em>Can four simulated ducks trade places in one room without touching?</em>
+      </span>
+      <span class="next__picture"><img width="1600" height="900" src="../media/open/arena.webp" loading="lazy" decoding="async" alt=""></span>
+    </a>
+    
+    
+    <a class="next__back" href="../flock/" rel="prev">Previous: Ducks and friends</a>
+    
+  </nav>
+  
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Quack the MicroDuck · <a href="https://github.com/cagataycali/quack-the-microduck/blob/main/LICENSE">MIT licensed</a> · the duck's 3D shape in screenshots and clips is <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> by Pollen Robotics · an independent project, not made, endorsed or supported by Pollen Robotics
+    </div>
+  
+  
+</div>
+      
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/cagataycali/quack-the-microduck" target="_blank" rel="noopener" title="Quack the MicroDuck on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://huggingface.co/cagataydev" target="_blank" rel="noopener" title="MicroDuck moves on Hugging Face" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12.025 1.13c-5.77 0-10.449 4.647-10.449 10.378 0 1.112.178 2.181.503 3.185.064-.222.203-.444.416-.577a.96.96 0 0 1 .524-.15c.293 0 .584.124.84.284.278.173.48.408.71.694.226.282.458.611.684.951v-.014c.017-.324.106-.622.264-.874s.403-.487.762-.543c.3-.047.596.06.787.203s.31.313.4.467c.15.257.212.468.233.542.01.026.653 1.552 1.657 2.54.616.605 1.01 1.223 1.082 1.912.055.537-.096 1.059-.38 1.572.637.121 1.294.187 1.967.187.657 0 1.298-.063 1.921-.178-.287-.517-.44-1.041-.384-1.581.07-.69.465-1.307 1.081-1.913 1.004-.987 1.647-2.513 1.657-2.539.021-.074.083-.285.233-.542.09-.154.208-.323.4-.467a1.08 1.08 0 0 1 .787-.203c.359.056.604.29.762.543s.247.55.265.874v.015c.225-.34.457-.67.683-.952.23-.286.432-.52.71-.694.257-.16.547-.284.84-.285a.97.97 0 0 1 .524.151c.228.143.373.388.43.625l.006.04a10.3 10.3 0 0 0 .534-3.273c0-5.731-4.678-10.378-10.449-10.378M8.327 6.583a1.5 1.5 0 0 1 .713.174 1.487 1.487 0 0 1 .617 2.013c-.183.343-.762-.214-1.102-.094-.38.134-.532.914-.917.71a1.487 1.487 0 0 1 .69-2.803m7.486 0a1.487 1.487 0 0 1 .689 2.803c-.385.204-.536-.576-.916-.71-.34-.12-.92.437-1.103.094a1.487 1.487 0 0 1 .617-2.013 1.5 1.5 0 0 1 .713-.174m-10.68 1.55a.96.96 0 1 1 0 1.921.96.96 0 0 1 0-1.92m13.838 0a.96.96 0 1 1 0 1.92.96.96 0 0 1 0-1.92M8.489 11.458c.588.01 1.965 1.157 3.572 1.164 1.607-.007 2.984-1.155 3.572-1.164.196-.003.305.12.305.454 0 .886-.424 2.328-1.563 3.202-.22-.756-1.396-1.366-1.63-1.32q-.011.001-.02.006l-.044.026-.01.008-.03.024q-.018.017-.035.036l-.032.04a1 1 0 0 0-.058.09l-.014.025q-.049.088-.11.19a1 1 0 0 1-.083.116 1.2 1.2 0 0 1-.173.18q-.035.029-.075.058a1.3 1.3 0 0 1-.251-.243 1 1 0 0 1-.076-.107c-.124-.193-.177-.363-.337-.444-.034-.016-.104-.008-.2.022q-.094.03-.216.087-.06.028-.125.063l-.13.074q-.067.04-.136.086a3 3 0 0 0-.135.096 3 3 0 0 0-.26.219 2 2 0 0 0-.12.121 2 2 0 0 0-.106.128l-.002.002a2 2 0 0 0-.09.132l-.001.001a1.2 1.2 0 0 0-.105.212q-.013.036-.024.073c-1.139-.875-1.563-2.317-1.563-3.203 0-.334.109-.457.305-.454m.836 10.354c.824-1.19.766-2.082-.365-3.194-1.13-1.112-1.789-2.738-1.789-2.738s-.246-.945-.806-.858-.97 1.499.202 2.362c1.173.864-.233 1.45-.685.64-.45-.812-1.683-2.896-2.322-3.295s-1.089-.175-.938.647 2.822 2.813 2.562 3.244-1.176-.506-1.176-.506-2.866-2.567-3.49-1.898.473 1.23 2.037 2.16c1.564.932 1.686 1.178 1.464 1.53s-3.675-2.511-4-1.297c-.323 1.214 3.524 1.567 3.287 2.405-.238.839-2.71-1.587-3.216-.642-.506.946 3.49 2.056 3.522 2.064 1.29.33 4.568 1.028 5.713-.624m5.349 0c-.824-1.19-.766-2.082.365-3.194 1.13-1.112 1.789-2.738 1.789-2.738s.246-.945.806-.858.97 1.499-.202 2.362c-1.173.864.233 1.45.685.64.451-.812 1.683-2.896 2.322-3.295s1.089-.175.938.647-2.822 2.813-2.562 3.244 1.176-.506 1.176-.506 2.866-2.567 3.49-1.898-.473 1.23-2.037 2.16c-1.564.932-1.686 1.178-1.464 1.53s3.675-2.511 4-1.297c.323 1.214-3.524 1.567-3.287 2.405.238.839 2.71-1.587 3.216-.642.506.946-3.49 2.056-3.522 2.064-1.29.33-4.568 1.028-5.713-.624"/></svg>
+    </a>
+  
+</div>
+      <p class="built">Built on 2026-12-25 from <a href="https://github.com/cagataycali/quack-the-microduck/commit/bfe7abbbf5f73a9d40c8417f98fc2667033f3184">bfe7abb</a></p>
+    </div>
+  </div>
+</footer>
+      
+  
+
+
+<nav class="words" aria-label="Drive, Talk, Teach, Roam">
+  <div class="words__bar">
+    
+    <a href="../dashboard/">Drive</a>
+    
+    <a href="../agents/">Talk</a>
+    
+    <a href="../moves/">Teach</a>
+    
+    <a href="../roam/">Roam</a>
+    
+  </div>
+  
+  <button class="words__more" type="button" popovertarget="sections" aria-label="On this page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+  </button>
+  
+</nav>
+
+<nav class="sheet" id="sections" popover aria-label="On this page">
+  <p>On this page</p>
+  <ul>
+    <li><a href="#check-the-printed-lane">Check the printed lane</a></li><li><a href="#match-readings-with-pictures">Match readings with pictures</a></li><li><a href="#what-is-recorded">What is recorded</a></li><li><a href="#what-leaves-the-dashboard">What leaves the dashboard</a></li><li><a href="#sync-to-hugging-face">Sync to Hugging Face</a></li><li><a href="#files-and-timing">Files and timing</a></li><li><a href="#convert-offline">Convert offline</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.footer", "toc.follow", "content.code.copy", "content.action.edit", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../js/docs.js"></script>
+      
+    
+  </body>
+</html>

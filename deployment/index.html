@@ -1,0 +1,2620 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Run your MicroDuck dashboard day and night on a small Linux computer. Docker, a Cloudflare Tunnel, sign-in with passkeys, and your first real duck.">
+      
+      
+      
+        <link rel="canonical" href="https://cagataycali.github.io/quack-the-microduck/deployment/">
+      
+      
+        <link rel="prev" href="../quickstart/">
+      
+      
+        <link rel="next" href="../microduck-setup/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../media/quack-icon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    <title>Set up a MicroDuck dashboard at home with Docker · Quack</title>
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/duck.css">
+    
+      <link rel="stylesheet" href="../stylesheets/landing.css">
+    
+      <link rel="stylesheet" href="../stylesheets/motion.css">
+    
+      <link rel="stylesheet" href="../stylesheets/open.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <script>document.documentElement.classList.replace("no-js", "js")</script>
+  <link rel="preload" href="../assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Quack the MicroDuck">
+  <meta property="og:title" content="Set up a MicroDuck dashboard at home with Docker · Quack">
+  <meta property="og:description" content="Run your MicroDuck dashboard day and night on a small Linux computer. Docker, a Cloudflare Tunnel, sign-in with passkeys, and your first real duck.">
+  <meta property="og:url" content="https://cagataycali.github.io/quack-the-microduck/deployment/">
+  <meta property="og:image" content="https://cagataycali.github.io/quack-the-microduck/media/cards/deployment.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Give your duck a home: a house with a small computer and a duck inside, and a dotted line to a phone">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7f5">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111714">
+  <link rel="alternate " type="text/markdown" title="This page as Markdown" href="index.md">
+  <link rel="describedby" type="text/markdown" href="../llms.txt">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Quack the MicroDuck","item":"https://cagataycali.github.io/quack-the-microduck/"},{"@type":"ListItem","position":2,"name":"Give your duck a home","item":"https://cagataycali.github.io/quack-the-microduck/deployment/"}]},{"@type":"TechArticle","headline":"Set up a MicroDuck dashboard at home with Docker","description":"Run your MicroDuck dashboard day and night on a small Linux computer. Docker, a Cloudflare Tunnel, sign-in with passkeys, and your first real duck.","image":"https://cagataycali.github.io/quack-the-microduck/media/cards/deployment.jpg","url":"https://cagataycali.github.io/quack-the-microduck/deployment/","inLanguage":"en","author":{"@type":"Person","name":"Cagatay Cali","url":"https://github.com/cagataycali"},"dateModified":"2026-12-24T20:54:13-05:00"}]}</script>
+  
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#give-your-duck-a-home" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Quack the MicroDuck" class="md-header__button md-logo" aria-label="Quack the MicroDuck" data-md-component="logo">
+      
+  <img width="32" height="32" src="../media/quack-icon.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Quack the MicroDuck
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Give your duck a home
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Follow the system"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Follow the system" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/cagataycali/quack-the-microduck" title="Go to repository" class="md-source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cagataycali/quack-the-microduck
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../what-is-microduck/" class="md-tabs__link">
+          
+  
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../dashboard/" class="md-tabs__link">
+          
+  
+  
+  Use
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../ios-app/" class="md-tabs__link">
+          
+  
+  
+  Apps
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../robot/" class="md-tabs__link">
+          
+  
+  
+  Real ducks
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../architecture/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../project/contributing/" class="md-tabs__link">
+          
+  
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      <header class="md-content open open--drawing"><div class="open__text md-typeset"><h1 id="give-your-duck-a-home">Give your duck a home</h1><p class="dek">One small Linux machine looks after every duck at home, and you reach it from anywhere.</p><p class="needs">You need a Linux machine and a domain on Cloudflare.</p></div><figure class="drawing"><svg viewBox="0 0 640 430" role="img" aria-label="A house with a small computer and a duck inside, and a sign with its address. A dotted line leads out through the roof to a phone.">
+  <g class="drawing__line">
+    <path d="M36 398H604" pathLength="1"/>
+    <g data-part="1"><path d="M92 398V192L268 58l176 134v206" pathLength="1"/><path d="M56 219L268 58l212 161" pathLength="1"/></g>
+    <g data-part="2"><path d="M540 398V312" pathLength="1"/><rect x="466" y="272" width="148" height="40" rx="10" pathLength="1"/></g>
+    <g data-part="3"><rect x="132" y="326" width="104" height="40" rx="10" pathLength="1"/><path d="M150 346h28" pathLength="1"/><path d="M118 366h132" pathLength="1"/><path d="M132 366v32M236 366v32" pathLength="1"/></g>
+    <g data-part="5"><rect x="534" y="62" width="62" height="118" rx="14" pathLength="1"/><path d="M557 163h16" pathLength="1"/></g>
+  </g>
+  <text class="drawing__sign" data-part="2" x="540" y="297" text-anchor="middle">duck.example.com</text>
+  <circle class="drawing__light" data-part="3" cx="215" cy="346" r="6"/>
+  <path class="drawing__way" data-part="4" d="M184 316C184 214 330 20 524 108"/>
+</svg>
+<img data-part="6" src="../media/story/duck.webp" width="800" height="900" alt="" style="left:40.3%;top:45.6%;width:28.4%">
+<img data-part="5" src="../media/quack-icon.svg" width="32" height="32" alt="" style="left:85.8%;top:21.8%;width:5%">
+</figure></header>
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Quack the MicroDuck" class="md-nav__button md-logo" aria-label="Quack the MicroDuck" data-md-component="logo">
+      
+  <img width="32" height="32" src="../media/quack-icon.svg" alt="logo">
+
+    </a>
+    Quack the MicroDuck
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/cagataycali/quack-the-microduck" title="Go to repository" class="md-source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cagataycali/quack-the-microduck
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../what-is-microduck/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is MicroDuck?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Give your duck a home
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Give your duck a home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-need" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What you need
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-short-way" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The short way
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prepare-the-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prepare the host
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cloudflare" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cloudflare
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Cloudflare">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#use-a-preconfigured-tunnel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Use a preconfigured tunnel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#automatically-create-a-dedicated-tunnel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatically create a dedicated tunnel
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sign-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sign in
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#connect-a-real-duck" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connect a real duck
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bluetooth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bluetooth
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#choose-what-it-recognises" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose what it recognises
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#give-it-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Give it words
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#camera-forwarding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Camera forwarding
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names-updates-and-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Names, updates and recovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../microduck-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prepare a MicroDuck
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../phones/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pair a phone
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Use
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Drive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Talk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Teach
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roam/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roam
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flock/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ducks and friends
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arena/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Team arena
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apps
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Apps
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    iPhone
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    iPhone
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ios-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The iPhone app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ios-support/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ios-privacy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Privacy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Android
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Android
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../android-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Android app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../android-support/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../android-privacy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Privacy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connect an AI app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Real ducks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Real ducks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../robot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Everything it can do
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../duck-audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Its voice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How it works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP specification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project/credits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Credits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-need" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What you need
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-short-way" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The short way
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prepare-the-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prepare the host
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cloudflare" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cloudflare
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Cloudflare">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#use-a-preconfigured-tunnel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Use a preconfigured tunnel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#automatically-create-a-dedicated-tunnel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatically create a dedicated tunnel
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sign-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sign in
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#connect-a-real-duck" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connect a real duck
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bluetooth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bluetooth
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#choose-what-it-recognises" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose what it recognises
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#give-it-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Give it words
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#camera-forwarding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Camera forwarding
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names-updates-and-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Names, updates and recovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  <p>It runs the dashboard for your MicroDuck day and night, with sign-in, real ducks, voice and phones. Nothing opens on your router.</p>
+<h2 id="what-you-need">What you need<a class="headerlink" href="#what-you-need" title="Permanent link">#</a></h2>
+<ul>
+<li>A Linux machine on the same network as your ducks, with Docker Engine, a Compose v2 plugin with <code>up --wait</code>, Make and Python 3.9 or later. No GPU, unless you want to <a href="#choose-what-it-recognises">find things by name</a>.</li>
+<li>A domain whose DNS zone is active on Cloudflare. You always sign in through its tunnel, at home too.</li>
+<li>For a real duck: its address and the setup code from its card. You can start with simulated ducks and add it later.</li>
+</ul>
+<p>Replace <code>example.com</code> on this page with your own domain.</p>
+<div class="setup">
+<h2 id="the-short-way">The short way<a class="headerlink" href="#the-short-way" title="Permanent link">#</a></h2>
+<figure aria-hidden="true" class="setup__house">
+<div class="drawing"><svg viewBox="0 0 640 430" role="img" aria-label="A house with a small computer and a duck inside, and a sign with its address. A dotted line leads out through the roof to a phone."> <g class="drawing__line"> <path d="M36 398H604" pathLength="1"/> <g data-part="1"><path d="M92 398V192L268 58l176 134v206" pathLength="1"/><path d="M56 219L268 58l212 161" pathLength="1"/></g> <g data-part="2"><path d="M540 398V312" pathLength="1"/><rect x="466" y="272" width="148" height="40" rx="10" pathLength="1"/></g> <g data-part="3"><rect x="132" y="326" width="104" height="40" rx="10" pathLength="1"/><path d="M150 346h28" pathLength="1"/><path d="M118 366h132" pathLength="1"/><path d="M132 366v32M236 366v32" pathLength="1"/></g> <g data-part="5"><rect x="534" y="62" width="62" height="118" rx="14" pathLength="1"/><path d="M557 163h16" pathLength="1"/></g> </g> <text class="drawing__sign" data-part="2" x="540" y="297" text-anchor="middle">duck.example.com</text> <circle class="drawing__light" data-part="3" cx="215" cy="346" r="6"/> <path class="drawing__way" data-part="4" d="M184 316C184 214 330 20 524 108"/> </svg> <img data-part="6" src="../media/story/duck.webp" width="800" height="900" alt="" style="left:40.3%;top:45.6%;width:28.4%"> <img data-part="5" src="../media/quack-icon.svg" width="32" height="32" alt="" style="left:85.8%;top:21.8%;width:5%"> </div>
+</figure>
+<ol>
+<li>
+<p><strong>Get Quack.</strong> On the Linux machine, in a folder of your choice:</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/cagataycali/quack-the-microduck.git
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>quack-the-microduck
+</code></pre></div>
+</li>
+<li>
+<p><strong>Give your duck an address.</strong> Put your own domain where it says <code>example.com</code>:</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python3<span class="w"> </span>scripts/duck.py<span class="w"> </span>init<span class="w"> </span>duck<span class="w"> </span>--domain<span class="w"> </span>example.com
+</code></pre></div>
+<p>It answers with the duck's name, its address and what is still missing:</p>
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>duck  https://duck.example.com  127.0.0.1:8098  sim  tunnel pending
+</code></pre></div>
+</li>
+<li>
+<p><strong>Start the dashboard.</strong> It builds everything first, so the first start takes the longest.</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>make<span class="w"> </span>up
+</code></pre></div>
+<p>The same line comes back when it runs. Nobody outside can reach it yet.</p>
+</li>
+<li>
+<p><strong>Lay the way in.</strong> <a href="#use-a-preconfigured-tunnel">Create a tunnel at Cloudflare</a>, copy its token and paste it when this asks. Nothing shows while you paste.</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>make<span class="w"> </span>tunnel
+</code></pre></div>
+<p>The end of the line has changed:</p>
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>duck  https://duck.example.com  127.0.0.1:8098  sim  tunnel configured
+</code></pre></div>
+</li>
+<li>
+<p><strong>Open the door.</strong> This starts the tunnel and checks your address from outside.</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>make<span class="w"> </span>deploy
+</code></pre></div>
+<p>When everything is right, it says so:</p>
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>https://duck.example.com Public HTTPS and anonymous access checks passed
+</code></pre></div>
+</li>
+<li>
+<p><strong>Come in.</strong> This prints your first sign-in, so run it in a private terminal.</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>make<span class="w"> </span>token
+</code></pre></div>
+<p>Open <code>https://duck.example.com</code>, enter it and <a href="#sign-in">save a passkey</a>. A simulated duck is already there.</p>
+</li>
+</ol>
+</div>
+<p><strong>To bring your own duck home</strong>, choose <strong><a href="../flock/#add-your-ducks">Add a duck</a></strong>. Read <a href="#connect-a-real-duck">Connect a real duck</a> before it takes its first step. The rest of this page explains each part.</p>
+<h2 id="prepare-the-host">Prepare the host<a class="headerlink" href="#prepare-the-host" title="Permanent link">#</a></h2>
+<p><code>python3 scripts/duck.py init</code> writes a profile to <code>instances/&lt;id&gt;/.env</code>. It never overwrites one that exists. All Make commands default to <code>ID=duck</code>, and <code>make list</code> checks every profile.</p>
+<p>The profile is a private file with a random recovery token. Keep the entire <code>instances/</code> directory outside Git and container build contexts. Only trusted operators should have access to Docker or the deployment account: Docker administrators can inspect container environments.</p>
+<p>To change a value, edit its literal <code>KEY=value</code> line without surrounding quotes or shell expansion, and use <code>chmod 600</code> after editing. A second dashboard, with another name, port and color, starts with</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>python3<span class="w"> </span>scripts/duck.py<span class="w"> </span>init<span class="w"> </span>wren<span class="w"> </span>--name<span class="w"> </span>Wren<span class="w"> </span>--domain<span class="w"> </span>example.com<span class="w"> </span>--port<span class="w"> </span><span class="m">8102</span><span class="w"> </span>--color<span class="w"> </span>sky
+</code></pre></div>
+<details class="note">
+<summary>What each field of the profile means</summary>
+<table role="table" data-shape="pair">
+<thead>
+<tr role="row">
+<th role="columnheader">Profile field</th>
+<th role="columnheader">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr role="row">
+<td role="cell" data-label="Profile field"><code>DUCK_ID</code></td>
+<td role="cell" data-label="Meaning">Stable lowercase slug used for the folder, Compose project and SQLite storage.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Profile field"><code>DUCK_NAME</code></td>
+<td role="cell" data-label="Meaning">Display name. Change this label and redeploy without changing the robot ID or URL.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Profile field"><code>DUCK_ORIGIN</code></td>
+<td role="cell" data-label="Meaning">Exact public origin with HTTPS and no trailing slash. The hostname also scopes passkeys.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Profile field"><code>DUCK_PORT</code></td>
+<td role="cell" data-label="Meaning">Unique loopback port on the Linux host.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Profile field"><code>DUCK_COLOR</code></td>
+<td role="cell" data-label="Meaning">Initial shell color. Choose cream, sky, lavender or graphite. Settings can override it later.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Profile field"><code>DUCK_OWNER_TOKEN</code></td>
+<td role="cell" data-label="Meaning">Recovery credential and optional service bearer token with full owner authority.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Profile field"><code>DUCK_MODE</code></td>
+<td role="cell" data-label="Meaning"><code>sim</code> until you attach hardware. In <code>robot</code> mode a failed connection stays offline.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Profile field"><code>DUCK_HOST</code>, <code>DUCK_ROBOT_ID</code>, <code>DUCK_SETUP_CODE</code></td>
+<td role="cell" data-label="Meaning">LAN target, original factory identity and secret. Use the attachment command below.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Profile field"><code>DUCK_ALLOW_MOTION</code></td>
+<td role="cell" data-label="Meaning">Host permission for a human to enable control. Starts at <code>0</code> on every attachment.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Profile field"><code>DUCK_VISION</code></td>
+<td role="cell" data-label="Meaning">What names the things in the camera view: <code>yolox</code>, or <code>locate-anything</code> with an NVIDIA GPU. See <a href="#choose-what-it-recognises">Choose what it recognises</a>.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Profile field"><code>TZ</code></td>
+<td role="cell" data-label="Meaning">Your time zone, such as <code>Europe/Berlin</code>. The agents know what time it is, and the Thinker keeps quiet at night. Left empty, the duck lives in UTC.</td>
+</tr>
+</tbody>
+</table>
+</details>
+<details class="note">
+<summary>What runs, and what must stay closed</summary>
+<p>The dashboard runs in Docker with host networking and binds only to IPv4 loopback. Cloudflare Tunnel carries HTTPS and WebSockets to that listener. The app image supplies Python 3.12, the Linux media packages and a compiled frontend. Build from the same checkout for every instance.</p>
+<p>Never expose the robot gateway, WebRTC signalling service, a dashboard started with <code>make start</code>, or raw robot services to the internet. A public cloud VM needs a verified private route to the robot and working ICE connectivity. Use one Linux host with LAN access to the ducks, or repeat the steps on separate hosts.</p>
+<p><code>make list</code> verifies all local profiles without printing credentials. It rejects duplicate origins, host addresses, ports, owner tokens, device IDs, setup secrets and run tokens. These checks apply within this checkout. Keep separate hosts mapped to distinct physical devices.</p>
+</details>
+<h2 id="cloudflare">Cloudflare<a class="headerlink" href="#cloudflare" title="Permanent link">#</a></h2>
+<p>Use one of these two ways for each profile. Enable WebSockets, use HTTPS, and avoid caching or transforming <code>/api/*</code> and <code>/ws*</code>.</p>
+<h3 id="use-a-preconfigured-tunnel">Use a preconfigured tunnel<a class="headerlink" href="#use-a-preconfigured-tunnel" title="Permanent link">#</a></h3>
+<ol>
+<li>In the <a href="https://developers.cloudflare.com/tunnel/get-started/">Cloudflare dashboard</a>, create a remotely managed tunnel for this dashboard.</li>
+<li>Set its published hostname to <code>duck.example.com</code>, service type to HTTP, and origin to <code>127.0.0.1:8098</code>. Preserve the incoming Host header or explicitly set it to the public hostname. Do the same for each new name and port.</li>
+<li>Copy the long connector token from the installation instructions, without the rest of the command, and paste it when the first command asks:</li>
+</ol>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>make<span class="w"> </span>tunnel<span class="w"> </span><span class="nv">ID</span><span class="o">=</span>duck
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>make<span class="w"> </span>deploy<span class="w"> </span><span class="nv">ID</span><span class="o">=</span>duck
+</code></pre></div>
+<p>The command does not echo the token. It passes <a href="https://developers.cloudflare.com/tunnel/reference/run-parameters/">TUNNEL_TOKEN</a> only to the tunnel container.</p>
+<h3 id="automatically-create-a-dedicated-tunnel">Automatically create a dedicated tunnel<a class="headerlink" href="#automatically-create-a-dedicated-tunnel" title="Permanent link">#</a></h3>
+<p>Supply <code>CF_ACCOUNT_ID</code>, <code>CF_ZONE_ID</code> and <code>CF_API_TOKEN</code> in the host shell, preferably through a secret manager. Limit the token to the target account and zone with Cloudflare Tunnel Write and DNS record read and write access. The management token stays outside both containers.</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>make<span class="w"> </span>provision<span class="w"> </span><span class="nv">ID</span><span class="o">=</span>duck
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>make<span class="w"> </span>deploy<span class="w"> </span><span class="nv">ID</span><span class="o">=</span>duck
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nb">unset</span><span class="w"> </span>CF_API_TOKEN
+</code></pre></div>
+<details class="note">
+<summary>What provisioning does, and how to resume it</summary>
+<p>Provisioning creates <code>quack-the-microduck-duck</code>, routes only <code>duck.example.com</code> to <code>http://127.0.0.1:8098</code>, adds a final 404 rule and creates a proxied CNAME. It refuses to replace existing DNS records. The instance stores a tunnel ID and route in <code>cloudflare.json</code>, and the private run token in <code>tunnel.token</code>. See <a href="https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel-api/">Cloudflare's remote tunnel API guide</a> and <a href="https://developers.cloudflare.com/api/resources/zero_trust/subresources/tunnels/subresources/cloudflared/subresources/token/methods/get/">run-token endpoint</a>.</p>
+<p>If an API call fails partway through, rerun <code>make provision</code> or <code>make deploy</code> with the management variables still set. The tool tracks the tunnel, ingress and DNS steps independently and can resume once it has saved the tunnel ID. If the initial create request lost its response, check Cloudflare for that name before creating another tunnel.</p>
+<p><code>make deploy</code> can also provision a missing tunnel when those variables are present. After setup only the tunnel run token is required.</p>
+</details>
+<p>Verify the public hostname before attaching a real duck: <code>make verify ID=duck</code> checks HTTPS, the expected dashboard name and that unauthenticated telemetry and snapshots both return 401. It sends no recovery credential.</p>
+<h2 id="sign-in">Sign in<a class="headerlink" href="#sign-in" title="Permanent link">#</a></h2>
+<ol>
+<li>Run <code>make token ID=duck</code> in a private terminal. Store this recovery token in a password manager.</li>
+<li>Go to the public URL. Enter the owner token, open <strong>Settings → Passkeys</strong>, name the device and choose <strong>Add a passkey</strong>. Lock the dashboard and test signing back in with that passkey.</li>
+<li>On a phone, <a href="../phones/">pair the app</a>. Or use the browser's Add to Home Screen or Install command, which takes this dashboard's name. Enroll a passkey on each hostname.</li>
+</ol>
+<p>Sessions expire after twelve hours. An update or a restart signs nobody out: the open page loads the new version by itself, where you were, and says so. Removing a passkey or changing the owner token signs out all browsers for this duck. Never paste these credentials into chat, issues, logs or Git.</p>
+<details class="note">
+<summary>If a token got out</summary>
+<ul>
+<li><strong>Recovery token:</strong> replace it with a newly generated high-entropy token, redeploy and revoke unrecognized passkeys.</li>
+<li><strong>Tunnel token:</strong> rotate it in Cloudflare, then replace it with <code>make tunnel</code> and redeploy.</li>
+</ul>
+</details>
+<h2 id="connect-a-real-duck">Connect a real duck<a class="headerlink" href="#connect-a-real-duck" title="Permanent link">#</a></h2>
+<p>Read <a href="../quickstart/#stay-safe">Stay safe</a> first. Then add the duck in the dashboard with <a href="../flock/#add-your-ducks">Add a duck</a>, and go through the checks below before it walks.</p>
+<p>Use the release and setup instructions that come with the robot. Give it a fixed address: a DHCP reservation, or a hostname resolvable from the container, avoids relying on multicast DNS in Docker. Close other consoles that hold a media session.</p>
+<ol>
+<li><strong>Is it the right duck, and is it well?</strong> Move a marker in front of its camera. Verify the orientation, battery, loop rate, posture, seated status and live joint readings. The first connection takes several seconds. Check the reported daemon/API numbers in Settings against <a href="../research/">the tested firmware</a>. On differences, verify the delivered release before you switch motion on.</li>
+<li><strong>Is it ready to walk?</strong> Use the manufacturer's local procedure to put the robot in a healthy, enabled and homed walk policy. Provide a clear level area, keep people and pets away, maintain direct sight, and have the physical controls within reach. Keep other control sources idle.</li>
+<li><strong>Take the first step.</strong> In <strong>Drive</strong>, press <strong>Switch motion on</strong> and test a small head movement. Start with Gentle speed and a short hold. Verify the robot stops on release, loss of focus and <strong>Stop</strong>. Acknowledgement is evidence the daemon accepted a command. Observe the actual robot.</li>
+<li><strong>Who can move it?</strong> Everybody who can open the dashboard, and the newest press counts. Try it with a second browser. Test <strong>Stop</strong>, then switch <strong>Motion</strong> off and check that nothing moves the duck. Agent gestures and moves start on. Turn them off in <strong>Settings → What agents may do</strong> to commission without agents.</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p><strong>Stop is a drive command.</strong> It requests zero velocity and ends games and combos. It does not keep the duck still: anybody can go on afterwards. Switch <strong>Motion</strong> off for that. It cannot turn the motors off, stop another controller, cancel an active skill or guarantee delivery during network loss. Use the manufacturer's physical procedure whenever necessary. The simulator is kinematic and cannot validate gait stability, contact, braking distance or camera latency.</p>
+</div>
+<p><a href="../microduck-setup/">Prepare a MicroDuck</a> once on each duck so that it learns moves from everyone, draws its map and gets a voice.</p>
+<details class="note">
+<summary>Configure the first duck on the host instead</summary>
+<p>The dashboard's own form is easier. These commands put the first duck into the host's environment.</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>python3<span class="w"> </span>scripts/duck.py<span class="w"> </span>attach<span class="w"> </span>duck<span class="w"> </span>--host<span class="w"> </span>&lt;duck-ip&gt;<span class="w"> </span>--robot-id<span class="w"> </span>duck-ab12
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>make<span class="w"> </span>deploy<span class="w"> </span><span class="nv">ID</span><span class="o">=</span>duck
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>make<span class="w"> </span>probe<span class="w"> </span><span class="nv">ID</span><span class="o">=</span>duck
+</code></pre></div>
+<p>Enter the <code>md1</code> code or full QR line at the hidden prompt. The ID must match. Attachment starts in monitoring mode. The first authenticated dashboard socket or diagnostic read requests the camera and telemetry session. After the checks above, allow this profile to request physical control:</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>python3<span class="w"> </span>scripts/duck.py<span class="w"> </span>motion<span class="w"> </span>duck<span class="w"> </span>on<span class="w"> </span>--robot-id<span class="w"> </span>duck-ab12
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>make<span class="w"> </span>deploy<span class="w"> </span><span class="nv">ID</span><span class="o">=</span>duck
+</code></pre></div>
+<p>To return to monitoring mode, stop the robot, then run the same with <code>motion duck off</code>.</p>
+<p>The original robot ID in the printed code persists across display-name changes. Pollen's <a href="https://github.com/pollen-robotics/microduck/blob/7cc3999/docs/robot/duckctl.md">setup-code documentation</a> and <a href="https://github.com/pollen-robotics/microduck/blob/7cc3999/duckctl/src/setup_code.rs">parser</a> describe this identity. Use the real address and ID in place of the examples.</p>
+</details>
+<details class="note">
+<summary>How the dashboard reaches the robot</summary>
+<p>It expects a secure LAN gateway on TCP 9443 and direct WebRTC media connectivity between the Linux host and the board. The dashboard host terminates ICE and DTLS.</p>
+<p>A duck on another network can come to the dashboard's own address instead, through the tunnel. That needs <a href="../microduck-setup/#several-wi-fi-networks">a small program on the duck</a>. The local network is always tried first, and no port opens anywhere for it.</p>
+</details>
+<h2 id="bluetooth">Bluetooth<a class="headerlink" href="#bluetooth" title="Permanent link">#</a></h2>
+<p>Bluetooth helps when a new duck has no address yet, or when its management port (TCP 9444, for setup, pairing, updates, photos, tags and mode changes) is unavailable. Keep both gateway ports on the local network.</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>bluetoothctl<span class="w"> </span>show<span class="w">          </span><span class="c1"># the host needs a working adapter</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="c1"># In instances/duck/.env set DUCK_BLUETOOTH=1</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>make<span class="w"> </span>deploy<span class="w"> </span><span class="nv">ID</span><span class="o">=</span>duck
+</code></pre></div>
+<p>To set up a new robot, add it in the dashboard using the setup code or a photo of its QR label. Leave the address blank, join the network under <strong>Care → Wi-Fi</strong>, refresh the network reading and save the advertised address. Verify the camera and robot identity before enabling movement. The duck must be within a few metres, and one duck is asked at a time.</p>
+<details class="note">
+<summary>What this opens</summary>
+<p>It starts a small helper container from <code>compose.bluetooth.yaml</code>. The helper holds the host's system bus and passes on only its Bluetooth service. The dashboard keeps its own limits, but it can now use every Bluetooth device of this computer. To switch it off again, run <code>make down</code>, set the value back to 0 and deploy. The duck uses the same setup code as on the network and proves it with the same handshake.</p>
+</details>
+<h2 id="choose-what-it-recognises">Choose what it recognises<a class="headerlink" href="#choose-what-it-recognises" title="Permanent link">#</a></h2>
+<p>Two models can put names on what the camera sees. You get YOLOX unless you choose otherwise.</p>
+<table role="table" data-shape="text">
+<thead>
+<tr role="row">
+<th role="columnheader"></th>
+<th role="columnheader">YOLOX, the default</th>
+<th role="columnheader">Locate Anything</th>
+</tr>
+</thead>
+<tbody>
+<tr role="row">
+<td role="cell">Knows</td>
+<td role="cell" data-label="YOLOX, the default">People, pets and 70 other everyday kinds of things</td>
+<td role="cell" data-label="Locate Anything">About 65 household things, such as socks, cables and boxes, and whatever you type in <strong>Look for</strong></td>
+</tr>
+<tr role="row">
+<td role="cell">Needs</td>
+<td role="cell" data-label="YOLOX, the default">Nothing more</td>
+<td role="cell" data-label="Locate Anything">An NVIDIA GPU with about 12 GB of free memory, 15 GB of disk</td>
+</tr>
+<tr role="row">
+<td role="cell">Answers</td>
+<td role="cell" data-label="YOLOX, the default">About every second</td>
+<td role="cell" data-label="Locate Anything">In one to two seconds</td>
+</tr>
+<tr role="row">
+<td role="cell">Use</td>
+<td role="cell" data-label="YOLOX, the default">Free, Apache 2.0</td>
+<td role="cell" data-label="Locate Anything">Research and evaluation only</td>
+</tr>
+</tbody>
+</table>
+<p>YOLOX is part of the dashboard, so there is nothing to do. For Locate Anything, get its model once, then change over:</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>python3<span class="w"> </span>scripts/duck.py<span class="w"> </span>vision<span class="w"> </span>duck<span class="w"> </span>locate-anything
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>locate/fetch.sh<span class="w">                        </span><span class="c1"># 7.7 GB, checked file by file</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>make<span class="w"> </span>down<span class="w"> </span><span class="nv">ID</span><span class="o">=</span>duck
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>make<span class="w"> </span>deploy<span class="w"> </span><span class="nv">ID</span><span class="o">=</span>duck
+</code></pre></div>
+<p>This saves <code>DUCK_VISION=locate-anything</code> in the instance's <code>.env</code>. To go back, choose <code>yolox</code> and run the last two lines again. A new instance can start with it: <code>python3 scripts/duck.py init duck --vision locate-anything</code>.</p>
+<p>Locate Anything draws the boxes in the dashboard's camera view, and only while somebody has it open. The map, the agents and the phone apps keep YOLOX. Its boxes also come back in the camera view when Locate Anything does not answer.</p>
+<details class="note">
+<summary>How the two meet</summary>
+<p>Locate Anything runs in a container of its own, with the GPU and without a network. It answers on a socket that only the dashboard shares, and keeps no picture. <a href="https://github.com/cagataycali/quack-the-microduck/tree/main/locate">Its README</a> says how it decides, how good it is and what it answers, in case you want to put another model there. The names it is asked for are <code>THINGS</code> in <code>app/finder.py</code>. NVIDIA allows its model for research and evaluation only, so you download it yourself and it is not part of Quack.</p>
+</details>
+<h2 id="give-it-words">Give it words<a class="headerlink" href="#give-it-words" title="Permanent link">#</a></h2>
+<p>Without a model, Talk understands short commands. For conversation, <a href="../agents/#choose-a-model">choose a model</a> in <strong>Settings</strong>: the next message uses it. Voice, Telegram and the Thinker are set up under <strong>Agents</strong>. Voice reuses the OpenAI or Gemini key from Settings.</p>
+<ul>
+<li>Keys are stored in this instance's SQLite database, so protect its backups.</li>
+<li>One bot serves all ducks of a dashboard. Give separate dashboards their own bots, because two programs cannot listen to one. To leave, choose <strong>Remove bot</strong> and revoke the token with BotFather.</li>
+<li>The model receives the current question, recent complete conversation pairs, status, tool results and personality preference. It receives a fresh frame only on a turn where the camera attachment is selected. Frames stay out of the local database. Chat and activity text persist in it. Never put secrets in the style preference or chat.</li>
+</ul>
+<details class="note">
+<summary>Amazon Bedrock from the host</summary>
+<p>To make Bedrock the default from the host, set <code>STRANDS_MODEL_ID</code> to a Bedrock model or inference profile available to your account, set <code>AWS_REGION</code>, and supply an authorized credential source in that instance's private file. The example includes <code>AWS_BEARER_TOKEN_BEDROCK</code> and the optional key fields <code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code> and <code>AWS_SESSION_TOKEN</code>. Use only one credential method. Follow <a href="https://strandsagents.com/docs/user-guide/sdk/model-providers/amazon-bedrock/">Strands Bedrock configuration</a> and <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html">Bedrock API key guidance</a>. The model needs tool support. To attach a frame it also needs image input. Redeploy after changing host settings. Bedrock usage may incur charges.</p>
+</details>
+<h2 id="camera-forwarding">Camera forwarding<a class="headerlink" href="#camera-forwarding" title="Permanent link">#</a></h2>
+<p>Leave <code>DUCK_FRAME_RECEIVER</code> empty to disable starting outbound streams. Set it only for a trusted <code>wss://</code> receiver that can handle the robot’s account token. The owner starts and stops forwarding in <strong>Care → Diagnostics</strong>. Forwarding can continue after closing the page. <strong>Record clip</strong> saves up to a minute of silent video in the browser.</p>
+<h2 id="names-updates-and-recovery">Names, updates and recovery<a class="headerlink" href="#names-updates-and-recovery" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Update:</strong> review changes, let the duck come to rest, back up, update the checkout and run <code>make deploy ID=&lt;slug&gt;</code>. An update signs the owner out. Friends stay. This does not touch the robots. Their own software has its page under <a href="../robot/#care">Care</a>.</li>
+<li><strong>Back up</strong> <code>instances/&lt;id&gt;/</code> and the corresponding Compose volume <code>microduck-&lt;id&gt;_memory</code> securely. Stop the instance first so SQLite is quiescent. Keep the database, WAL and SHM files together. Restore with the same slug and file ownership. The container runs as UID/GID 10001.</li>
+<li><strong>Look inside:</strong> <code>make logs ID=duck</code> prints the most recent container logs. <code>make probe</code> runs local authenticated diagnostics. <code>make verify</code> checks the public route. <code>make down</code> stops just that project, with all its ducks, and preserves DNS and its named volume. A stopped tunnel can still have a published DNS record.</li>
+<li><strong>Rename:</strong> to change the first robot's label while keeping <code>duck.example.com</code>, edit only <code>DUCK_NAME</code> and redeploy. To give it a new hostname before attachment, create a fresh named profile, verify it, and stop the temporary one. Enroll fresh passkeys on the new hostname. Preserve the old profile until the migration is complete.</li>
+<li><strong>Something is wrong:</strong> a 403 usually means a different Host or Origin reached the server. A tunnel error calls for checking the origin port, loopback health and connector token. If the dashboard works but the robot stays offline, check the reserved address, gateway, setup identity, network isolation, active consoles and installed firmware. <a href="../troubleshooting/">Troubleshooting</a> has more.</li>
+</ul>
+<p class="edit"><a href="https://github.com/cagataycali/quack-the-microduck/edit/main/docs/deployment.md" rel="edit">Edit this page</a></p>
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+  
+        <footer class="md-footer">
+  
+  
+  <nav class="next" aria-label="Footer">
+    
+    <a class="next__on" href="../microduck-setup/" rel="next">
+      <span class="next__words">
+        <span>Next</span>
+        <b>Prepare a MicroDuck</b>
+        <em>Do this once on each real duck, and it learns moves from everyone, draws its map and gets a voice.</em>
+      </span>
+      
+    </a>
+    
+    
+    <a class="next__back" href="../quickstart/" rel="prev">Previous: Quickstart</a>
+    
+  </nav>
+  
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Quack the MicroDuck · <a href="https://github.com/cagataycali/quack-the-microduck/blob/main/LICENSE">MIT licensed</a> · the duck's 3D shape in screenshots and clips is <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> by Pollen Robotics · an independent project, not made, endorsed or supported by Pollen Robotics
+    </div>
+  
+  
+</div>
+      
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/cagataycali/quack-the-microduck" target="_blank" rel="noopener" title="Quack the MicroDuck on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://huggingface.co/cagataydev" target="_blank" rel="noopener" title="MicroDuck moves on Hugging Face" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12.025 1.13c-5.77 0-10.449 4.647-10.449 10.378 0 1.112.178 2.181.503 3.185.064-.222.203-.444.416-.577a.96.96 0 0 1 .524-.15c.293 0 .584.124.84.284.278.173.48.408.71.694.226.282.458.611.684.951v-.014c.017-.324.106-.622.264-.874s.403-.487.762-.543c.3-.047.596.06.787.203s.31.313.4.467c.15.257.212.468.233.542.01.026.653 1.552 1.657 2.54.616.605 1.01 1.223 1.082 1.912.055.537-.096 1.059-.38 1.572.637.121 1.294.187 1.967.187.657 0 1.298-.063 1.921-.178-.287-.517-.44-1.041-.384-1.581.07-.69.465-1.307 1.081-1.913 1.004-.987 1.647-2.513 1.657-2.539.021-.074.083-.285.233-.542.09-.154.208-.323.4-.467a1.08 1.08 0 0 1 .787-.203c.359.056.604.29.762.543s.247.55.265.874v.015c.225-.34.457-.67.683-.952.23-.286.432-.52.71-.694.257-.16.547-.284.84-.285a.97.97 0 0 1 .524.151c.228.143.373.388.43.625l.006.04a10.3 10.3 0 0 0 .534-3.273c0-5.731-4.678-10.378-10.449-10.378M8.327 6.583a1.5 1.5 0 0 1 .713.174 1.487 1.487 0 0 1 .617 2.013c-.183.343-.762-.214-1.102-.094-.38.134-.532.914-.917.71a1.487 1.487 0 0 1 .69-2.803m7.486 0a1.487 1.487 0 0 1 .689 2.803c-.385.204-.536-.576-.916-.71-.34-.12-.92.437-1.103.094a1.487 1.487 0 0 1 .617-2.013 1.5 1.5 0 0 1 .713-.174m-10.68 1.55a.96.96 0 1 1 0 1.921.96.96 0 0 1 0-1.92m13.838 0a.96.96 0 1 1 0 1.92.96.96 0 0 1 0-1.92M8.489 11.458c.588.01 1.965 1.157 3.572 1.164 1.607-.007 2.984-1.155 3.572-1.164.196-.003.305.12.305.454 0 .886-.424 2.328-1.563 3.202-.22-.756-1.396-1.366-1.63-1.32q-.011.001-.02.006l-.044.026-.01.008-.03.024q-.018.017-.035.036l-.032.04a1 1 0 0 0-.058.09l-.014.025q-.049.088-.11.19a1 1 0 0 1-.083.116 1.2 1.2 0 0 1-.173.18q-.035.029-.075.058a1.3 1.3 0 0 1-.251-.243 1 1 0 0 1-.076-.107c-.124-.193-.177-.363-.337-.444-.034-.016-.104-.008-.2.022q-.094.03-.216.087-.06.028-.125.063l-.13.074q-.067.04-.136.086a3 3 0 0 0-.135.096 3 3 0 0 0-.26.219 2 2 0 0 0-.12.121 2 2 0 0 0-.106.128l-.002.002a2 2 0 0 0-.09.132l-.001.001a1.2 1.2 0 0 0-.105.212q-.013.036-.024.073c-1.139-.875-1.563-2.317-1.563-3.203 0-.334.109-.457.305-.454m.836 10.354c.824-1.19.766-2.082-.365-3.194-1.13-1.112-1.789-2.738-1.789-2.738s-.246-.945-.806-.858-.97 1.499.202 2.362c1.173.864-.233 1.45-.685.64-.45-.812-1.683-2.896-2.322-3.295s-1.089-.175-.938.647 2.822 2.813 2.562 3.244-1.176-.506-1.176-.506-2.866-2.567-3.49-1.898.473 1.23 2.037 2.16c1.564.932 1.686 1.178 1.464 1.53s-3.675-2.511-4-1.297c-.323 1.214 3.524 1.567 3.287 2.405-.238.839-2.71-1.587-3.216-.642-.506.946 3.49 2.056 3.522 2.064 1.29.33 4.568 1.028 5.713-.624m5.349 0c-.824-1.19-.766-2.082.365-3.194 1.13-1.112 1.789-2.738 1.789-2.738s.246-.945.806-.858.97 1.499-.202 2.362c-1.173.864.233 1.45.685.64.451-.812 1.683-2.896 2.322-3.295s1.089-.175.938.647-2.822 2.813-2.562 3.244 1.176-.506 1.176-.506 2.866-2.567 3.49-1.898-.473 1.23-2.037 2.16c-1.564.932-1.686 1.178-1.464 1.53s3.675-2.511 4-1.297c.323 1.214-3.524 1.567-3.287 2.405.238.839 2.71-1.587 3.216-.642.506.946-3.49 2.056-3.522 2.064-1.29.33-4.568 1.028-5.713-.624"/></svg>
+    </a>
+  
+</div>
+      <p class="built">Built on 2026-12-25 from <a href="https://github.com/cagataycali/quack-the-microduck/commit/bfe7abbbf5f73a9d40c8417f98fc2667033f3184">bfe7abb</a></p>
+    </div>
+  </div>
+</footer>
+      
+  
+
+
+<nav class="words" aria-label="Drive, Talk, Teach, Roam">
+  <div class="words__bar">
+    
+    <a href="../dashboard/">Drive</a>
+    
+    <a href="../agents/">Talk</a>
+    
+    <a href="../moves/">Teach</a>
+    
+    <a href="../roam/">Roam</a>
+    
+  </div>
+  
+  <button class="words__more" type="button" popovertarget="sections" aria-label="On this page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+  </button>
+  
+</nav>
+
+<nav class="sheet" id="sections" popover aria-label="On this page">
+  <p>On this page</p>
+  <ul>
+    <li><a href="#what-you-need">What you need</a></li><li><a href="#the-short-way">The short way</a></li><li><a href="#prepare-the-host">Prepare the host</a></li><li><a href="#cloudflare">Cloudflare</a></li><li><a href="#sign-in">Sign in</a></li><li><a href="#connect-a-real-duck">Connect a real duck</a></li><li><a href="#bluetooth">Bluetooth</a></li><li><a href="#choose-what-it-recognises">Choose what it recognises</a></li><li><a href="#give-it-words">Give it words</a></li><li><a href="#camera-forwarding">Camera forwarding</a></li><li><a href="#names-updates-and-recovery">Names, updates and recovery</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.footer", "toc.follow", "content.code.copy", "content.action.edit", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../js/docs.js"></script>
+      
+    
+  </body>
+</html>

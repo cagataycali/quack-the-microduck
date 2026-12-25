@@ -1,0 +1,2937 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Every HTTP and WebSocket route of the MicroDuck dashboard, what it takes and who may call it. Read from the code at every build.">
+      
+      
+      
+        <link rel="canonical" href="https://cagataycali.github.io/quack-the-microduck/reference/api/">
+      
+      
+        <link rel="prev" href="../../mcp-spec/">
+      
+      
+        <link rel="next" href="../settings/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../media/quack-icon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    <title>HTTP API of the MicroDuck dashboard · Quack</title>
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/duck.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/landing.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/motion.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/open.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <script>document.documentElement.classList.replace("no-js", "js")</script>
+  <link rel="preload" href="../../assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Quack the MicroDuck">
+  <meta property="og:title" content="HTTP API of the MicroDuck dashboard · Quack">
+  <meta property="og:description" content="Every HTTP and WebSocket route of the MicroDuck dashboard, what it takes and who may call it. Read from the code at every build.">
+  <meta property="og:url" content="https://cagataycali.github.io/quack-the-microduck/reference/api/">
+  <meta property="og:image" content="https://cagataycali.github.io/quack-the-microduck/media/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Bring your MicroDuck to life: three MicroDucks, sky blue, cream and lavender">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7f5">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111714">
+  <link rel="alternate " type="text/markdown" title="This page as Markdown" href="index.md">
+  <link rel="describedby" type="text/markdown" href="../../llms.txt">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Quack the MicroDuck","item":"https://cagataycali.github.io/quack-the-microduck/"},{"@type":"ListItem","position":2,"name":"HTTP API","item":"https://cagataycali.github.io/quack-the-microduck/reference/api/"}]},{"@type":"TechArticle","headline":"HTTP API of the MicroDuck dashboard","description":"Every HTTP and WebSocket route of the MicroDuck dashboard, what it takes and who may call it. Read from the code at every build.","image":"https://cagataycali.github.io/quack-the-microduck/media/social-preview.png","url":"https://cagataycali.github.io/quack-the-microduck/reference/api/","inLanguage":"en","author":{"@type":"Person","name":"Cagatay Cali","url":"https://github.com/cagataycali"},"dateModified":"2026-12-24T20:54:13-05:00"}]}</script>
+  
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#http-api" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Quack the MicroDuck" class="md-header__button md-logo" aria-label="Quack the MicroDuck" data-md-component="logo">
+      
+  <img width="32" height="32" src="../../media/quack-icon.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Quack the MicroDuck
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              HTTP API
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Follow the system"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Follow the system" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/cagataycali/quack-the-microduck" title="Go to repository" class="md-source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cagataycali/quack-the-microduck
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../what-is-microduck/" class="md-tabs__link">
+          
+  
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../dashboard/" class="md-tabs__link">
+          
+  
+  
+  Use
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../ios-app/" class="md-tabs__link">
+          
+  
+  
+  Apps
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../robot/" class="md-tabs__link">
+          
+  
+  
+  Real ducks
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../architecture/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/contributing/" class="md-tabs__link">
+          
+  
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Quack the MicroDuck" class="md-nav__button md-logo" aria-label="Quack the MicroDuck" data-md-component="logo">
+      
+  <img width="32" height="32" src="../../media/quack-icon.svg" alt="logo">
+
+    </a>
+    Quack the MicroDuck
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/cagataycali/quack-the-microduck" title="Go to repository" class="md-source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cagataycali/quack-the-microduck
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../what-is-microduck/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is MicroDuck?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Give your duck a home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../microduck-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prepare a MicroDuck
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../phones/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pair a phone
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Use
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Drive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Talk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../moves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Teach
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../roam/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roam
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../flock/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ducks and friends
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arena/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Team arena
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apps
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Apps
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    iPhone
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    iPhone
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ios-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The iPhone app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ios-support/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ios-privacy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Privacy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Android
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Android
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../android-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Android app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../android-support/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../android-privacy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Privacy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connect an AI app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Real ducks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Real ducks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../robot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Everything it can do
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../duck-audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Its voice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How it works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mcp-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP specification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#under-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Under /api
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#websockets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WebSockets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#app-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        App shell
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/credits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Credits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#under-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Under /api
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#websockets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WebSockets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#app-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        App shell
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  <header class="head"><h1 id="http-api">HTTP API</h1><p class="dek">Every route of the dashboard, and who may call it.</p></header>
+<p>Every route the dashboard serves, read from the FastAPI decorators in <code>app/</code> at each docs build. <strong>Who</strong> is worked out from the same code that decides it: the public list in <code>app/auth.py</code> and the guest list in <code>app/guests.py</code>. <a href="../../architecture/#api-reference">How it works</a> explains what the main routes are for.</p>
+<ul>
+<li><strong>owner</strong>: a signed-in session cookie, <code>Authorization: Bearer</code> with the owner token for a trusted local integration, or a <a href="../../phones/">paired phone</a>'s key. Phones cannot manage phones, passkeys or the keys of AI apps. Never put a token or key in a URL.</li>
+<li><strong>guest</strong>: a friend's invitation session. The handler then checks which ducks they were given.</li>
+<li><strong>public</strong>: no sign-in. Every request still needs the instance's exact Host, and every write the exact Origin.</li>
+<li><strong>duck key</strong>: the audio bridge on a paired duck, with its own pairing key.</li>
+</ul>
+<p>AI apps use <code>/mcp</code> with a key of their own, which opens none of these routes. See the <a href="../../mcp-spec/">MCP specification</a>.</p>
+<div class="filterable" data-id="route" data-key="2">
+<h2 id="under-api">Under /api<a class="headerlink" href="#under-api" title="Permanent link">#</a></h2>
+<p>JSON unless the route sends a picture, a file or a stream.</p>
+<table role="table" data-shape="text">
+<thead>
+<tr role="row">
+<th role="columnheader">Method</th>
+<th role="columnheader">Path</th>
+<th role="columnheader">Who</th>
+<th role="columnheader">Takes</th>
+<th role="columnheader">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/agents</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L373" title="app/agents.py:373">describe</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/device/bridge</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/device_voice.py#L360" title="app/device_voice.py:360">bridge</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--delete">DELETE</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/device/{slug}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>slug</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/device_voice.py#L376" title="app/device_voice.py:376">unpair</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/device/{slug}/pair</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>slug</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/device_voice.py#L366" title="app/device_voice.py:366">pair</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/device/{slug}/start</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>voice</code></span></td>
+<td role="cell" data-label="Takes"><code>slug</code> path · str<br>body <code>StartCall</code>: <code>peer</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/device_voice.py#L393" title="app/device_voice.py:393">start</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/device/{slug}/stop</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>voice</code></span></td>
+<td role="cell" data-label="Takes"><code>slug</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/device_voice.py#L424" title="app/device_voice.py:424">stop</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--put">PUT</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/telegram</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes">body <code>TelegramSettings</code>: <code>on</code>, <code>token</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L377" title="app/agents.py:377">telegram</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/telegram/link</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L382" title="app/agents.py:382">link</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/telegram/people</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes">body <code>TelegramPerson</code>: <code>id</code>, <code>name</code>, <code>owner</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L386" title="app/agents.py:386">allow_person</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--delete">DELETE</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/telegram/people/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · int</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L391" title="app/agents.py:391">remove_person</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--put">PUT</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/thinker</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>slug</code> query · str<br>body <code>ThinkerSettings</code>: <code>on</code>, <code>minutes</code>, <code>gestures</code>, <code>telegram</code>, <code>photos</code>, <code>senses</code>, <code>speak</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L397" title="app/agents.py:397">thinker</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/thinker/now</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>slug</code> query · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L415" title="app/agents.py:415">think</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--put">PUT</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/thinker/{slug}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes"><code>slug</code> path · str<br>body <code>ThinkerSettings</code>: <code>on</code>, <code>minutes</code>, <code>gestures</code>, <code>telegram</code>, <code>photos</code>, <code>senses</code>, <code>speak</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L398" title="app/agents.py:398">thinker</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/thinker/{slug}/now</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes"><code>slug</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L416" title="app/agents.py:416">think</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--put">PUT</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/thinker/{slug}/on</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes"><code>slug</code> path · str<br>body <code>On</code>: <code>on</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L403" title="app/agents.py:403">switch_thinker</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/thinker/{slug}/turns</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes"><code>slug</code> path · str<br><code>after</code> query · int = <code>0</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L409" title="app/agents.py:409">turns</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--put">PUT</span></td>
+<td role="cell" data-label="Path"><code>/api/agents/voice</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes">body <code>VoiceChoice</code>: <code>provider</code>, <code>model</code>, <code>voice</code>, <code>api_key</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L425" title="app/agents.py:425">voice</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/arena</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>settings</code></span></td>
+<td role="cell" data-label="Takes">body <code>Trial</code>: <code>mode</code>, <code>policy</code>, <code>seed</code>, <code>targets</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/arena_api.py#L68" title="app/arena_api.py:68">run</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/auth/credentials</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/auth.py#L227" title="app/auth.py:227">passkeys</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--delete">DELETE</span></td>
+<td role="cell" data-label="Path"><code>/api/auth/credentials/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/auth.py#L233" title="app/auth.py:233">remove</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/auth/join</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span></td>
+<td role="cell" data-label="Takes">body <code>Join</code>: <code>code</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/auth.py#L187" title="app/auth.py:187">join</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/auth/logout</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--guest">guest</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/auth.py#L212" title="app/auth.py:212">logout</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/auth/start</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span></td>
+<td role="cell" data-label="Takes">body <code>Start</code>: <code>code</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/auth.py#L205" title="app/auth.py:205">start</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/auth/status</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/auth.py#L173" title="app/auth.py:173">status</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/auth/token</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span></td>
+<td role="cell" data-label="Takes">body <code>SignIn</code>: <code>token</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/auth.py#L198" title="app/auth.py:198">token</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/auth/{operation}/begin</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span> <small><code>/api/auth/login/begin</code></small> <span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>operation</code> path · Literal['register', 'login']</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/auth.py#L242" title="app/auth.py:242">begin</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/auth/{operation}/finish</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span> <small><code>/api/auth/login/finish</code></small> <span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>operation</code> path · Literal['register', 'login']<br>body <code>Finish</code>: <code>ticket</code>, <code>credential</code>, <code>label</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/auth.py#L267" title="app/auth.py:267">finish</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/camera/snapshot</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--guest">guest</span></td>
+<td role="cell" data-label="Takes"><code>duck</code> query · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L560" title="app/server.py:560">snapshot</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/camera/stream</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>duck</code> query · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L585" title="app/server.py:585">video</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/chat</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes">body <code>Ask</code>: <code>message</code>, <code>peer</code>, <code>picture</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L498" title="app/server.py:498">chat</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/chat/history</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>talk</code></span></td>
+<td role="cell" data-label="Takes"><code>before</code> query · int = <code>0</code><br><code>after</code> query · int = <code>0</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L454" title="app/server.py:454">history</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/chat/images/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>talk</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L470" title="app/server.py:470">chat_image</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/chat/stream</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>talk</code></span></td>
+<td role="cell" data-label="Takes">body <code>Ask</code>: <code>message</code>, <code>peer</code>, <code>picture</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L507" title="app/server.py:507">stream</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--delete">DELETE</span></td>
+<td role="cell" data-label="Path"><code>/api/chips</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>talk</code></span></td>
+<td role="cell" data-label="Takes"><code>duck</code> query · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L463" title="app/server.py:463">clear_chips</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/config</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--guest">guest</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L290" title="app/server.py:290">configuration</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--put">PUT</span></td>
+<td role="cell" data-label="Path"><code>/api/config</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>settings</code></span></td>
+<td role="cell" data-label="Takes">body <code>Preferences</code>: <code>personality</code>, <code>agent_gestures</code>, <code>agent_moves</code>, <code>agent_camera</code>, <code>agent_tags</code>, <code>agent</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L327" title="app/server.py:327">change_config</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/control/stop</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--guest">guest</span></td>
+<td role="cell" data-label="Takes">body <code>Halt</code> (optional): <code>ducks</code>, <code>source</code>, <code>release</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L542" title="app/server.py:542">stop</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/ducks</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>settings</code></span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L344" title="app/server.py:344">ducks</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/ducks</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>settings</code></span></td>
+<td role="cell" data-label="Takes">body <code>DuckForm</code>: <code>name</code>, <code>color</code>, <code>mode</code>, <code>host</code>, <code>setup</code>, <code>allow_motion</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L348" title="app/server.py:348">add_duck</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--put">PUT</span></td>
+<td role="cell" data-label="Path"><code>/api/ducks/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>settings</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str<br>body <code>DuckForm</code>: <code>name</code>, <code>color</code>, <code>mode</code>, <code>host</code>, <code>setup</code>, <code>allow_motion</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L355" title="app/server.py:355">change_duck</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--delete">DELETE</span></td>
+<td role="cell" data-label="Path"><code>/api/ducks/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>settings</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L360" title="app/server.py:360">remove_duck</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/emotions/{name}/audio</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--guest">guest</span></td>
+<td role="cell" data-label="Takes"><code>name</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L620" title="app/server.py:620">emotion_sound</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/firmware/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>care</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/firmware.py#L777" title="app/firmware.py:777">links</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/firmware/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>care</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str<br><code>req</code> query · Asked<br>body <code>Request</code>: <code>call</code>, <code>params</code>, <code>peer</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/firmware.py#L793" title="app/firmware.py:793">call</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/firmware/{key}/get-up</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>care</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str<br><code>req</code> query · Asked<br>body <code>Someone</code>: <code>peer</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/firmware.py#L801" title="app/firmware.py:801">get_up</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/firmware/{key}/jobs/{job}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>care</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str<br><code>job</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/firmware.py#L817" title="app/firmware.py:817">job</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/firmware/{key}/photos/{name}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>care</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str<br><code>name</code> path · str<br><code>preview</code> query · bool = <code>False</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/firmware.py#L822" title="app/firmware.py:822">photo</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/firmware/{key}/report</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>care</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/firmware.py#L807" title="app/firmware.py:807">report</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/firmware/{key}/slot</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>care</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str<br><code>req</code> query · Asked<br>body <code>SlotPolicy</code>: <code>slot</code>, <code>sha</code>, <code>id</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/firmware.py#L811" title="app/firmware.py:811">slot</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/guests</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L369" title="app/server.py:369">list_guests</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/guests</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes">body <code>Invitation</code>: <code>control</code>, <code>supervised</code>, <code>features</code>, <code>name</code>, <code>ducks</code>, <code>hours</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L373" title="app/server.py:373">invite</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--put">PUT</span></td>
+<td role="cell" data-label="Path"><code>/api/guests/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · int<br>body <code>Rights</code>: <code>control</code>, <code>supervised</code>, <code>features</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L385" title="app/server.py:385">change_guest</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--delete">DELETE</span></td>
+<td role="cell" data-label="Path"><code>/api/guests/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · int</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L377" title="app/server.py:377">end_visit</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/health</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L272" title="app/server.py:272">health</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--put">PUT</span></td>
+<td role="cell" data-label="Path"><code>/api/idle/{duck}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>photos</code></span></td>
+<td role="cell" data-label="Takes"><code>duck</code> path · str<br>body <code>Idle</code>: <code>glances</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L568" title="app/server.py:568">idle</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/keys</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/keys.py#L84" title="app/keys.py:84">keys</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/keys</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes">body <code>NewKey</code>: <code>name</code>, <code>access</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/keys.py#L88" title="app/keys.py:88">make</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--delete">DELETE</span></td>
+<td role="cell" data-label="Path"><code>/api/keys/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/keys.py#L99" title="app/keys.py:99">remove</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/log</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>log</code></span></td>
+<td role="cell" data-label="Takes"><code>after</code> query · int = <code>0</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L450" title="app/server.py:450">log</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--put">PUT</span></td>
+<td role="cell" data-label="Path"><code>/api/look/{duck}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--guest">guest</span></td>
+<td role="cell" data-label="Takes"><code>duck</code> path · str<br>body <code>LookFor</code>: <code>words</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L576" title="app/server.py:576">look_for</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/memory</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L430" title="app/agents.py:430">describe_memory</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--put">PUT</span></td>
+<td role="cell" data-label="Path"><code>/api/memory</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes">body <code>MemorySettings</code>: <code>reflect</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L436" title="app/agents.py:436">memory_settings</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/memory/past</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L441" title="app/agents.py:441">learn_past</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--delete">DELETE</span></td>
+<td role="cell" data-label="Path"><code>/api/memory/past</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L446" title="app/agents.py:446">stop_learning</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/models</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>settings</code></span></td>
+<td role="cell" data-label="Takes">body <code>ModelChoice</code>: <code>provider</code>, <code>model</code>, <code>api_key</code>, <code>url</code>, <code>region</code>, <code>effort</code>, <code>tier</code>, <code>verbosity</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L446" title="app/server.py:446">models</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/models/options</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>settings</code></span></td>
+<td role="cell" data-label="Takes">body <code>ModelChoice</code>: <code>provider</code>, <code>model</code>, <code>api_key</code>, <code>url</code>, <code>region</code>, <code>effort</code>, <code>tier</code>, <code>verbosity</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L442" title="app/server.py:442">model_options</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/moves</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>teach</code></span></td>
+<td role="cell" data-label="Takes"><code>q</code> query · str<br><code>slot</code> query · str<br><code>mode</code> query · Literal['walk', 'roller'] = <code>'walk'</code><br><code>skip</code> query · int = <code>0</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L399" title="app/server.py:399">search_moves</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/moves</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>teach</code></span></td>
+<td role="cell" data-label="Takes">body <code>Lesson</code>: <code>id</code>, <code>sha</code>, <code>seconds</code>, <code>command</code>, <code>ducks</code>, <code>anyway</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L423" title="app/server.py:423">learn</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/moves/gallery</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>teach</code></span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L395" title="app/server.py:395">gallery</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/moves/previews</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--guest">guest</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L391" title="app/server.py:391">previews</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/moves/rehearse</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>teach</code></span></td>
+<td role="cell" data-label="Takes"><code>frames</code> query · bool = <code>False</code><br>body <code>Lesson</code>: <code>id</code>, <code>sha</code>, <code>seconds</code>, <code>command</code>, <code>ducks</code>, <code>anyway</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L409" title="app/server.py:409">rehearse</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--delete">DELETE</span></td>
+<td role="cell" data-label="Path"><code>/api/moves/{duck}/{name}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>teach</code></span></td>
+<td role="cell" data-label="Takes"><code>duck</code> path · str<br><code>name</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L438" title="app/server.py:438">forget</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/notes</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes"><code>q</code> query · str<br><code>page</code> query · int = <code>1</code><br><code>size</code> query · int = <code>50</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L458" title="app/agents.py:458">find_notes</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/notes</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes">body <code>Note</code>: <code>text</code>, <code>about</code>, <code>important</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L451" title="app/agents.py:451">add_note</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--put">PUT</span></td>
+<td role="cell" data-label="Path"><code>/api/notes/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · int<br>body <code>NoteChange</code>: <code>text</code>, <code>about</code>, <code>important</code>, <code>private</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L464" title="app/agents.py:464">change_note</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--delete">DELETE</span></td>
+<td role="cell" data-label="Path"><code>/api/notes/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>agents</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · int</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/agents.py#L468" title="app/agents.py:468">forget</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/phones</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/phones.py#L62" title="app/phones.py:62">phones</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/phones/claim</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span></td>
+<td role="cell" data-label="Takes">body <code>Claim</code>: <code>code</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/phones.py#L77" title="app/phones.py:77">claim</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/phones/pairing</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes">body <code>Pairing</code>: <code>name</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/phones.py#L66" title="app/phones.py:66">pair</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--delete">DELETE</span></td>
+<td role="cell" data-label="Path"><code>/api/phones/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span> <small><code>/api/phones/claim</code></small> <span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/phones.py#L91" title="app/phones.py:91">remove</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/recordings</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes"><code>duck</code> query · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/recorder.py#L109" title="app/recorder.py:109">takes</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/recordings</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes"><code>duck</code> query · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/recorder.py#L113" title="app/recorder.py:113">start</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/recordings/stop</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes"><code>duck</code> query · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/recorder.py#L118" title="app/recorder.py:118">stop</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/recordings/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str<br><code>duck</code> query · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/recorder.py#L123" title="app/recorder.py:123">read</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--delete">DELETE</span></td>
+<td role="cell" data-label="Path"><code>/api/recordings/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str<br><code>duck</code> query · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/recorder.py#L128" title="app/recorder.py:128">remove</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/runs</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes"><code>offset</code> query · int = <code>0</code><br><code>duck</code> query · str<br><code>outcome</code> query · str<br><code>q</code> query · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/dataset.py#L324" title="app/dataset.py:324">runs</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/runs/export</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes"><code>id</code> query · str<br><code>duck</code> query · str<br><code>outcome</code> query · str<br><code>q</code> query · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/dataset.py#L373" title="app/dataset.py:373">export</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/runs/hub</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/dataset.py#L364" title="app/dataset.py:364">status</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/runs/hub</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes">body <code>Destination</code>: <code>repo</code>, <code>count</code>, <code>token</code>, <code>create</code>, <code>public</code>, <code>id</code>, <code>duck</code>, <code>outcome</code>, <code>q</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/dataset.py#L368" title="app/dataset.py:368">upload</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/runs/settings</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes">body <code>Options</code>: <code>enabled</code>, <code>camera</code>, <code>audio</code>, <code>text</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/dataset.py#L348" title="app/dataset.py:348">change</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/runs/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/dataset.py#L383" title="app/dataset.py:383">read</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--post">POST</span></td>
+<td role="cell" data-label="Path"><code>/api/runs/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str<br>body <code>Review</code>: <code>task</code>, <code>outcome</code>, <code>note</code></td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/dataset.py#L415" title="app/dataset.py:415">review</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--delete">DELETE</span></td>
+<td role="cell" data-label="Path"><code>/api/runs/{key}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/dataset.py#L427" title="app/dataset.py:427">remove</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/runs/{key}/camera/{i}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str<br><code>i</code> path · int</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/dataset.py#L390" title="app/dataset.py:390">image</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/runs/{key}/sound</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/dataset.py#L411" title="app/dataset.py:411">sound</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/runs/{key}/video</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--owner">guest with <code>runs</code></span></td>
+<td role="cell" data-label="Takes"><code>key</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/dataset.py#L407" title="app/dataset.py:407">video</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/sounds/{name}/{variant}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--guest">guest</span></td>
+<td role="cell" data-label="Takes"><code>name</code> path · str<br><code>variant</code> path · int</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L614" title="app/server.py:614">voice_sound</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/state</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>duck</code> query · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L283" title="app/server.py:283">telemetry</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/api/telemetry</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span></td>
+<td role="cell" data-label="Takes"><code>duck</code> query · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L284" title="app/server.py:284">telemetry</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="websockets">WebSockets<a class="headerlink" href="#websockets" title="Permanent link">#</a></h2>
+<p>Upgrades need the exact public Origin, like browser writes.</p>
+<table role="table" data-shape="values">
+<thead>
+<tr role="row">
+<th role="columnheader">Method</th>
+<th role="columnheader">Path</th>
+<th role="columnheader">Who</th>
+<th role="columnheader">Takes</th>
+<th role="columnheader">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--ws">WS</span></td>
+<td role="cell" data-label="Path"><code>/ws</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--guest">guest</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L783" title="app/server.py:783">socket</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--ws">WS</span></td>
+<td role="cell" data-label="Path"><code>/ws/duck-audio/{slug}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--key">duck key</span></td>
+<td role="cell" data-label="Takes"><code>slug</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/device_voice.py#L432" title="app/device_voice.py:432">audio</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--ws">WS</span></td>
+<td role="cell" data-label="Path"><code>/ws/duck-road/{slug}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--key">handler</span></td>
+<td role="cell" data-label="Takes"><code>slug</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/networks.py#L216" title="app/networks.py:216">way</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--ws">WS</span></td>
+<td role="cell" data-label="Path"><code>/ws/duck-wifi/{slug}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--key">handler</span></td>
+<td role="cell" data-label="Takes"><code>slug</code> path · str</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/networks.py#L210" title="app/networks.py:210">wifi</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--ws">WS</span></td>
+<td role="cell" data-label="Path"><code>/ws/thinker</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--guest">guest</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L707" title="app/server.py:707">thinker_socket</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--ws">WS</span></td>
+<td role="cell" data-label="Path"><code>/ws/video</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--guest">guest</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L652" title="app/server.py:652">camera_socket</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--ws">WS</span></td>
+<td role="cell" data-label="Path"><code>/ws/voice</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--owner">owner</span> <span class="pill pill--guest">guest</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L731" title="app/server.py:731">voice_socket</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="app-shell">App shell<a class="headerlink" href="#app-shell" title="Permanent link">#</a></h2>
+<p>The page, its icons and its built assets. Only Host and Origin are checked.</p>
+<table role="table" data-shape="values">
+<thead>
+<tr role="row">
+<th role="columnheader">Method</th>
+<th role="columnheader">Path</th>
+<th role="columnheader">Who</th>
+<th role="columnheader">Takes</th>
+<th role="columnheader">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L984" title="app/server.py:984">index</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/app-icon-{size}.png</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span></td>
+<td role="cell" data-label="Takes"><code>size</code> path · int</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L266" title="app/server.py:266">launcher_icon</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/assets/{file}</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span></td>
+<td role="cell" data-label="Takes"><code>file</code> path</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L967" title="app/server.py:967">StaticFiles</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/duck.bin</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L973" title="app/server.py:973">model</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/favicon.svg</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L969" title="app/server.py:969">icon</a></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Method"><span class="pill pill--method pill--get">GET</span></td>
+<td role="cell" data-label="Path"><code>/manifest.webmanifest</code></td>
+<td role="cell" data-label="Who"><span class="pill pill--public">public</span></td>
+<td role="cell" data-label="Takes" data-none>—</td>
+<td role="cell" data-label="Source"><a href="https://github.com/cagataycali/quack-the-microduck/blob/bfe7abbbf5f73a9d40c8417f98fc2667033f3184/app/server.py#L241" title="app/server.py:241">manifest</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="edit"><a href="https://github.com/cagataycali/quack-the-microduck/edit/main/app/server.py" rel="edit">Edit this page</a></p>
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+  
+        <footer class="md-footer">
+  
+  
+  <nav class="next" aria-label="Footer">
+    
+    <a class="next__on" href="../settings/" rel="next">
+      <span class="next__words">
+        <span>Next</span>
+        <b>Settings</b>
+        <em>Every environment variable the dashboard and its scripts read.</em>
+      </span>
+      
+    </a>
+    
+    
+    <a class="next__back" href="../../mcp-spec/" rel="prev">Previous: MCP specification</a>
+    
+  </nav>
+  
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Quack the MicroDuck · <a href="https://github.com/cagataycali/quack-the-microduck/blob/main/LICENSE">MIT licensed</a> · the duck's 3D shape in screenshots and clips is <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> by Pollen Robotics · an independent project, not made, endorsed or supported by Pollen Robotics
+    </div>
+  
+  
+</div>
+      
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/cagataycali/quack-the-microduck" target="_blank" rel="noopener" title="Quack the MicroDuck on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://huggingface.co/cagataydev" target="_blank" rel="noopener" title="MicroDuck moves on Hugging Face" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12.025 1.13c-5.77 0-10.449 4.647-10.449 10.378 0 1.112.178 2.181.503 3.185.064-.222.203-.444.416-.577a.96.96 0 0 1 .524-.15c.293 0 .584.124.84.284.278.173.48.408.71.694.226.282.458.611.684.951v-.014c.017-.324.106-.622.264-.874s.403-.487.762-.543c.3-.047.596.06.787.203s.31.313.4.467c.15.257.212.468.233.542.01.026.653 1.552 1.657 2.54.616.605 1.01 1.223 1.082 1.912.055.537-.096 1.059-.38 1.572.637.121 1.294.187 1.967.187.657 0 1.298-.063 1.921-.178-.287-.517-.44-1.041-.384-1.581.07-.69.465-1.307 1.081-1.913 1.004-.987 1.647-2.513 1.657-2.539.021-.074.083-.285.233-.542.09-.154.208-.323.4-.467a1.08 1.08 0 0 1 .787-.203c.359.056.604.29.762.543s.247.55.265.874v.015c.225-.34.457-.67.683-.952.23-.286.432-.52.71-.694.257-.16.547-.284.84-.285a.97.97 0 0 1 .524.151c.228.143.373.388.43.625l.006.04a10.3 10.3 0 0 0 .534-3.273c0-5.731-4.678-10.378-10.449-10.378M8.327 6.583a1.5 1.5 0 0 1 .713.174 1.487 1.487 0 0 1 .617 2.013c-.183.343-.762-.214-1.102-.094-.38.134-.532.914-.917.71a1.487 1.487 0 0 1 .69-2.803m7.486 0a1.487 1.487 0 0 1 .689 2.803c-.385.204-.536-.576-.916-.71-.34-.12-.92.437-1.103.094a1.487 1.487 0 0 1 .617-2.013 1.5 1.5 0 0 1 .713-.174m-10.68 1.55a.96.96 0 1 1 0 1.921.96.96 0 0 1 0-1.92m13.838 0a.96.96 0 1 1 0 1.92.96.96 0 0 1 0-1.92M8.489 11.458c.588.01 1.965 1.157 3.572 1.164 1.607-.007 2.984-1.155 3.572-1.164.196-.003.305.12.305.454 0 .886-.424 2.328-1.563 3.202-.22-.756-1.396-1.366-1.63-1.32q-.011.001-.02.006l-.044.026-.01.008-.03.024q-.018.017-.035.036l-.032.04a1 1 0 0 0-.058.09l-.014.025q-.049.088-.11.19a1 1 0 0 1-.083.116 1.2 1.2 0 0 1-.173.18q-.035.029-.075.058a1.3 1.3 0 0 1-.251-.243 1 1 0 0 1-.076-.107c-.124-.193-.177-.363-.337-.444-.034-.016-.104-.008-.2.022q-.094.03-.216.087-.06.028-.125.063l-.13.074q-.067.04-.136.086a3 3 0 0 0-.135.096 3 3 0 0 0-.26.219 2 2 0 0 0-.12.121 2 2 0 0 0-.106.128l-.002.002a2 2 0 0 0-.09.132l-.001.001a1.2 1.2 0 0 0-.105.212q-.013.036-.024.073c-1.139-.875-1.563-2.317-1.563-3.203 0-.334.109-.457.305-.454m.836 10.354c.824-1.19.766-2.082-.365-3.194-1.13-1.112-1.789-2.738-1.789-2.738s-.246-.945-.806-.858-.97 1.499.202 2.362c1.173.864-.233 1.45-.685.64-.45-.812-1.683-2.896-2.322-3.295s-1.089-.175-.938.647 2.822 2.813 2.562 3.244-1.176-.506-1.176-.506-2.866-2.567-3.49-1.898.473 1.23 2.037 2.16c1.564.932 1.686 1.178 1.464 1.53s-3.675-2.511-4-1.297c-.323 1.214 3.524 1.567 3.287 2.405-.238.839-2.71-1.587-3.216-.642-.506.946 3.49 2.056 3.522 2.064 1.29.33 4.568 1.028 5.713-.624m5.349 0c-.824-1.19-.766-2.082.365-3.194 1.13-1.112 1.789-2.738 1.789-2.738s.246-.945.806-.858.97 1.499-.202 2.362c-1.173.864.233 1.45.685.64.451-.812 1.683-2.896 2.322-3.295s1.089-.175.938.647-2.822 2.813-2.562 3.244 1.176-.506 1.176-.506 2.866-2.567 3.49-1.898-.473 1.23-2.037 2.16c-1.564.932-1.686 1.178-1.464 1.53s3.675-2.511 4-1.297c.323 1.214-3.524 1.567-3.287 2.405.238.839 2.71-1.587 3.216-.642.506.946-3.49 2.056-3.522 2.064-1.29.33-4.568 1.028-5.713-.624"/></svg>
+    </a>
+  
+</div>
+      <p class="built">Built on 2026-12-25 from <a href="https://github.com/cagataycali/quack-the-microduck/commit/bfe7abbbf5f73a9d40c8417f98fc2667033f3184">bfe7abb</a></p>
+    </div>
+  </div>
+</footer>
+      
+  
+
+
+<nav class="words" aria-label="Drive, Talk, Teach, Roam">
+  <div class="words__bar">
+    
+    <a href="../../dashboard/">Drive</a>
+    
+    <a href="../../agents/">Talk</a>
+    
+    <a href="../../moves/">Teach</a>
+    
+    <a href="../../roam/">Roam</a>
+    
+  </div>
+  
+  <button class="words__more" type="button" popovertarget="sections" aria-label="On this page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+  </button>
+  
+</nav>
+
+<nav class="sheet" id="sections" popover aria-label="On this page">
+  <p>On this page</p>
+  <ul>
+    <li><a href="#under-api">Under /api</a></li><li><a href="#websockets">WebSockets</a></li><li><a href="#app-shell">App shell</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.footer", "toc.follow", "content.code.copy", "content.action.edit", "search.suggest", "search.highlight", "search.share"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../js/docs.js"></script>
+      
+    
+  </body>
+</html>

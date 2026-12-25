@@ -1,0 +1,2952 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="How Quack is built, for people who change it. The server, the link to the MicroDuck, the safety checks, the agents, their memory and the tests.">
+      
+      
+      
+        <link rel="canonical" href="https://cagataycali.github.io/quack-the-microduck/architecture/">
+      
+      
+        <link rel="prev" href="../troubleshooting/">
+      
+      
+        <link rel="next" href="../reference/tools/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../media/quack-icon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    <title>How the MicroDuck dashboard works, for developers · Quack</title>
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/duck.css">
+    
+      <link rel="stylesheet" href="../stylesheets/landing.css">
+    
+      <link rel="stylesheet" href="../stylesheets/motion.css">
+    
+      <link rel="stylesheet" href="../stylesheets/open.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <script>document.documentElement.classList.replace("no-js", "js")</script>
+  <link rel="preload" href="../assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Quack the MicroDuck">
+  <meta property="og:title" content="How the MicroDuck dashboard works, for developers · Quack">
+  <meta property="og:description" content="How Quack is built, for people who change it. The server, the link to the MicroDuck, the safety checks, the agents, their memory and the tests.">
+  <meta property="og:url" content="https://cagataycali.github.io/quack-the-microduck/architecture/">
+  <meta property="og:image" content="https://cagataycali.github.io/quack-the-microduck/media/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Bring your MicroDuck to life: three MicroDucks, sky blue, cream and lavender">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7f5">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111714">
+  <link rel="alternate " type="text/markdown" title="This page as Markdown" href="index.md">
+  <link rel="describedby" type="text/markdown" href="../llms.txt">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Quack the MicroDuck","item":"https://cagataycali.github.io/quack-the-microduck/"},{"@type":"ListItem","position":2,"name":"How it works","item":"https://cagataycali.github.io/quack-the-microduck/architecture/"}]},{"@type":"TechArticle","headline":"How the MicroDuck dashboard works, for developers","description":"How Quack is built, for people who change it. The server, the link to the MicroDuck, the safety checks, the agents, their memory and the tests.","image":"https://cagataycali.github.io/quack-the-microduck/media/social-preview.png","url":"https://cagataycali.github.io/quack-the-microduck/architecture/","inLanguage":"en","author":{"@type":"Person","name":"Cagatay Cali","url":"https://github.com/cagataycali"},"dateModified":"2026-12-24T20:54:13-05:00"}]}</script>
+  
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#how-it-works" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Quack the MicroDuck" class="md-header__button md-logo" aria-label="Quack the MicroDuck" data-md-component="logo">
+      
+  <img width="32" height="32" src="../media/quack-icon.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Quack the MicroDuck
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              How it works
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Follow the system"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Follow the system" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/cagataycali/quack-the-microduck" title="Go to repository" class="md-source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cagataycali/quack-the-microduck
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../what-is-microduck/" class="md-tabs__link">
+          
+  
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../dashboard/" class="md-tabs__link">
+          
+  
+  
+  Use
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../ios-app/" class="md-tabs__link">
+          
+  
+  
+  Apps
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../robot/" class="md-tabs__link">
+          
+  
+  
+  Real ducks
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../project/contributing/" class="md-tabs__link">
+          
+  
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Quack the MicroDuck" class="md-nav__button md-logo" aria-label="Quack the MicroDuck" data-md-component="logo">
+      
+  <img width="32" height="32" src="../media/quack-icon.svg" alt="logo">
+
+    </a>
+    Quack the MicroDuck
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/cagataycali/quack-the-microduck" title="Go to repository" class="md-source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cagataycali/quack-the-microduck
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../what-is-microduck/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is MicroDuck?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Give your duck a home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../microduck-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prepare a MicroDuck
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../phones/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pair a phone
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Use
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Drive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Talk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Teach
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roam/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roam
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flock/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ducks and friends
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arena/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Team arena
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apps
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Apps
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    iPhone
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    iPhone
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ios-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The iPhone app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ios-support/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ios-privacy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Privacy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Android
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Android
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../android-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Android app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../android-support/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../android-privacy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Privacy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connect an AI app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Real ducks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Real ducks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../robot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Everything it can do
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../duck-audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Its voice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How it works
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How it works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#access-and-storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Access and storage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#control" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Control
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Control">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#care" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Care
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#device-and-media" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Device and media
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#strands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Strands
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Strands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#moves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Moves
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#other-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other agents
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#suggestion-chips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suggestion chips
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Memory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#activity-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Activity log
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#live-interaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Live interaction
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Validation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rebuild-the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rebuild the model
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP specification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project/credits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Credits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#access-and-storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Access and storage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#control" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Control
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Control">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#care" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Care
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#device-and-media" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Device and media
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#strands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Strands
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Strands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#moves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Moves
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#other-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other agents
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#suggestion-chips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suggestion chips
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Memory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#activity-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Activity log
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#live-interaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Live interaction
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Validation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rebuild-the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rebuild the model
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  <header class="head"><h1 id="how-it-works">How it works</h1><p class="dek">For people who change Quack: how the server, the flock, the safety checks, the agents and the tests fit together.</p></header>
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Owner and friends on one HTTPS hostname
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>     │   protected HTTP, control socket and video sockets
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Cloudflare Tunnel on the Linux host
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>     │   HTTP over 127.0.0.1
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>FastAPI process ────── SQLite history, ducks, moves, invitations and passkeys
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>     │                Strands agents for chat, voice, Telegram and thinking
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>     │                     │ bounded tools with a duck's name
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>     └─ fleet ◀────────────┘
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>          ├─ controller ── simulated duck
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>          ├─ controller ── one LAN connection to a MicroDuck
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>          │                   ├─ authenticated signalling via TCP 9443
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>          │                   ├─ WebRTC H.264 and ordered control data channel
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>          │                   ├─ authenticated management via TCP 9444
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>          │                   ├─ the same over the internet, for a duck on another network
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>          │                   └─ optional Bluetooth fallback
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>          └─ …one per duck you add
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>Hugging Face ── library ── rehearsal in a separate process ── moves
+</code></pre></div>
+<p>Run a single process and one Uvicorn worker. All browser tabs observe the same connections. The supervisors, control owners, command generations, sign-in challenges and current frames are in process memory. Two processes aimed at one duck would make independent ownership decisions.</p>
+<p><code>app/fleet.py</code> holds one controller, recorder and device per duck. They share nothing that could let one duck hold up another: a command for several ducks runs in parallel, and each gives its own answer. Adding, changing and removing ducks happens while the others keep running. Every duck's watchdog runs on the same event loop, so planning a route, drawing the map for an agent and cutting out pictures of what a camera recognised run in threads. Stop ends a trip without waiting for its plan.</p>
+<h2 id="access-and-storage">Access and storage<a class="headerlink" href="#access-and-storage" title="Permanent link">#</a></h2>
+<ul>
+<li><code>app/config.py</code> validates process settings. <code>deploy/profiles.py</code> separates host files, checks the other deployments in this checkout and generates owner tokens. Compose uses one named memory volume per project. The first duck can be configured there. Others are added in the dashboard by the owner, and their setup codes are stored in the same database.</li>
+<li><code>app/auth.py</code> checks the exact Host and Origin. A recovery token or user-verified WebAuthn assertion issues a twelve-hour HttpOnly SameSite=Strict session. The database keeps only a hash of it, keyed with the owner token, so an update signs nobody out and a new owner token signs out everybody. HTTPS sessions use a Secure host-only cookie. Passkey enrollment requires an existing session. Registration challenges are bound to that session. Login challenges expire in 90 seconds and are single use.</li>
+<li>Static app assets, the manifest, the sign-in shell, the minimal health endpoint, sign-in status and sign-in operations are public. Telemetry, commands, video, agent turns, preferences, passkey management and logs require owner access. The browser never needs tunnel or setup credentials. A model API key can be entered in Settings. Responses only say whether one is saved.</li>
+<li><code>app/guests.py</code> handles invitations. A link carries a random code after <code>#</code>, so it never reaches a server log. It opens once. Only hashes of the code and of the guest's session are stored. Guests are closed out by default: the owner check ignores them, and a short list names the only routes and folders that all of them reach. <code>FEATURES</code> adds those of each part that the owner switched on for them, for the ducks of their invitation. All of them together are the whole dashboard, except what lets somebody in. A test lists every route and fails for a new one that is in neither group. Every duck a guest asks for is looked up among the ones they were given.</li>
+<li>A friend talks to the owner's agent, in the owner's conversation. <code>scope</code> in <code>app/agent.py</code> gives that turn or call only the ducks of the invitation, <code>NEEDS</code> says which tools go with which switch, and messages from Telegram are there only with <code>log</code>. A command needs the controls in the friend's own page.</li>
+<li><code>make start</code> runs the same dashboard with a loopback origin and nothing to set up (<code>at_home</code> in <code>app/__main__.py</code>). It makes its own owner token and keeps it with its database in <code>.data/local</code>. The link it prints carries a random code after <code>#</code>, so the code reaches no server log. <code>POST /api/auth/start</code> turns it into a session until the program ends. Only a loopback origin has such a link.</li>
+<li><code>app/store.py</code> uses SQLite WAL. It stores passkey public material, settings, model API keys, setup codes and the Telegram bot token in plain text, notes, actions, warnings, tool outcomes and the text of every conversation. The server keeps shared chat history and prunes operational events after about 5,000 entries. The browser loads 40 chat rows at a time and 80 activity rows. Chat image previews are transient. Manual recordings are compressed files with joint angles, status, odometry, body IMU and the map pose, up to ten minutes each, and each also keeps a run open while it records. The separate <a href="../dataset/">runs</a> persist command and sensor timelines, camera frames and the text of motion turns in <code>runs.db</code>, and each real duck's full-rate video and microphone in <code>footage/</code>. Exports and syncs share the camera, sound and text unless the owner turns them off.</li>
+</ul>
+<h2 id="control">Control<a class="headerlink" href="#control" title="Permanent link">#</a></h2>
+<p><code>app/control.py</code> checks both human and agent commands. It requires fresh state, current health, posture, the robot's own policy for walking or for roller skates, homing, enabled servos and a clear safety report before anything moves. Conflicting onboard behaviors block new control. Switching motion on never powers the servos or moves a robot that lies on the floor. <strong>Get up</strong> does both (<code>Controller.get_up</code>): it powers the joints and hands the robot to its own standing policy. The owner can always press it, and a friend who may drive or an agent that may move can do it while motion is on. The <a href="#care">Care page</a> also switches the servos on and off.</p>
+<p><strong>The controls belong to the dashboard, not to a person.</strong> Everybody who may drive can do so at any time, and the newest press counts.</p>
+<table role="table" data-shape="pair">
+<thead>
+<tr role="row">
+<th role="columnheader">Condition</th>
+<th role="columnheader">Dashboard behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr role="row">
+<td role="cell" data-label="Condition">Somebody presses something while a duck is busy</td>
+<td role="cell" data-label="Dashboard behavior">It ends the walk, combo, trip or game that runs, whoever began it, and starts as soon as the duck stands. A move that a real duck plays goes on to its end first, and the page says “Next: …”.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">An agent wants a duck that is busy</td>
+<td role="cell" data-label="Dashboard behavior">With <code>when: "next"</code> it waits in line, with <code>"now"</code> it ends what runs. The Thinker never ends what a person began.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">Two people hold a direction</td>
+<td role="cell" data-label="Dashboard behavior">The one who pressed last drives. The other hold ends and does not come back by itself.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">The owner closes the last dashboard</td>
+<td role="cell" data-label="Dashboard behavior">Friends with supervised access can only look.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">A combo runs</td>
+<td role="cell" data-label="Dashboard behavior">Head, sounds, light and volume go beside it. Anything else ends it before the next step, as Stop does. It also ends when the person who started it leaves.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">A game runs</td>
+<td role="cell" data-label="Dashboard behavior">Driving, sounds, light and volume go with it. Something else ends it, and so does Stop, or when the last person leaves. The dashboard asks until the robot confirms, also after a restart.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">A game runs that nobody started here</td>
+<td role="cell" data-label="Dashboard behavior">Show it and refuse to move until somebody ends it.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition"><strong>Motion</strong> is off</td>
+<td role="cell" data-label="Dashboard behavior">Nothing moves, for anybody. Saved per duck (<code>motion:&lt;slug&gt;</code>). A real duck that is new here starts like this, and so does another robot under the same name. Only the owner switches it on.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">Stop</td>
+<td role="cell" data-label="Dashboard behavior">Ends everything that runs or waits, under a new command generation. Motion stays on, so the next press works at once.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">Hold a direction with the drive pad visible</td>
+<td role="cell" data-label="Dashboard behavior">Send a bounded twist at 10 Hz. The diagonal linear speed cannot exceed the selected speed (Gentle 0.2, Normal 0.3, Fast 0.4 m/s, a half, three quarters and all of the top speed). Backward and sideways stop at 0.3 m/s and turns run at 1 rad/s, the robot's own pad limits. Agent combos walk at 0.4 m/s, and a combo turn eases off near its angle. On a real duck the walking policy often keeps standing when asked to walk backward, slowly or to turn on the spot. When a moving command leaves its legs still, the dashboard adds 0.2 m/s to the duck's right for 0.6 s, at once for those commands and after a second for any other. Stepping right always started the gait on a measured duck, and stepping left never did. Once stepping, the duck follows the command. Walking also re-centres the head if a look or a camera tap set it, because robotd keeps that head command and shows it again as soon as the duck moves.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">Focus a field, start composing text, open chat or a dialog, or hide controls</td>
+<td role="cell" data-label="Dashboard behavior">Release any hold. Ignore movement shortcuts during editing and require the sticks to return to center before moving again.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">Release, cancel, blur, hide the page, change views or close a session</td>
+<td role="cell" data-label="Dashboard behavior">Release the hold and request zero twist.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">Hold updates cease for 320 ms</td>
+<td role="cell" data-label="Dashboard behavior">The watchdog zeros drive. That hold counts only again after it was let go.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">The server is late with a walk that it makes itself, in a combo or a trip</td>
+<td role="cell" data-label="Dashboard behavior">Zero drive after the same 320 ms. The command generation stays, because nobody let go of anything. After a pause of the whole server, the walk waits for fresh telemetry. Its next step passes every check again.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">Delayed packet from before Stop or rearming</td>
+<td role="cell" data-label="Dashboard behavior">Reject its old command generation. A drive packet must echo a state stamp less than 450 ms old.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">Telemetry older than 850 ms or health older than four seconds</td>
+<td role="cell" data-label="Dashboard behavior">Zero drive at once, refuse commands and show stale readings. Drop ownership if the stall lasts five seconds.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">Camera-dependent drive loses fresh frames</td>
+<td role="cell" data-label="Dashboard behavior">Zero drive and advance the command generation. Returning frames cannot restore the old hold.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">Sit, stand or play an expression</td>
+<td role="cell" data-label="Dashboard behavior">Check availability and block overlapping movement. Ask for confirmation if an expression includes a sit.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">A duck's own move tips it over</td>
+<td role="cell" data-label="Dashboard behavior">Keep control during the move. Any other fall, or picking it up, drops it.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">Install a policy on a real duck</td>
+<td role="cell" data-label="Dashboard behavior">Block every command until the robot reports that it is homed again.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Condition">Stop while a physical skill runs</td>
+<td role="cell" data-label="Dashboard behavior">Request zero twist immediately. Keep the skill guard until the expected duration ends.</td>
+</tr>
+</tbody>
+</table>
+<p>The watchdog runs every 40 ms. These are dashboard thresholds. Network delays, CPU scheduling and the robot's own control logic affect observed timing. Stop is available over an independent HTTP request even during a model call. A lost acknowledgement is reported as unconfirmed. See <a href="https://github.com/pollen-robotics/microduck/blob/7cc3999/robotd/src/intents.rs">Pollen's intent code</a>.</p>
+<h3 id="care">Care<a class="headerlink" href="#care" title="Permanent link">#</a></h3>
+<p><code>app/firmware.py</code> holds one table with every other call of the robot. Each entry names its parameters, how long it may take, whether it moves joints, and whether it uses the management connection. Nothing outside the table can be sent. Calls that cut or restore power need the duck's motion flag and a duck that nobody else controls. Calls that reload policies block every other command until the robot is homed again. A call that takes longer than 20 seconds becomes a job that the browser asks for again. Wi-Fi passwords are never logged or repeated in an error.</p>
+<p><code>app/lane.py</code> authenticates a separate TCP 9444 session. It correlates replies, handles progress while awaiting a result and closes idle sessions. The server may switch to Bluetooth before authentication. It never repeats a dispatched write after a disconnect.</p>
+<p><code>app/bluetooth.py</code> finds the duck by its advertisement, runs the same Noise handshake with the same setup code over GATT, and hangs up shortly after the last call. The server needs <code>DUCK_BLUETOOTH=1</code> for it. In Docker it reaches the host's Bluetooth through a filtering bus proxy in a container of its own.</p>
+<h2 id="device-and-media">Device and media<a class="headerlink" href="#device-and-media" title="Permanent link">#</a></h2>
+<p><code>app/gateway.py</code> implements the initiator side of the pinned <a href="https://github.com/pollen-robotics/microduck/tree/7cc3999/duck-auth/src">duck-auth protocol</a> with the Noise library. The factory ID is part of the handshake. It sends no WebSocket bytes until mutual confirmation succeeds. Signalling is an inner WebSocket framed inside authenticated records. An unexpected session or ambiguous producer is refused.</p>
+<p><strong>A duck on another network</strong> cannot be reached, but it can reach the dashboard. The program on the duck says which address it has, over the connection that also keeps the list of networks. <code>at_home</code> in <code>app/gateway.py</code> tries that one if it is on a network of the dashboard's computer, so a new address from the router needs no change here, and then the saved one. When neither answers, <code>reach</code> asks the program to open one more WebSocket to <code>/ws/duck-road/{slug}</code> with a ticket that counts once. <code>app/duck_wifi.py</code> joins that to a port of the robot's gateway on the duck itself. The same handshake follows, so the program and the tunnel only see what the setup code has encrypted. Another device that has the duck's old address fails that handshake too, and the duck is asked instead.</p>
+<p>Picture and commands are WebRTC packets, on a second such connection. For each address the robot names, <code>app/roads.py</code> listens on loopback and passes on what aiortc sends there. The answer to the robot names no address of the dashboard's network. The connection delivers everything in order, so a slow one would fall behind. Each side therefore says every 20 ms what has arrived, and packets of the picture are dropped while an earlier one has been on its way for 0.2 seconds longer than the quickest. Commands and telemetry always go. On the duck, packets go only to an address of its own that is not loopback. Every 30 seconds an idle duck is looked for at home again.</p>
+<p><strong>The motion sensor in the head</strong> comes over such a connection too, also at home. On newer boards the robot's gateway asks a part of the robot for it that cannot read it. The program on the duck asks the right one, <code>robotd</code>. That socket takes any command without a key, so the program sends only this one request and passes on the answers, about 14 a second. The dashboard cannot send anything there. It reads all the time while the duck is connected, so every recorded run has the readings. Without the program the dashboard asks the gateway, which works on older boards. That takes a second connection with a picture of its own, so it happens only while somebody looks.</p>
+<p>The robot's camera adapts to that network, as it does for a browser: <code>app/pace.py</code> reports ten times a second when each packet of the picture arrived (transport-wide congestion control), and the robot's own estimator sets the rate. So little has to stay behind. What does is not asked for again, and an answer may take up to <code>PATIENCE</code> seconds, because a phone's network stands still now and then and connecting again takes longer.</p>
+<p><code>app/hardware.py</code> answers the board's offer using aiortc, accepts its control data channel and consumes the H.264 track. <code>app/protocol.py</code> correlates JSON-RPC responses, treats <code>accepted: false</code> as refusal and discards malformed state. The app asks for a 15 Hz subscription and polls health and policy information every 1.5 seconds. A browser socket holds the link open. A machine read requests it for twelve seconds, so the first read can return offline while negotiation proceeds.</p>
+<p>The arming dialog lists every duck it is about to enable. The setup secret stays on the server. <strong>Details</strong> in the duck's panel compares measured joint angles with requested targets. Optional joint velocities (rad/s) and motor current magnitudes (mA) are shown only when the device provides a complete finite vector. Missing values are displayed as dashes.</p>
+<p>The decoder drains incoming frames while a background thread rotates and compresses the newest candidate. At most one frame waits for encoding. The dashboard serves up to 12 JPEGs per second, bounded to 960 by 720. Each video socket pulls one frame at a time. The browser clears a stalled view and reconnects. A frame older than 1.5 seconds or associated with a stale link is unavailable.</p>
+<p><code>app/sim.py</code> interpolates Pollen's original expression tracks, models stance and leg movement, and integrates the requested twist in a bounded practice room. Learned moves replay their recorded physics, trunk included. <code>app/playroom.py</code> adds a ball, a laser dot, a distance sensor and the map it makes, so games and senses work without a robot. <code>frontend/src/model.ts</code> binds measured joints to the training model's hinges and approximates the lower jaw. The camera uses the head-roll link and tracks the lens. The practice cones are visual markers. Driving has no collision dynamics, simulated images are rendered locally, and its snapshot endpoint returns 503.</p>
+<p>The telemetry summary and picture-in-picture window share the existing dashboard state and Stop action. The detached window follows the selected duck or the whole flock. It opens no additional robot connection. Without Document Picture-in-Picture, the same readings stay on the page.</p>
+<p>The browser asks for the map, the distance sensor or the gamepad readout only while it shows them. The robot starts each of these streams when it is first needed and sends it until the link to the robot closes. The picture of the map stops a moment after nobody looks at it.</p>
+<p>The simulator includes two renders of each of eight voice-bank tags alongside the expression audio. A successful action returns the clip URL only to the tab that requested it. <strong>Mute</strong> applies to local playback. The board generates its own voice from its hardware identity. To rebuild the preview files with Rust 2024 support, run <code>python3 scripts/bake_sounds.py /path/to/microduck</code> using the <a href="../research/">pinned source</a>.</p>
+<h2 id="strands">Strands<a class="headerlink" href="#strands" title="Permanent link">#</a></h2>
+<p><code>app/agent.py</code> creates a Strands agent per turn with the current status and a bounded conversation window. It uses the <a href="https://strandsagents.com/docs/user-guide/concepts/tools/python-tools/">Strands tool API</a>. The offline model parses a small command vocabulary. <code>app/providers.py</code> builds the adapter for Anthropic, OpenAI, Google Gemini, Amazon Bedrock, Ollama or an OpenAI-compatible server. A change applies to the next message. The tool set is the same.</p>
+<p><code>app/generation.py</code> maps model IDs to request settings. The dashboard requests the largest known output budget for the streaming API. It uses <a href="https://developers.openai.com/api/docs/models/">OpenAI model limits</a>, <a href="https://ai.google.dev/gemini-api/docs/thinking">Gemini thinking levels</a>, Strands model metadata and the <a href="https://platform.claude.com/docs/en/api/models/retrieve">Claude model API</a>. <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_InferenceConfiguration.html">Bedrock Converse</a> can set the model maximum itself. <a href="https://docs.ollama.com/capabilities/thinking">Ollama</a> advertises thinking controls through <code>/api/show</code> and receives <code>num_predict=-1</code>. Unknown models use server defaults where the API allows it. The dashboard stores reasoning and detail preferences by provider, server URL and model ID. Choosing <strong>Provider default</strong> omits the reasoning override. The provider can count reasoning against the output budget.</p>
+<p><code>app/conversation.py</code> pairs the SDK’s completed <code>toolUse</code> and <code>toolResult</code> blocks by <code>toolUseId</code>. The browser receives text deltas, tool starts, results and opaque references to pictures. The <a href="https://github.com/strands-agents/harness-sdk/blob/main/strands-py/src/strands/types/_events.py">Strands event definitions</a> distinguish model messages from tool result messages. What the model shares of its reasoning comes as a part of the type <code>reasoning</code> before the words or the tool it led to, and Talk folds it up. It is saved with the answer. The log that other agents read does not have it. OpenAI is asked for a summary of it (<code>openai_model</code> in <code>app/providers.py</code>), and an account that gets none is not asked again for an hour. Claude is asked with <code>display: summarized</code> and Gemini with <code>include_thoughts</code>. Partial input deltas stay out of the UI.</p>
+<p>SQLite stores the full message. <code>chat_parts</code> preserves the order of interleaved text, tool details and frame references. A plain reply only needs its activity row. Each stream event renews the idle deadline. The dashboard accepts up to 16 MiB per chat or run review request and 64 KiB for other HTTP requests. Deleting an activity row also removes its parts. The prompt builder reads text rows only. Camera bytes for chat and voice live in a 24 MiB process cache. Owner requests can fetch a picture for up to 15 minutes. Restarting the server clears the cache. Markdown renders as Preact elements with HTTP or HTTPS links. HTML stays literal except for line breaks. Incomplete delimiters are repaired only for the streaming preview. Remote pictures in Markdown require a click to open.</p>
+<p>Each provider keeps its own model and key. The Anthropic, OpenAI and Gemini addresses are fixed. Changing the base URL of a compatible server drops its saved key. Plain HTTP is limited to local network names and addresses, and link-local addresses are refused.</p>
+<table role="table" data-shape="pair">
+<thead>
+<tr role="row">
+<th role="columnheader">Tool</th>
+<th role="columnheader">Scope</th>
+</tr>
+</thead>
+<tbody>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_status</code></td>
+<td role="cell" data-label="Scope">Battery, temperatures, connection, posture, moves and motion restrictions.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_stop</code></td>
+<td role="cell" data-label="Scope">Zero twist, end games and combos, and forget what waits.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_get_up</code></td>
+<td role="cell" data-label="Scope">Stand a fallen duck back up, or start one that has not started. Motion, the switches for gestures and moves and the Thinker's <strong>May gesture</strong> have to be on, and nobody may have pressed Stop since the answer began.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_look</code>, <code>duck_expression</code>, <code>duck_sound</code>, <code>duck_light</code></td>
+<td role="cell" data-label="Scope">One gesture.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_play</code>, <code>duck_photo</code></td>
+<td role="cell" data-label="Scope">Start or end a game, or take a photo.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_look_at</code></td>
+<td role="cell" data-label="Scope">Turn the head, or the whole duck, to one or more AprilTags by name or number, until the camera has each in the middle.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_volume</code></td>
+<td role="cell" data-label="Scope">How loud the duck is.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_idle</code></td>
+<td role="cell" data-label="Scope">Whether a real duck glances around while idle, or keeps its head still.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_report</code></td>
+<td role="cell" data-label="Scope">Health, lifetime, software, gamepad, policies or map in the robot's own words.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_beak</code></td>
+<td role="cell" data-label="Scope">Move the beak along points in time, beside whatever else the duck does or together with steps. After a move that went down to the floor it reports when and where the beak was, and whether it holds something.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_lidar</code></td>
+<td role="cell" data-label="Scope">How far away things are in front of the head: the nearest one, and the nearest in each ninth of what the distance sensor sees. <code>duck_camera</code> says the same with its newest picture.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_read_tag</code>, <code>duck_write_tag</code></td>
+<td role="cell" data-label="Scope">Ask for an NFC tag at the head, and read it or write a text on it. A tag that somebody holds there unasked starts <a href="../agents/#nfc-tags">an answer by itself</a>.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_perform</code></td>
+<td role="cell" data-label="Scope">A combo: a list of steps such as <code>walk forward 1</code>, <code>curious</code>, <code>go to kitchen</code>, <code>explore</code> or any learned move.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_map</code></td>
+<td role="cell" data-label="Scope">The duck's own map as a picture with a metre grid and as text with coordinates, with where the duck stands and its named places.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_go_to</code></td>
+<td role="cell" data-label="Scope">Walk to x, y on the map, or to a named place, around what the map shows and what the ToF sees on the way.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_explore</code></td>
+<td role="cell" data-label="Scope">Walk to the most promising edge of the map and look all around there, so the map grows.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_wander</code></td>
+<td role="cell" data-label="Scope">Switch the robot's own autonomy (<code>autod</code>) on or off. It roams, surveys so its map grows, naps, and chases a dot or its ball, until switched off.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_place</code></td>
+<td role="cell" data-label="Scope">Name the spot where the duck stands, or any x, y, or forget a name. A forgotten map forgets its places.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_sightings</code></td>
+<td role="cell" data-label="Scope">What a real duck's camera recognised, where on its map and when, with pictures on request. Needs agent camera access.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_find_moves</code></td>
+<td role="cell" data-label="Scope">Search published policies.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_learn_move</code></td>
+<td role="cell" data-label="Scope">Rehearse one and teach it.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_forget_move</code></td>
+<td role="cell" data-label="Scope">Remove a learned move.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_remember</code>, <code>duck_recall</code>, <code>duck_forget</code></td>
+<td role="cell" data-label="Scope">Save, search and delete what the ducks know. See <a href="#memory">Memory</a>.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_camera</code></td>
+<td role="cell" data-label="Scope">The current frame, or up to five from the last ten seconds, with the AprilTags in it by name and distance and what the detector recognised, in words and drawn on the picture. Off until allowed in Settings.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_record_video</code>, <code>duck_video_result</code></td>
+<td role="cell" data-label="Scope">Records as many seconds as asked from one real duck's camera at 4 fps, with sound from its own microphone while its audio bridge is connected and free. GPT-6.3 Astra then watches the clip through <code>video_read</code> and answers the agent's question. Recording runs in the background, so the agent can move the duck or talk meanwhile; <code>duck_video_result</code> returns the numbered video's answer when it is ready, and <code>wait</code> makes the recording call itself wait instead. It uses the saved model when that is Astra, otherwise Astra on a saved OpenAI key. Needs agent camera access. Every agent has it: chat, Telegram, voice calls and the Thinker's checks.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>duck_message</code></td>
+<td role="cell" data-label="Scope">The Thinker only: send the owner a Telegram message, with the current frame when photos are allowed, when something is worth interrupting them for.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>voice_say</code></td>
+<td role="cell" data-label="Scope">The Thinker only, while a voice call or the duck's audio bridge can speak for it: say something out loud at the next pause.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Tool"><code>set_chips</code></td>
+<td role="cell" data-label="Scope">Set the <a href="#suggestion-chips">suggestion chips</a> above the chat's text field. Every agent except Telegram's has it.</td>
+</tr>
+</tbody>
+</table>
+<p>Every tool that concerns a duck takes <code>name</code>: one name, several, or “all”. Without it the tool uses the ducks selected on the dashboard, or the only one. The model's tool list never contains the names of moves. They come from each duck's current state.</p>
+<p>No tools expose raw RPC, shell commands, the file system, URL fetching, power or arming. Tools for different ducks run in parallel. Those for one duck wait for each other, so a model can ask for several things at once. A call is bound to the originating tab and to the control generation of each duck when the turn began, so nothing starts after Stop. Hardware gestures require the duck's motion flag, operator confirmation and the gesture setting. Walking, sitting and moves require a second setting. The tool guard enforces these rules independent of the model prompt. An authenticated service request without a live peer can check status or stop.</p>
+<h3 id="moves">Moves<a class="headerlink" href="#moves" title="Permanent link">#</a></h3>
+<ul>
+<li><code>GET /api/moves/gallery</code> reads the <a href="https://pollen-robotics.com/data/microduck-policies.json">Pollen catalogue</a> with a ten-minute cache. On a failed refresh the last result is marked stale. The separate preview index and lazy video players let people watch clips before loading a manifest. The client can request the 50 Hz pose sequence from <code>POST /api/moves/rehearse?frames=true</code> for a local replay.</li>
+<li><code>app/library.py</code> lists public repositories that mention MicroDuck, reads their manifests and pins every file to a commit. All text from publishers is trimmed, shown as text and marked as written by strangers in the agent's prompt. Downloads are bounded and only follow redirects within Hugging Face.</li>
+<li><code>app/rehearse.py</code> runs one ONNX network in its own process with limits on time and memory and without the server's environment. It follows the robot's observation layout and 50 Hz loop, with Pollen's backlash model and the <a href="https://github.com/Rhoban/bam">BAM</a> servo friction model. A policy passes when the duck is upright after handing back to the official standing policy. If it lay on the floor before that, the move is marked <code>tipped</code>: people and agents are told, and nothing is refused.</li>
+<li><code>app/moves.py</code> teaches ducks. On a real one it calls <code>policy.fetch</code> with the pinned commit, <code>robot.setSkill</code>, and then waits until <code>robot.policies</code> confirms the reload. If someone replaces that file later, the move loses its passed rehearsal.</li>
+<li><code>app/steps.py</code> is the step grammar that the agent, the dashboard and the offline model share.</li>
+</ul>
+<h3 id="other-agents">Other agents<a class="headerlink" href="#other-agents" title="Permanent link">#</a></h3>
+<p><code>app/agents.py</code> supervises the Telegram listener and an independent Thinker for each duck. A Thinker starts with its controller and stops on removal, replacement or shutdown. A failed one retries after 5 seconds, then waits longer each time up to 5 minutes.</p>
+<ul>
+<li><strong>Shared memory.</strong> Every message has a channel. A turn carries its own channel's history as messages, on Telegram only the talk with the person it answers. The <a href="#activity-log">activity log</a> and the <a href="#memory">notes</a> that fit the moment are in the system prompt as untrusted context. The log includes final observations, actions and voice transcripts. Internal prompts and model reasoning are excluded. Dashboard voice has a separate history window. A Thinker reads whose words each entry holds: its own spoken words, a person's or another duck's. Telegram’s <code>/clear</code> removes the earlier talk with the person who sent it from future context (<code>since.telegram:&lt;id&gt;</code>). OpenAI Realtime receives updated session instructions during a call. Other voice providers get the history at connection and can refresh it through <code>duck_recall</code>.</li>
+<li><strong>NFC tags</strong> (<code>app/scans.py</code>). The robot tells nobody about a tag except its own log. The program on the duck passes on the lines of <code>nfcd</code> that name a tag, over the connection for its networks, and the dashboard reads them. The duck chirps when a tag is for its agent, and one turn of the chat agent starts as a visitor named “NFC tag”, with <code>voice_say</code> when the duck can speak. One turn runs at a time, and of the tags that come meanwhile only the last one counts.</li>
+<li><strong>Telegram</strong> (<code>app/telegram.py</code>) uses long polling, so it needs no public webhook. Only numeric user IDs that redeemed a one-time link are answered, in private chats. <code>/stop</code> can name ducks. The update offset is saved before a message is handled, so a restart never repeats a request. Commands and chats run beside the loop that receives messages, so Stop never waits for one. Stop works even for late messages. Others older than two minutes are declined. The owner is whoever connected to an empty list. <code>telegram.owner</code> keeps their ID when they are removed, so that no friend moves up. Until they connect again, the Thinker has nobody to write to.</li>
+<li><strong>Thinker</strong> (<code>app/thinker.py</code>) defaults to a four-second interval for new background schedules. Existing active schedules retain their cadence. Slower options are 5, 15, 60 or 240 minutes. Checks can overlap across ducks. Each duck has a separate busy flag, timer and failure state. Its agent gets a view of one controller, so even an “all” tool request stays local to that duck. Gestures and movement, messages and photos each have a switch. It has every agent tool and lives as a character of its own: with people when they are there, up and about when they are not. Each turn begins with what the duck is in the middle of (<code>Thinker.moment</code>): what runs and who began it, who drives, the last stop, what it did lately and how that ended, and the plan it left itself in its last turn. An answer that begins with “Nothing new” stays out of the chat, and its rest is that plan.</li>
+<li><strong>Voice bridge</strong> (<code>app/voice_bridge.py</code>) lets a Thinker speak. <code>voice_say</code> leaves a line in the <code>voice_bridge</code> table of <code>memory.db</code>. The duck's own call takes it, or the dashboard's call when the duck has none, and sends it to the speech model as text input once nobody has spoken for a second. An urgent line skips that second and goes first. Neither interrupts anyone. The spoken reply is stored like any other, so the Thinker reads its own words at its next check. A line is handed out once and dropped after a minute. When no call is running, a duck with a connected audio bridge opens one that only speaks (<code>Devices.speak</code>). It has no tools, forwards no microphone sound to the speech model, and ends 20 seconds after its last line or as soon as someone starts a real call. If the provider refuses it, the duck stays silent for a minute. Without a call or a bridge the tool is absent and nothing is queued.</li>
+<li><strong>Voice</strong> (<code>app/voice.py</code>) runs a Strands <code>BidiAgent</code> for one browser call plus an independent agent per <a href="../duck-audio/">paired duck</a>. Each call acts for the person who started it. The duck’s name supplies the default motion target. The bridge receives audio and playback events only. The browser sends 16-bit PCM and plays the reply. It sends silence while the duck is speaking until someone is clearly louder. A session runs until someone ends it or the tab's control socket closes. It has no time limit. Speech models take no pictures from tools, so <code>duck_camera</code> asks the chat model to describe the frame, and <code>duck_map</code> and <code>duck_sightings</code> answer in text. An OpenAI call also gets the current picture of its real duck as it starts, with the tags and things in it by name, and again on a new connection (<code>Voice.shown</code>). It goes in as an item of the conversation and asks for no reply. It is sent only with agent camera access and when chat uses the same service, because people allowed pictures to go there. The prompt of a call says what the duck is in the middle of and what its Thinker is up to (<code>Thinker.situation</code>).</li>
+<li><strong>The talking beak</strong> (<code>app/lips.py</code>). The sound of a reply comes faster than it is spoken. So each twentieth of a second of it becomes an opening of the beak, kept with the time at which it will be heard. How loud the voice usually is sets the scale. <code>Controller.talk</code> decides whether the beak may go along, and nothing else of the duck counts as busy meanwhile.</li>
+</ul>
+<p>A game that a Thinker began, such as roaming, goes on between its turns (<code>Controller.roaming</code>). It needs no open dashboard. Driving, a move, a combination or a request to another agent ends it, as do Stop, a failed or switched-off Thinker and the switches for agent movement. A game that a person began is never the Thinker's own.</p>
+<p>Telegram and scheduled check-ins need no open dashboard. On hardware they can gesture while the duck's motion is on and agent gestures are allowed. A voice gesture is bound to the command generation in which the reply began.</p>
+<h3 id="suggestion-chips">Suggestion chips<a class="headerlink" href="#suggestion-chips" title="Permanent link">#</a></h3>
+<p>The chips above the chat's text field are set by the agents while they work (<code>app/suggest.py</code>). Each has a label and, when they differ, the full words it sends. A tap posts those words to the chat as if the person had typed them, so nothing gets around the rules for real ducks.</p>
+<ul>
+<li><strong>Shared.</strong> They lie in the <code>chips</code> table of <code>memory.db</code> per duck, and once for the screen that shows the whole flock. Chat, voice calls, each duck's own voice and the Thinkers read the same ones in their prompt and replace them with <code>set_chips</code>. Telegram's agent has no such tool, because nobody there sees the chips and that talk is private.</li>
+<li><strong>No request of their own.</strong> A model sets them in the same message as its answer, and the turn ends there (<code>LastWords</code> in <code>app/agent.py</code>). A look, a light, a sound or an expression beside the words ends it too when it worked (<code>ASIDES</code>). An OpenAI voice call reports the result without asking for another reply. A Thinker that answers with JSON, such as Astra, has a <code>chips</code> field instead of the tool, and <code>null</code> leaves the chips as they are. Gemini and Nova voice sessions always go on after a tool.</li>
+<li><strong>On the screens.</strong> <code>/ws</code> sends the owner a <code>chips</code> packet on connection, before the first <code>state</code>, and after each change: <code>{"type": "chips", "all": [], "ducks": {"duck": [{"label": "Go home", "say": "Walk back to your charger"}]}}</code>. A screen with exactly one duck chosen, open or the only one ticked, takes that duck's chips, else those in <code>all</code>. With several it takes <code>all</code>. With neither, a screen shows its own fixed suggestions. Guests get no packet and cannot chat.</li>
+<li><strong>Their time.</strong> A chip that somebody took is used up. The others go half an hour after they were set, with their duck, or with <code>DELETE /api/chips?duck=</code>.</li>
+<li><strong>What they say.</strong> One line of plain text, without control and invisible characters. A label over 60 characters is cut with an ellipsis, words over 500 make no chip, and a row has at most eight.</li>
+</ul>
+<p>Without a model, <code>suggest Battery? | Go home = Walk back to your charger</code> in the chat sets chips by hand, and <code>suggest</code> alone takes them away.</p>
+<h3 id="memory">Memory<a class="headerlink" href="#memory" title="Permanent link">#</a></h3>
+<p><code>app/memory.py</code> holds what every agent is told about learning, and saves and finds notes for all of them. <code>app/recall.py</code> is the search.</p>
+<ul>
+<li><strong>Saving.</strong> <code>duck_remember</code> takes one fact, who or what it is about, and in <code>replaces</code> the numbers of notes that it corrects or repeats. The first of those gets the new words and the others go. A fact that is known already is only confirmed. Like the chips, a note comes with the answer and costs no request of its own (<code>QUIET</code> in <code>app/agent.py</code>). An Astra turn has a <code>remember</code> field in its JSON answer.</li>
+<li><strong>The prompt.</strong> All notes are there while they fit into 5,000 characters. After that the important ones come first, then those that fit what is asked, the places nearby and what the camera saw lately, then the newest. Every note is one line with its number under a heading that says it is no request, so a saved text cannot pose as another part of the prompt.</li>
+<li><strong>Looking up.</strong> <code>duck_recall</code> searches notes, the activity table, places and sightings, or shows a stretch of time. A question comes with its answer. Hits are ordered by how many of the words they have, how rare those are and how new the row is.</li>
+<li><strong>The index.</strong> <code>recall.db</code> beside <code>memory.db</code> is a full-text index (SQLite FTS5). It is filled at start with whatever is missing, made anew when it is damaged, and can be deleted at any time. The words are folded first (small letters, no accents, ı as i) and found by the beginnings of their other forms, with Turkish and English endings taken off. Without FTS5 every row is compared instead. A search runs in a thread with connections of its own, so it never holds up the controls.</li>
+<li><strong>Private talk.</strong> <code>telegram_talk</code> holds with whom each row on Telegram was, and <code>notes.person</code> who alone gets a note back. Rows of an older version have no person unless only one ever wrote. Nobody finds those, and no agent on Telegram gets them.</li>
+<li>
+<p><strong>By itself.</strong> Besides what an agent saves, a trip writes down where something blocked its way (<code>Store.meet</code>), beside what the camera recognised.</p>
+</li>
+<li>
+<p><strong>Reflection.</strong> <code>app/reflection.py</code> has the chat model read what is new once a conversation has been quiet for 10 minutes, home and each person on Telegram apart. It has only the memory tools. How far each conversation was read is in the settings (<code>memory.read:</code>), and stretches from before the switch was on wait in <code>memory.skipped:</code> for <code>POST /api/memory/past</code>. That cuts them into pieces of 60,000 characters, or 12,000 for a model of unknown size. What failed is read again with the next conversation, not over and over.</p>
+</li>
+</ul>
+<p>The new columns and tables are added at start. An older version can still open the database.</p>
+<h3 id="activity-log">Activity log<a class="headerlink" href="#activity-log" title="Permanent link">#</a></h3>
+<p>Everything said and done is a row in the <code>activity</code> table, with its channel, duck and actor. Chat, voice, Telegram and each Thinker are one mind in different places, so each gets the same log in its prompt (<code>Store.shared</code>), with whose words or deeds each line holds. Only the agent on Telegram gets less: of what was written there, just the talk with the person it answers, and of the rest only what people did with a duck's controls. The owner's gets what was said at home too. The log has</p>
+<ul>
+<li>the last 12 things said or noticed on each channel, and by each duck for voice and the Thinker,</li>
+<li>the last six tool results of the agents there,</li>
+<li>the last six different things people did by hand, such as driving, a combo or a stop.</li>
+</ul>
+<p>The log is read again for every turn. It also reaches agents already at work: a voice call gets new instructions when it changes, and a chat, Telegram or Thinker turn finds what is new in its next tool result (<code>News</code> in <code>app/agent.py</code>). The log is information and never a request. The agents at home see the latest lines from Telegram too, and their prompt tells them not to pass private messages on.</p>
+<h3 id="live-interaction">Live interaction<a class="headerlink" href="#live-interaction" title="Permanent link">#</a></h3>
+<p>The owner can run several live Thinker sessions in a visible tab. Each duck has its own socket and media pipeline. Simulations and browser voice clone active input tracks. Ending one session releases only its tracks and resumes only its background schedule. <code>app/live_thinker.py</code> binds the session to the owner, tab, duck and control generation. It checks permissions and control state throughout capture. The browser must confirm a fresh challenge before each expression. A disconnect cancels pending work. A stop request pauses controls.</p>
+<p>With device capture enabled, <code>app/robot_thinker.py</code> gets JPEGs from the controller and PCM from the paired bridge. It samples four frames per second, converts speech input to 16 kHz and continues capturing while inference runs. Each clip begins where the last one ended, so no word falls between two turns: it holds 4 to 20 seconds, and a longer one is read with fewer pictures a second. While the camera pauses for up to 10 seconds, the Thinker listens on with the last picture and is told so. Live media is transient. Each turn also gets every tool of a scheduled check as an OpenAI function (<code>Hands</code> in <code>app/agent.py</code>), under the same permissions and control generation, after it has read the clip. Work with tools has no step limit. While one turn is busy with its tools, a second one without tools keeps watching, can speak, can stop the duck and hears new requests for the next turn. <code>heard</code> holds what people said to the duck. It becomes a row of the <code>voice</code> channel, like the words of a call, so Talk shows it and every agent knows. While a call runs, that call does this instead. The message of a turn may be empty and mostly is, <code>plan</code> is for the next turns, and only a message becomes a thought in the log. A turn opens with what came before it (<code>Thinker.moment</code>): the last words said out loud, what the duck did and what it told itself in the last ten minutes. It also says how long nobody saw or heard anything of it (<code>Thinker.pace</code>), whether the duck sits, how long it has been at one spot by its own count of its steps, and whether somebody holds it. Talk shows each turn as it goes on (<code>Thinker.begin</code>), and keeps no row for a quiet one: <code>mind</code> in the state of <code>/ws</code> grows with everything new, and the page then asks for the turns that it does not know to their end. OpenAI is asked for a summary of the reasoning (<code>astra.create</code>), as for the chat. Where the account does not get one, the Thinker goes on without it. The summary is folded up above the entry it led to, as a part of the type <code>reasoning</code>. Other agents do not get it. Without an owner holding controls, movement tools refuse and the closing gesture is observation or stop. That gesture requires the same armed owner, control generation, permission and available expression when the result arrives. The ordinary schedule pauses during device capture.</p>
+<p>The browser sends 16 kHz mono PCM in 250 ms packets. For simulation it includes a JPEG with each packet. For hardware the server pairs each packet with a fresh camera frame. The server keeps a rolling four-second window. It can analyze two windows concurrently and keep capturing while the duck speaks or moves. When both slots are occupied, the next free slot takes the newest window. Only the latest pending reaction can move the duck, and expressions run one at a time. Stop takes precedence over pending gestures.</p>
+<p><code>app/astra.py</code> uses <a href="https://developers.openai.com/api/docs/guides/tools-video-understanding">OpenAI’s client-side video reader</a> with <code>store=false</code>. The server returns requested frames and audio to OpenAI and includes the <a href="#activity-log">activity log</a> and saved notes. It requires both media types and a valid selection from the duck’s available expressions or stop. While the duck can speak, the same answer carries a <code>voice_say</code> line, which is empty when the duck stays silent. Gestures and spoken lines expire after 30 seconds. Live replies and accepted expressions appear in shared chat. The live media stays in memory. Run exports exclude live replies and panel media.</p>
+<p>The per-model <a href="https://developers.openai.com/api/docs/guides/fast-mode">Fast setting</a> sends <code>service_tier=fast</code> for both Strands Responses requests and client video reads. Project default omits the parameter. Standard sends <code>default</code>. A live reaction reports the service tier returned by the API, including a mixture of tiers when reads and the final reply run at different speeds.</p>
+<h2 id="api-reference">API reference<a class="headerlink" href="#api-reference" title="Permanent link">#</a></h2>
+<p>The browser uses session cookies. A trusted local integration may use an <code>Authorization: Bearer …</code> header with the owner token. A <a href="../phones/">paired phone</a>, such as one with the <a href="../ios-app/#how-it-works-for-the-curious">iPhone</a> or <a href="../android-app/#how-it-works-for-the-curious">Android app</a>, sends its own key the same way. Never put either in a URL. Requests to loopback on a deployed instance must send its public Host. Browser mutations and WebSocket upgrades must have the exact public Origin, unless they carry the owner token or a phone key.</p>
+<table role="table" data-shape="pair">
+<thead>
+<tr role="row">
+<th role="columnheader">Route</th>
+<th role="columnheader">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/health</code></td>
+<td role="cell" data-label="Purpose">Minimal process liveness.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/auth/status</code></td>
+<td role="cell" data-label="Purpose">Login state, display name and shell color.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST /api/auth/join</code></td>
+<td role="cell" data-label="Purpose">Open an invitation once.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/config</code> and <code>PUT /api/config</code></td>
+<td role="cell" data-label="Purpose">Read instance metadata or update personality, the agent switches and the model provider. <code>agent_moves</code>, <code>agent_camera</code>, <code>agent_tags</code> and <code>agent</code> stay as they are when left out.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>/api/ducks</code></td>
+<td role="cell" data-label="Purpose">List, add, change or remove ducks. A change to another robot (<code>robot_id</code>, or between simulated and real) drops what belonged to the old one, as a removal does (<code>Fleet.forget</code>). A new address drops nothing.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>/api/guests</code></td>
+<td role="cell" data-label="Purpose">List, invite or remove friends.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>PUT /api/guests/{key}</code></td>
+<td role="cell" data-label="Purpose">Change what a friend may do: <code>control</code>, <code>supervised</code> and <code>features</code> (<code>talk</code>, <code>voice</code>, <code>teach</code>, <code>map</code>, <code>photos</code>, <code>care</code>, <code>runs</code>, <code>agents</code>, <code>settings</code>, <code>log</code>). Their page connects again and reads its rights anew.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>/api/phones</code></td>
+<td role="cell" data-label="Purpose">List paired phones, show a one-time pairing code, or remove a phone.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST /api/phones/claim</code></td>
+<td role="cell" data-label="Purpose">Trade a pairing code for a phone key, once.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/moves/previews</code></td>
+<td role="cell" data-label="Purpose">Preview assets indexed by repository from Pollen’s <a href="https://huggingface.co/datasets/pollen-robotics/robot-previews">robot previews</a>, plus published replays.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/moves/gallery</code></td>
+<td role="cell" data-label="Purpose">All Pollen gallery cards, generation time and cache status.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/moves?q=</code></td>
+<td role="cell" data-label="Purpose">Search published policies. Pass <code>slot</code> and <code>mode</code> to search compatible slot replacements.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST /api/firmware/{duck}/report</code></td>
+<td role="cell" data-label="Purpose">Collect a local diagnostic file for the owner.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST /api/moves/rehearse</code> and <code>POST /api/moves</code></td>
+<td role="cell" data-label="Purpose">Rehearse a policy, or teach it to <code>ducks</code>.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>DELETE /api/moves/{duck}/{name}</code></td>
+<td role="cell" data-label="Purpose">Forget a move.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST /api/models</code></td>
+<td role="cell" data-label="Purpose">List a provider's models with a new or saved key.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST /api/models/options</code></td>
+<td role="cell" data-label="Purpose">Get available reasoning levels, output budget and saved preferences for a model without contacting a provider.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/firmware/{duck}</code> and <code>POST</code></td>
+<td role="cell" data-label="Purpose">What the Care page needs. Send <code>call</code>, <code>params</code> and <code>peer</code>. Returns <code>result</code>, or a <code>job</code> to ask for under <code>/jobs/{id}</code>.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST /api/firmware/{duck}/slot</code></td>
+<td role="cell" data-label="Purpose">Use a public policy in one of the robot's own slots.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/firmware/{duck}/photos/{name}</code></td>
+<td role="cell" data-label="Purpose">A photo that was fetched from the robot before.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/telemetry</code> or <code>/api/state</code></td>
+<td role="cell" data-label="Purpose">Current state, safety, readings, capabilities and controls. Add <code>?duck=</code> here and to the camera and recording routes to choose one.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/camera/snapshot</code></td>
+<td role="cell" data-label="Purpose">One fresh JPEG or 503.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/camera/stream</code></td>
+<td role="cell" data-label="Purpose">Multipart JPEG for compatible authenticated clients.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/log?after=0</code></td>
+<td role="cell" data-label="Purpose">Recent activity, oldest first.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/chat/history?before=0&amp;after=0</code></td>
+<td role="cell" data-label="Purpose">Shared messages between exclusive row IDs with ordered text, tool calls, results and picture references.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/chat/images/{key}</code></td>
+<td role="cell" data-label="Purpose">A temporary picture for the owner. Expired previews return 404.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>DELETE /api/chips?duck=</code></td>
+<td role="cell" data-label="Purpose">Take away the <a href="#suggestion-chips">suggestion chips</a> that a screen with this duck shows, or without <code>duck</code> those for the whole flock.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST /api/chat</code> or <code>/api/chat/stream</code></td>
+<td role="cell" data-label="Purpose">Supply <code>message</code>, optional same-session <code>peer</code> and optional <code>picture</code>. Streaming emits NDJSON events. The last one is <code>done</code>, with the <code>id</code> of the saved answer when an agent gave it, or <code>error</code>, with <code>unsent: true</code> when the message was not taken. Up to four messages are answered side by side.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST /api/control/stop</code></td>
+<td role="cell" data-label="Purpose">Independent stop request, for all ducks or the listed <code>ducks</code>. <code>source</code> names the control that sent it in the activity log. <code>release: true</code> also switches motion off.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/agents</code></td>
+<td role="cell" data-label="Purpose">Voice, Telegram, <code>thinkers</code> keyed by duck ID, settings and the newest 300 notes, with <code>notes_total</code>. Each note has <code>id</code>, <code>ts</code>, <code>text</code>, <code>about</code>, <code>confirmed</code>, <code>channel</code>, <code>duck</code>, <code>important</code> and <code>private</code>, the name of the person on Telegram who alone gets it back. <code>max_notes</code> is always above the total, for apps that knew a limit. Keys and tokens are never included.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>PUT /api/agents/{voice,telegram}</code></td>
+<td role="cell" data-label="Purpose">Change the voice provider or Telegram settings.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>PUT /api/agents/thinker/{slug}</code></td>
+<td role="cell" data-label="Purpose">Set one schedule, device capture and gesture permissions.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>PUT /api/agents/thinker/{slug}/on</code></td>
+<td role="cell" data-label="Purpose"><code>on</code> switches this duck's Thinker on as it was the last time, or off. Refused with 409 until it was on once through the request above.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/agents/thinker/{slug}/turns?after=</code></td>
+<td role="cell" data-label="Purpose">Its last 40 turns, or those after a turn's <code>id</code>, also the one that goes on. Each has <code>id</code>, <code>ts</code>, <code>plan</code>, <code>over</code>, <code>row</code>, the ID of its row in the chat or 0, and <code>parts</code> like an answer of the chat: <code>frames</code>, <code>reasoning</code>, <code>tool</code> and <code>text</code>.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST /api/agents/telegram/link</code></td>
+<td role="cell" data-label="Purpose">Create the one-time link for a new person.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST /api/agents/telegram/people</code></td>
+<td role="cell" data-label="Purpose">Allow somebody by <code>id</code>, their Telegram user ID, or change who they are here. <code>name</code> and <code>owner</code> are optional. <code>strangers</code> in <code>GET /api/agents</code> lists who wrote lately without being allowed.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST /api/agents/thinker/{slug}/now</code></td>
+<td role="cell" data-label="Purpose">Ask this duck for an immediate scheduled check.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET /api/notes?q=&amp;page=1&amp;size=50</code></td>
+<td role="cell" data-label="Purpose">One page of the notes, the newest first or those that fit <code>q</code>, best first. Returns <code>notes</code>, <code>found</code>, <code>total</code>, <code>page</code> and <code>more</code>.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>GET</code> and <code>PUT /api/memory</code></td>
+<td role="cell" data-label="Purpose">Whether the ducks learn after each conversation, and turn it on or off with <code>reflect</code>. <code>GET</code> also counts in <code>unread</code> the model requests that learning from the past takes.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST</code> and <code>DELETE /api/memory/past</code></td>
+<td role="cell" data-label="Purpose">Start or stop learning from the past. <code>memory</code> in <code>/api/agents</code> has <code>past</code>, <code>piece</code> and <code>pieces</code> meanwhile, and <code>error</code> when something failed.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>POST /api/notes</code>, <code>PUT</code> and <code>DELETE /api/notes/{id}</code></td>
+<td role="cell" data-label="Purpose">Add, correct or forget a note. Send <code>text</code>, and optionally <code>about</code> and <code>important</code>. <code>PUT</code> also takes <code>private: false</code>, which opens a private note to everyone, and returns the note.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>/api/runs</code></td>
+<td role="cell" data-label="Purpose">The owner's <a href="../dataset/">runs</a>. Use <code>/settings</code> for capture options, <code>/export</code> for ZIP downloads, <code>/hub</code> for manual sync and progress, and <code>/{id}</code> for replay, review and deletion.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>/api/recordings</code></td>
+<td role="cell" data-label="Purpose">List and start recordings. Add <code>/stop</code> to finish, or an ID to read or delete one.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>WS /ws/thinker</code></td>
+<td role="cell" data-label="Purpose">Start a live interaction with a tab ID, duck, control generation and turn interval. Send microphone packets with optional simulation video and confirm each pending expression.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>/api/agents/device</code></td>
+<td role="cell" data-label="Purpose">Owners can download <code>/bridge</code>, pair a duck, start and end a call or revoke a pairing.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>WS /ws/duck-wifi/{slug}</code></td>
+<td role="cell" data-label="Purpose">Outbound connection of the program that keeps a duck's Wi-Fi networks, with the same pairing key. It carries network names, their order and new passwords. The dashboard stores none of them. It is also where the dashboard asks a duck on another network to come.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>WS /ws/duck-road/{slug}</code></td>
+<td role="cell" data-label="Purpose">One connection that such a duck opened when it was asked, with the pairing key and the ticket of that request. It carries one port of the robot's gateway, or the packets of picture and commands.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>WS /ws/duck-audio/{slug}</code></td>
+<td role="cell" data-label="Purpose">Outbound duck bridge connection using a device-specific pairing key. The dashboard opens the audio path after an owner starts a call.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>WS /ws/voice</code></td>
+<td role="cell" data-label="Purpose">Send the tab identity, then microphone samples. Returns speech as binary and events as JSON.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>WS /ws</code></td>
+<td role="cell" data-label="Purpose">State of every visible duck at 15 Hz, and commands. <code>to</code> maps each duck to the generation and stamp last seen. <code>{"watch": ["map"]}</code> adds a sense. A command over 4 KiB, such as a combo of 200 steps, is refused with a reason. The socket closes for more than 64 KiB, or for more than five of those within 10 seconds. The owner also gets the <a href="#suggestion-chips">suggestion chips</a>.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Route"><code>WS /ws/video?duck=</code></td>
+<td role="cell" data-label="Purpose">Send <code>next</code> for the next fresh JPEG in a binary frame. Send <code>tags</code> for a JSON header followed by its JPEG. The header carries <code>frame_time</code> (server monotonic seconds at camera receipt), <code>frame_age_ms</code>, <code>wait_ms</code> spent waiting on the server, <code>unavailable</code> for detector failure and the same optional <a href="../dataset/#check-the-printed-lane"><code>apriltags</code> reading as a run</a>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="validation">Validation<a class="headerlink" href="#validation" title="Permanent link">#</a></h2>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>make<span class="w"> </span>install
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>frontend<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npx<span class="w"> </span>playwright<span class="w"> </span>install<span class="w"> </span>chromium<span class="o">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>make<span class="w"> </span>check
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>make<span class="w"> </span>lint<span class="w">               </span><span class="c1"># ruff and Prettier</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>make<span class="w"> </span>media<span class="w">              </span><span class="c1"># peers using in-memory datagrams</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>make<span class="w"> </span>webrtc<span class="w">             </span><span class="c1"># adds UDP loopback</span>
+</code></pre></div>
+<ul>
+<li><code>make test</code> builds the frontend and runs pytest plus Node model checks. It tests the Noise handshake with a responder, WebSocket framing, signalling transcripts, video processing, RPC refusals, simulated motion, session and access rules, Strands tools, profile isolation and mocked Cloudflare operations. The Bedrock test runs Strands with the actual AWS SDK input schema and simulated API responses. No AWS credentials or model invocations are needed. Moves run real MuJoCo rehearsals of small networks from an in-memory Hugging Face. Voice runs the actual Strands OpenAI adapter against a scripted socket. Telegram uses an in-memory Bot API. Async tests run on the clock in <code>tests/clock.py</code>, which stands still while code runs and jumps ahead when everything waits. A slow computer then changes nothing. Tests that start a process or open a socket use <code>run_async_live</code> and real time.</li>
+<li><code>make e2e</code> uses Chromium, a virtual WebAuthn authenticator and temporary FastAPI apps over an in-process test bridge. Two suites use a clearly labeled hardware-shaped fixture. One tests camera loss with a video pattern. The other opens every Care topic against the sample answers, with and without Bluetooth. A further one plays the games and looks at the map and the distance sensor. Another onboards two more ducks, drives them together, learns a move and lets a friend join from a second browser. Voice uses Chromium's artificial microphone. No credentials, real board, DNS or listening TCP port are needed, and the browser cannot resolve real hosts. Screenshots go to <code>frontend/test-results/</code>. On a restricted macOS test worker that cannot start Chromium helpers, use <code>DUCK_SINGLE_PROCESS=1 make e2e</code>.</li>
+<li><code>make media</code> runs two real aiortc peers with their datagrams delivered in memory. This exercises the Noise handshake, encrypted WebSocket signaling, offer/answer, ICE, DTLS, H.264, a rotated JPEG, telemetry, a Strands gesture, manual drive and an acknowledged Stop. The board and its signaling service are local fixtures. We pin aiortc 1.17.2 for the <a href="https://aiortc.readthedocs.io/en/stable/changelog.html">DTLS record handling fix</a> needed with cryptography 51.</li>
+<li><code>make webrtc</code> runs this test and repeats the exchange over UDP on 127.0.0.1. It requires permission to bind sockets. Neither test needs a robot, an external STUN server or cloud credentials.</li>
+<li><code>make protocol MICRODUCK=../microduck</code> uses Cargo and the <a href="../research/">pinned Rust sources</a>. It submits dashboard RPC packets to Pollen’s parser, including every sound, expression and game and every call on the Care page. It checks which link the robot allows each call on, runs the Bluetooth handshake against Pollen's own code, and compares our sample answers with what Pollen's types would send. It also sends the serializer’s normal state packet through the dashboard decoder. The optional <code>move.limited_by</code> field is absent when empty.</li>
+<li>The GitHub workflow runs the above plus Compose validation and a container smoke test. The simulator, test gateway and local peer do not establish compatibility with the particular firmware shipped on a board. Complete the <a href="../deployment/#connect-a-real-duck">commissioning procedure</a> on delivery.</li>
+<li>For live frontend development, use <code>make dev-api</code> and <code>cd frontend &amp;&amp; npm run dev</code> in separate terminals. Open <code>http://127.0.0.1:5173</code>.</li>
+</ul>
+<h3 id="rebuild-the-model">Rebuild the model<a class="headerlink" href="#rebuild-the-model" title="Permanent link">#</a></h3>
+<p>The prebuilt model is checked in. For a reproducible rebuild, use <a href="https://github.com/pollen-robotics/microduck_rl/tree/1e79c29c97d8b38aee9eefde77a545860ba7658e">MicroDuck RL at the pinned revision</a>, install NumPy and SciPy into a Python environment, run <code>npm ci</code> in <code>frontend</code>, then run</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python<span class="w"> </span>scripts/bake_model.py<span class="w"> </span>/path/to/microduck_rl/src/mjlab_microduck/robot/microduck
+</code></pre></div>
+<p>The script indexes STL vertices, smooths within creases, samples ambient occlusion, quantizes geometry and runs Meshoptimizer with error limits for the visible shells. Check the result with <code>make test</code>. The <a href="../project/credits/">asset credits</a> list the source licenses and modifications.</p>
+<p>The physics model is checked in too. Rebuild it with <code>python scripts/bake_physics.py</code> and the same folder of <a href="https://github.com/pollen-robotics/microduck_rl/tree/5cb94acc14fdaeca0e0e2b20e076b18761db0aaf">revision 5cb94ac</a>.</p>
+<p class="edit"><a href="https://github.com/cagataycali/quack-the-microduck/edit/main/docs/architecture.md" rel="edit">Edit this page</a></p>
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+  
+        <footer class="md-footer">
+  
+  
+  <nav class="next" aria-label="Footer">
+    
+    <a class="next__on" href="../reference/tools/" rel="next">
+      <span class="next__words">
+        <span>Next</span>
+        <b>Agent tools</b>
+        <em>Every tool the agents can use, with the words the model reads.</em>
+      </span>
+      
+    </a>
+    
+    
+    <a class="next__back" href="../troubleshooting/" rel="prev">Previous: Troubleshooting</a>
+    
+  </nav>
+  
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Quack the MicroDuck · <a href="https://github.com/cagataycali/quack-the-microduck/blob/main/LICENSE">MIT licensed</a> · the duck's 3D shape in screenshots and clips is <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> by Pollen Robotics · an independent project, not made, endorsed or supported by Pollen Robotics
+    </div>
+  
+  
+</div>
+      
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/cagataycali/quack-the-microduck" target="_blank" rel="noopener" title="Quack the MicroDuck on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://huggingface.co/cagataydev" target="_blank" rel="noopener" title="MicroDuck moves on Hugging Face" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12.025 1.13c-5.77 0-10.449 4.647-10.449 10.378 0 1.112.178 2.181.503 3.185.064-.222.203-.444.416-.577a.96.96 0 0 1 .524-.15c.293 0 .584.124.84.284.278.173.48.408.71.694.226.282.458.611.684.951v-.014c.017-.324.106-.622.264-.874s.403-.487.762-.543c.3-.047.596.06.787.203s.31.313.4.467c.15.257.212.468.233.542.01.026.653 1.552 1.657 2.54.616.605 1.01 1.223 1.082 1.912.055.537-.096 1.059-.38 1.572.637.121 1.294.187 1.967.187.657 0 1.298-.063 1.921-.178-.287-.517-.44-1.041-.384-1.581.07-.69.465-1.307 1.081-1.913 1.004-.987 1.647-2.513 1.657-2.539.021-.074.083-.285.233-.542.09-.154.208-.323.4-.467a1.08 1.08 0 0 1 .787-.203c.359.056.604.29.762.543s.247.55.265.874v.015c.225-.34.457-.67.683-.952.23-.286.432-.52.71-.694.257-.16.547-.284.84-.285a.97.97 0 0 1 .524.151c.228.143.373.388.43.625l.006.04a10.3 10.3 0 0 0 .534-3.273c0-5.731-4.678-10.378-10.449-10.378M8.327 6.583a1.5 1.5 0 0 1 .713.174 1.487 1.487 0 0 1 .617 2.013c-.183.343-.762-.214-1.102-.094-.38.134-.532.914-.917.71a1.487 1.487 0 0 1 .69-2.803m7.486 0a1.487 1.487 0 0 1 .689 2.803c-.385.204-.536-.576-.916-.71-.34-.12-.92.437-1.103.094a1.487 1.487 0 0 1 .617-2.013 1.5 1.5 0 0 1 .713-.174m-10.68 1.55a.96.96 0 1 1 0 1.921.96.96 0 0 1 0-1.92m13.838 0a.96.96 0 1 1 0 1.92.96.96 0 0 1 0-1.92M8.489 11.458c.588.01 1.965 1.157 3.572 1.164 1.607-.007 2.984-1.155 3.572-1.164.196-.003.305.12.305.454 0 .886-.424 2.328-1.563 3.202-.22-.756-1.396-1.366-1.63-1.32q-.011.001-.02.006l-.044.026-.01.008-.03.024q-.018.017-.035.036l-.032.04a1 1 0 0 0-.058.09l-.014.025q-.049.088-.11.19a1 1 0 0 1-.083.116 1.2 1.2 0 0 1-.173.18q-.035.029-.075.058a1.3 1.3 0 0 1-.251-.243 1 1 0 0 1-.076-.107c-.124-.193-.177-.363-.337-.444-.034-.016-.104-.008-.2.022q-.094.03-.216.087-.06.028-.125.063l-.13.074q-.067.04-.136.086a3 3 0 0 0-.135.096 3 3 0 0 0-.26.219 2 2 0 0 0-.12.121 2 2 0 0 0-.106.128l-.002.002a2 2 0 0 0-.09.132l-.001.001a1.2 1.2 0 0 0-.105.212q-.013.036-.024.073c-1.139-.875-1.563-2.317-1.563-3.203 0-.334.109-.457.305-.454m.836 10.354c.824-1.19.766-2.082-.365-3.194-1.13-1.112-1.789-2.738-1.789-2.738s-.246-.945-.806-.858-.97 1.499.202 2.362c1.173.864-.233 1.45-.685.64-.45-.812-1.683-2.896-2.322-3.295s-1.089-.175-.938.647 2.822 2.813 2.562 3.244-1.176-.506-1.176-.506-2.866-2.567-3.49-1.898.473 1.23 2.037 2.16c1.564.932 1.686 1.178 1.464 1.53s-3.675-2.511-4-1.297c-.323 1.214 3.524 1.567 3.287 2.405-.238.839-2.71-1.587-3.216-.642-.506.946 3.49 2.056 3.522 2.064 1.29.33 4.568 1.028 5.713-.624m5.349 0c-.824-1.19-.766-2.082.365-3.194 1.13-1.112 1.789-2.738 1.789-2.738s.246-.945.806-.858.97 1.499-.202 2.362c-1.173.864.233 1.45.685.64.451-.812 1.683-2.896 2.322-3.295s1.089-.175.938.647-2.822 2.813-2.562 3.244 1.176-.506 1.176-.506 2.866-2.567 3.49-1.898-.473 1.23-2.037 2.16c-1.564.932-1.686 1.178-1.464 1.53s3.675-2.511 4-1.297c.323 1.214-3.524 1.567-3.287 2.405.238.839 2.71-1.587 3.216-.642.506.946-3.49 2.056-3.522 2.064-1.29.33-4.568 1.028-5.713-.624"/></svg>
+    </a>
+  
+</div>
+      <p class="built">Built on 2026-12-25 from <a href="https://github.com/cagataycali/quack-the-microduck/commit/bfe7abbbf5f73a9d40c8417f98fc2667033f3184">bfe7abb</a></p>
+    </div>
+  </div>
+</footer>
+      
+  
+
+
+<nav class="words" aria-label="Drive, Talk, Teach, Roam">
+  <div class="words__bar">
+    
+    <a href="../dashboard/">Drive</a>
+    
+    <a href="../agents/">Talk</a>
+    
+    <a href="../moves/">Teach</a>
+    
+    <a href="../roam/">Roam</a>
+    
+  </div>
+  
+  <button class="words__more" type="button" popovertarget="sections" aria-label="On this page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+  </button>
+  
+</nav>
+
+<nav class="sheet" id="sections" popover aria-label="On this page">
+  <p>On this page</p>
+  <ul>
+    <li><a href="#access-and-storage">Access and storage</a></li><li><a href="#control">Control</a></li><li><a href="#device-and-media">Device and media</a></li><li><a href="#strands">Strands</a></li><li><a href="#api-reference">API reference</a></li><li><a href="#validation">Validation</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.footer", "toc.follow", "content.code.copy", "content.action.edit", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../js/docs.js"></script>
+      
+    
+  </body>
+</html>
