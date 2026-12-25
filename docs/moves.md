@@ -25,11 +25,11 @@ To find them in the dashboard, open **Find moves → All moves** and type `cagat
 
 ## Watch it, then teach it
 
-1. **Find it.** Open **Teach** and choose **Find moves**. You can also ask: “find moves hop”.
+1. **Find it.** Open **Teach**. **Something new**, at the top, shows three moves from the gallery, others every day. Press one, or **Find moves** for all of them. You can also ask: “find moves hop”.
 2. **Rehearse** plays the move in physics on the dashboard, and says how long it takes and whether the duck stays on its feet. Nothing is installed, and the robot gets nothing.
 3. **Teach Duck** teaches it to the ticked ducks under its published name. **Do it now** runs it.
 
-From then on the move is under **Teach**, in combos and in conversation: “Sky, crab walk”. Press it there to see its rehearsal again before **Do it**. Learned moves stay after a restart, newest first. **Forget this move…** on the move's page removes one. Moves without a fixed length run until told otherwise, so they also ask for seconds and a command.
+From then on the move is under **Teach**, in combos and in conversation: “Sky, crab walk”. Press it there to see its rehearsal again before **Do it**. Learned moves stay after a restart, newest first. **Forget this move…** on the move's page removes one, and **Tidy up…** below the list removes several. A real duck has to stand or sit still with **Motion** on for that, and takes a few seconds for each. What came with the robot stays. Moves without a fixed length run until told otherwise, so they also ask for seconds and a command.
 
 ??? note "What happens when you teach a move"
     1. The dashboard downloads the network at one exact commit.

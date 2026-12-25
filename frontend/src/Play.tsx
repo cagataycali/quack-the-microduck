@@ -17,6 +17,13 @@ type Kind = {
   real?: boolean
   icon?: 'gamepad'
 }
+const follow: Kind = {
+  label: 'Follow me',
+  about: 'Walks after the person it sees',
+  name: 'follow',
+  walks: 'after the person it sees',
+  real: true,
+}
 const wander: Kind = {
   label: 'Wander',
   about: 'Goes where it likes, looks around and naps',
@@ -38,13 +45,6 @@ const kinds: Kind[] = [
     walks: 'after a dot on the floor',
   },
   { label: 'Theremin', about: 'Plays notes when a hand is at its beak', name: 'theremin' },
-  {
-    label: 'Follow me',
-    about: 'Walks after the person it sees',
-    name: 'follow',
-    walks: 'after the person it sees',
-    real: true,
-  },
   {
     label: 'Gamepad ball',
     about: 'Puts the kicks on its gamepad’s bumpers',
@@ -171,9 +171,25 @@ export function Playing({ robot, notify }: GameProps) {
   )
 }
 
-/** What a duck can do by itself: find its own way, and play. */
-export function Play({ robot, cfg, notify }: GameProps & { cfg: Access }) {
+type Tile = {
+  label: string
+  about: string
+  icon: IconName
+  can: boolean
+  on: boolean
+  press: () => void
+}
+
+/** What to press for it. A duck that sits gets up first. */
+function useStarts({ robot, notify }: GameProps) {
   const [pending, setPending] = useState(false)
+  const { targets } = robot
+  const able = (kind: Kind) => (d: Duck) =>
+    ready(d) &&
+    (!kind.real || d.mode === 'robot') &&
+    !(d.locomotion === 'roller' && kind.name === 'solo') &&
+    !running(kind)(d)
+  const photographers = (d: Duck) => ready(d) && d.mode === 'robot'
   async function act(
     action: string,
     params: Record<string, string | boolean>,
@@ -182,123 +198,126 @@ export function Play({ robot, cfg, notify }: GameProps & { cfg: Access }) {
     if (pending) return
     setPending(true)
     try {
-      notify(await robot.send(action, params, which))
+      if (await robot.onFeet(which)) notify(await robot.send(action, params, which))
     } catch (error) {
       notify(err(error))
     } finally {
       setPending(false)
     }
   }
-  const { targets } = robot
-  const mapped = can(cfg, 'map') ? robot.focus : null
-  const able = (kind: Kind) => (d: Duck) =>
-    ready(d) &&
-    d.seat !== true &&
-    (!kind.real || d.mode === 'robot') &&
-    !(d.locomotion === 'roller' && kind.name === 'solo') &&
-    !running(kind)(d)
-  const photographers = (d: Duck) => ready(d) && d.mode === 'robot' && d.seat !== true
   async function start(kind: Kind) {
+    const ducks = targets.filter(able(kind))
+    const up = ducks.some(d => d.seat) ? 'stand up and ' : ''
     if (
       kind.walks &&
       !(await floorIsClear(
-        targets.filter(able(kind)),
-        `walk without you ${kind.walks}, until you end it, press Stop or close this page`,
+        ducks,
+        `${up}walk without you ${kind.walks}, until you end it, press Stop or close this page`,
       ))
     )
       return
     void act('play', { name: kind.name, on: true, alone: !!kind.alone }, able(kind))
   }
-  const tile = (
-    label: string,
-    about: string,
-    icon: IconName,
-    can: boolean,
-    on: boolean,
-    press: () => void,
-  ) => (
-    <button key={label} class={'tile' + (on ? ' playing' : '')} disabled={pending || !can} onClick={press}>
-      <Icon name={icon} size={20} />
-      <b>{label}</b>
-      <small>{about}</small>
-    </button>
-  )
-  const game = (kind: Kind) =>
-    tile(
-      kind.label,
-      kind.about,
-      kind.icon ?? symbols[kind.name],
-      targets.some(able(kind)),
-      targets.some(d => inGame(d) && running(kind)(d)),
-      () => void start(kind),
-    )
+  const game = (kind: Kind): Tile => ({
+    label: kind.label,
+    about: kind.about,
+    icon: kind.icon ?? symbols[kind.name],
+    can: targets.some(able(kind)),
+    on: targets.some(d => inGame(d) && running(kind)(d)),
+    press: () => void start(kind),
+  })
+  const photo: Tile = {
+    label: 'Take a photo',
+    about: 'Poses, counts down and keeps the picture',
+    icon: 'capture',
+    can: targets.some(photographers),
+    on: targets.some(d => d.control.effect === 'photo'),
+    press: () => void act('photo', {}, photographers),
+  }
+  return { pending, game, photo, real: targets.some(d => d.mode === 'robot') }
+}
+
+const Tiles = ({ tiles, pending }: { tiles: Tile[]; pending: boolean }) => (
+  <div class="tiles">
+    {tiles.map(({ label, about, icon, can, on, press }) => (
+      <button
+        key={label}
+        class={'tile' + (on ? ' playing' : '')}
+        disabled={pending || !can}
+        onClick={press}
+      >
+        <Icon name={icon} size={20} />
+        <b>{label}</b>
+        <small>{about}</small>
+      </button>
+    ))}
+  </div>
+)
+
+/** What people come here for: the duck goes with them, or its own way. */
+export function Alone({ robot, cfg, notify }: GameProps & { cfg: Access }) {
+  const { pending, game, real } = useStarts({ robot, notify })
+  const mapped = can(cfg, 'map') ? robot.focus : null
   const step = (name: string) => mapped?.control.combo?.steps[mapped.control.combo.at] === name
   const trip = mapped && trips(mapped, robot, notify)
   const roams = !!mapped && ready(mapped) && !!mapped.map?.seen
-  // The panel's first button already says “Let it look around”.
+  // The first button below already says “Let it look around”.
   const knows = !!mapped && !looksFirst(doing(mapped, robot.grids[mapped.id]).kind)
+  const seated = robot.targets.filter(d => ready(d) && d.seat).map(d => d.name)
   return (
-    <>
-      <section class="section alone">
-        <div class="section-head">
-          <h2>On its own</h2>
-        </div>
-        {targets.some(d => d.seat) && (
-          <div class="seated">
-            <p class="hint">A sitting duck cannot walk or play.</p>
-            <button
-              class="text-btn"
-              disabled={!targets.some(d => ready(d) && d.seat)}
-              onClick={() => void act('seat', { name: 'stand' }, d => ready(d) && d.seat === true)}
-            >
-              <Icon name="sit" size={15} />
-              Stand up
-            </button>
-          </div>
-        )}
-        <div class="tiles">
-          {trip &&
-            knows &&
-            tile(
-              'Look around',
-              'Turns on the spot and draws the room',
-              'eye',
-              roams,
-              step(lookAround),
-              () => void trip.lookAround(),
-            )}
-          {trip &&
-            knows &&
-            tile(
-              'Explore',
-              'Walks once to where its map ends',
-              'map',
-              roams,
-              step(explore),
-              () => void trip.explore(),
-            )}
-          {game(wander)}
-        </div>
-      </section>
-      <section class="section play">
-        <div class="section-head">
-          <h2>Games</h2>
-        </div>
-        <p class="hint">A game goes on until you press End or Stop, or leave the dashboard.</p>
-        <div class="tiles">
-          {kinds.filter(kind => !kind.real || targets.some(d => d.mode === 'robot')).map(game)}
-          {can(cfg, 'photos') &&
-            targets.some(d => d.mode === 'robot') &&
-            tile(
-              'Take a photo',
-              'Poses, counts down and keeps the picture',
-              'capture',
-              targets.some(photographers),
-              targets.some(d => d.control.effect === 'photo'),
-              () => void act('photo', {}, photographers),
-            )}
-        </div>
-      </section>
-    </>
+    <section class="section alone" aria-label="On its own">
+      <Tiles
+        pending={pending}
+        tiles={[
+          ...(real ? [game(follow)] : []),
+          game(wander),
+          ...(trip && knows
+            ? [
+                {
+                  label: 'Explore',
+                  about: 'Walks once to where its map ends',
+                  icon: 'map' as const,
+                  can: roams,
+                  on: step(explore),
+                  press: () => void trip.explore(),
+                },
+                {
+                  label: 'Look around',
+                  about: 'Turns on the spot and draws the room',
+                  icon: 'eye' as const,
+                  can: roams,
+                  on: step(lookAround),
+                  press: () => void trip.lookAround(),
+                },
+              ]
+            : []),
+        ]}
+      />
+      {!!seated.length && (
+        <p class="hint">
+          {seated.join(' and ')} {seated.length > 1 ? 'sit' : 'sits'} now, and{' '}
+          {seated.length > 1 ? 'stand' : 'stands'} up first.
+        </p>
+      )}
+    </section>
+  )
+}
+
+export function Games({ robot, cfg, notify }: GameProps & { cfg: Access }) {
+  const { pending, game, photo, real } = useStarts({ robot, notify })
+  return (
+    <section class="section play">
+      <div class="section-head">
+        <h2>Games</h2>
+      </div>
+      <Tiles
+        pending={pending}
+        tiles={[
+          ...kinds.filter(kind => !kind.real || real).map(game),
+          ...(can(cfg, 'photos') && real ? [photo] : []),
+        ]}
+      />
+      <p class="hint">A game goes on until you press End or Stop, or leave the dashboard.</p>
+    </section>
   )
 }

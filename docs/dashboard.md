@@ -63,10 +63,10 @@ The duck's name at the top left has its battery and what it is doing beside it. 
 | **Add a duck**, under the duck's name | A second duck, or a tenth. Open one, or **All ducks**, and tick the ones that follow the controls. See [Ducks and friends](flock.md). |
 | **Care**, under the duck's name | Health and lifetime. For a real duck also power, Wi-Fi, updates, photos, tags and logs. See [Care](robot.md#care). |
 | **Get up** | At the top of the panel when a real duck has fallen or not started. One press hands it to its standing policy. |
-| **Agents**, in the menu | Voice, Telegram, the Thinker and what they remember. See [Talk to your duck](agents.md). |
+| **Agents**, in Talk and in the menu | The Thinker, voice, Telegram and what they remember. See [Talk to your duck](agents.md). |
 | **[Runs](dataset.md)**, in the menu | Everything the ducks did, to watch again, rate and share. |
 | **Team arena**, in the menu | Four ducks in one physics scene. See [Team arena](arena.md). |
-| **Settings**, in the menu | Your ducks, phones, friends and AI apps, passkeys, the agent, sounds, the theme, what agents may do, and the activity log. |
+| **Settings**, in the menu | From the top: your ducks, the agent and what agents may do, phones, friends and AI apps, sounds and the theme of this browser, then passkeys, the activity log and **Lock now**. |
 
 The dashboard works in the browser of your phone. The app for [iPhone](ios-app.md) and [Android](android-app.md) adds widgets, a floating camera window, a Stop on the locked phone and an app for your watch.
 

@@ -261,10 +261,13 @@ function PolicyRow({
 const tabs = ['Gallery', 'All moves', 'By Pollen'] as const
 
 export function MoveLibrary({
+  first,
   robot,
   close,
   notify,
 }: {
+  /** The move to begin with, or none for the whole gallery. */
+  first: string
   robot: Flock
   close: () => void
   notify: (text: string) => void
@@ -272,7 +275,7 @@ export function MoveLibrary({
   const { targets } = robot
   const feed = useCatalog()
   const [tab, setTab] = useState<(typeof tabs)[number]>('Gallery')
-  const [selected, select] = useState('')
+  const [selected, select] = useState(first)
   const head = useRef<HTMLDivElement>(null)
   const galleryPosition = useRef<{ scroll: number; focus: HTMLElement | null }>({ scroll: 0, focus: null })
   const [query, setQuery] = useState('')

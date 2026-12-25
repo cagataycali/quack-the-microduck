@@ -416,7 +416,9 @@ export function Dialog({
                 lock={lock}
               />
             )}
-            {name === 'moves' && !locked && <MoveLibrary robot={robot} close={close} notify={notify} />}
+            {name === 'moves' && !locked && (
+              <MoveLibrary first={about} robot={robot} close={close} notify={notify} />
+            )}
             {name === 'friends' && !guest && <Friends robot={robot} />}
             {name === 'care' && !locked && (
               <Care key={about} duck={duck} robot={robot} edit={() => void go('duck', about)} />

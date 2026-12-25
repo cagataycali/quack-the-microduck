@@ -56,10 +56,19 @@
 }
 
 .learn {
+  margin-bottom: 24px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 16px;
+  padding: 14px;
+  border-radius: var(--round);
+  background: var(--mint);
+}
+.learn > div {
+  flex: 1;
+  min-width: 150px;
 }
 .learn .hint {
   margin-top: 2px;
@@ -246,4 +255,72 @@ li.chip {
   .move-list img + span {
     padding-right: 0;
   }
+}
+.posters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1 0 100%;
+}
+.posters button {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  text-align: left;
+}
+.posters img {
+  width: 100%;
+  aspect-ratio: 1.25;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.posters b {
+  overflow: hidden;
+  font-size: var(--small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .posters button:hover b {
+    color: var(--green);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.hint + .move-list {
+  margin-top: 10px;
+}
+.moves > .tidy {
+  margin-top: 8px;
+}
+.move-list [role='checkbox'][aria-checked='true'] {
+  background: var(--mint);
+  color: var(--green);
+}
+.move-list .tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 6px;
+  border: 1.5px solid var(--faint);
+  border-radius: 7px;
+}
+.move-list [aria-checked='true'] .tick {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--on-green);
+}
+.tidy-foot {
+  position: sticky;
+  bottom: 0;
+  margin-top: 12px;
+  padding: 8px 0;
+  background: var(--paper);
+}
+.tidy-foot button {
+  width: 100%;
 }

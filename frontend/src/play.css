@@ -55,19 +55,24 @@
 .hint + .tiles {
   margin-top: 10px;
 }
-.play .section-head,
-.seated {
+/* What people come here for stands out, also when it is only one thing. */
+.alone .tile {
+  background: var(--mint);
+}
+.alone .tile:only-child {
+  grid-column: 1 / -1;
+}
+@media (hover: hover) {
+  .alone .tile:hover:not(:disabled) {
+    background: var(--press);
+  }
+}
+.play .section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 10px;
-}
-.seated .text-btn {
-  flex: none;
-}
-.alone .section-head {
-  margin-bottom: 2px;
 }
 
 .playing-now {

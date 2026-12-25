@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { api, can, err, type Access, type Duck, type Move } from './api'
 import { ComboBuilder } from './Combo'
 import type { Command, Show } from './Controls'
-import { calm, PolicyVideo, useFilms, type Films } from './Gallery'
+import { calm, PolicyVideo, title, useFilms, useFresh, type Films } from './Gallery'
 import { Icon } from './icons'
 import { lasts, origin, reach, mishap, rehearsal, type Practice } from './moves'
 import { Rehearsal } from './Rehearsal'
@@ -20,6 +20,18 @@ type Stage = {
   replay: Replay | null
   setReplay: (replay: Replay | null) => void
 }
+
+/** Takes a move off these ducks. Each says what became of it. */
+const drop = async (ducks: Duck[], move: Move) =>
+  (
+    await Promise.all(
+      ducks
+        .filter(d => d.moves.some(m => m.name === move.name))
+        .map(d =>
+          api<{ message: string }>(`moves/${d.id}/${encodeURIComponent(move.name)}`, undefined, 'DELETE'),
+        ),
+    )
+  ).map(answer => answer.message)
 
 /** One learned move: its rehearsal plays in the big picture before the duck does it. */
 function MovePage({
@@ -73,10 +85,7 @@ function MovePage({
     if (!(await sure(text, 'Forget it', true))) return
     setForgetting(true)
     try {
-      const said = await Promise.all(
-        students.map(d => api<{ message: string }>(`moves/${d.id}/${move.name}`, undefined, 'DELETE')),
-      )
-      notify(said.map(s => s.message).join('. '))
+      notify((await drop(students, move)).join('. '))
       back()
     } catch (e) {
       setForgetting(false)
@@ -132,6 +141,132 @@ function MovePage({
   )
 }
 
+/** The way to moves that these ducks do not know yet, with a few of them to begin with. */
+function SomethingNew({
+  open,
+  moves,
+  who,
+  find,
+}: {
+  open: boolean
+  moves: Move[]
+  who: string
+  find: (id?: string) => void
+}) {
+  const fresh = useFresh(open, new Set(moves.map(m => origin(m)?.repo)))
+  return (
+    <section class="section learn">
+      <div>
+        <h2>Something new</h2>
+        <p class="hint">Watch moves that people trained and teach them to {who}.</p>
+      </div>
+      <button class="primary find-moves" onClick={() => find()}>
+        Find moves
+      </button>
+      {!!fresh.length && (
+        <div class="posters">
+          {fresh.map(({ id, poster }) => (
+            <button key={id} onClick={() => find(id)}>
+              <img src={poster} alt="" loading="lazy" onError={e => (e.currentTarget.hidden = true)} />
+              <b>{title(id)}</b>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** Several moves at once make room for new ones. */
+function TidyUp({
+  moves,
+  robot,
+  done,
+  notify,
+}: {
+  moves: Move[]
+  robot: Flock
+  done: () => void
+  notify: (text: string) => void
+}) {
+  const [picked, pick] = useState<string[]>([])
+  const [at, setAt] = useState(0)
+  const [error, setError] = useState('')
+  const chosen = moves.filter(m => picked.includes(m.name))
+  async function forget() {
+    const ducks = robot.targets.filter(d => d.moves.some(m => picked.includes(m.name)))
+    const names = ducks.map(d => d.name).join(', ')
+    const labels = chosen.map(m => m.label).join(', ')
+    const text = `Forget ${labels}? ${names} cannot do ${chosen.length > 1 ? 'them' : 'it'} any more. Find moves has ${chosen.length > 1 ? 'them' : 'it'} whenever you want.`
+    if (!(await sure(text, chosen.length > 1 ? `Forget ${chosen.length} moves` : 'Forget it', true))) return
+    setError('')
+    let gone = 0
+    try {
+      // The robot loads its moves again after each one, so they go one by one.
+      for (const move of chosen) {
+        setAt(++gone)
+        await drop(ducks, move)
+        pick(old => old.filter(name => name !== move.name))
+      }
+      notify(chosen.length > 1 ? `Forgot ${chosen.length} moves` : `Forgot ${chosen[0].label}`)
+      done()
+    } catch (e) {
+      setError(err(e))
+    } finally {
+      setAt(0)
+    }
+  }
+  return (
+    <>
+      <div class="section-head">
+        <h2>Tidy up</h2>
+        <button class="text-btn" disabled={!!at} onClick={done}>
+          Done
+        </button>
+      </div>
+      <p class="hint">Choose what to forget. You can teach it again at any time.</p>
+      <div class="move-list all">
+        {moves.map(move => (
+          <button
+            key={move.name}
+            role="checkbox"
+            aria-checked={picked.includes(move.name)}
+            disabled={!!at || !origin(move)}
+            title={origin(move) ? undefined : 'It came with the duck'}
+            onClick={() =>
+              pick(old =>
+                old.includes(move.name) ? old.filter(n => n !== move.name) : [...old, move.name],
+              )
+            }
+          >
+            <i class="tick">{picked.includes(move.name) && <Icon name="check" size={15} />}</i>
+            <span>
+              <b>{move.label}</b>
+              {!origin(move) && <small>Came with it</small>}
+            </span>
+          </button>
+        ))}
+      </div>
+      {error && (
+        <p class="error" role="alert">
+          {error}
+        </p>
+      )}
+      <div class="tidy-foot">
+        <button class="secondary destroy" disabled={!chosen.length || !!at} onClick={() => void forget()}>
+          {at
+            ? `Forgetting ${at}…`
+            : chosen.length > 1
+              ? `Forget ${chosen.length} moves…`
+              : chosen.length
+                ? `Forget ${chosen[0].label}…`
+                : 'Nothing chosen'}
+        </button>
+      </div>
+    </>
+  )
+}
+
 /** What the ducks have learned, what they can learn, and what people put together themselves. */
 export function Teach({
   open,
@@ -152,6 +287,7 @@ export function Teach({
   notify: (text: string) => void
 }) {
   const [all, setAll] = useState(false)
+  const [tidy, setTidy] = useState(false)
   const [chosen, choose] = useState('')
   /** Without it a friend only runs what the duck knows already. */
   const teaches = can(cfg, 'teach')
@@ -163,7 +299,10 @@ export function Teach({
   const knows = (name: string) => (d: Duck) => ready(d) && d.moves.some(m => m.name === name)
   const cannot = (move: Move) => !targets.some(knows(move.name))
   const who = targets.length === 1 ? targets[0].name : 'your ducks'
-  useEffect(() => choose(''), [open, targets.map(d => d.id).join()])
+  useEffect(() => {
+    choose('')
+    setTidy(false)
+  }, [open, targets.map(d => d.id).join()])
   function back() {
     const last = chosen
     choose('')
@@ -224,8 +363,13 @@ export function Teach({
   }
   return (
     <>
+      {!page && !tidy && teaches && (
+        <SomethingNew open={open} moves={moves} who={who} find={id => setDialog('moves', id)} />
+      )}
       <section class="section moves">
-        {page ? (
+        {tidy ? (
+          <TidyUp moves={moves} robot={robot} done={() => setTidy(false)} notify={notify} />
+        ) : page ? (
           <MovePage
             key={page.name}
             move={page}
@@ -277,21 +421,15 @@ export function Teach({
                 )
               })}
             </div>
+            {teaches && moves.filter(origin).length > 1 && (
+              <button class="text-btn tidy" onClick={() => setTidy(true)}>
+                Tidy up…
+              </button>
+            )}
           </>
         )}
       </section>
-      {!page && teaches && (
-        <section class="section learn">
-          <div>
-            <h2>Something new</h2>
-            <p class="hint">Watch moves that people trained and teach them to {who}.</p>
-          </div>
-          <button class="primary find-moves" onClick={() => setDialog('moves')}>
-            Find moves
-          </button>
-        </section>
-      )}
-      <div hidden={!!page}>
+      <div hidden={!!page || tidy}>
         <ComboBuilder
           sounds={cfg.sounds}
           expressions={[...new Set(targets.flatMap(d => d.expressions))]}

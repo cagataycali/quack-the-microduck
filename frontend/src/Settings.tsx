@@ -223,6 +223,34 @@ export function Preferences({
           before you enable its controls.
         </p>
       )}
+      <Group title="How it thinks and talks">
+        <Row
+          icon="spark"
+          title="Agent"
+          about="Understands your words"
+          value={edited ? 'Not saved' : agent.provider === 'local' ? 'Short commands' : provider?.label}
+          open={() => open('agent')}
+        />
+        {can(cfg, 'agents') && (
+          <Row
+            icon="agents"
+            title={cfg.guest ? 'Voice and memory' : 'Voice, memory and Telegram'}
+            about="And the Thinker, which acts by itself"
+            open={() => go('agents')}
+          />
+        )}
+        {real && (
+          <Row
+            icon="sliders"
+            title="What agents may do"
+            about="On a real duck, while controls are on"
+            value={
+              cfg.agent_moves && cfg.agent_gestures ? 'Walk' : cfg.agent_gestures ? 'Gesture' : 'Nothing'
+            }
+            open={() => open('limits')}
+          />
+        )}
+      </Group>
       {!cfg.guest && (
         <Group title="People and phones">
           {cfg.preview ? (
@@ -252,36 +280,9 @@ export function Preferences({
             value={amount(counts.apps)}
             open={() => open('apps')}
           />
-          {!cfg.preview && (
-            <>
-              <Row
-                icon="key"
-                title="Passkeys"
-                about="Sign in with your face or finger"
-                value={amount(counts.keys)}
-                open={() => open('passkeys')}
-              />
-              <Row icon="lock" title="Lock now" about="Sign out this browser" plain open={lock} />
-            </>
-          )}
         </Group>
       )}
-      <Group title="Sound and voice">
-        <Row
-          icon="spark"
-          title="Agent"
-          about="Understands your words"
-          value={edited ? 'Not saved' : agent.provider === 'local' ? 'Short commands' : provider?.label}
-          open={() => open('agent')}
-        />
-        {can(cfg, 'agents') && (
-          <Row
-            icon="agents"
-            title={cfg.guest ? 'Voice and memory' : 'Voice, memory and Telegram'}
-            about="And the Thinker, which acts by itself"
-            open={() => go('agents')}
-          />
-        )}
+      <Group title="This browser">
         <Toggle
           icon="volume"
           title="Sounds in this browser"
@@ -289,32 +290,33 @@ export function Preferences({
           on={!robot.muted}
           change={robot.toggleAudio}
         />
-      </Group>
-      <Group title="Look">
         <Toggle icon="moon" title="Dark theme" on={dark} change={toggleTheme} />
         <Row icon="keyboard" title="Keyboard shortcuts" open={() => go('keys')} />
       </Group>
-      <Group title="Safety">
-        {real && (
-          <Row
-            icon="sliders"
-            title="What agents may do"
-            about="On a real duck, while controls are on"
-            value={
-              cfg.agent_moves && cfg.agent_gestures ? 'Walk' : cfg.agent_gestures ? 'Gesture' : 'Nothing'
-            }
-            open={() => open('limits')}
-          />
-        )}
-        {can(cfg, 'log') && (
-          <Row
-            icon="clock"
-            title="Activity log"
-            about="Who did what, and when"
-            open={() => go('activity')}
-          />
-        )}
-      </Group>
+      {(can(cfg, 'log') || (!cfg.preview && !cfg.guest)) && (
+        <Group title="Safety">
+          {!cfg.preview && !cfg.guest && (
+            <Row
+              icon="key"
+              title="Passkeys"
+              about="Sign in with your face or finger"
+              value={amount(counts.keys)}
+              open={() => open('passkeys')}
+            />
+          )}
+          {can(cfg, 'log') && (
+            <Row
+              icon="clock"
+              title="Activity log"
+              about="Who did what, and when"
+              open={() => go('activity')}
+            />
+          )}
+          {!cfg.preview && !cfg.guest && (
+            <Row icon="lock" title="Lock now" about="Sign out this browser" plain open={lock} />
+          )}
+        </Group>
+      )}
       <p class="address">This dashboard is {cfg.origin.split('://')[1]}</p>
     </>
   )

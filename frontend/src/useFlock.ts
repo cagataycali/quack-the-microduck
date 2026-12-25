@@ -333,6 +333,26 @@ export function useFlock(notify: (message: string) => void, visitor: Guest | nul
     [],
   )
 
+  /** Lets those of the ducks that sit stand up, and waits until they do. False when somebody pressed Stop meanwhile,
+   *  because then nothing more is wanted. */
+  const onFeet = useCallback(
+    async (which: Which) => {
+      const sat = new Map(
+        latest.current.targets.filter(d => which(d) && d.seat).map(d => [d.id, d.control.epoch]),
+      )
+      if (!sat.size) return true
+      await send('seat', { name: 'stand' }, d => sat.has(d.id))
+      for (const end = performance.now() + 9000; performance.now() < end;) {
+        await new Promise(done => setTimeout(done, 100))
+        const ducks = latest.current.ducks.filter(d => sat.has(d.id))
+        if (ducks.some(d => d.control.epoch !== sat.get(d.id))) return false
+        if (ducks.every(d => d.seat === false && ready(d) && !d.control.effect)) return true
+      }
+      throw new Error('It did not stand up. Look at the duck before you try again.')
+    },
+    [send],
+  )
+
   const stop = useCallback(
     async (ids: string[] = [], source: StopSource = '', release = false) => {
       window.dispatchEvent(new Event('drive-cancel'))
@@ -398,6 +418,7 @@ export function useFlock(notify: (message: string) => void, visitor: Guest | nul
     logVersion,
     bump,
     send,
+    onFeet,
     stop,
     motion,
     muted,

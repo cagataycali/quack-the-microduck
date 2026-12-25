@@ -41,6 +41,17 @@ The Map shows the last half hour's sightings, and agents see the last ten minute
 
     The container image fetches the YOLOX-s weights when it is built and checks their SHA-256. Outside the container, download [`yolox_s.onnx`](https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_s.onnx) into `models/`, or set `DUCK_DETECTOR` to its path. Without the weights, nothing is recognised and everything else works.
 
+## Let it go
+
+Two things stand at the top of **Roam**, since they are what a duck likes best. You can also say “follow me” or “walk around on your own”.
+
+| Press | What the duck does | Needs |
+| --- | --- | --- |
+| **Follow me** | Walks after the person its camera sees and stops about 30 cm short. | Real duck whose firmware has `robot.follow` |
+| **Wander** | Switches on the robot's own autonomy. It roams, stops to look around so its map grows, naps, and chases a dot or its ball. | Any duck |
+
+**Explore** and **Look around** join them once the duck knows its room. A duck that sits stands up first. **Stop** while it gets up means that it goes nowhere.
+
 ## Games
 
 Start one under **Roam**, or say “play ball”.
@@ -51,24 +62,23 @@ Start one under **Roam**, or say “play ball”.
 | --- | --- | --- |
 | **Play ball** | Finds the purple ball and kicks it. | Any duck |
 | **Laser chase** | Runs after a dot on the floor. | Any duck |
-| **Wander** | Switches on the robot's own autonomy. It roams, stops to look around so its map grows, naps, and chases a dot or its ball. | Any duck |
 | **Theremin** | Plays notes from a hand in front of the beak. | Any duck |
-| **Follow me** | Walks after the person its camera sees and stops about 30 cm short. | Real duck whose firmware has `robot.follow` |
 | **Gamepad ball** | Puts the kicks on the bumpers of the robot's own gamepad. | Real duck |
 
 **Take a photo** poses, counts down with the light and keeps the picture on the robot (real duck).
 
-A game ends with **End game**, **Stop**, or when nobody has the dashboard open any more. Whatever else somebody starts ends it too. The dashboard never starts a game by itself, and asks before a real duck walks on its own.
+Whatever goes on, also **Follow me** and **Wander**, ends with **End game**, **Stop**, or when nobody has the dashboard open any more. Whatever else somebody starts ends it too. The dashboard never starts a game by itself, and asks before a real duck walks on its own.
 
 ## A life of its own
 
-The Thinker lets a duck live in the room as a small, funny character. It needs a [deployed dashboard](deployment.md) and a [model](agents.md#choose-a-model). Select the duck in **Agents → Thinker** and turn on **Think in the background**.
+The Thinker lets a duck live in the room as a small, funny character. It needs a [deployed dashboard](deployment.md) and a [model](agents.md#choose-a-model). Select the duck in **Agents → Thinker** and turn on **Think in the background**. From then on, **Thinker** in the header switches it off and back on as it was, from every place.
 
 - **Someone is there.** It turns to them, goes to them, stops at a polite distance and begins something with them: a move, a question or a game. When you are busy, it goes about its own life near you. With **May speak out loud** on it holds the conversation, unless a voice call is running: then the call does the talking.
 - **Nobody is there.** It is up and about: it roams, walks up to what catches its eye, explores unknown floor and names landmarks, visits places it knows, looks for its people and plays with the moves it has learned.
+- **It does not sit still.** While it is awake, nearly every turn has something for you to see or hear, and mostly several things at once: a few steps, a move, a face, its light, a remark. It knows how long it has been quiet.
 - **Its body comes first.** It gets up after a fall, rests on a low battery and stays put after someone stopped it or told it to stay. When it sits, it stands up by itself after a minute or two. On a table it is told not to walk, but it cannot always tell, so keep it on the floor.
 - **It rarely writes.** Its walks and other actions are in the activity log anyway. The chat gets a sentence only when something is worth telling, such as what it found or what was refused. What you say to it stands in Talk too, so you see that it heard you.
-- **You can follow its thoughts.** The last line in Talk says what it is up to and why. Open it for its last turns. Above what it wrote, **Its reasoning** says how it came to that. OpenAI gives the longer version only to some accounts.
+- **You can watch it think.** In Talk its turns look like the answers of the chat, also while one goes on: what it saw, **Its reasoning**, each tool with what came back, and what it told itself for later. Turns in which it only watched share one line, which you can open. The last 40 turns are there until the server restarts, their pictures for about 15 minutes. OpenAI gives the longer reasoning only to some accounts.
 
 **You stay in charge.** It moves only with **May gesture** and the duck's **Motion** on. What you ask for or do by hand comes first: driving, starting something else or **Stop** ends what it began by itself. To keep it still, switch **May gesture** off. It cannot switch **Motion** on by itself.
 

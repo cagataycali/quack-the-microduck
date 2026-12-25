@@ -51,17 +51,29 @@ export function QuickSearch({
     robot.show(id)
   }
   const all = 'Dashboard'
-  const learn = () =>
-    add(all, 'Find moves', 'spark', () => show('moves'), '', 'library policies videos hugging face teach')
+  // What people open most comes first.
+  if (can(cfg, 'teach'))
+    add(
+      all,
+      'Find moves',
+      'spark',
+      () => show('moves'),
+      'Something new to teach',
+      'library policies videos hugging face teach',
+    )
   if (can(cfg, 'agents'))
     add(
       all,
       'Agents',
       'agents',
       () => show('agents'),
-      'Voice, Telegram, memory and the Thinker',
+      'The Thinker, voice, Telegram and memory',
       'microphone',
     )
+  if (can(cfg, 'settings'))
+    add(all, 'Settings', 'settings', () => show('settings'), '', 'model provider reasoning passkeys phones')
+  if (!guest && !preview)
+    add(all, 'Invite a friend', 'friends', () => show('friends'), '', 'guests share invitation friends')
   if (can(cfg, 'runs'))
     add(
       all,
@@ -71,11 +83,6 @@ export function QuickSearch({
       recording || 'What was recorded, to review and share',
       'dataset recordings export sync hugging face replay history',
     )
-  if (can(cfg, 'teach')) learn()
-  if (can(cfg, 'settings'))
-    add(all, 'Settings', 'settings', () => show('settings'), '', 'model provider reasoning passkeys phones')
-  if (!guest && !preview)
-    add(all, 'Invite a friend', 'friends', () => show('friends'), '', 'guests share invitation friends')
   if (can(cfg, 'settings')) add(all, 'Team arena', 'orbit', arena, 'Simulate four ducks together')
   if (focus) {
     const { name, id } = focus

@@ -322,7 +322,7 @@ export function Controls({
         />
       </div>
       <div hidden={panel !== 'Roam'}>
-        <Roam robot={robot} cfg={cfg} setDialog={setDialog} notify={notify} />
+        <Roam robot={robot} cfg={cfg} notify={notify} />
       </div>
     </SidePanel>
   )

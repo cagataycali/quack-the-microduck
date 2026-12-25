@@ -586,10 +586,21 @@ async function voice({ page, service, button, click, find, save, checkA11y }) {
   await page.locator('.bubble.reply:has-text("Finished chirp")').waitFor()
   await wait(300)
   assert.equal(await call.count(), 0)
+  // The switch in the header does the same, from every place.
+  await click('Drive')
+  const heard = on =>
+    page.locator('header').getByRole('switch', { name: 'Voice', exact: true, checked: on })
+  await heard(false).click()
+  await call.getByText('Listening', { exact: true }).waitFor()
+  await save('voice-switch')
+  await checkA11y('the switch of a call')
+  await heard(true).click()
+  await call.waitFor({ state: 'detached' })
+  await heard(false).waitFor()
   await click('Close panel')
   await find('activity log')
   await page.getByLabel('Show', { exact: true }).selectOption('voice')
-  await page.locator('.entry:has-text("Voice started with OpenAI")').waitFor()
+  await page.locator('.entry:has-text("Voice started with OpenAI")').first().waitFor()
   await click('Close')
 }
 
@@ -667,6 +678,25 @@ async function places({ page, service, button, click, save, checkA11y, until, ha
   assert(await page.getByRole('dialog').isVisible())
   await page.keyboard.press('Escape')
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  // A duck that sits gets up first, and Stop meanwhile means that it goes nowhere.
+  const sits = async () => {
+    await click('Drive')
+    await click('Sit down')
+    await until(s => s.seat && !s.control.effect, 'It sits')
+    await click('Roam')
+    await page.getByText(/sits now, and stands up first/).waitFor()
+  }
+  const wander = page.getByRole('button', { name: /^Wander/ })
+  await sits()
+  await wander.click()
+  await until(s => s.control.effect === 'stand', 'It gets up')
+  await click('Stop')
+  await wait(1500)
+  assert.deepEqual((await service.state()).games, [], 'Nothing starts after Stop')
+  if ((await service.state()).seat === false) await sits()
+  await wander.click()
+  await until(s => s.seat === false && s.games.includes('solo'), 'It stands up and wanders')
+  await halts(() => click('Stop'), 'Stop ends it')
   await click('Close panel')
   await click('Roam')
 
@@ -1986,6 +2016,36 @@ async function flock({
   await page.locator('.move-page').waitFor({ state: 'detached' })
   await strut.waitFor({ state: 'detached' })
   assert(!(await service.state('sky')).moves?.some(m => m.name === 'strut'))
+
+  // Several go at once, from every duck that is ticked.
+  await click('Find moves')
+  await click('All moves')
+  await page.getByLabel('Search moves').fill('strut')
+  await page.getByLabel('Seconds').fill('1')
+  await click('Teach Duck and Sky Strut by friend')
+  await page.getByText(/learned strut/).waitFor()
+  await page.getByLabel('Search moves').fill('chirp')
+  await click('Teach Duck and Sky Chirp by other')
+  await page.getByText(/learned chirp/i).waitFor()
+  await click('Close')
+  await click('Tidy up…')
+  const pick = name => page.getByRole('checkbox', { name })
+  assert(await button('Nothing chosen').isDisabled())
+  await pick('Strut').click()
+  await pick('Chirp').click()
+  await save('tidy-up')
+  await checkA11y('tidying up')
+  await click('Forget 2 moves…')
+  await page
+    .getByRole('alertdialog')
+    .getByText(/^Forget .*Strut.*\? Duck, Sky cannot do them any more/)
+    .waitFor()
+  await agree('Forget 2 moves')
+  await page.getByText('Forgot 2 moves').waitFor()
+  await button('Tidy up…').waitFor()
+  await page.locator('.move-list button:has-text("Tiny hop")').waitFor()
+  for (const name of ['Strut', 'Chirp'])
+    await page.locator('.move-list button', { hasText: name }).waitFor({ state: 'detached' })
 
   for (const [kind, step] of [
     ['Sounds', 'Chirp'],
@@ -3620,10 +3680,11 @@ async function live({ page, service, click, save, checkA11y, until, halts, menu,
   const conversation = page.getByRole('log', { name: 'Conversation' })
   await conversation.getByText('Hello again!').waitFor()
   const now = conversation.getByRole('region', { name: 'Duck, to itself' })
-  await now.getByText('Duck, to itself: Watching the hand').waitFor()
+  await now.getByText('Duck, to itself: Wait for their hand.').waitFor()
   await save('reasoning-phone')
   await now.locator('summary').click()
-  await now.getByText('so I answer with my head').first().waitFor()
+  await now.getByText('Nobody is at the table.').waitFor()
+  await now.getByRole('button', { name: 'Enlarge What it saw' }).waitFor()
   // The page scrolls to it a moment after it has opened.
   await page.waitForFunction(() => {
     const text = document.querySelector('.musing .tool-body').getBoundingClientRect()
@@ -3632,11 +3693,23 @@ async function live({ page, service, click, save, checkA11y, until, halts, menu,
   await save('reasoning-open-phone')
   await checkA11y('reasoning')
   await now.locator('summary').click()
-  const how = conversation.locator('.message-row.thinker .reasoning').first()
-  assert(!(await how.getByText('so I answer with my head').isVisible()), 'Folded up until somebody asks')
+  // A turn in which it did something looks like an answer of the chat: what it saw, its reasoning, its tools.
+  const busy = conversation.locator('.message-row.thinker', { hasText: 'To itself: Go and get it.' })
+  assert(
+    await busy.locator('.chat-frame img').evaluate(img => img.decode().then(() => img.naturalWidth > 100)),
+  )
+  const how = busy.locator('.reasoning')
+  assert(!(await how.getByText('Something blue lies there.').isVisible()), 'Folded up until somebody asks')
   await how.getByText('Its reasoning').click()
-  await how.getByText('so I answer with my head').waitFor()
+  await how.getByText('Something blue lies there.').waitFor()
   await how.getByText('Its reasoning').click()
+  await busy.getByText('Turned its head').click()
+  await busy.getByRole('paragraph').filter({ hasText: 'Turned 20° to the left' }).waitFor()
+  await save('thinker-turn-phone')
+  await checkA11y('a turn of the Thinker')
+  await busy.getByText('Turned its head').click()
+  await busy.getByText('Spoke up').waitFor()
+  assert.equal(await conversation.locator('.message-row.thinker', { hasText: 'Hi there!' }).count(), 1)
   // Whoever reads further up stays there, until they want the newest again.
   await click('Jump to latest message')
   await conversation.locator('.message-row.telegram').getByText('Can Duck say hello?').waitFor()
@@ -3669,6 +3742,53 @@ async function live({ page, service, click, save, checkA11y, until, halts, menu,
   await page.reload()
   await click('Talk')
   await conversation.getByText('Hello again!').waitFor()
+  await switches({ page, click, save, checkA11y, menu, row })
+}
+
+/** The Thinker and the voice are one press away in every place, and it says what is on. */
+async function switches({ page, click, save, checkA11y, row }) {
+  const toggle = (name, state) =>
+    page.locator('header').getByRole('switch', { name, exact: true, ...state })
+  await click('Drive')
+  // The first time leads to where it says what this costs.
+  await toggle('Thinker', { checked: false }).click()
+  await page.getByLabel('Think every').selectOption('15')
+  assert.equal(
+    await page.evaluate(async () => (await (await fetch('/api/agents')).json()).thinkers.duck.on),
+    false,
+  )
+  await page.locator('.sheet').getByRole('switch').first().click()
+  await toggle('Thinker', { checked: true, includeHidden: true }).waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  await toggle('Thinker', { checked: true }).click()
+  await toggle('Thinker', { checked: false }).click()
+  await page.getByText('acts by itself now').waitFor()
+  await save('switches')
+  await checkA11y('the switches in the header')
+  // Off again before its first look around, which would ask a model.
+  await toggle('Thinker', { checked: true }).click()
+  await toggle('Thinker', { checked: false }).waitFor()
+  for (const [width, height] of [
+    [1100, 800],
+    [900, 700],
+    [390, 844],
+    [320, 640],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const name of ['Thinker', 'Voice']) {
+      const box = await toggle(name).boundingBox()
+      assert(box.x >= 0 && box.x + box.width <= width && box.width >= 40, `${name} fits at ${width}`)
+    }
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await toggle('Voice').click({ trial: true })
+    await page.getByRole('button', { name: 'Stop', exact: true }).first().click({ trial: true })
+    await save(`switches-${width}`)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await checkA11y('the switches on a phone')
+  await page.setViewportSize({ width: 1440, height: 900 })
 }
 
 /** Offered once, never in the way, and it never moves a real duck by itself. */

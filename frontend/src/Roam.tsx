@@ -1,14 +1,13 @@
 import { useState } from 'preact/hooks'
 import { ask, err, nowLabel, tell, can, clever, type Access } from './api'
-import type { Show } from './Controls'
 import { Icon } from './icons'
 import { ago, away, firm, saw, unnaming, type Goal } from './map'
 import { Now } from './MapView'
-import { Play, Playing } from './Play'
+import { Alone, Games, Playing } from './Play'
 import { sure } from './sheet'
 import type { Flock } from './useFlock'
 
-type Props = { robot: Flock; cfg: Access; setDialog: Show; notify: (text: string) => void }
+type Props = { robot: Flock; cfg: Access; notify: (text: string) => void }
 type Home = Props & { duck: NonNullable<Flock['focus']> }
 
 /** Where the open duck can go: its places, and what its camera saw lately. */
@@ -157,12 +156,13 @@ function AboutMap({ duck, robot, notify, cfg }: Home) {
 
 /** What ducks do by themselves. The map is a view of the picture, see MapView.tsx. */
 export function Roam(props: Props) {
-  const { robot, cfg, setDialog, notify } = props
+  const { robot, cfg, notify } = props
   const duck = can(cfg, 'map') ? robot.focus : null
   const playing = robot.targets.some(d => d.online && d.games.length)
   return (
     <div class="roam">
       <Playing robot={robot} notify={notify} />
+      <Alone robot={robot} cfg={cfg} notify={notify} />
       {duck && (
         <section class="section whereto">
           {!playing && <Now duck={duck} robot={robot} notify={notify} />}
@@ -174,19 +174,10 @@ export function Roam(props: Props) {
           Every duck draws its own map. Open one to see it and to send it somewhere.
         </p>
       )}
-      <Play robot={robot} cfg={cfg} notify={notify} />
-      {can(cfg, 'agents') && (
+      <Games robot={robot} cfg={cfg} notify={notify} />
+      {can(cfg, 'agents') && cfg.preview && (
         <p class="hint">
-          {cfg.preview ? (
-            'On a deployed dashboard, the Thinker lets a duck decide for itself what to do next.'
-          ) : (
-            <>
-              The Thinker lets a duck decide for itself what to do next.{' '}
-              <button class="text-btn" onClick={() => setDialog('agents', 'thinker')}>
-                Open Agents
-              </button>
-            </>
-          )}
+          On a deployed dashboard, the Thinker lets a duck decide for itself what to do next.
         </p>
       )}
       {duck && can(cfg, 'map') && <AboutMap {...props} duck={duck} />}

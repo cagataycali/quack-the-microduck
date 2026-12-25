@@ -167,7 +167,24 @@ export function useCatalog() {
   return { catalog, clips, error, reload: () => setRetry(retry + 1) }
 }
 /** The name of a published move as a person would say it. */
-const title = (id: string) => label(id.split('/')[1].replace(/^microduck[-_]/i, ''))
+export const title = (id: string) => label(id.split('/')[1].replace(/^microduck[-_]/i, ''))
+
+/** Three moves to make somebody curious: the favourites of the gallery that these ducks do not know yet and need
+ *  nothing extra for, with others every day. */
+export function useFresh(wanted: boolean, known: Set<string | undefined>) {
+  const [cards, setCards] = useState<Card[]>([])
+  const asked = useRef(false)
+  useEffect(() => {
+    if (!wanted || asked.current) return
+    asked.current = true
+    void api<Catalog>('moves/gallery')
+      .then(({ policies }) => setCards(policies.filter(c => c.poster && !c.rollers && !c.mods)))
+      .catch(() => (asked.current = false))
+  }, [wanted])
+  const left = cards.filter(c => !known.has(c.id)).slice(0, 24)
+  const at = (Math.floor(Date.now() / 86_400_000) * 3) % (left.length || 1)
+  return [...left.slice(at), ...left.slice(0, at)].slice(0, 3)
+}
 
 export function Gallery({
   select,
