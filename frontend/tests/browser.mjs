@@ -4582,31 +4582,37 @@ async function teach({ page, service, button, click, save, checkA11y, until, hal
   await until(s => s.control.effect, 'A simulated duck does it without a question')
 }
 
+const suites = [
+  independent,
+  live,
+  dataset,
+  gallery,
+  chat,
+  lab,
+  owner,
+  voice,
+  flock,
+  care,
+  memory,
+  keys,
+  features,
+  places,
+  navigation,
+  suggestions,
+  games,
+  monitor,
+  local,
+  update,
+  welcome,
+  sheet,
+  stop,
+  teach,
+  stick,
+]
+// DUCK_SUITE=stop runs one of them, DUCK_PART=1/3 every third, so that several computers can share the work.
 const suite = process.env.DUCK_SUITE
-if (!suite || suite === 'independent') await run('independent', independent)
-if (!suite || suite === 'live') await run('live', live)
-if (!suite || suite === 'dataset') await run('dataset', dataset)
-if (!suite || suite === 'gallery') await run('gallery', gallery)
-if (!suite || suite === 'chat') await run('chat', chat)
-if (!suite || suite === 'lab') await run('lab', lab)
-if (!suite || suite === 'owner') await run('owner', owner)
-if (!suite || suite === 'voice') await run('voice', voice)
-if (!suite || suite === 'flock') await run('flock', flock)
-if (!suite || suite === 'care') await run('care', care)
-if (!suite || suite === 'memory') await run('memory', memory)
-if (!suite || suite === 'keys') await run('keys', keys)
-if (!suite || suite === 'features') await run('features', features)
-if (!suite || suite === 'places') await run('places', places)
-if (!suite || suite === 'navigation') await run('navigation', navigation)
-if (!suite || suite === 'suggestions') await run('suggestions', suggestions)
-if (!suite || suite === 'games') await run('games', games)
-if (!suite || suite === 'monitor') await run('monitor', monitor)
-if (!suite || suite === 'local') await run('local', local)
-if (!suite || suite === 'update') await run('update', update)
-if (!suite || suite === 'welcome') await run('welcome', welcome)
-if (!suite || suite === 'sheet') await run('sheet', sheet)
-if (!suite || suite === 'stop') await run('stop', stop)
-if (!suite || suite === 'teach') await run('teach', teach)
-if (!suite || suite === 'stick') await run('stick', stick)
+const [part, parts] = (process.env.DUCK_PART || '1/1').split('/').map(Number)
+for (const [i, test] of suites.entries())
+  if (suite ? suite === test.name : i % parts === part - 1) await run(test.name, test)
 // A name that nobody knows would look like a pass.
-assert(ran, 'There is no suite called ' + suite)
+assert(ran, suite ? 'There is no suite called ' + suite : 'There is no part ' + process.env.DUCK_PART)
