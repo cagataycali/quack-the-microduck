@@ -21,7 +21,7 @@ This project's author, [cagataydev](https://huggingface.co/cagataydev) on Huggin
 To find them in the dashboard, open **Find moves → All moves** and type `cagataydev`, or paste a repository id such as `cagataydev/microduck-026-crab-walk`. [The collection](https://huggingface.co/collections/cagataydev/microduck) has the rest, along with [Team Crossing](https://huggingface.co/cagataydev/microduck-team-crossing), which steers four ducks in the [team arena](arena.md).
 
 > [!WARNING]
-> All nine have only been tested in simulation. Ballet Solo crossed a modeled joint limit in all 48 of its fresh simulations, so never run it on a real duck. Slow Motion's page also says to keep it in simulation. **Rehearse** any other move before you run it on a real duck.
+> All nine were trained and tested in simulation. Crab Walk has also run on a real duck, in [the film below](#on-a-real-duck). That is one duck on one floor. Ballet Solo crossed a modeled joint limit in all 48 of its fresh simulations, so never run it on a real duck. Slow Motion's page also says to keep it in simulation. **Rehearse** any other move before you run it on a real duck.
 
 ## Watch it, then teach it
 
@@ -54,6 +54,8 @@ From then on the move is under **Teach**, in combos and in conversation: “Sky,
 
 ## On a real duck
 
+::clip real-teach | The gallery, then Crab Walk: its rehearsal in 3D, and **Do it** on a real duck. The film is shortened.
+
 - **Allow moves from everyone once.** A move from outside Pollen's account needs one setting on the robot. Run `duck_set policy allow_community true` from [Robot settings](microduck-setup.md#robot-settings) on the duck; no restart needed. Without it, learning fails with “… is a community policy, and this robot only fetches policies from pollen-robotics”.
 - **Stay close the first time.** The real robot can behave differently from the simulation. Try each new move on a clear, level floor with your hand near the duck.
 - **A move that fell in its rehearsal is refused.** You can install it anyway after a warning; an agent cannot.
@@ -65,6 +67,8 @@ From then on the move is under **Teach**, in combos and in conversation: “Sky,
 A combo is any list of steps, with no limit on their number or length. Press the steps in order under **Teach → Make your own**, or just say it: “Sky, curious, hop twice, turn around and sit”. **End** or **Stop** ends it at any time, and so does the next thing somebody presses. For a real duck, the button below tries it on a simulated one first.
 
 ::scene lean | One sentence, four steps.
+
+::clip real-combo | Five steps on a real duck: curious, walk forward, turn left, excited, chirp. It asks whether the floor is clear before it walks. The film is shortened.
 
 | Step | Examples |
 | --- | --- |

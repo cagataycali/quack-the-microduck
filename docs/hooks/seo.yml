@@ -159,5 +159,10 @@ films:
   flock: Three simulated MicroDucks walk together
   games: A simulated MicroDuck plays ball
   ios-app: "Quack: MicroDuck Control on an iPhone"
+  real-ask: A real MicroDuck does five things from one sentence
+  real-combo: A real MicroDuck plays a combo of five steps
+  real-drive: Driving a real MicroDuck from the browser
+  real-look: A real MicroDuck looks around and says what is closest
   real-talk: A real MicroDuck shows its reasoning and its plan
+  real-teach: A real MicroDuck rehearses Crab Walk, then does it
   real-walk: A real MicroDuck stands up, walks and sits down

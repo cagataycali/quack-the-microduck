@@ -12,6 +12,8 @@ The picture is what its own camera sees. The small view shows its body, which fo
 
 ::clip real-walk | A real duck stands up, walks forward and back, looks around and sits down.
 
+::clip real-drive | Hold **W** and it walks, let go and it stops. Then a curious face, a few steps back, a turn to each side and a laugh. The film runs a little faster than the duck.
+
 ## Keys and gamepad
 
 | Input | What it does |

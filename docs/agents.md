@@ -22,6 +22,12 @@ A plain “stop” on any channel is handled before the model sees it.
 
 The suggestions above the text field change to what fits now. A tap sends the words as if you had typed them, and the cross takes them away.
 
+### On a real duck
+
+::clip real-ask | “Say hello, look left and right, do a happy hop and sit down.” It tips over in the hop, and its answer says so. The film is shortened.
+
+::clip real-look | “Look left and right. What is around you, and what is closest?” It turns its head, looks, measures and answers. The film is shortened.
+
 ## Ways to talk
 
 | | What it does | What it needs |
