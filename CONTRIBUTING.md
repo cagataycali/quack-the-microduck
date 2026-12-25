@@ -13,7 +13,7 @@ Install Git, Make, Node.js 24 with npm and either [uv](https://docs.astral.sh/uv
 ```sh
 make install
 (cd frontend && npx playwright install chromium)
-make demo                  # simulated ducks on 127.0.0.1:8098
+make start                 # your dashboard with a simulated duck, on 127.0.0.1:8098
 ```
 
 `make dev-api` with `npm run dev` in `frontend` reloads the dashboard as you edit.
@@ -29,7 +29,7 @@ make demo                  # simulated ducks on 127.0.0.1:8098
 | `client/` | [quack-the-microduck](https://pypi.org/project/quack-the-microduck/), the program that connects an AI app to a dashboard, with its own tests. See [The program for AI apps](#the-program-for-ai-apps) |
 | `deploy/`, `scripts/` | Instance profiles, Cloudflare provisioning, and tools that bake the 3D model, physics and sounds |
 | `locate/` | The optional container that finds things by name in the camera picture, with NVIDIA's Locate Anything. See [its README](locate/README.md) |
-| `docs/` | The guides and the documentation site. [How we talk about Quack](#how-we-talk-about-quack) has their words. The README's screenshots are in `docs/screens/` and its animations in `docs/media/`. The site's 3D scenes (`docs/media/scenes/`) and dashboard clips (`docs/media/clips/`) are recorded from the simulator by `frontend/tools/scenes.mjs` and `clips.mjs`; `make docs` needs Node for their player. A new page needs a line in `docs/hooks/pages.yml`, for its opening, and in `docs/hooks/seo.yml`, for its title and description in search results. `frontend/tools/cards.mjs` draws the picture that a link to it shows. A page that opens in 3D has its camera flight in `frontend/src/docs/opening.ts` and its still pictures in `docs/media/open/`, drawn by `node tools/portraits.mjs open/<name>`. |
+| `docs/` | The guides and the documentation site. [How we talk about Quack](#how-we-talk-about-quack) has their words. The README's screenshots are in `docs/screens/` and its animations in `docs/media/`. The two films in `docs/media/live/` are cut from a recording of a real duck's dashboard. The site's 3D scenes (`docs/media/scenes/`) and dashboard clips (`docs/media/clips/`) are recorded from the simulator by `frontend/tools/scenes.mjs` and `clips.mjs`; `make docs` needs Node for their player. A new page needs a line in `docs/hooks/pages.yml`, for its opening, and in `docs/hooks/seo.yml`, for its title and description in search results. `frontend/tools/cards.mjs` draws the picture that a link to it shows. A page that opens in 3D has its camera flight in `frontend/src/docs/opening.ts` and its still pictures in `docs/media/open/`, drawn by `node tools/portraits.mjs open/<name>`. |
 | `tests/` | Python tests. None of them needs a robot. |
 | `licenses/` | Third-party credits and license texts |
 
@@ -95,7 +95,7 @@ If you change a route, a message or an answer of the server, run `android/script
 uv run --no-project --with-editable ./client --with pytest pytest client
 ```
 
-With `make demo` running and `QUACK_DEMO=http://127.0.0.1:8098` set, they use the real one too.
+With `make start` running they use the real one too, when `QUACK_TEST_URL=http://127.0.0.1:8098` and `QUACK_TEST_KEY` are set. The key is one that you made there, which may look and act.
 
 It has no list of tools. A tool you add to the agent reaches AI apps through the dashboard, without a new version of the program.
 
@@ -123,8 +123,7 @@ One word per thing:
 | **Quack** | the whole project. “Quack the MicroDuck” is the title. | |
 | **MicroDuck**, then *your duck* | Pollen's robot. **Flock** for several. | unit, device |
 | **dashboard** | the web page you run yourself | cockpit, console |
-| **the demo** | what `make demo` starts: simulated ducks on this computer | local preview |
-| **deployed dashboard** | the same page, always on, with sign-in, real ducks, voice and phones | production, instance |
+| **deployed dashboard** | the same page, always on, for phones and friends too. `make start` opens one that only its own computer can reach | production, instance, demo |
 | **demo flock** | the pretend ducks inside the apps | |
 | **real duck**, **simulated duck** | the two kinds | physical, virtual |
 | **move** | something trained. “Policy” only for the robot's own files and API. | skill, trick (but you *teach* a trick) |

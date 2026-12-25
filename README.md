@@ -8,7 +8,9 @@ MicroDuck is a small walking robot from [Pollen Robotics](https://github.com/pol
 
 **[Try it now](#try-it-now)** · **[Get the app](#on-your-phone)** · [Website](https://cagataycali.github.io/quack-the-microduck/) · [Docs](#learn-more)
 
-<img src="docs/media/story/flock.webp" width="760" alt="Three MicroDucks side by side: sky blue, cream and lavender">
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/live/hero-still.webp"><img src="docs/media/live/hero.webp" width="100%" alt="The dashboard while a real duck stands up, walks forward and back, looks around and sits down again. You see its camera picture with names and distances, and the duck in 3D. An iPhone and an Apple Watch in front show the same duck."></picture>
+
+<sub>A real duck at home, filmed from its dashboard. The camera picture is its own.</sub>
 
 </div>
 
@@ -21,12 +23,12 @@ You need macOS or Linux with Git, Make, Node.js 24 and either [uv](https://docs.
 ```sh
 git clone https://github.com/cagataycali/quack-the-microduck.git
 cd quack-the-microduck
-make demo
+make start
 ```
 
-The first run installs everything, which takes a few minutes. Then open [127.0.0.1:8098](http://127.0.0.1:8098) and meet your duck. Hold **W** and it walks. Type `Look left, then turn right 45 degrees and chirp` and it does.
+The first run installs everything, which takes a few minutes. Then your dashboard opens in the browser, with a simulated duck in it. Hold **W** and it walks. Type `Look left, then turn right 45 degrees and chirp` and it does.
 
-In the demo, your duck walks, learns moves, plays and understands short commands. Open conversation, voice, Telegram, friends and real ducks need [a home for your duck](#give-your-duck-a-home).
+The duck is simulated, the dashboard is the real one. **Settings → Agent** connects a model, and then you can talk freely, call your duck and switch on its Thinker. **Add a duck** adds more, simulated or real. It answers only the computer it runs on: for your phone, for friends and around the clock, [give your duck a home](#give-your-duck-a-home).
 
 Rather start on your phone? [The app](#on-your-phone) has a demo flock inside.
 
@@ -49,6 +51,10 @@ Rather start on your phone? [The app](#on-your-phone) has a demo flock inside.
 [Talk to your duck](docs/agents.md) · [Give it a voice](docs/duck-audio.md)
 
 <br clear="right">
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/live/talk-still.webp"><img src="docs/media/live/talk.webp" width="100%" alt="Somebody types: How would you get the right sock into your basket? The duck's reasoning opens in the chat, then its plan in eight steps. After that the Thinker is switched on, and the duck writes down what it sees and thinks by itself."></picture>
+
+**See what it thinks.** The chat shows each step your duck takes, the pictures it looked at and, when the model shares it, its reasoning. Switch on the **Thinker** at the top and it acts by itself. Its thoughts appear in the same chat. <sub>The film is shortened.</sub>
 
 ## Teach
 
@@ -113,7 +119,7 @@ Apps that start a program on your computer, such as Claude Desktop, use [a small
 }
 ```
 
-The demo needs no key: its address is `http://127.0.0.1:8098/mcp`. A real duck still moves only while you have its **Motion** switched on. [Connect an AI app](docs/mcp.md) has the set-up for each app.
+A dashboard on the same computer has the address `http://127.0.0.1:8098`. A real duck still moves only while you have its **Motion** switched on. [Connect an AI app](docs/mcp.md) has the set-up for each app.
 
 <a id="bring-your-real-ducks"></a>
 
@@ -133,7 +139,7 @@ make token    # your first sign-in, in a private terminal
 
 Sign in, save a passkey, then choose **Add a duck** with the robot's address and the code from its card. The [guide](docs/deployment.md) explains each step, and [Prepare a MicroDuck](docs/microduck-setup.md) shows what to do once on the robot. [Firmware](docs/research.md) lists the versions we tested.
 
-This is your deployed dashboard. It adds what the demo leaves out: open conversation, voice, Telegram, the Thinker, your own ducks on your phone, friends, and [runs](docs/dataset.md) you can share as a dataset. Cloud model calls are billed to your own account. A Thinker on **Continuous** can take up to 21,600 turns a day per duck, and slower schedules cost less.
+This is your deployed dashboard: the same one, but always on, and you reach it from your phone and from anywhere. Friends can join, and your ducks get a voice of their own. An update signs nobody out. Cloud model calls are billed to your own account. A Thinker on **Continuous** can take up to 21,600 turns a day per duck, and slower schedules cost less.
 
 ## Stay safe
 
