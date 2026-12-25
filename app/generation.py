@@ -108,7 +108,8 @@ def claude_params(info, effort):
         return {"thinking": {"type": "enabled", "budget_tokens": info.budget}}
     params = {"output_config": {"effort": effort}}
     if info.mode == "adaptive":
-        params["thinking"] = {"type": "adaptive"}
+        # Newer models keep the text of their thinking back unless it is asked for.
+        params["thinking"] = {"type": "adaptive", "display": "summarized"}
     return params
 
 

@@ -111,6 +111,7 @@ export function Reasoning({ text }: { text: string }) {
           <Markdown text={text} />
         </div>
       </details>
+      <Preview text={text} />
     </section>
   )
 }

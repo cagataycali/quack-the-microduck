@@ -55,6 +55,8 @@ class Turn:
         self.running = {}
         self.structured = False
         self.streamed = False
+        self.thoughts = []
+        self.explained = False
 
     def display(self, value, images, label="", depth=0):
         if depth > 8:
@@ -111,15 +113,33 @@ class Turn:
 
     def reason(self, text):
         """How the model came to what follows."""
-        if text.strip():
-            self.parts.append({"type": "reasoning", "text": text.strip()})
+        if not text.strip():
+            return None
+        part = {"type": "reasoning", "text": text.strip()}
+        self.parts.append(part)
+        return part
+
+    def reasoned(self, blocks=()):
+        """What the model shared of its reasoning, before the words or the tools it led to."""
+        text = "".join(self.thoughts)
+        if not text and not self.explained:
+            shared = [(b.get("reasoningContent") or {}).get("reasoningText") or {} for b in blocks]
+            text = "\n\n".join(t["text"] for t in shared if t.get("text"))
+        self.thoughts.clear()
+        if part := self.reason(text):
+            self.explained = True
+            yield part
 
     def events(self, event):
+        if thought := event.get("reasoningText"):
+            self.thoughts.append(thought)
         if chunk := event.get("data"):
+            yield from self.reasoned()
             self.streamed = True
             yield self.text(chunk)
         message = event.get("message") or {}
         if message.get("role") == "assistant":
+            yield from self.reasoned(message["content"])
             for block in message["content"]:
                 if not self.streamed and block.get("text"):
                     yield self.text(block["text"])
@@ -137,7 +157,7 @@ class Turn:
                 self.running[key] = (time.monotonic(), len(self.parts))
                 self.parts.append(part)
                 yield part
-            self.streamed = False
+            self.streamed = self.explained = False
         elif message.get("role") == "user":
             for block in message["content"]:
                 result = block.get("toolResult")

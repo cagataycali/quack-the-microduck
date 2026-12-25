@@ -389,7 +389,7 @@ async def test_people_see_how_it_came_to_what_it_does(thinker, store, monkeypatc
 @pytest.mark.parametrize("refusal", ["summary", "other"])
 @run_async
 async def test_an_account_without_summaries_still_has_a_thinker(thinker, monkeypatch, refusal):
-    monkeypatch.setattr(astra, "silent", {})
+    monkeypatch.setattr(providers, "silent", {})
     bodies = []
 
     def reply(request):

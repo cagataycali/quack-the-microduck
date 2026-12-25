@@ -21,9 +21,6 @@ SAMPLES = FPS * SECONDS
 PCM_BYTES = RATE * 2 // FPS
 VIDEO_ID = "current"
 MODEL = "gpt-6.3-astra"
-# OpenAI gives summaries of the reasoning only to some accounts. After a refusal it is asked again an hour later.
-REFUSED = 3600
-silent = {}
 
 
 def supported(choice):
@@ -301,16 +298,15 @@ async def create(client, body, key):
     from openai import APIStatusError
 
     reasoning = body.get("reasoning", {})
-    if time.monotonic() < silent.get(key, 0):
+    if not providers.explains(key):
         return await client.responses.create(**body)
     try:
         return await client.responses.create(**{**body, "reasoning": {**reasoning, "summary": "auto"}})
     except APIStatusError as exc:
-        if exc.status_code not in (400, 403) or "summar" not in str(exc).lower():
+        if not providers.unexplained(exc):
             raise
     answer = await client.responses.create(**body)
-    silent[key] = time.monotonic() + REFUSED
-    print("OpenAI gives this account no summaries of the reasoning")
+    providers.hush(key)
     return answer
 
 

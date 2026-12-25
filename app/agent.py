@@ -2052,8 +2052,6 @@ class Brain:
                     idle.reschedule(asyncio.get_running_loop().time() + IDLE_SECONDS)
                     said, reasoned = thinking(event)
                     run.think(said, reasoned)
-                    if record:
-                        record.reason(reasoned)
                     for part in turn.events(event):
                         yield part
                     for part in turn.summaries(events):

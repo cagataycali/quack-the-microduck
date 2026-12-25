@@ -387,7 +387,7 @@ export function Chat({
         } else if (event.type === 'tool_start' || event.type === 'tool') {
           const at = event.id ? parts.findIndex(p => p.type === 'tool_start' && p.id === event.id) : -1
           parts = at < 0 ? [...parts, event] : parts.map((p, i) => (i === at ? event : p))
-        }
+        } else if (event.type === 'reasoning') parts = [...parts, event]
         if (!pending)
           pending = requestAnimationFrame(() => {
             pending = 0
@@ -425,7 +425,7 @@ export function Chat({
   const waits = running.some(a => a.parts.at(-1)?.type !== 'text')
   const others = thinking(robot.working, who, busy)
   const fix = agent && remedy(failure)
-  const mic = can(cfg, 'voice') && !cfg.preview && voice === 'off' && !busy && !attached && !message.trim()
+  const mic = can(cfg, 'voice') && voice === 'off' && !busy && !attached && !message.trim()
   const hears = agents?.voice.options.find(o => o.id === agents.voice.provider)?.label
   const note = off ? (
     'No connection'
@@ -563,16 +563,11 @@ export function Chat({
                 )}
               </div>
             )}
-            {lost && agent && !agent.locked && (
+            {lost && agent && (
               <div class="offer">
                 <span>With a model, {who} understands anything you say.</span>
                 <Fix label="Connect a model" press={() => show('settings', 'agent')} />
               </div>
-            )}
-            {lost && agent?.locked && (
-              <p class="aside">
-                This demo knows short commands. In your own dashboard, a model understands anything you say.
-              </p>
             )}
             {(empty || stuck) && !busy && <Waiting robot={robot} notify={notify} />}
           </div>
@@ -586,9 +581,7 @@ export function Chat({
           end={() => call.current?.end()}
         />
       )}
-      {can(cfg, 'agents') && can(cfg, 'voice') && !cfg.preview && (
-        <DuckCalls robot={robot} notify={notify} />
-      )}
+      {can(cfg, 'agents') && can(cfg, 'voice') && <DuckCalls robot={robot} notify={notify} />}
       <LiveBar />
       {attached ? (
         <div class="attachment" role="status">

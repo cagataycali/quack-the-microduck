@@ -2,6 +2,7 @@ import asyncio
 import ipaddress
 import json
 import re
+import time
 from dataclasses import dataclass, field, replace
 from typing import Literal
 from urllib.parse import urlsplit
@@ -12,6 +13,9 @@ from . import generation
 from .protocol import Refused
 
 TIMEOUT = 600
+# OpenAI gives summaries of the reasoning only to some accounts. After a refusal it is asked again an hour later.
+REFUSED = 3600
+silent = {}
 REGION = re.compile(r"[a-z]{2}(?:-[a-z]+)+-[0-9]")
 NOT_CHAT = re.compile(
     r"embed|tts|whisper|dall-e|image|moderation|realtime|transcribe|audio|sora|babbage"
@@ -101,8 +105,6 @@ def generation_options(choice):
 
 
 def saved(cfg, store, provider=""):
-    if cfg.preview:
-        return Choice("local")
     provider = provider or store.get("provider") or ("bedrock" if cfg.model else "local")
     info = PROVIDERS[provider]
     default = cfg.model if provider == "bedrock" else info.model
@@ -134,7 +136,7 @@ def describe(cfg, store):
                 "generation": generation_options(item),
             }
         )
-    return {"provider": saved(cfg, store).provider, "locked": cfg.preview, "options": options}
+    return {"provider": saved(cfg, store).provider, "locked": False, "options": options}
 
 
 def clean_url(text):
@@ -177,8 +179,6 @@ def clean_url(text):
 
 
 def propose(cfg, store, body):
-    if cfg.preview:
-        raise Refused("The demo always uses short commands")
     old = saved(cfg, store, body.provider)
     info = old.info
     if body.provider == "local":
@@ -245,6 +245,70 @@ def save(store, choice):
         store.put("region", choice.region)
 
 
+def explains(key):
+    """Whether OpenAI may be asked for a summary of the reasoning with this key."""
+    return time.monotonic() >= silent.get(key, 0)
+
+
+def unexplained(exc):
+    """Whether OpenAI refused a request because the account gets no summaries of the reasoning."""
+    return getattr(exc, "status_code", None) in (400, 403) and "summar" in str(exc).lower()
+
+
+def hush(key):
+    silent[key] = time.monotonic() + REFUSED
+    print("OpenAI gives this account no summaries of the reasoning")
+
+
+def openai_model(client, choice, params):
+    """OpenAI's model, which says how it came to its answer where the account gets that."""
+    from strands.models.openai_responses import OpenAIResponsesModel
+
+    class Explaining(OpenAIResponsesModel):
+        async def stream(self, *args, **kwargs):
+            asked = explains(choice.key)
+            if asked:
+                self.config["params"] = {
+                    **params,
+                    "reasoning": {**params.get("reasoning", {}), "summary": "auto"},
+                }
+            begun = False
+            try:
+                async for chunk in paragraphs(super().stream(*args, **kwargs)):
+                    begun = True
+                    yield chunk
+                return
+            except Exception as exc:
+                if begun or not asked or not unexplained(exc):
+                    raise
+            self.config["params"] = params
+            async for chunk in super().stream(*args, **kwargs):
+                if not begun:
+                    begun = True
+                    hush(choice.key)
+                yield chunk
+
+    return Explaining(client_args=client, model_id=choice.model, params=params)
+
+
+async def paragraphs(chunks):
+    """A summary comes in several parts, which run into each other in the stream. The finished item holds them apart."""
+    held = []
+    async for chunk in chunks:
+        delta = (chunk.get("contentBlockDelta") or {}).get("delta") or {}
+        thought = delta.get("reasoningContent") or {}
+        if "text" in thought:
+            held.append(thought["text"])
+            continue
+        parts = ((thought.get("providerData") or {}).get("data") or {}).get("summary") or []
+        if apart := [text for part in parts if (text := part.get("text", "").strip())]:
+            held = ["\n\n".join(apart)]
+        if held and (thought or "contentBlockStop" in chunk):
+            yield {"contentBlockDelta": {"delta": {"reasoningContent": {"text": "".join(held)}}}}
+            held = []
+        yield chunk
+
+
 def build(choice):
     client = {"api_key": choice.key, "timeout": TIMEOUT, "max_retries": 1}
     info = generation.profile(choice)
@@ -264,16 +328,17 @@ def build(choice):
             params=generation.claude_params(info, info.effort(choice)),
         )
     if choice.provider == "openai":
-        from strands.models.openai_responses import OpenAIResponsesModel
-
         params.update(choice.service)
-
         if effort:
             params["reasoning"] = {"effort": effort}
         if info.verbosity and choice.verbosity != "default":
             params["text"] = {"verbosity": choice.verbosity}
         if info.output:
             params["max_output_tokens"] = info.output
+        if info.levels:
+            return openai_model(client, choice, params)
+        from strands.models.openai_responses import OpenAIResponsesModel
+
         return OpenAIResponsesModel(client_args=client, model_id=choice.model, params=params)
     if choice.provider == "gemini":
         from strands.models.gemini import GeminiModel
@@ -284,6 +349,7 @@ def build(choice):
             params["thinking_config"] = (
                 {"thinking_budget": info.budget} if info.budget else {"thinking_level": effort.upper()}
             )
+            params["thinking_config"]["include_thoughts"] = True
         return GeminiModel(
             client_args={"api_key": choice.key, "http_options": {"timeout": TIMEOUT * 1000}},
             model_id=choice.model,

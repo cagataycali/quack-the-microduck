@@ -2,7 +2,7 @@
 
 Say what you want in plain words, by text or by voice, and your MicroDuck does it.
 
-**Say it the way you would to a friend.** An agent turns your words into steps, and the chat tells each one in a few words, such as “Took a photo”. [The demo](quickstart.md) understands short commands. Conversation needs a [deployed dashboard](deployment.md) and a [model](#choose-a-model).
+**Say it the way you would to a friend.** An agent turns your words into steps, and the chat tells each one in a few words, such as “Took a photo”. Short commands work [right away](quickstart.md). For conversation, connect a [model](#choose-a-model).
 
 ## What you can say
 
@@ -36,7 +36,7 @@ You set up voice, Telegram and the Thinker under **Agents**, in Talk or in the m
 They all share one memory, the same tools and one timeline. Words from Telegram, from a call and from a duck that acts by itself say so. Recent activity from every channel goes to the agents as context, so connect only people and providers you trust with it.
 
 ??? note "Pictures, steps and earlier messages"
-    In chat, press a step for what was asked and what came back, and tap a picture to enlarge it. Picture previews expire after 15 minutes, or sooner when space runs out or the server restarts. Scroll up for earlier messages and choose **Latest** to come back.
+    In chat, press a step for what was asked and what came back, and **Its reasoning** for how the agent came to it. OpenAI shares that only with some accounts, and short commands have none. Tap a picture to enlarge it. Picture previews expire after 15 minutes, or sooner when space runs out or the server restarts. Scroll up for earlier messages and choose **Latest** to come back.
 
 ## A character of its own
 

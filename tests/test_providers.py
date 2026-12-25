@@ -2,6 +2,7 @@ import json
 from dataclasses import replace
 
 import httpx
+import openai
 import pytest
 
 from app import providers
@@ -103,13 +104,8 @@ def test_region_cannot_change_the_aws_host(config, store):
         )
 
 
-def test_preview_stays_local_and_host_model_is_the_default(config, store):
-    store.put("provider", "openai")
-    preview = replace(config, origin="http://127.0.0.1:8098", preview=True)
-    assert providers.saved(preview, store) == Choice("local")
-    with pytest.raises(Refused, match="demo"):
-        providers.propose(preview, store, ModelChoice(provider="openai", model="m", api_key=SECRET))
-    store.put("provider", "")
+def test_the_model_of_the_host_is_the_default(config, store):
+    assert providers.saved(config, store) == Choice("local"), "Without one it knows short commands"
     host = providers.saved(replace(config, model="host-model", region="eu-west-1"), store)
     assert (host.provider, host.model, host.region) == ("bedrock", "host-model", "eu-west-1")
 
@@ -197,7 +193,7 @@ def test_claude_and_bedrock_requests_use_the_model_limit():
     msg = [{"role": "user", "content": [{"text": "Hello"}]}]
     opus = providers.build(Choice("anthropic", "claude-opus-5-5", SECRET)).format_request(msg)
     assert opus["max_tokens"] == 128_000
-    assert opus["thinking"] == {"type": "adaptive"}
+    assert opus["thinking"] == {"type": "adaptive", "display": "summarized"}
     assert opus["output_config"] == {"effort": "max"}
     nova = providers.build(
         Choice("bedrock", "us.amazon.nova-2-lite-v1:0", SECRET, region="us-east-1")
@@ -216,7 +212,8 @@ def test_gemini_and_local_thinking(monkeypatch):
 
     model = providers.build(Choice("gemini", "gemini-3.1-pro-preview", SECRET))
     config = model.get_config()["params"]
-    assert config == {"max_output_tokens": 65536, "thinking_config": {"thinking_level": "HIGH"}}
+    thinking = {"thinking_level": "HIGH", "include_thoughts": True}
+    assert config == {"max_output_tokens": 65536, "thinking_config": thinking}
     url = "http://localhost:11434"
 
     def show(path, json, timeout):
@@ -293,3 +290,106 @@ async def test_an_answer_that_breaks_off_says_why(error, words):
             pass
     said = providers.explain("OpenAI", broken.value)
     assert words in said and "AbC123" not in said and "sk-" not in said
+
+
+def streamed(*items):
+    """An answer of OpenAI as it comes in, with these output items."""
+    events = [{"type": "response.created", "response": {"id": "r"}}]
+    for item in items:
+        if item["type"] == "reasoning":
+            events += [
+                {"type": "response.reasoning_summary_text.delta", "delta": part["text"]}
+                for part in item["summary"]
+            ]
+        elif item["type"] == "message":
+            events.append({"type": "response.output_text.delta", "delta": item["content"][0]["text"]})
+        else:
+            added = {**item, "arguments": ""}
+            events.append({"type": "response.output_item.added", "output_index": 0, "item": added})
+        events.append({"type": "response.output_item.done", "output_index": 0, "item": item})
+    done = {"id": "r", "object": "response", "status": "completed", "model": "m", "output": list(items)}
+    events.append({"type": "response.completed", "response": done})
+    text = "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events)
+    return httpx.Response(200, headers={"content-type": "text/event-stream"}, text=text)
+
+
+def thought(key, *texts):
+    summary = [{"type": "summary_text", "text": text} for text in texts]
+    return {"type": "reasoning", "id": key, "summary": summary, "encrypted_content": "sealed"}
+
+
+STATUS = {
+    "type": "function_call",
+    "id": "fc",
+    "call_id": "one",
+    "name": "duck_status",
+    "arguments": "{}",
+    "status": "completed",
+}
+FINE = {
+    "type": "message",
+    "id": "msg",
+    "status": "completed",
+    "role": "assistant",
+    "content": [{"type": "output_text", "text": "I am fine.", "annotations": []}],
+}
+
+
+@pytest.mark.parametrize("given", [True, False])
+@run_async
+async def test_people_see_how_the_agent_came_to_its_answer(monkeypatch, config, store, given):
+    """OpenAI gives summaries only when asked, and to some accounts not at all. Those get their answer without."""
+    monkeypatch.setattr(providers, "silent", {})
+    bodies = []
+
+    def reply(request):
+        bodies.append(body := json.loads(request.content))
+        if "summary" in body["reasoning"] and not given:
+            why = "Your organization must be verified to generate reasoning summaries."
+            return httpx.Response(400, json={"error": {"message": why, "param": "reasoning.summary"}})
+        first = not any(item.get("type") == "function_call_output" for item in body["input"])
+        words = (
+            ("**Looking first**\n\nThey ask how I am.", "**Next**\n\nI read my battery.") if given else ()
+        )
+        if first:
+            return streamed(thought("rs1", *words), STATUS)
+        return streamed(thought("rs2", *(["All is well."] if given else [])), FINE)
+
+    original = openai.AsyncOpenAI
+    monkeypatch.setattr(
+        openai,
+        "AsyncOpenAI",
+        lambda **o: original(**o, http_client=httpx.AsyncClient(transport=httpx.MockTransport(reply))),
+    )
+    providers.save(store, Choice("openai", "gpt-6.3-astra", SECRET))
+    brain = brain_of(Controller(config, Simulator(), store))
+    events = [e async for e in brain.turn(None, "How are you?")]
+    asked = ["summary" in body["reasoning"] for body in bodies]
+    assert asked == ([True, True] if given else [True, False, False]), "It is refused once"
+    seen = [(e["type"], e.get("text")) for e in events if e["type"] in ("reasoning", "tool_start", "text")]
+    how = "**Looking first**\n\nThey ask how I am.\n\n**Next**\n\nI read my battery."
+    before, after = ([("reasoning", how)], [("reasoning", "All is well.")]) if given else ([], [])
+    assert seen == [*before, ("tool_start", None), *after, ("text", "I am fine.")]
+    row = store.conversation()[-1]
+    kinds = ["reasoning", "tool", "reasoning", "text"] if given else ["tool", "text"]
+    assert row["text"] == "I am fine." and [p["type"] for p in row["parts"]] == kinds
+    assert "I read my battery" not in str(store.shared()), (
+        "Other agents get what it said, not how it came to it"
+    )
+
+
+@run_async
+async def test_another_refusal_is_not_asked_twice(monkeypatch):
+    monkeypatch.setattr(providers, "silent", {})
+    bodies = []
+
+    def reply(request):
+        bodies.append(request)
+        return httpx.Response(400, json={"error": {"message": "The input is odd.", "param": "x"}})
+
+    model = providers.build(Choice("openai", "gpt-6.3-astra", "k"))
+    model.client_args["http_client"] = httpx.AsyncClient(transport=httpx.MockTransport(reply))
+    with pytest.raises(openai.BadRequestError):
+        async for _ in model.stream([{"role": "user", "content": [{"text": "hi"}]}]):
+            pass
+    assert len(bodies) == 1 and not providers.silent
