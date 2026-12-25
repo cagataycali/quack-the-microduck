@@ -1,5 +1,7 @@
+import json
 from dataclasses import replace
 
+import httpx
 import pytest
 
 from app import providers
@@ -252,3 +254,42 @@ def test_fast_is_per_model_and_does_not_change_effort(config, store):
         assert request()["service_tier"] == "fast"
         assert put(client, **astra, tier="default").is_success
         assert request()["service_tier"] == "default"
+
+
+@pytest.mark.parametrize(
+    "error, words",
+    [
+        (
+            {
+                "type": "insufficient_quota",
+                "code": "organization_spend_limit_exceeded",
+                "message": "Your limit.",
+            },
+            "The OpenAI account has reached its spending limit",
+        ),
+        (
+            {"type": "insufficient_quota", "code": "insufficient_quota", "message": "No quota."},
+            "out of credit",
+        ),
+        ({"type": "server_error", "code": None, "message": "Sorry."}, "having problems"),
+        (
+            {"code": "invalid_prompt", "message": "This prompt is not allowed\nfor org-AbC123."},
+            "OpenAI broke off the answer. It says: This prompt is not allowed for ….",
+        ),
+        ({"code": "odd", "message": "The api_key sk-abc is odd."}, "Agent unavailable"),
+    ],
+)
+@run_async
+async def test_an_answer_that_breaks_off_says_why(error, words):
+    """OpenAI has sent the status 200 by then, so only the event tells what is wrong."""
+    event = f"event: error\ndata: {json.dumps({'type': 'error', 'error': error})}\n\n"
+    transport = httpx.MockTransport(
+        lambda _: httpx.Response(200, headers={"content-type": "text/event-stream"}, text=event)
+    )
+    model = providers.build(Choice("openai", "gpt-6.3-astra", "k"))
+    model.client_args["http_client"] = httpx.AsyncClient(transport=transport)
+    with pytest.raises(Exception) as broken:
+        async for _ in model.stream([{"role": "user", "content": [{"text": "hi"}]}]):
+            pass
+    said = providers.explain("OpenAI", broken.value)
+    assert words in said and "AbC123" not in said and "sk-" not in said

@@ -408,18 +408,65 @@ def status_of(exc):
     )
 
 
+# What a provider writes when it breaks off an answer that it had begun. By then the answer has the status 200.
+BROKEN_OFF = {
+    "invalid_api_key": 401,
+    "model_not_found": 404,
+    "insufficient_quota": 429,
+    "billing_not_active": 429,
+    "rate_limit_exceeded": 429,
+    "server_error": 500,
+    "server_is_overloaded": 503,
+}
+
+
+def spent(codes):
+    """Whether a limit that the account has set for itself is reached. That is not the same as being out of credit."""
+    return any("spend_limit" in code or "hard_limit" in code for code in codes)
+
+
+def meant(codes):
+    """The HTTP status that such an error has when it comes before the answer, or None."""
+    return next(filter(None, map(BROKEN_OFF.get, codes)), None) or (429 if spent(codes) else None)
+
+
+def codes_of(exc):
+    """The provider's own names for what went wrong, the most exact one first."""
+    body = getattr(exc, "body", None)
+    body = body if isinstance(body, dict) else {}
+    found = (getattr(exc, "code", None), body.get("code"), body.get("type"))
+    return list(dict.fromkeys(c for c in found if isinstance(c, str) and c))
+
+
+def said_by(exc):
+    """The provider's own words, without anything that belongs to the account."""
+    body = getattr(exc, "body", None)
+    words = body.get("message") if isinstance(body, dict) else None
+    if not isinstance(words, str) or re.search(r"(?i)bearer|password|secret|api.?key", words):
+        return ""
+    words = re.sub(r"\b(?:org|proj|req|resp|sk|user|key)[-_][\w-]+", "…", " ".join(words.split()))
+    return words if len(words) <= 240 else words[:239].rstrip() + "…"
+
+
 def explain(label, exc, hint="Choose a chat model that supports tools."):
-    status, names = None, set()
+    status, names, said, capped = None, set(), "", False
     bad_key = False
     while exc is not None and len(names) < 20:
         names.update(c.__name__ for c in type(exc).__mro__)
-        status = status or status_of(exc)
+        status = status or status_of(exc) or meant(codes_of(exc))
+        said = said or said_by(exc)
+        capped = capped or spent(codes_of(exc))
 
         reason = str(exc).lower()
         bad_key = bad_key or "api key not valid" in reason or "invalid_api_key" in reason
         if "is not found for api version" in reason or "model_not_found" in reason:
             status = status or 404
         exc = exc.__cause__ or exc.__context__
+    if capped:
+        return (
+            f"The {label} account has reached its spending limit. Raise the limit there. More credit or another key "
+            "of the same account does not help."
+        )
     if status == 401 or bad_key:
         return f"{label} rejected the API key. Check it in Settings."
     if names & {"NoCredentialsError", "TokenRetrievalError", "SSOError"}:
@@ -440,4 +487,6 @@ def explain(label, exc, hint="Choose a chat model that supports tools."):
         return f"{label} took too long to answer."
     if names & {"APIConnectionError", "ConnectionError", "TransportError", "HTTPClientError"}:
         return f"Could not reach {label}."
+    if said:
+        return f"{label} broke off the answer. It says: {said}"
     return "Agent unavailable. Check the provider, model and key in Settings."

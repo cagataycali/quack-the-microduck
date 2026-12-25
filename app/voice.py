@@ -41,12 +41,6 @@ TURNS = {
     "bidi_transcript_stop",
     "bidi_transcript_block",
 }
-CODES = {
-    "invalid_api_key": 401,
-    "model_not_found": 404,
-    "insufficient_quota": 429,
-    "rate_limit_exceeded": 429,
-}
 
 
 @dataclass(frozen=True)
@@ -85,9 +79,10 @@ class Hangup(Exception):
 
 
 class SpeechError(Exception):
-    def __init__(self, status):
+    def __init__(self, error):
         super().__init__("Speech provider error")
-        self.status_code = status
+        self.code, self.body = error.get("code"), {"type": error.get("type")}
+        self.status_code = providers.meant(providers.codes_of(self)) or 400
 
 
 def build(provider, model, voice, key, region):
@@ -189,12 +184,13 @@ def build(provider, model, voice, key, region):
                 self.agreed = True
             elif kind == "error":
                 error = event.get("error") or {}
-                if self.agreed and error.get("code") not in CODES:
+                # A call goes on after an error that is over with it, such as one of the server.
+                if self.agreed and SpeechError(error).status_code in (400, 500, 503):
                     error = None
             elif kind == "response.done" and event["response"].get("status") == "failed":
                 error = (event["response"].get("status_details") or {}).get("error") or {}
             if error is not None:
-                raise SpeechError(CODES.get(error.get("code"), 400))
+                raise SpeechError(error)
             if kind == "response.created":
                 self.worded = False
             elif kind == "response.output_audio.delta":
