@@ -435,7 +435,8 @@ async def test_the_thinker_has_every_tool_and_lives_as_a_character(config, store
     assert names("thinker") == names("chat"), "Every agent gets every tool"
     from app.thinker import Thinker
 
-    thinker = Thinker(brain.fleet, brain, None, ctl, None)
+    mute = SimpleNamespace(can_speak=lambda _: False)
+    thinker = Thinker(brain.fleet, brain, None, ctl, mute)
     store.put(thinker.prefix + ".gestures", "on")
     goals = thinker.goals(False)
     assert "duck_explore" in goals and "the person" in goals and "duck_get_up" in goals

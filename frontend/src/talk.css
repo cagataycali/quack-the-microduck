@@ -277,7 +277,31 @@
   line-height: 1.5;
   color: var(--sub);
 }
-.icon.alive {
+.agents-open {
+  flex: none;
+  gap: 7px;
+  min-height: var(--tap);
+  margin-right: 4px;
+  padding: 0 14px;
+  border: 1px solid var(--edge);
+  border-radius: 100px;
+  color: var(--ink);
+  font-weight: 600;
+}
+/* A narrow head has room for one word beside its title. */
+@media (max-width: 500px) {
+  .panel-head:has(.agents-open) h2 {
+    flex: none;
+  }
+  .panel-head:has(.agents-open) .latest span {
+    display: none;
+  }
+}
+.agents-open:hover {
+  background: var(--press);
+}
+.agents-open.alive {
+  border-color: transparent;
   color: var(--green);
   background: var(--mint);
 }

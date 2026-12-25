@@ -437,6 +437,13 @@ def test_robot_checks_work_without_panel_and_release_the_microphone(hardware_con
         }
         path = "/api/agents/thinker/duck"
         assert client.put(path, json=settings).status_code == 409
+
+        def duck():
+            return client.get("/api/agents").json()["thinkers"]["duck"]
+
+        assert not duck()["set_up"] and client.put(path + "/on", json={"on": True}).status_code == 409, (
+            "What it costs is said on its page, before the first time"
+        )
         del client.headers["Origin"]
         connection = client.websocket_connect(
             cfg.origin.replace("http", "ws", 1) + "/ws/duck-audio/duck",
@@ -464,7 +471,35 @@ def test_robot_checks_work_without_panel_and_release_the_microphone(hardware_con
             assert not any("express" in method for method, _ in robot.sent)
             assert client.put(path, json={**settings, "on": False, "senses": False}).is_success
             assert device.receive_json()["type"] == "end"
-            assert not client.get("/api/agents").json()["thinkers"]["duck"]["listening"]
+            assert not duck()["listening"]
+            assert client.get(path + "/turns").json()["turns"][-1]["parts"][0]["type"] == "frames"
+            # The switch in the header brings it back as it was, with its eyes and ears.
+            for _ in range(2):
+                on = client.put(path + "/on", json={"on": True}).json()["thinkers"]["duck"]
+                assert on["on"] and on["senses"] and on["minutes"] == 0 and on["gestures"] and on["set_up"]
+                assert device.receive_json()["type"] == "ready"
+                off = client.put(path + "/on", json={"on": False}).json()["thinkers"]["duck"]
+                assert not off["on"] and not off["senses"]
+                assert device.receive_json()["type"] == "end"
+            deaf = {**settings, "senses": False, "minutes": 15}
+            assert (
+                client.put(path, json=deaf).is_success
+                and client.put(path + "/on", json={"on": False}).is_success
+            )
+            on = client.put(path + "/on", json={"on": True}).json()["thinkers"]["duck"]
+            assert on["on"] and not on["senses"] and on["minutes"] == 15, (
+                "It listens only when that was chosen"
+            )
+            assert client.put(path, json=settings).is_success
+            assert client.put(path + "/on", json={"on": False}).is_success
+        # Without its bridge it says what is missing, and does not go on half blind.
+        for _ in range(50):
+            missing = client.put(path + "/on", json={"on": True})
+            if missing.status_code == 409:
+                break
+            client.put(path + "/on", json={"on": False})
+            time.sleep(0.02)
+        assert "audio bridge" in missing.json()["detail"] and not duck()["on"], missing.text
     assert len(robot_thinker.convert(24000, b"\x00\x10" * 480)) == 640
 
 
@@ -499,6 +534,7 @@ async def test_robot_thinker_only_moves_when_nobody_pressed_stop(ctl, store, rob
 
     async def express(*args, **_):
         changes.append(args)
+        return {}, 0
 
     monkeypatch.setattr(robot_thinker, "express", express)
     await robot_thinker.react(thinker, CHOICE, clip(), time.monotonic(), link)

@@ -1795,8 +1795,10 @@ def company(log, guest):
 class Hands:
     """One duck's tools for a turn that runs outside a Strands agent, as OpenAI function calls. See astra.react."""
 
-    def __init__(self, brain, control, choice, *, extra="", moment="", **options):
+    def __init__(self, brain, control, choice, *, extra="", moment="", shown=lambda: None, **options):
         self.control = control
+        # Called when `turn` has something new. People watch it in Talk while it goes on.
+        self.shown = shown
         # What the duck is in the middle of. It opens the turn. See Thinker.moment.
         self.moment = moment
         self.scope = DuckScope(brain.fleet, control)
@@ -1807,7 +1809,7 @@ class Hands:
         self.running = {}
         # The rows with what someone said in its clip. See Thinker.hear.
         self.told = []
-        self.turn = Turn(None)
+        self.turn = Turn(brain.fleet.store.glimpses)
         run = episodes.Turn("", choice.model)
         kit = toolkit(
             self.scope,
@@ -1881,6 +1883,11 @@ class Hands:
     def show(self, role, block):
         for _ in self.turn.events({"message": {"role": role, "content": [block]}}):
             pass
+        self.shown()
+
+    def reason(self, text):
+        self.turn.reason(text)
+        self.shown()
 
     @staticmethod
     def output(key, content):
@@ -1963,9 +1970,11 @@ class Brain:
         views=(),
         subject=None,
         person="",
+        record=None,
         **options,
     ):
-        """One turn. `person` is the Telegram ID of whoever a private talk is with."""
+        """One turn. `person` is the Telegram ID of whoever a private talk is with, and `record` the Turn that a
+        Thinker shows in Talk while it goes on."""
         check_in = channel == "thinker"
         if not check_in and (reply := await self.halt(text, channel, speaker, person, peer)):
             yield {"type": "text", "text": reply}
@@ -1994,7 +2003,7 @@ class Brain:
                 raise
         events = asyncio.Queue()
         recorded, message = False, None
-        turn = Turn(store.frames if not check_in else None)
+        turn = record or Turn(store.frames if not check_in else None)
         visitor = None
         try:
             if channel in REMOTE:
@@ -2041,7 +2050,10 @@ class Brain:
                 asked = f"{guest.name}: {text}" if guest and choice.cloud else text
                 async for event in agent.stream_async([{"text": asked}, *images]):
                     idle.reschedule(asyncio.get_running_loop().time() + IDLE_SECONDS)
-                    run.think(*thinking(event))
+                    said, reasoned = thinking(event)
+                    run.think(said, reasoned)
+                    if record:
+                        record.reason(reasoned)
                     for part in turn.events(event):
                         yield part
                     for part in turn.summaries(events):
@@ -2054,9 +2066,9 @@ class Brain:
             if check_in:
                 # What it did with its tools is in the log in any case.
                 if not answer.strip().lower().startswith("nothing new"):
-                    why = "\n\n".join(reason for _, reason in run.thoughts if reason)
-                    parts = [*([{"type": "reasoning", "text": why}] if why else []), *turn.parts]
-                    store.add("thinker", "thought", answer.strip(), channel, label, parts=parts)
+                    row = store.add("thinker", "thought", answer.strip(), channel, label, parts=turn.parts)
+                    yield {"type": "done", "id": row}
+                    return
             else:
                 reply = store.add("agent", "reply", answer, channel, parts=turn.parts, person=person)
                 recorded = True
@@ -2068,7 +2080,8 @@ class Brain:
         except Refused:
             raise
         except Exception as exc:
-            logging.getLogger(__name__).warning("Agent call failed (%s)", type(exc).__name__)
+            codes = " ".join([type(exc).__name__, *providers.codes_of(exc)])
+            logging.getLogger(__name__).warning("Agent call failed (%s)", codes)
             reason = providers.explain(choice.info.label, exc)
             store.add("system", "warning", reason, channel, label)
             raise Refused(reason) from None

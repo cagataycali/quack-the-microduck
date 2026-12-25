@@ -624,7 +624,11 @@ async def test_voice_reports_problems_and_ends(sim, store, speech, monkeypatch):
     with pytest.raises(Refused, match="out of credit"):
         await task
     assert "out of credit" in agents.voice.error and SECRET not in repr(store.recent())
-    for code, words in (("invalid_api_key", "rejected the API key"), ("model_not_found", "could not find")):
+    for code, words in (
+        ("invalid_api_key", "rejected the API key"),
+        ("model_not_found", "could not find"),
+        ("organization_spend_limit_exceeded", "reached its spending limit"),
+    ):
         task = start()
         await until(lambda: line.packets)
         speech.push(type="error", error={"code": code, "message": SECRET})

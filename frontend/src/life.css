@@ -1,0 +1,122 @@
+/* The switches for a life of its own, in the header. */
+.life {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.life-switch {
+  gap: 8px;
+  height: var(--tap);
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 100px;
+  background: var(--paper);
+  color: var(--text);
+  font-weight: 580;
+  white-space: nowrap;
+}
+.life-switch:hover:not(:disabled) {
+  background: var(--press);
+  color: var(--ink);
+}
+.life-switch i {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 19px;
+  border-radius: 10px;
+  background: var(--faint);
+}
+.life-switch i::before {
+  content: '';
+  position: absolute;
+  inset: 2px auto auto 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--paper);
+  transition: translate 0.16s;
+}
+.life-switch[aria-checked='true'] {
+  border-color: var(--green);
+  background: var(--mint);
+  color: var(--green);
+}
+.life-switch[aria-checked='true'] i {
+  background: var(--green);
+}
+.life-switch[aria-checked='true'] i::before {
+  translate: 13px;
+}
+.life-switch.warn {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+/* An open microphone is red, as everywhere. */
+.life-switch.hot {
+  border-color: #b83929;
+  background: #b83929;
+  color: white;
+}
+.life-switch.hot i {
+  background: #ffffff70;
+}
+@media (prefers-reduced-motion: reduce) {
+  .life-switch i::before {
+    transition: none;
+  }
+}
+/* Beside the places there is room for the words, and further down only for the pictures. */
+@media (max-width: 1240px) {
+  .life-switch {
+    padding: 0 12px;
+  }
+  .life-switch i {
+    display: none;
+  }
+}
+@media (max-width: 1040px) {
+  .life-switch {
+    width: var(--tap);
+    padding: 0;
+  }
+  .life-switch span {
+    display: none;
+  }
+}
+/* A narrow screen gives them a line of their own, at the same place in every view. */
+@media (max-width: 880px) and (orientation: portrait), (max-width: 500px) {
+  :root:not([data-typing]):has(.lively:not(.team-open)) {
+    --header: 104px;
+    /* On a short screen the sheet pays for that line, and on a long one the picture does too. */
+    --sheet-low: clamp(248px, 61dvh - 160px, 400px);
+  }
+  .lively:not(.team-open) .top {
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: 6px;
+  }
+  .lively:not(.team-open) .top-side:last-child {
+    display: contents;
+  }
+  .life {
+    order: 3;
+    flex: 1 0 100%;
+    padding-left: 8px;
+  }
+  .life-switch {
+    flex: 1;
+    width: auto;
+    padding: 0 14px;
+  }
+  .life-switch span {
+    display: inline;
+  }
+  .life-switch i {
+    display: block;
+    margin-left: auto;
+  }
+  [data-typing] .life {
+    display: none;
+  }
+}

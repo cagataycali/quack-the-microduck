@@ -367,12 +367,20 @@ async def test_people_see_how_it_came_to_what_it_does(thinker, store, monkeypatc
     how = "**Watching the clip**\n\nSomebody waves.\n\nI wave back."
     [row] = [r for r in store.conversation() if r["channel"] == "thinker"]
     assert row["text"] == "Hello you!" and row["parts"] == [
-        {"type": "reasoning", "text": how},
+        {"type": "reasoning", "text": "**Watching the clip**\n\nSomebody waves."},
+        {"type": "reasoning", "text": "I wave back."},
         {"type": "text", "text": "Hello you!"},
     ]
-    seen = [(m["plan"], m["reasoning"]) for m in thinker.mind]
+    seen = [(m["plan"], m["reasoning"]) for m in thinker.musings()]
     assert seen == [("Stay with them.", how), ("See what they do next.", "")]
-    assert thinker.turns == 2, "A quiet turn shows in Talk too, without a line in the log"
+    first, second = thinker.turns_after(0)
+    assert first["row"] == row["id"] and first["over"] and first["parts"][1:] == row["parts"]
+    assert not second["row"], "A quiet turn shows in Talk too, without a line in the log"
+    assert [p["type"] for p in second["parts"]] == ["frames"]
+    [image] = second["parts"][0]["images"]
+    assert store.glimpses.get(image["key"])[2] == clip().frames[-1], "People see what it saw"
+    assert not store.frames.items, "What it sees pushes no picture out of the chat"
+    assert thinker.turns_after(first["id"]) == [second]
     assert "Somebody waves" not in str(store.shared()), (
         "Other agents get what it wrote, not how it came to it"
     )
@@ -410,7 +418,89 @@ async def test_an_account_without_summaries_still_has_a_thinker(thinker, monkeyp
         return
     await turn()
     assert ["summary" in b["reasoning"] for b in bodies] == [True, False, False], "It is refused once"
-    assert [m["plan"] for m in thinker.mind] == ["Go on."]
+    assert [m["plan"] for m in thinker.musings()] == ["Go on."]
+
+
+@run_async
+async def test_people_watch_a_turn_while_it_goes_on(thinker, robot, store, monkeypatch):
+    monkeypatch.setattr(thinker.control, "frames", lambda seconds=0: [chart()])
+    scripted_astra(
+        monkeypatch,
+        [why("What is over there?"), READ],
+        [called("duck_camera", "see"), called("duck_look", "turn", yaw=20)],
+        [why("A sock!"), answered("observe", "", voice_say="Aha, a sock!", plan="Go and get it.")],
+    )
+    hands, stages = thinker.hands(CHOICE), []
+    monkeypatch.setattr(hands, "shown", lambda: (thinker.bump(), stages.append(thinker.turns_after(0)[-1])))
+    monkeypatch.setattr(thinker, "outlet", lambda: "alone")
+    monkeypatch.setattr(thinker, "speak", lambda text: None)
+    await robot_thinker.react(thinker, CHOICE, clip(), time.monotonic(), thinker.bridge(), hands)
+    kinds = [[p["type"] for p in stage["parts"]] for stage in stages]
+    assert kinds[0] == ["frames", "reasoning"] and kinds[1] == ["frames", "reasoning", "tool_start"]
+    assert not any(stage["over"] for stage in stages)
+    [turn] = thinker.turns_after(0)
+    assert turn["over"] and turn["plan"] == "Go and get it."
+    told = [(p["type"], p.get("name") or p.get("text")) for p in turn["parts"][1:]]
+    assert told == [
+        ("reasoning", "What is over there?"),
+        ("tool", "camera"),
+        ("tool", "look"),
+        ("reasoning", "A sock!"),
+        ("tool", "voice_say"),
+    ]
+    [picture] = turn["parts"][2]["images"]
+    assert store.glimpses.get(picture["key"]), "The pictures of its tools are there to look at"
+    assert turn["parts"][-1]["text"] == "Aha, a sock!"
+
+
+@run_async
+async def test_a_turn_that_came_to_nothing_leaves_no_trace(thinker, monkeypatch):
+    async def failed(*_, **__):
+        raise Refused("OpenAI is limiting requests, or the account is out of credit.")
+
+    monkeypatch.setattr(astra, "react", failed)
+    before = thinker.turns
+    with pytest.raises(Refused):
+        await robot_thinker.react(
+            thinker, CHOICE, clip(), time.monotonic(), thinker.bridge(), thinker.hands(CHOICE)
+        )
+    assert not thinker.mind and thinker.turns > before
+
+
+@run_async
+async def test_its_own_stop_is_nobody_elses(thinker, store, monkeypatch):
+    scripted_astra(
+        monkeypatch, [READ], [answered("stop", "")], [READ], [answered("stop", "", heard="Stop it, duck!")]
+    )
+
+    async def turn():
+        hands = thinker.hands(CHOICE)
+        await robot_thinker.react(thinker, CHOICE, clip(), time.monotonic(), thinker.bridge(), hands)
+
+    await turn()
+    assert (
+        any(r["kind"] == "stop" for r in store.recent()) and "Someone stopped you" not in thinker.moment()
+    )
+    await turn()
+    assert "Someone stopped you" in thinker.moment(), "Somebody said so"
+
+
+@run_async
+async def test_it_knows_how_long_nobody_saw_or_heard_anything_of_it(thinker, store, monkeypatch):
+    monkeypatch.setattr(thinker, "outlet", lambda: "alone")
+    assert "You have not said anything out loud for a long time." in thinker.moment()
+    store.add("thinker", "tool", "voice_say · Hello!", "thinker", "Duck")
+    store.add("thinker", "tool", "light · blue", "thinker", "Duck")
+    store.add("agent", "reply", "Hi, I am Sky.", "voice", "Sky")
+    assert not thinker.pace(), "A moment ago needs no words"
+    store.db.execute("UPDATE activity SET ts=ts-240 WHERE duck='Duck'")
+    assert thinker.pace() == [
+        "You have not said anything out loud for 4 min.",
+        "You have not shown anything with your body for 4 min.",
+    ]
+    store.add("thinker", "tool", "recall · 3 notes", "thinker", "Duck")
+    store.add("agent", "reply", "Hello again!", "voice", "Duck")
+    assert thinker.pace() == ["You have not shown anything with your body for 4 min."]
 
 
 @run_async

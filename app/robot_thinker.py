@@ -49,6 +49,9 @@ async def react(thinker, choice, clip, sampled, link, hands=None, doing=""):
         hands.moment += f"\nIn the last picture: {seen}" if seen else ""
     if hands or not expressions:
         expressions = [*expressions, "observe"]
+    moment = thinker.begin(hands.turn if hands else None, clip.frames[-1])
+    plan = why = ""
+    row = 0
     try:
         try:
             result, seen = await astra.react(
@@ -82,16 +85,21 @@ async def react(thinker, choice, clip, sampled, link, hands=None, doing=""):
         if not thinker.allowed("senses") or name != c.cfg.name:
             return
         if result.expression == "stop":
+            moment.did("stop", "Everything ends at once")
+            thinker.halted(result.heard)
             await c.stop("Thinker")
             thinker.learn(result)
             thinker.hear(result.heard, hands.told if hands else None)
-            thinker.drop_plans()
             return
-        thinker.voice(result)
+        if spoken := thinker.voice(result):
+            moment.did("voice_say", spoken)
         thinker.put_chips(result)
         if hands:
-            thinker.muse(result.plan, result._why)
-        parts = [*reasoning(result._why or result.plan), *(hands.turn.parts if acted else [])]
+            plan, why = result.plan, result._why
+        else:
+            moment.turn.reason(result._why if spoken or result.message.strip() else "")
+        # Whoever reads the log later sees how it came to that, also without a summary from the model.
+        parts = [*([] if result._why else reasoning(result.plan)), *moment.turn.parts]
         if acted:
             epoch = hands.epoch
         if (
@@ -100,9 +108,10 @@ async def react(thinker, choice, clip, sampled, link, hands=None, doing=""):
             and result.expression in expressions
             and c.device.snapshot()
         ):
-            await express(c, c.house, epoch, choice, result, seen, before=parts)
+            face, row = await express(c, c.house, epoch, choice, result, seen, before=parts)
+            moment.turn.parts.append(face)
         elif result.message.strip():
-            thinker.store.add(
+            row = thinker.store.add(
                 "thinker",
                 "thought",
                 result.message,
@@ -110,11 +119,14 @@ async def react(thinker, choice, clip, sampled, link, hands=None, doing=""):
                 name,
                 parts=[*parts, {"type": "text", "text": result.message}],
             )
+        if result.message.strip():
+            moment.turn.parts.append({"type": "text", "text": result.message.strip()})
         if hands:
             thinker.think(result.plan)
         thinker.last = result.message.strip() or result.plan or thinker.last
         thinker.last_at = time.time()
     finally:
+        thinker.end(moment, plan, why, row)
         if hands:
             hands.close()
 

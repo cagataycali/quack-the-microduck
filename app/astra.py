@@ -372,7 +372,9 @@ async def react(
             if answer.status != "completed":
                 raise Refused("Astra did not finish the video analysis.")
             items = [item.model_dump(mode="json", exclude_unset=True) for item in answer.output]
-            why += reasoned(items)
+            why += (fresh := reasoned(items))
+            if hands and fresh:
+                hands.reason("\n\n".join(fresh))
             kinds = ("video_metadata_call", "video_read_call", *(["function_call"] if kit else []))
             calls = [i for i in items if i["type"] in kinds]
             if not calls:

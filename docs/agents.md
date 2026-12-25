@@ -31,7 +31,7 @@ The suggestions above the text field change to what fits now. A tap sends the wo
 | **Telegram** | Chat, send photos, ask for a camera frame or stop the ducks from anywhere. | A bot from [@BotFather](https://t.me/BotFather). Add each person with a one-time link or by their Telegram user ID. |
 | **Thinker** | The agent that lets a duck act by itself. It reacts to live video and sound, or [checks in on its own](roam.md#a-life-of-its-own). | A model provider in **Settings** |
 
-You set up voice, Telegram and the Thinker under **Agents**. Browser calls and duck calls can run together.
+You set up voice, Telegram and the Thinker under **Agents**, in Talk or in the menu. After that, **Thinker** and **Voice** in the header switch them on and off from every place. **Voice** uses the duck's own microphone when its audio bridge is connected, and the microphone of your device otherwise. It is red while a microphone is open. Browser calls and duck calls can run together.
 
 They all share one memory, the same tools and one timeline. Words from Telegram, from a call and from a duck that acts by itself say so. Recent activity from every channel goes to the agents as context, so connect only people and providers you trust with it.
 

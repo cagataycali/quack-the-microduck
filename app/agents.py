@@ -52,8 +52,16 @@ class Service:
     def restart(self):
         self.told = ""
         self.changed.set()
+        self.show()
+
+    def show(self):
+        """The switch in the header follows a Thinker at once."""
+        if self.subject:
+            self.subject.bump()
 
     def ready(self, error=""):
+        if self.state != "on" or error != self.error:
+            self.show()
         self.state = "on"
         self.retry = FIRST_RETRY
         self.fail(error)
@@ -90,6 +98,7 @@ class Service:
             if not isinstance(exc, Refused):
                 logging.getLogger(__name__).warning("%s stopped (%s)", self.name, type(exc).__name__)
             self.state = "error"
+            self.show()
             self.fail(str(exc) if isinstance(exc, Refused) else "Stopped unexpectedly. Trying again.")
             pause = max(self.retry, getattr(exc, "wait", 0))
             self.retry = min(self.retry * 2, LAST_RETRY)
@@ -121,6 +130,10 @@ class ThinkerSettings(Body):
     photos: bool
     senses: bool = False
     speak: bool = True
+
+
+class On(Body):
+    on: bool
 
 
 class MemorySettings(Body):
@@ -217,7 +230,9 @@ class Agents:
             "next": thinker.next,
             "last": thinker.last,
             "last_at": thinker.last_at,
-            "mind": list(thinker.mind),
+            "mind": thinker.musings(),
+            # Whether somebody has decided once how often it thinks, so that one press can switch it on.
+            "set_up": thinker.set_up,
             "thoughts": self.store.thoughts(5, control.cfg.name),
         }
 
@@ -327,10 +342,36 @@ class Agents:
             if thinker.live:
                 raise Refused("End this duck’s live session first.")
             thinker.bridge()
+        if body.on or thinker.allowed("senses"):
+            # Switching off ends the senses. The next switching on brings them back.
+            thinker.remember_senses(body.senses if body.on else True)
         self.store.put(thinker.prefix + ".interval", str(body.minutes))
         for name in ("gestures", "telegram", "photos", "senses", "speak"):
             self.store.put(thinker.prefix + "." + name, "on" if getattr(body, name) else "off")
         service.switch(body.on)
+
+    def switch_thinker(self, on, slug=""):
+        """The switch that is always in sight: on as it was the last time, and off."""
+        self.unlocked()
+        service = self.worker(slug)
+        thinker = service.subject
+        if on == service.on:
+            return
+        if on:
+            choice = providers.saved(self.cfg, self.store)
+            if not choice.cloud:
+                raise Refused("Choose a model provider in Settings first")
+            if not thinker.set_up:
+                raise Refused("Choose first how often it thinks, under Agents → Thinker")
+            if thinker.live:
+                raise Refused("End this duck’s live session first.")
+            senses = astra.supported(choice) and thinker.sensed()
+        else:
+            if thinker.allowed("senses"):
+                thinker.remember_senses(True)
+            senses = False
+        self.store.put(thinker.prefix + ".senses", "on" if senses else "off")
+        service.switch(on)
 
 
 def router(agents):
@@ -367,6 +408,18 @@ def router(agents):
     async def thinker(body: ThinkerSettings, slug: str = ""):
         agents().change_thinker(body, slug)
         return agents().describe()
+
+    @api.put("/agents/thinker/{slug}/on")
+    async def switch_thinker(body: On, slug: str):
+        """Switch a duck's Thinker on as it was the last time, or off. PUT /api/agents/thinker/{slug} changes how it is."""
+        agents().switch_thinker(body.on, slug)
+        return agents().describe()
+
+    @api.get("/agents/thinker/{slug}/turns")
+    async def turns(slug: str, after: int = 0):
+        """The last turns of a duck's Thinker, also the one that still goes on: what it saw, its reasoning, its tools with
+        their answers, and what it told itself. `after` is the ID of the last turn that you have to its end."""
+        return {"turns": agents().worker(slug).subject.turns_after(after)}
 
     @api.post("/agents/thinker/now")
     @api.post("/agents/thinker/{slug}/now")

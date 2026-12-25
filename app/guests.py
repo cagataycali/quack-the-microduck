@@ -64,6 +64,8 @@ FEATURES = {
         "GET /api/agents",
         "PUT /api/agents/voice",
         "PUT /api/agents/thinker/{duck}",
+        "PUT /api/agents/thinker/{duck}/on",
+        "GET /api/agents/thinker/{duck}/turns",
         "POST /api/agents/thinker/{duck}/now",
         "* /api/memory",
         "* /api/memory/past",

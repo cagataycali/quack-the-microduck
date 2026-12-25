@@ -35,6 +35,8 @@ class Store:
     def __init__(self, folder: Path):
         folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.frames = Frames()
+        # What the Thinkers saw. They look all the time, and would push the pictures of the chat out.
+        self.glimpses = Frames()
         self.db = sqlite3.connect(folder / "memory.db", isolation_level=None)
         self.db.row_factory = sqlite3.Row
         self.db.executescript("""
@@ -355,8 +357,17 @@ class Store:
     def stopped(self, duck):
         """When someone last stopped a duck or ended its game, or None."""
         row = self.db.execute(
-            """SELECT ts FROM activity WHERE duck=? AND actor NOT IN ('thinker','system')
+            """SELECT ts FROM activity WHERE duck=? AND lower(actor) NOT IN ('thinker','system')
             AND (kind='stop' OR kind='play' AND text='Ended the game') ORDER BY id DESC LIMIT 1""",
+            (duck,),
+        ).fetchone()
+        return row and row[0]
+
+    def last_said(self, duck):
+        """When a duck last spoke out loud, or None."""
+        row = self.db.execute(
+            """SELECT ts FROM activity WHERE duck=? AND (channel='voice' AND kind='reply'
+            OR channel='thinker' AND kind='tool' AND text GLOB 'voice_say ·*') ORDER BY id DESC LIMIT 1""",
             (duck,),
         ).fetchone()
         return row and row[0]

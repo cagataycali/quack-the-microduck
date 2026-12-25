@@ -469,7 +469,7 @@ def create_app(config: Config | None = None, device=None, hub=None, finder=None)
 
     @app.get("/api/chat/images/{key}")
     async def chat_image(key: str):
-        frame = store.frames.get(key)
+        frame = store.frames.get(key) or store.glimpses.get(key)
         if not frame:
             raise HTTPException(404, "Frame expired")
         _, mime, data = frame

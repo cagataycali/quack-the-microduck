@@ -415,6 +415,8 @@ export type AgentsInfo = {
       last_at: number
       /** What it told itself in its last turns, oldest first, and how the model came to that. */
       mind: Musing[]
+      /** Whether it was ever on. The first time goes through its page, which says what it costs. */
+      set_up?: boolean
       thoughts: Row[]
     }
   >
@@ -433,6 +435,16 @@ export type AgentsInfo = {
   }
 }
 export type Musing = { ts: number; plan: string; reasoning: string }
+/** One turn of a Thinker, also while it still goes on. */
+export type ThinkerTurn = {
+  id: number
+  ts: number
+  plan: string
+  over: boolean
+  /** Its row in the conversation when it wrote something, or 0. */
+  row: number
+  parts: Part[]
+}
 export type KeyInfo = { id: string; label: string; created: number }
 export type PhoneInfo = { id: string; name: string; created: number; seen: number }
 export type Frame = { key: string; label: string }

@@ -109,6 +109,11 @@ class Turn:
         self.chunks.append(chunk)
         return {"type": "text", "text": chunk}
 
+    def reason(self, text):
+        """How the model came to what follows."""
+        if text.strip():
+            self.parts.append({"type": "reasoning", "text": text.strip()})
+
     def events(self, event):
         if chunk := event.get("data"):
             self.streamed = True

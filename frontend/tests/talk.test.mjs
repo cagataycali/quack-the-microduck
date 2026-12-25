@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { marks, pause, remedy, thinking, told } from '../src/story.ts'
 import { starters } from '../src/suggest.ts'
+import { known, weave } from '../src/thoughts.ts'
 import {
   memoryState,
   musing,
@@ -24,6 +25,32 @@ test('every tool of the agents has words of its own', () => {
   assert.equal(told('find moves', 'doing'), 'Looking for moves')
   assert.equal(told('brew_tea', 'done'), 'Brew tea')
   assert.equal(told('brew_tea', 'failed'), 'Brew tea did not work')
+})
+
+test('what a Thinker did stands between the messages, and quiet turns are one line', () => {
+  const row = (id, ts) => ({ id, ts, kind: 'reply', channel: 'chat', text: 'x' })
+  const why = { type: 'reasoning', text: '**Looking**' }
+  const tool = { type: 'tool', name: 'look', input: '', ok: true, text: 'Done' }
+  const turn = (id, ts, parts, more) => ({ id, ts, plan: '', over: true, row: 0, parts, ...more })
+  const turns = [
+    turn(101, 11, [why]),
+    turn(102, 12, [], { plan: 'Wait.' }),
+    turn(103, 13, [why, tool], { row: 3 }),
+    turn(104, 21, [why]),
+    turn(105, 22, [{ type: 'frames', images: [] }], { over: false }),
+  ]
+  // The third row is what the turn at 13 wrote. It is not told twice.
+  const rows = [row(1, 5), row(2, 10), row(3, 14), row(4, 20)]
+  const shape = (...args) =>
+    weave(...args).map(e => (e.quiet ? e.quiet.map(t => t.id) : e.turn ? 'turn ' + e.turn.id : e.row.id))
+  assert.deepEqual(shape(rows, [{ name: 'Duck', turns }]), [1, 2, [101, 102], 'turn 103', 4, [104]])
+  // Where older messages are not loaded, neither are turns from then.
+  assert.deepEqual(shape(rows.slice(3), [{ name: 'Duck', turns }], 20), [4, [104]])
+  const sky = { name: 'Sky', turns: [turn(200, 11.5, [], { plan: 'Hum.' })] }
+  assert.deepEqual(shape([], [{ name: 'Duck', turns: turns.slice(0, 2) }, sky]), [[101], [200], [102]])
+  assert.equal(known(turns), 104, 'The turn that goes on is asked for again')
+  assert.equal(known(turns.slice(0, 4)), 104)
+  assert.equal(known([]), 0)
 })
 
 test('it says who else is thinking', () => {

@@ -299,6 +299,17 @@ def serve(cfg, telegram=None, lab=False):
                 store.add("agent", "reply", "I see a wave.", "voice")
             else:
                 assert any(r["text"] == "Hi there!" for r in previous) or turns >= 3
+            if turns == 1:
+                # What a Thinker that lives on its own does: it watches, and then it goes and looks.
+                thinker = app.state.agents.worker("duck").subject
+                quiet = thinker.begin(picture=clip.frames[-1])
+                quiet.turn.reason("**Looking around**\n\nNobody is at the table.")
+                thinker.end(quiet, "Wait for their hand.")
+                busy = thinker.begin(picture=clip.frames[-1])
+                busy.turn.reason("**Finding the sock**\n\nSomething blue lies there.")
+                busy.did("look", "Turned 20° to the left", '{"yaw": 20}')
+                busy.did("voice_say", "Aha, a sock!")
+                thinker.end(busy, "Go and get it.")
             reaction = astra.Reaction(
                 expression="curious" if not turns else "yes",
                 message=["Hi there!", "Hello again!", "A nod for you."][min(turns, 2)],

@@ -28,6 +28,8 @@ import { Wall } from './Wall'
 import { type Frame, type Replay } from './Replay'
 import { Chat } from './Chat'
 import { InteractionProvider } from './LiveInteraction'
+import { Life, lively } from './Life'
+import { useAgents } from './useAgents'
 import './navigation.css'
 import './monitor.css'
 import './mobile.css'
@@ -132,6 +134,18 @@ function Dashboard({ initial }: { initial: Access }) {
     if (name === 'care') robot.show(duck)
   }
   const robot = useFlock(notify, cfg.guest)
+  const alive = lively(cfg) && !arena
+  const agents = useAgents(
+    lively(cfg) && robot.connection === 'open',
+    10_000,
+    robot.mind + robot.calls + !!dialog,
+  )
+  const speak = useRef(() => {})
+  // An open microphone is never out of sight, also when somebody looks at another duck.
+  const elsewhere = robot.calls
+    .split(', ')
+    .filter(name => name && !(alive && robot.targets.some(d => d.name === name)))
+    .join(', ')
   const pinned = usePinned(robot, dark, notify)
   useStop(robot, pinned.floating)
   const asking = useQuestion()
@@ -229,7 +243,7 @@ function Dashboard({ initial }: { initial: Access }) {
         talk(true)
       }}
     >
-      <div class={arena ? 'cockpit team-open' : 'cockpit'}>
+      <div class={'cockpit' + (arena ? ' team-open' : '') + (alive ? ' lively' : '')}>
         <header class="top">
           <div class="top-side">
             <Logo />
@@ -251,11 +265,24 @@ function Dashboard({ initial }: { initial: Access }) {
             />
           )}
           <div class="top-side">
-            {robot.calls && can(cfg, 'agents') && (
+            {alive && (
+              <Life
+                robot={robot}
+                cfg={cfg}
+                info={agents.info}
+                act={agents.act}
+                busy={agents.busy}
+                call={call}
+                speak={speak}
+                show={show}
+                notify={notify}
+              />
+            )}
+            {elsewhere && can(cfg, 'agents') && (
               <button
                 class="icon on-call"
-                aria-label={'Microphone on · ' + robot.calls}
-                title={'Microphone on · ' + robot.calls}
+                aria-label={'Microphone on · ' + elsewhere}
+                title={'Microphone on · ' + elsewhere}
                 onClick={() => show('agents', 'voice')}
               >
                 <Icon name="mic" size={20} />
@@ -359,6 +386,8 @@ function Dashboard({ initial }: { initial: Access }) {
                   show={show}
                   notify={notify}
                   onCall={setCall}
+                  agents={agents.info}
+                  speak={speak}
                 />
               )}
             </main>

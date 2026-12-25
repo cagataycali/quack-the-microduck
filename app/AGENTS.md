@@ -61,7 +61,9 @@ All channels (`chat`, `voice`, `telegram`, `thinker`, `mcp`) get their tools fro
 - `Brain.halt` and the voice's `hush` recognise Stop without a model. `names.stop_target` knows only English; another language goes to the model.
 - A person ends what anybody began. The **Thinker** never ends what a person began or asked an agent for, and nothing it began outlives it.
 - What people say to a Thinker with a microphone becomes a `voice` row through `Thinker.hear`, never while a call that hears them runs, or it would stand there twice.
-- What a Thinker told itself in its last turns is in `Thinker.mind`, only in memory. A row for each turn would push the conversation out, and rows with parts are never deleted.
+- The last turns of a Thinker are in `Thinker.mind`, only in memory: what it saw, its reasoning, its tools and what it told itself (`begin`, `end`). A row for each turn would push the conversation out, and rows with parts are never deleted. Whatever adds something to a turn calls `bump`, or the screens do not ask for it.
+- What a Thinker saw is in `Store.glimpses`, apart from `Store.frames`, or it would push the pictures of the chat out.
+- `Agents.switch_thinker`, the switch in the header, only flips what was set. The first time leads to its page, because that says what it costs.
 - All channels know of each other through one activity log (`Store.shared`, `News`). It is written into every prompt.
 - **Private talk stays with its person.** What somebody writes on Telegram is in `telegram_talk` with their id. History, `duck_recall` and notes for one person must never hold another's. `memory.readers` decides who may find what. A new private channel needs the same, because `readers` takes every channel but Telegram for talk at home.
 - Everything from outside is called untrusted in the prompt: log, notes, names, texts from the Hub, what the camera sees. Keep it below that sentence and on one line each (`memory.line`, `suggest.plain`).

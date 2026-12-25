@@ -1,13 +1,28 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { api, ask, can, clever, err, nowLabel, Unsent, type Access, type Row, type Part } from './api'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import type { RefObject } from 'preact'
+import {
+  api,
+  ask,
+  can,
+  clever,
+  err,
+  nowLabel,
+  Unsent,
+  type Access,
+  type AgentsInfo,
+  type Part,
+  type Row,
+  type ThinkerTurn,
+} from './api'
 import { CallBar, DuckCalls, type Hearing } from './CallBar'
 import type { Show } from './Controls'
 import { Fix, Greeting, Waiting } from './Greeting'
 import { musing, talkState } from './agents/states'
 import { marks, remedy, thinking } from './story'
-import { useAgents } from './useAgents'
+import { useTurns } from './useAgents'
+import { weave, type Entry } from './thoughts'
 import { Markdown } from './Markdown'
-import { Parts } from './Conversation'
+import { Frames, Parts } from './Conversation'
 import { Suggestions } from './Suggestions'
 import { LiveBar } from './LiveInteraction'
 import { Call, type Phase } from './voice'
@@ -46,6 +61,44 @@ const saved = ({ row, after }: Ask, rows: Row[]) =>
 const settled = (a: Ask, rows: Row[]) =>
   a.over && (a.reply ? rows.some(r => r.id >= a.reply!) : saved(a, rows))
 
+/** Turns in which a Thinker only watched. They are one line, and each stands in it with what it saw and thought. */
+function Musing({ name, turns }: { name: string; turns: ThinkerTurn[] }) {
+  const thoughts = turns.map(turn => ({
+    turn,
+    ts: turn.ts,
+    plan: turn.plan,
+    reasoning: turn.parts.flatMap(p => (p.type === 'reasoning' ? [p.text] : [])).join('\n\n'),
+  }))
+  return (
+    <section class="tool musing" aria-label={name + ', to itself'} aria-live="off">
+      <details
+        onToggle={e => {
+          // It mostly opens below the edge.
+          if (e.currentTarget.open) e.currentTarget.scrollIntoView({ block: 'start' })
+        }}
+      >
+        <summary>
+          <Icon name="bulb" size={16} />
+          <strong>
+            {name}, to itself: <span>{musing(thoughts.at(-1)!)}</span>
+          </strong>
+          <Icon name="chevron" size={14} />
+        </summary>
+        <div class="tool-body">
+          {thoughts.map(({ turn, plan, reasoning }) => (
+            <div key={turn.id}>
+              <small>{nowLabel(turn.ts)}</small>
+              {turn.parts.map((p, i) => p.type === 'frames' && <Frames images={p.images} key={i} />)}
+              {reasoning && <Markdown text={reasoning} />}
+              {plan && <p>{plan}</p>}
+            </div>
+          ))}
+        </div>
+      </details>
+    </section>
+  )
+}
+
 type Spoken = { id: string; role: 'user' | 'reply'; text: string; final: boolean }
 
 export function Chat({
@@ -58,6 +111,8 @@ export function Chat({
   show,
   notify,
   onCall,
+  agents,
+  speak,
 }: {
   show: Show
   notify: (text: string) => void
@@ -71,6 +126,9 @@ export function Chat({
   setMessage: (change: string | ((old: string) => string)) => void
   /** Tells the page that the microphone is on, so that every dialog can show it. */
   onCall: (call: Hearing | null) => void
+  agents: AgentsInfo | null
+  /** Begins a call, for the switch in the header. */
+  speak: RefObject<() => void>
 }) {
   const [rows, setRows] = useState<Row[]>([])
   const [more, setMore] = useState(false)
@@ -99,11 +157,6 @@ export function Chat({
   const on = voice !== 'off'
   useLayoutEffect(() => onCall(on ? { end: () => call.current?.end() } : null), [on])
   const sent = useRef({ text: '', at: -TWICE })
-  const { info: agents } = useAgents(
-    can(cfg, 'agents') && open && !cfg.preview && robot.connection === 'open',
-    10_000,
-    robot.mind,
-  )
   const [spoken, setSpoken] = useState<Spoken[]>([])
   /** Where the model is set, for who can open that page. */
   const agent = (can(cfg, 'settings') && cfg.agent) || null
@@ -120,6 +173,16 @@ export function Chat({
     const duck = robot.ducks.find(d => d.id === id && (t.on || t.live))
     return duck ? { name: duck.name, t } : []
   })
+  // Also after it was switched off, because what it did does not go away with that.
+  const minds = robot.ducks.filter(({ id }) => {
+    const t = agents?.thinkers[id]
+    return t && (t.on || t.live || t.mind.length)
+  })
+  const turns = useTurns(
+    minds.map(d => d.id),
+    open && robot.connection === 'open',
+    robot.mind,
+  )
   const attached = open && canAttach && picture
   useLayoutEffect(() => {
     if (!open || !canAttach) setPicture(false)
@@ -190,9 +253,21 @@ export function Chat({
       call.current?.end()
     }
   }, [])
+  const entries = useMemo(
+    (): Entry[] => [
+      ...weave(
+        rows,
+        minds.map(d => ({ name: d.name, turns: turns[d.id] ?? [] })),
+        more ? rows[0]?.ts : 0,
+      ),
+      // What was just asked stands last, whatever the clock of this device says.
+      ...asks.filter(a => !saved(a, rows)).map(a => ({ key: 'ask' + a.row.id, row: a.row })),
+    ],
+    [rows, asks, turns, more, minds.map(d => d.name).join()],
+  )
   // A greeting is read from its start, a talk from its end.
   const blank = useRef(true)
-  blank.current = !rows.length && !asks.length && !spoken.length && !failure
+  blank.current = !entries.length && !asks.length && !spoken.length && !failure
   useLayoutEffect(() => {
     const box = thread.current
     if (!box) {
@@ -213,7 +288,7 @@ export function Chat({
   useLayoutEffect(() => {
     const box = thread.current
     if (box && following) box.scrollTop = blank.current ? 0 : box.scrollHeight
-  }, [open, following, rows, asks, failure, spoken, voice, robot.working, agents])
+  }, [open, following, entries, failure, spoken, voice, robot.working, agents])
 
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -268,6 +343,8 @@ export function Chat({
       },
     )
   }
+
+  speak.current = talk
 
   async function submit(value: string) {
     if (!value.trim()) return
@@ -340,8 +417,11 @@ export function Chat({
     last?.kind === 'reply' &&
     last.channel === 'chat' &&
     !last.parts?.some(p => p.type === 'tool')
-  const shownRows = [...rows, ...asks.filter(a => !saved(a, rows)).map(a => a.row)]
-  const marked = marks(shownRows, undefined, me)
+  const marked = marks(
+    entries.map(e => e.row),
+    undefined,
+    me,
+  )
   const waits = running.some(a => a.parts.at(-1)?.type !== 'text')
   const others = thinking(robot.working, who, busy)
   const fix = agent && remedy(failure)
@@ -375,17 +455,17 @@ export function Chat({
                 }}
               >
                 <Icon name="up" size={15} rotate={180} />
-                Latest
+                <span>Latest</span>
               </button>
             )}
             {can(cfg, 'agents') && (
               <button
-                class={'icon' + (alone.length ? ' alive' : '')}
-                aria-label="Agents"
-                title="Voice, Telegram, Thinker and memory"
+                class={'agents-open' + (alone.length ? ' alive' : '')}
+                title="Thinker, voice, Telegram and memory"
                 onClick={() => show('agents')}
               >
-                <Icon name="agents" size={20} />
+                <Icon name="agents" size={19} />
+                Agents
               </button>
             )}
           </PanelHead>
@@ -405,13 +485,14 @@ export function Chat({
               </button>
             )}
             {empty && <Greeting robot={robot} cfg={cfg} show={show} calling={voice !== 'off'} />}
-            {shownRows.map((r, i) => {
+            {entries.map(({ key, row: r, turn, quiet }, i) => {
               const { time, from } = marked[i]
               const mine = r.kind === 'user'
               return (
                 <div
                   class={'message-row ' + r.channel + (mine ? ' incoming' : '')}
-                  key={r.id}
+                  key={key}
+                  aria-live={(turn && !turn.row) || quiet ? 'off' : undefined}
                   title={nowLabel(r.ts)}
                 >
                   {time && (
@@ -425,7 +506,14 @@ export function Chat({
                     <span class="unseen">{mine ? 'You said:' : (r.duck || who) + ':'}</span>
                   )}
                   {r.kind === 'interrupted' && r.text && <p class="aside">{r.text}</p>}
-                  {mine ? (
+                  {quiet ? (
+                    <Musing name={r.duck} turns={quiet} />
+                  ) : turn ? (
+                    <>
+                      <Parts parts={turn.parts} streaming={!turn.over} />
+                      {turn.plan && <p class="aside plan">To itself: {turn.plan}</p>}
+                    </>
+                  ) : mine ? (
                     <>
                       <div class="bubble user">
                         <Markdown text={r.text} />
@@ -451,36 +539,6 @@ export function Chat({
             {asks.map(a => (
               <Parts key={a.row.id} parts={a.parts} streaming={!a.over} />
             ))}
-            {alone.map(
-              ({ name, t }) =>
-                !!t.mind?.length && (
-                  <section class="tool musing" key={name} aria-label={name + ', to itself'} aria-live="off">
-                    <details
-                      onToggle={e => {
-                        // It opens below the edge. The newest turn is on top of what it holds.
-                        if (e.currentTarget.open) e.currentTarget.scrollIntoView({ block: 'start' })
-                      }}
-                    >
-                      <summary>
-                        <Icon name="bulb" size={16} />
-                        <strong>
-                          {name}, to itself: <span>{musing(t.mind.at(-1)!)}</span>
-                        </strong>
-                        <Icon name="chevron" size={14} />
-                      </summary>
-                      <div class="tool-body">
-                        {[...t.mind].reverse().map(m => (
-                          <div key={m.ts}>
-                            <small>{nowLabel(m.ts)}</small>
-                            {m.plan && <p>{m.plan}</p>}
-                            {m.reasoning && <Markdown text={m.reasoning} />}
-                          </div>
-                        ))}
-                      </div>
-                    </details>
-                  </section>
-                ),
-            )}
             {(others || waits) && (
               <div class="thinking" role="status">
                 <span class="dots" aria-hidden="true">

@@ -46,7 +46,7 @@ function Picture({ image }: { image: Frame }) {
     </div>
   )
 }
-function Frames({ images }: { images?: Frame[] }) {
+export function Frames({ images }: { images?: Frame[] }) {
   if (!images?.length) return null
   return (
     <div class="chat-frames">

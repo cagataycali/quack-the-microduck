@@ -43,6 +43,7 @@ def reasoning(text):
 
 
 async def express(control, peer, epoch, choice, reaction, seen, *, before=()):
+    """Make a face. Returns the part that tells of it, and the row in the log when there are words to it."""
     turn = episodes.Turn("", choice.model)
     turn.think(reaction.message)
     command = Command(action="express", name=reaction.expression, stamp=time.monotonic(), epoch=epoch)
@@ -55,9 +56,16 @@ async def express(control, peer, epoch, choice, reaction, seen, *, before=()):
     media = f"{seen} frames + audio"
     if reaction._tier:
         media += f" · {reaction._tier}"
+    face = {
+        "type": "tool",
+        "name": "expression",
+        "input": media,
+        "ok": True,
+        "text": f"{reaction.expression} · {'Simulated' if control.sim else 'Command accepted'}",
+    }
     if not reaction.message.strip():
-        return
-    control.store.add(
+        return face, 0
+    return face, control.store.add(
         "thinker",
         "thought",
         reaction.message,
@@ -65,13 +73,7 @@ async def express(control, peer, epoch, choice, reaction, seen, *, before=()):
         control.cfg.name,
         parts=[
             *before,
-            {
-                "type": "tool",
-                "name": "expression",
-                "input": media,
-                "ok": True,
-                "text": f"{reaction.expression} · {'Simulated' if control.sim else 'Command accepted'}",
-            },
+            face,
             {"type": "text", "text": reaction.message},
         ],
     )
@@ -192,11 +194,21 @@ class LiveThinker:
         control = self.control
         if reaction.expression not in self.expressions():
             raise Refused("This duck cannot play that expression.")
-        self.thinker.voice(reaction)
-        self.thinker.put_chips(reaction)
-        self.thinker.muse("", reaction._why)
-        before = reasoning(reaction._why)
-        await express(control, self.peer, self.start.epoch, self.choice, reaction, seen, before=before)
+        moment, row = self.thinker.begin(picture=self.frames[-1][1] if self.frames else None), 0
+        moment.turn.reason(reaction._why)
+        try:
+            if spoken := self.thinker.voice(reaction):
+                moment.did("voice_say", spoken)
+            self.thinker.put_chips(reaction)
+            before = list(moment.turn.parts)
+            face, row = await express(
+                control, self.peer, self.start.epoch, self.choice, reaction, seen, before=before
+            )
+            moment.turn.parts.append(face)
+            if reaction.message.strip():
+                moment.turn.parts.append({"type": "text", "text": reaction.message.strip()})
+        finally:
+            self.thinker.end(moment, "", reaction._why, row)
 
     def submit(self, number, now):
         expressions = self.expressions()
@@ -266,7 +278,7 @@ class LiveThinker:
                 except Exception as exc:
                     status = providers.status_of(exc)
                     if (
-                        (status == 429 and getattr(exc, "code", None) != "insufficient_quota")
+                        (status == 429 and "insufficient_quota" not in providers.codes_of(exc))
                         or (status and status >= 500)
                         or isinstance(exc, (TimeoutError, ConnectionError, APIConnectionError))
                     ):
@@ -280,6 +292,7 @@ class LiveThinker:
                     ) from None
                 failures = 0
                 if reaction.expression == "stop":
+                    self.thinker.halted(reaction.heard)
                     await self.control.stop("Thinker")
                     self.thinker.hear(reaction.heard)
                     self.thinker.learn(reaction)
