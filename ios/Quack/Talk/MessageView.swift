@@ -87,6 +87,7 @@ private struct AnswerView: View {
             ForEach(Array(parts.enumerated()), id: \.offset) { i, part in
                 switch part {
                 case .text(let text): words(text, growing: cut && i == parts.count - 1)
+                case .reasoning(let why): ReasoningCard(why: why)
                 case .tool(let tool): ToolCard(tool: tool, repeated: says(tool, parts, i))
                 case .pictures(let images): Pictures(images: images)
                 default: EmptyView()

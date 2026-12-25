@@ -51,6 +51,17 @@ class ModelTests {
         assertEquals("Finished look left, chirp", (parts[1] as Part.Text).text)
         assertEquals(parts, parts.map { Part.read(JSON.parse(it.json.line)!!) })
     }
+    @Test fun itsReasoningStaysBesideTheWords() {
+        val talk = Conversation(); talk.send("Fetch it")
+        for (line in listOf(
+            """{"type":"reasoning","text":"The basket is behind the chair."}""", """{"type":"reasoning","text":"So I turn first."}""",
+            """{"type":"text","text":"On my "}""", """{"type":"text","text":"way"}""",
+        )) talk.hear(JSON.parse(line)!!.read(Part)!!)
+        val parts = listOf(Part.Reasoning("The basket is behind the chair."), Part.Reasoning("So I turn first."), Part.Text("On my way"))
+        assertEquals(parts, talk.answer?.parts)
+        assertEquals("On my way", talk.answer?.text)
+        assertEquals(parts, parts.map { Part.read(JSON.parse(it.json.line)!!) })
+    }
     @Test fun pairing() {
         assertEquals("duck.example.com", PairingLink("quack://pair?url=https%3A%2F%2Fduck.example.com&code=abc")?.url?.host)
         assertNotNull(PairingLink("quack://pair?url=http%3A%2F%2F192.168.1.5%3A8098&code=abc"))

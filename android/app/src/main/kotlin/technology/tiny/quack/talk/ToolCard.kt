@@ -85,6 +85,30 @@ fun ToolCard(tool: Part.Tool, modifier: Modifier = Modifier, repeated: Boolean =
     }
 }
 
+/** Why an agent did what comes next. One line until somebody wants to read it all. */
+@Composable
+fun ReasoningCard(why: String) {
+    if (why.isBlank()) return
+    var open by rememberSaveable { mutableStateOf(false) }
+    val turn by animateFloatAsState(if (open) 180f else 0f, label = "fold")
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Hide its reasoning" else "Show its reasoning", role = Role.Button) { open = !open }.heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+            Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+        ) {
+            Icon(symbol("lightbulb.fill"), null, Modifier.size(20.dp), tint = Theme.sub)
+            Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+                Text("Its reasoning", color = Theme.sub, style = MaterialTheme.typography.titleSmall)
+                if (!open) Text(remember(why) { MarkdownBlock.summary(why) }, color = Theme.sub, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(symbol("chevron.down"), null, Modifier.size(20.dp).rotate(turn), tint = Theme.sub)
+        }
+        AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            ProvideTextStyle(MaterialTheme.typography.bodySmall) { MarkdownText(why, Modifier.padding(start = 46.dp, end = 14.dp, bottom = 12.dp)) }
+        }
+    }
+}
+
 @Composable
 private fun Details(tool: Part.Tool) {
     val input = tool.input.orEmpty()

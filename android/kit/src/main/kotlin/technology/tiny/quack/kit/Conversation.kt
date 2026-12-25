@@ -92,7 +92,7 @@ class Conversation {
         sent = when {
             // The pictures at the top belong to the question: what the duck saw when it was sent.
             part is Part.Pictures && answer.parts.isEmpty() -> s.copy(pictures = s.pictures + part, answer = answer)
-            part is Part.Text || part is Part.Tool || part is Part.Pictures ->
+            part is Part.Text || part is Part.Reasoning || part is Part.Tool || part is Part.Pictures ->
                 s.copy(answer = answer.copy(parts = Part.add(part, answer.parts), state = Answer.State.Writing))
             else -> s.copy(answer = answer)
         }

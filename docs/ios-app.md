@@ -92,7 +92,7 @@ The duck draws a map of your floor. Tap a spot to send it there or to give the s
 
 ### Talk
 
-You see the same conversation as on the dashboard, with what you said by voice or in Telegram. Write, dictate, or send along what the duck sees. The agent puts suggestions above the text field and changes them while it works.
+You see the same conversation as on the dashboard, with what you said by voice or in Telegram. Write, dictate, or send along what the duck sees. Each step of an answer opens when you tap it, and so does **Its reasoning**, when the model shares it. The agent puts suggestions above the text field and changes them while it works.
 
 - **Voice call:** talk with the agent through the phone, also while it is locked, or through [the duck's own microphone and speaker](duck-audio.md).
 - **Live session:** the agent watches and listens while you show it things. A simulated duck looks through your phone's camera, a real one through its own.

@@ -54,6 +54,17 @@ func read<T: Decodable>(_ name: String) throws -> T { try JSONDecoder().decode(T
         guard case .tool(let tool) = parts[0], case .text(let text) = parts[1] else { Issue.record("wrong parts"); return }
         #expect(tool.ok == true && tool.name == "perform" && text == "Finished look left, chirp")
     }
+    @Test func itsReasoningStaysBesideTheWords() throws {
+        var talk = Conversation(); talk.send("Fetch it")
+        for line in [#"{"type":"reasoning","text":"The basket is behind the chair."}"#, #"{"type":"reasoning","text":"So I turn first."}"#,
+                     #"{"type":"text","text":"On my "}"#, #"{"type":"text","text":"way"}"#] {
+            talk.hear(try JSONDecoder().decode(Part.self, from: Data(line.utf8)))
+        }
+        #expect(talk.answer?.parts == [.reasoning("The basket is behind the chair."), .reasoning("So I turn first."), .text("On my way")])
+        #expect(talk.answer?.text == "On my way")
+        let saved = try JSONDecoder().decode([Part].self, from: JSONEncoder().encode(talk.answer?.parts))
+        #expect(saved == talk.answer?.parts)
+    }
     @Test func pairing() {
         #expect(PairingLink("quack://pair?url=https%3A%2F%2Fduck.example.com&code=abc")?.url.host == "duck.example.com")
         #expect(PairingLink("quack://pair?url=http%3A%2F%2F192.168.1.5%3A8098&code=abc") != nil)

@@ -30,6 +30,8 @@ public enum Part: Codable, Hashable, Sendable {
         }
     }
     case text(String)
+    /// Why it does what comes next, when the model shares that.
+    case reasoning(String)
     case tool(Tool)
     case pictures([Picture])
     case busy, done
@@ -41,6 +43,7 @@ public enum Part: Codable, Hashable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         switch try c.decode(String.self, forKey: .type) {
         case "text": self = .text(c.get(.text, ""))
+        case "reasoning": self = .reasoning(c.get(.text, ""))
         case "tool", "tool_start": self = .tool(try Tool(from: decoder))
         case "frames": self = .pictures(c.get(.images, []))
         case "busy": self = .busy
@@ -53,6 +56,7 @@ public enum Part: Codable, Hashable, Sendable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         switch self {
         case .text(let v): try c.encode("text", forKey: .type); try c.encode(v, forKey: .text)
+        case .reasoning(let v): try c.encode("reasoning", forKey: .type); try c.encode(v, forKey: .text)
         case .tool(let v): try c.encode(v.ok == nil ? "tool_start" : "tool", forKey: .type); try v.encode(to: encoder)
         case .pictures(let v): try c.encode("frames", forKey: .type); try c.encode(v, forKey: .images)
         case .busy: try c.encode("busy", forKey: .type)
@@ -72,7 +76,7 @@ public enum Part: Codable, Hashable, Sendable {
                 return false
             }
             if tool.ok != nil, let running { parts[running] = part } else { parts.append(part) }
-        case .pictures: parts.append(part)
+        case .pictures, .reasoning: parts.append(part)
         default: break
         }
     }

@@ -60,3 +60,30 @@ struct ToolCard: View {
         VStack(alignment: .leading, spacing: 4) { Text(title).font(.caption.weight(.semibold)).foregroundStyle(Theme.sub); content() }
     }
 }
+
+/// Why an agent did what comes next. One line until somebody wants to read it all.
+struct ReasoningCard: View {
+    var why: String
+    @State private var open = false
+    var body: some View {
+        if !why.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Button { withAnimation(.snappy) { open.toggle() } } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 9) {
+                        Image(systemName: "lightbulb.fill").font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub).frame(width: 18).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Its reasoning").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.sub)
+                            if !open { Text(MarkdownBlock.summary(why)).font(.footnote).foregroundStyle(Theme.sub).lineLimit(1) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Theme.sub).rotationEffect(.degrees(open ? 180 : 0))
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 8).frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine).accessibilityHint(open ? "Hides its reasoning" : "Shows its reasoning")
+                if open { MarkdownText(why).font(.footnote).foregroundStyle(Theme.sub).padding(.leading, 39).padding(.trailing, 12).padding(.bottom, 12) }
+            }
+        }
+    }
+}

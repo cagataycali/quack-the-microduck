@@ -145,6 +145,7 @@ private fun AnswerView(entry: Conversation.Entry) {
         parts.forEachIndexed { i, part ->
             when (part) {
                 is Part.Text -> Words(part.text, growing = cut && i == parts.lastIndex)
+                is Part.Reasoning -> ReasoningCard(part.text)
                 is Part.Tool -> ToolCard(part, repeated = says(part, parts, i, row.text))
                 is Part.Pictures -> Pictures(part.images)
                 else -> {}

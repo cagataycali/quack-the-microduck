@@ -36,6 +36,7 @@ final class DemoStore {
         func pictures(_ all: [Picture]) -> JSON { .array(all.map { ["key": .string($0.key), "label": .string($0.label)] }) }
         switch part {
         case .text(let v): return ["type": "text", "text": .string(v)]
+        case .reasoning(let v): return ["type": "reasoning", "text": .string(v)]
         case .tool(let t):
             var o: [String: JSON] = ["type": t.ok == nil ? "tool_start" : "tool", "id": .maybe(t.id), "name": .string(t.name), "input": .string(t.input ?? ""), "images": pictures(t.images)]
             if let ok = t.ok { o["ok"] = .bool(ok); o["text"] = .string(t.text); o["ms"] = .number(t.ms ?? 0) }

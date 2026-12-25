@@ -85,7 +85,7 @@ public struct Conversation: Sendable {
         switch part {
         // The pictures at the top belong to the question: what the duck saw when it was sent.
         case .pictures where s.answer.parts.isEmpty: s.pictures.append(part)
-        case .text, .tool, .pictures: Part.add(part, to: &s.answer.parts); s.answer.state = .writing
+        case .text, .reasoning, .tool, .pictures: Part.add(part, to: &s.answer.parts); s.answer.state = .writing
         default: break
         }
         sent = s

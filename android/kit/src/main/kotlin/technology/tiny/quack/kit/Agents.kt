@@ -14,6 +14,8 @@ data class Picture(val key: String, val label: String) : Writes {
 /** A piece of a message, and at the same time an event of the running answer. */
 sealed class Part : Writes {
     data class Text(val text: String) : Part()
+    /** Why it does what comes next, when the model shares that. */
+    data class Reasoning(val text: String) : Part()
     data class Tool(
         val id: String? = null,
         val name: String,
@@ -33,6 +35,7 @@ sealed class Part : Writes {
     override val json: JSON
         get() = when (this) {
             is Text -> json("type" to "text", "text" to text)
+            is Reasoning -> json("type" to "reasoning", "text" to text)
             is Tool -> sparse("type" to if (ok == null) "tool_start" else "tool", "id" to id, "name" to name, "input" to input, "images" to images, "ms" to ms, "ok" to ok, "text" to text)
             is Pictures -> json("type" to "frames", "images" to images)
             Busy -> json("type" to "busy")
@@ -45,6 +48,7 @@ sealed class Part : Writes {
         override fun read(json: JSON): Part? = when (val type = json["type"].string) {
             null -> null
             "text" -> Text(json["text"].string ?: "")
+            "reasoning" -> Reasoning(json["text"].string ?: "")
             "tool", "tool_start" -> Tool(
                 json["id"].string, json["name"].string ?: "tool", json["input"].string, json["images"].list(Picture) ?: emptyList(),
                 json["ms"].double, json["ok"].bool, json["text"].string ?: "",
@@ -62,7 +66,7 @@ sealed class Part : Writes {
                 val running = if (part.ok == null) -1 else to.indexOfLast { it is Tool && it.ok == null && it.id == part.id && it.name == part.name }
                 if (running >= 0) to.toMutableList().also { it[running] = part } else to + part
             }
-            is Pictures -> to + part
+            is Pictures, is Reasoning -> to + part
             else -> to
         }
         /** What was said, without the tools and pictures. */
