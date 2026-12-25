@@ -9,7 +9,7 @@ bye() { for p in "${ports[@]:-}"; do [ -z "$p" ] || { scripts/sim.sh "$p" stop >
 take_slot gradle 2; trap bye EXIT
 # Everything runs in three parts side by side, each with a dashboard of its own: two tests on one duck take it
 # from each other. A filter needs only one.
-export QUACK_TEST_PARTS=1 QUACK_TEST_URL=; [ $# -gt 0 ] || QUACK_TEST_PARTS=${PARTS:-3}
+export QUACK_TEST_PARTS=1 QUACK_TEST_URL= QUACK_TEST_KEY=${QUACK_TEST_KEY:-$(openssl rand -hex 32)}; [ $# -gt 0 ] || QUACK_TEST_PARTS=${PARTS:-3}
 if [ -z "${OFFLINE:-}" ]; then
   for n in $(seq "$QUACK_TEST_PARTS"); do ports+=($((9000 + ($$ + n * 211) % 900))); done
   for p in "${ports[@]}"; do scripts/sim.sh "$p" >/dev/null & done; wait

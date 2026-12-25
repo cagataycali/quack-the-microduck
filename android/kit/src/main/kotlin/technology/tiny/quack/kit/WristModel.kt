@@ -428,7 +428,6 @@ class WristModel(val scope: CoroutineScope, internal val store: Store = Store(),
     val thinkerObstacle: String?
         get() {
             val agents = agents ?: return "Loading"
-            if (agents.locked) return "Not on this dashboard"
             return if (thinker?.on != true && !agents.model) "Choose a model provider on the dashboard first" else null
         }
     suspend fun loadAgents() {

@@ -7,8 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Everything the Flock tab reads and sends, against the real dashboard. The preview that scripts/kit.sh starts has one
- * duck for everybody and refuses to add more, so each test here runs a deployed one of its own. See [OwnDashboard].
+ * Everything the Flock tab reads and sends, against the real dashboard. The other tests count on the one duck of the
+ * dashboard that scripts/kit.sh starts, so each test here runs one of its own. See [OwnDashboard].
  */
 class FlockLiveTests {
     private suspend fun CoroutineScope.linked(api: API, body: suspend (Flock) -> Unit) {
@@ -133,9 +133,7 @@ class FlockLiveTests {
             assertTrue(api.friends().isEmpty())
             assertTrue("#invite=" in api.invite("Ada", listOf("duck"), control = true, supervised = true, hours = 24)!!)
             assertEquals(listOf("Ada" to false), api.friends().map { it.name to it.online })
-            val agents = api.agents()
-            assertFalse(agents.locked)
-            assertEquals(setOf("duck"), agents.thinkers.keys)
+            assertEquals(setOf("duck"), api.agents().thinkers.keys)
         }
     }
 

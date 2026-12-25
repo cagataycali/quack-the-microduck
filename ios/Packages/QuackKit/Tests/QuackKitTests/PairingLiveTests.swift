@@ -3,8 +3,8 @@ import Foundation
 import Testing
 @testable import QuackKit
 
-/// Pairing against the real server code. The preview that `scripts/kit.sh` starts refuses to pair phones, so this suite
-/// starts a full dashboard of its own on loopback, with a simulated duck, an owner made up for the run and no provider keys.
+/// Pairing against the real server code. It takes keys away and stops the server, so this suite
+/// starts a dashboard of its own on loopback, with a simulated duck, an owner made up for the run and no provider keys.
 /// Keys never go into an `#expect`, which prints its values when it fails.
 @MainActor @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["QUACK_TEST_URL"] != nil))
 struct PairingLiveTests {

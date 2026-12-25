@@ -83,7 +83,7 @@ class MapTests : AppCase() {
         eventually("Stop ends the trip") { steps() == null }
         eventually("it stands") { !walks() }
     }
-    /** The preview's agent cannot name places, and the page says so instead of doing nothing. */
+    /** Without a model the agent cannot name places, and the page says so instead of doing nothing. */
     @Test fun nameAPlace() {
         open()
         tapBeside(50, 50); tap(named("Name this place"))

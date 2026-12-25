@@ -113,8 +113,6 @@ import Testing
             LiveSessionNeed.missing(info, duck: duck, settings: settings, whyNot: "Switch motion on first.", microphone: mic, camera: camera).map(\.id)
         }
         #expect(LiveSessionNeed.missing(nil, duck: duck, settings: settings, whyNot: nil, microphone: .granted, camera: .granted).map(\.id) == ["loading"])
-        #expect(missing() == ["locked"])
-        info.locked = false
         duck.live.control.armed = false
         #expect(missing() == ["model", "gestures", "controls"])
         info.thinkers["duck"]!.video = true; info.thinkers["duck"]!.gestures = true

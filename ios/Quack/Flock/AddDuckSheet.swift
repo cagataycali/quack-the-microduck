@@ -11,8 +11,6 @@ struct AddDuckSheet: View {
     @State private var error = ""
     @State private var real = false
 
-    private var preview: Bool { model.settings?.preview == true }
-
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -25,11 +23,10 @@ struct AddDuckSheet: View {
                     }
                     .disabled(busy || book == nil)
                     Button { real = true } label: {
-                        choice("Real MicroDuck", preview ? "This local preview runs simulated ducks only. Add real ones on a deployed dashboard." : "Needs its address on your network and the setup code on its card.",
+                        choice("Real MicroDuck", "Needs its address on your network and the setup code on its card.",
                                badge: nil, symbol: "qrcode") { Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.sub) }
                     }
-                    .disabled(preview || book == nil)
-                    .opacity(preview ? 0.6 : 1)
+                    .disabled(book == nil)
                     if !error.isEmpty { Label(error, systemImage: "exclamationmark.triangle.fill").font(.subheadline).foregroundStyle(Theme.amberText).frame(maxWidth: .infinity, alignment: .leading) }
                     Text("People and agents call a duck by its name, so each name is used once.").font(.footnote).foregroundStyle(Theme.sub).frame(maxWidth: .infinity, alignment: .leading)
                 }

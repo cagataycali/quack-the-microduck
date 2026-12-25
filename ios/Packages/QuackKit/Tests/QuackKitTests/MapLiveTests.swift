@@ -6,8 +6,7 @@ import Testing
 /// The map and telemetry against the real dashboard from `..`, with its simulated duck.
 @MainActor @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["QUACK_TEST_URL"] != nil))
 struct MapLiveTests {
-    let url = URL(string: ProcessInfo.processInfo.environment["QUACK_TEST_URL"] ?? "http://127.0.0.1:1")!
-    var api: API { API(Dashboard(url: url, token: "")) }
+    var api: API { API(testDashboard) }
 
     /// A connected flock whose one duck is ours to move and whose map is watched.
     private func ready(_ body: (Flock, String) async throws -> Void) async throws {
@@ -39,7 +38,7 @@ struct MapLiveTests {
     }
     /// Only an agent with a model can name places, and a camera makes sightings, so the test writes them where the server keeps them.
     private func remember(_ sql: String) throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("quack-sim-\(url.port ?? 0)/data/preview/memory.db")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("quack-sim-\(testDashboard.url.port ?? 0)/data/local/memory.db")
         let job = Process()
         job.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
         job.arguments = ["-cmd", ".timeout 3000", folder.path, sql]
@@ -102,7 +101,7 @@ struct MapLiveTests {
             #expect((flock.duck(id)?.live.map?.seen?.keyframes ?? 9) <= 1)
         }
     }
-    /// The preview's agent has no model and cannot name places. The app has to notice that instead of claiming it worked.
+    /// An agent without a model cannot name places. The app has to notice that instead of claiming it worked.
     @Test func namingAsksTheAgent() async throws {
         try await ready { flock, id in
             let settings = try await api.settings()

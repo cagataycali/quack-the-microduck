@@ -43,7 +43,7 @@ public struct API: Sendable {
     }
     private func authorize(_ r: inout URLRequest) {
         if dashboard.token.isEmpty {
-            // A local preview has no keys; it asks for its own origin instead.
+            // A phone that is about to pair has no key yet; it asks from the dashboard's own origin instead.
             var origin = dashboard.url.absoluteString
             while origin.hasSuffix("/") { origin.removeLast() }
             r.setValue(origin, forHTTPHeaderField: "Origin")

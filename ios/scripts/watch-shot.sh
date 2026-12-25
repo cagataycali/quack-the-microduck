@@ -6,7 +6,7 @@
 #   scripts/watch-shot.sh drive shots/watch -- -push 0.2,0.9
 #   scripts/watch-shot.sh talk shots/watch -- -ask "What do you see?"
 #   scripts/watch-shot.sh home shots/watch -- -near NO -demoScene fallen
-#   scripts/watch-shot.sh home shots/watch -- -demo NO -dashboard http://127.0.0.1:8125
+#   scripts/watch-shot.sh home shots/watch -- -demo NO -dashboard http://127.0.0.1:8125 -token "$(cat <file>)"      scripts/sim.sh 8125 names the file
 # SMALL=1 the smallest watch (SE 3, 40 mm). SIZE=AccessibilityL big text (also XXXL, AccessibilityM …). NAME=-walking added to the file's name.
 # watchOS allows no other clock than the real one. WAIT=seconds before each picture (default 7). The simulator is made when it is missing and shut down at the end;
 # KEEP=1 leaves it on for the next picture, for whoever holds a place in the pool already.

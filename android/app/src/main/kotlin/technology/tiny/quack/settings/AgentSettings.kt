@@ -81,7 +81,7 @@ internal fun LazyListScope.agents(model: AppModel, flock: Flock, path: TabPath) 
         }
     }
 }
-private val Settings.isLocal: Boolean get() = agent?.let { it.locked || it.provider == "local" } ?: true
+private val Settings.isLocal: Boolean get() = agent?.let { it.provider == "local" } ?: true
 private fun name(settings: Settings): String {
     val now = settings.agent?.current ?: return "Not available"
     return if (now.model.isEmpty() || now.id == "local") now.label else now.model

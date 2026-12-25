@@ -12,13 +12,13 @@ struct SharingTests {
         for kind in SharedKind.allCases { for one in [AIService.openAI, .anthropic, .google, .amazon] { consent.allow(Sharing(kind: kind, service: one), at: dashboard) } }
         return API(dashboard, consent: consent)
     }
-    static func settings(_ provider: String, _ more: [String: JSON] = [:], keys: [String] = [], locked: Bool = false) throws -> Settings {
+    static func settings(_ provider: String, _ more: [String: JSON] = [:], keys: [String] = []) throws -> Settings {
         let options: [JSON] = ["local", "anthropic", "openai", "gemini", "bedrock", "ollama", "compatible"].map { id in
             var one: [String: JSON] = ["id": .string(id), "label": .string(id.titled), "model": "m", "key": "", "has_key": .bool(keys.contains(id)), "generation": [:]]
             if id == provider { one.merge(more) { $1 } }
             return .object(one)
         }
-        let all: JSON = ["agent": ["provider": .string(provider), "locked": .bool(locked), "options": .array(options)]]
+        let all: JSON = ["agent": ["provider": .string(provider), "options": .array(options)]]
         return try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(all))
     }
     static func voice(_ provider: String, ready: Bool = true) throws -> VoiceInfo { try JSONDecoder().decode(VoiceInfo.self, from: Data(#"{"provider":"\#(provider)","ready":\#(ready)}"#.utf8)) }
@@ -32,7 +32,6 @@ struct SharingTests {
     }
     @Test func nothingToAskWhenNothingLeavesHome() throws {
         #expect(try Sharing.made(.messages, Self.settings("local", keys: ["openai"]), nil) == nil)
-        #expect(try Sharing.made(.messages, Self.settings("anthropic", locked: true), nil) == nil)
         for url in ["http://127.0.0.1:11434", "http://192.168.7.2:1234/v1", "http://mac.local:1234", "http://ollama:11434", "http://box.lan/v1", "http://host.docker.internal:11434", "http://[::1]:11434"] {
             #expect(try Sharing.made(.messages, Self.settings("ollama", ["url": .string(url)]), nil) == nil, "\(url)")
             #expect(try Sharing.made(.thinker, Self.settings("compatible", ["url": .string(url)]), nil) == nil, "\(url)")

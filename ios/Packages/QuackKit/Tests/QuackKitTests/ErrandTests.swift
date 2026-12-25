@@ -65,7 +65,7 @@ struct ErrandTests {
 @MainActor @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["QUACK_TEST_URL"] != nil))
 struct ErrandLiveTests {
     func linked(_ body: () async throws -> Void) async throws {
-        let flock = Flock(API(Dashboard(url: URL(string: ProcessInfo.processInfo.environment["QUACK_TEST_URL"]!)!, token: "")))
+        let flock = Flock(API(testDashboard))
         flock.start(); Remote.shared = flock
         defer { flock.stop(); Remote.shared = nil }
         for _ in 0..<100 where flock.connection != .open || flock.about.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
@@ -90,7 +90,7 @@ struct ErrandLiveTests {
     }
     /// Without a link nothing is known of the duck. It must not claim that the duck got there.
     @Test func aWalkEndsWithTheLinkItUses() async throws {
-        let address = Dashboard(url: URL(string: ProcessInfo.processInfo.environment["QUACK_TEST_URL"]!)!, token: "")
+        let address = testDashboard
         let watcher = Flock(API(address)); watcher.start(); defer { watcher.stop() }
         for asked in [{ _ = try await Remote.run(["walk forward 9"]) }, { _ = try await Remote.perform(["walk forward 9"]) }] as [@MainActor @Sendable () async throws -> Void] {
             try await linked {

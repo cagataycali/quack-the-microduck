@@ -9,7 +9,7 @@ struct LiveTests {
     enum Where: String, CaseIterable, Sendable { case demo, local }
     nonisolated static let places = ProcessInfo.processInfo.environment["QUACK_TEST_URL"] == nil ? [Where.demo] : Where.allCases
     func api(_ place: Where) -> API {
-        place == .demo ? API(.demo, transport: DemoTransport(scenes: [])) : API(Dashboard(url: URL(string: ProcessInfo.processInfo.environment["QUACK_TEST_URL"]!)!, token: ""))
+        place == .demo ? API(.demo, transport: DemoTransport(scenes: [])) : API(testDashboard)
     }
 
     func connected(_ place: Where, _ body: (Flock) async throws -> Void) async throws {

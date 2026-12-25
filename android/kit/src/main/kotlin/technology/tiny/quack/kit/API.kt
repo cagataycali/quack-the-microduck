@@ -25,7 +25,7 @@ class API(
         for ((name, value) in query.toSortedMap()) url.addQueryParameter(name, value)
         val headers = buildMap {
             if (body != null) put("Content-Type", "application/json")
-            // A local preview has no keys; it asks for its own origin instead.
+            // A phone that is about to pair has no key yet; it asks from the dashboard's own origin instead.
             if (dashboard.token.isEmpty()) put("Origin", dashboard.url.toString().trimEnd('/')) else put("Authorization", "Bearer " + dashboard.token)
         }
         return URLRequest(url.build(), method, headers, body, timeout)

@@ -7,18 +7,8 @@ import Testing
 @MainActor @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["QUACK_TEST_URL"] != nil))
 struct DemoShapeTests {
     func sides() async throws -> (real: DemoSide, demo: DemoSide) {
-        let url = URL(string: ProcessInfo.processInfo.environment["QUACK_TEST_URL"]!)!
-        return (try await DemoSide(SharingTests.open(Dashboard(url: url, token: "")), duck: nil),
-                try await DemoSide(API(.demo, transport: DemoTransport(scenes: [])), duck: "puddle"))
-    }
-    /// A local preview refuses a few things that a deployed dashboard does. The demo stands for a deployed one, so there its
-    /// answer has to look like `like`, which the real one does show.
-    func compareWithPreview(_ s: (real: DemoSide, demo: DemoSide), _ method: String, _ path: String, _ body: JSON? = nil, like: String? = nil) async throws {
-        let real = try await s.real.ask(method, path, [:], body), demo = try await s.demo.ask(method, path, [:], body)
-        #expect(real.status == 409 && real.body["detail"].text.contains("local preview"), "\(method) \(path): the real one can answer this now, so compare it directly")
-        guard let like else { #expect(demo.status == 409 && demo.body["detail"].string != nil, "\(method) \(path): \(demo.body.compact)"); return }
-        #expect(demo.status == 200, "\(method) \(path): \(demo.body.compact)")
-        report("\(method) \(path) as \(like)", DemoShape.differences(real: DemoShape(try await s.real.ask("GET", like).body), demo: DemoShape(demo.body)))
+        (try await DemoSide(SharingTests.open(testDashboard), duck: nil),
+         try await DemoSide(API(.demo, transport: DemoTransport(scenes: [])), duck: "puddle"))
     }
     func compare(_ what: String, _ real: DemoSide.Answer, _ demo: DemoSide.Answer, words: Bool, _ sides: (real: DemoSide, demo: DemoSide)) {
         // A refusal and an answer have nothing in common that is worth listing.
@@ -85,7 +75,7 @@ struct DemoShapeTests {
         }
         try await both(s, "POST", "/api/ducks", [:], form("Pepper", "sim", "", ""))
         for bad in [form("Pepper", "sim", "", ""), form("  ", "sim", "", ""), form("stop", "sim", "", "")] { try await both(s, "POST", "/api/ducks", [:], bad) }
-        for bad in [form("Basil", "robot", "", ""), form("Basil", "robot", "no way/", ""), form("Basil", "robot", "basil.local", "hello")] { try await compareWithPreview(s, "POST", "/api/ducks", bad) }
+        for bad in [form("Basil", "robot", "", ""), form("Basil", "robot", "no way/", ""), form("Basil", "robot", "basil.local", "hello")] { try await both(s, "POST", "/api/ducks", [:], bad) }
         try await both(s, "PUT", "/api/ducks/pepper", [:], form("Thyme", "sim", "", ""))
         try await both(s, "PUT", "/api/ducks/nobody", [:], form("Thyme", "sim", "", ""))
         try await both(s, "DELETE", "/api/ducks/pepper")
@@ -95,7 +85,7 @@ struct DemoShapeTests {
         let s = try await sides()
         let visit = { (name: String, ducks: JSON) -> JSON in ["name": .string(name), "ducks": ducks, "control": true, "supervised": true, "hours": 24] }
         for bad in [visit("", ["nobody"]), visit("Ada", [])] { try await both(s, "POST", "/api/guests", [:], bad) }
-        try await compareWithPreview(s, "POST", "/api/guests", visit("Ada", ["nobody"]))
+        try await both(s, "POST", "/api/guests", [:], visit("Ada", ["nobody"]))
         try await both(s, "DELETE", "/api/guests/99999")
         try await both(s, "POST", "/api/notes", [:], ["text": ""])
         var a = try await s.real.ask("POST", "/api/notes", [:], ["text": "The cat sleeps at noon"]), b = try await s.demo.ask("POST", "/api/notes", [:], ["text": "The cat sleeps at noon"])
@@ -112,13 +102,13 @@ struct DemoShapeTests {
         try await both(s, "PUT", "/api/agents/thinker/{duck}", [:], off.with(["minutes": 4]))
         try await both(s, "POST", "/api/agents/device/{duck}/stop")
         try await both(s, "DELETE", "/api/agents/telegram/people/99999")
-        try await compareWithPreview(s, "PUT", "/api/agents/thinker/{duck}", off, like: "/api/agents")
-        try await compareWithPreview(s, "PUT", "/api/agents/thinker/nobody", off)
-        try await compareWithPreview(s, "POST", "/api/agents/thinker/{duck}/now")
-        try await compareWithPreview(s, "PUT", "/api/agents/voice", ["provider": "gemini", "model": "", "voice": ""], like: "/api/agents")
-        try await compareWithPreview(s, "PUT", "/api/agents/voice", ["provider": "nobody", "model": "", "voice": ""])
-        try await compareWithPreview(s, "PUT", "/api/agents/telegram", ["on": false], like: "/api/agents")
-        try await compareWithPreview(s, "POST", "/api/agents/telegram/link")
+        try await both(s, "PUT", "/api/agents/thinker/{duck}", [:], off)
+        try await both(s, "PUT", "/api/agents/thinker/nobody", [:], off)
+        try await both(s, "POST", "/api/agents/thinker/{duck}/now")
+        for provider in ["gemini", "openai"] { try await both(s, "PUT", "/api/agents/voice", [:], ["provider": .string(provider), "model": "", "voice": ""]) }
+        try await both(s, "PUT", "/api/agents/voice", [:], ["provider": "nobody", "model": "", "voice": ""])
+        try await both(s, "PUT", "/api/agents/telegram", [:], ["on": false])
+        try await both(s, "POST", "/api/agents/telegram/link")
     }
     /// What a simulated duck can be asked. The rest exists only on a real one, which a test never touches.
     @Test func firmware() async throws {

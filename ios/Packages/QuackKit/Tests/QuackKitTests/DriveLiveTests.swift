@@ -28,7 +28,7 @@ private final class DriveLine: Transport, @unchecked Sendable {
 /// Everything the Drive screen sends, against the real server of the repository with its simulated duck.
 @MainActor @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["QUACK_TEST_URL"] != nil))
 struct DriveLiveTests {
-    let dashboard = Dashboard(url: URL(string: ProcessInfo.processInfo.environment["QUACK_TEST_URL"] ?? "http://127.0.0.1:1")!, token: "")
+    let dashboard = testDashboard
 
     /// A connected phone that may move a standing duck.
     private func phone(_ line: DriveLine = DriveLine(), _ body: (Flock, @escaping () -> Duck) async throws -> Void) async throws {

@@ -7,8 +7,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The dashboard with a simulated duck that scripts/kit.sh started. */
-fun localDashboard() = Dashboard(testDashboard().toHttpUrl(), "")
+/** The dashboard with a simulated duck that scripts/kit.sh started, with the key it made for this run. */
+fun localDashboard() = Dashboard(testDashboard().toHttpUrl(), System.getenv("QUACK_TEST_KEY").orEmpty())
 
 /**
  * Every live test shares one duck and begins with this: its motion is on, and the duck does nothing any more. The

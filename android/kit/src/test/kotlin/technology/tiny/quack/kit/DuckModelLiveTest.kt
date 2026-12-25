@@ -95,8 +95,8 @@ class DuckModelLiveTest {
         val api = API(localDashboard())
         val info = api.agents()
         val id = info.thinkers.keys.first()
-        // A preview never spends money: it says so, and the app shows its words.
-        assertTrue(info.locked)
+        // Without a model nothing can think: the dashboard says so, and the app shows its words.
+        assertFalse(info.model)
         assertFalse(info.thinkers.getValue(id).on)
         assertTrue(failure { api.set(info.thinkers.getValue(id).settings.copy(on = true), id) } is QuackError)
         connected { flock, duck ->

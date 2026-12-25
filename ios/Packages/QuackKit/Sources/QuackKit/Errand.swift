@@ -119,7 +119,7 @@ extension Remote {
             guard duck.live.online else { throw QuackError.refused(duck.live.error.isEmpty ? "\(duck.name) is offline." : duck.live.error) }
             let picture = try await flock.api.snapshot(duck.id)
             let info = try? await flock.api.agents()
-            let words = info?.model == true && info?.locked != true
+            let words = info?.model == true
                 ? try await ask(question, duck: duck.id, picture: true)
                 : seen(flock.duck(duck.id)?.live.sees ?? [])
             return Sight(duck: duck.id, name: duck.name, picture: picture, text: words)

@@ -24,7 +24,7 @@ scripts/build.sh app        # the app is then in app/build/outputs/apk/debug/
 | `scripts/taps.sh [Class[#test]]` | Touches the app in an emulator like fingers would, and checks on the dashboard what really happened. `scripts/taps.sh unit` runs the app's tests that need no phone |
 | `scripts/shot.sh <screen[,screen…]> [folder]` | Pictures of screens from an emulator without a window. `DARK=1`, `FONT=2.0`, `SIZE=tablet`, `landscape`, `new` (Android 17), `old` (Android 10) or `watch` |
 | `scripts/readme_shots.sh` | Takes the pictures of the README and the guide again, from the demo flock |
-| `scripts/sim.sh <port>` | Starts a private local dashboard with a simulated duck. `scripts/sim.sh <port> stop` ends it |
+| `scripts/sim.sh <port>` | Starts a private local dashboard with a simulated duck and says where its key is. `scripts/sim.sh <port> stop` ends it |
 | `scripts/emu.sh` | The pool of emulators behind these, also for work by hand: `run`, `start`, `stop`, `list`, `down` |
 | `scripts/icon.py` | Draws the launcher icon and the notification's small duck from the pixels in `PixelDuck.kt` |
 | `scripts/release.sh [publish]` | Builds, signs and checks what people download, and puts it on GitHub |
@@ -37,7 +37,7 @@ The tests and `sim.sh` start the dashboard from this repository, so run `make in
 2. In the app, choose **Scan the dashboard's code** and hold the phone in front of it.
 3. Without a camera, use **Copy link** on the dashboard and **Use a pairing link** in the app.
 
-The demo (`make demo` or `scripts/sim.sh`) cannot pair phones. A debug build opens it directly:
+No phone can reach a dashboard on your computer (`make start` or `scripts/sim.sh`). A debug build opens it with its key, which `shot.sh` reads from the folder of `sim.sh`:
 
 ```sh
 scripts/sim.sh 8123

@@ -47,7 +47,7 @@ class ProvidersTests {
         assertEquals("Enter the server's base URL", other.problem)
     }
     @Test fun changes() {
-        val agent = JSON.parse("""{"provider":"openai","locked":false,"options":[]}""")!!.read(Settings.Agent)!!
+        val agent = JSON.parse("""{"provider":"openai","options":[]}""")!!.read(Settings.Agent)!!
         val draft = openAI()
         assertFalse(draft.differs(agent))
         draft.effort = "auto"

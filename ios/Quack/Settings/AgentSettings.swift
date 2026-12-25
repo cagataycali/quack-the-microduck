@@ -43,7 +43,7 @@ struct AgentSections: View {
             }
         }
     }
-    private func isLocal(_ settings: QuackKit.Settings) -> Bool { settings.agent.map { $0.locked || $0.provider == "local" } ?? true }
+    private func isLocal(_ settings: QuackKit.Settings) -> Bool { settings.agent.map { $0.provider == "local" } ?? true }
     private func name(_ settings: QuackKit.Settings) -> String {
         guard let now = settings.agent?.current else { return "Not available" }
         return now.model.isEmpty || now.id == "local" ? now.label : now.model

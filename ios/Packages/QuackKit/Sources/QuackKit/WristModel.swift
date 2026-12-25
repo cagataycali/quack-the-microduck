@@ -416,7 +416,6 @@ public final class WristModel {
     /// Why the Thinker cannot be switched on, or nil.
     public var thinkerObstacle: String? {
         guard let agents else { return "Loading" }
-        if agents.locked { return "Not on this dashboard" }
         if thinker?.on != true, !agents.model { return "Choose a model provider on the dashboard first" }
         return nil
     }

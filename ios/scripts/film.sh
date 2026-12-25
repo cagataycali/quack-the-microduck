@@ -8,6 +8,7 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 ROOT=$(pwd -P); DD="${QUACK_DD:-$HOME/Library/Caches/quack-build/$(echo "$ROOT" | shasum | cut -c1-10)}"
 BUNDLE=$(cat Config/Local.xcconfig Config/Quack.xcconfig 2>/dev/null | sed -n "s/^QUACK_BUNDLE = //p" | head -1); APP="$DD/Build/Products/Debug-iphonesimulator/Quack.app"; TESTS="$DD/taps-build"; PORT=${PORT:-8126}
+export QUACK_TEST_KEY=${QUACK_TEST_KEY:-$(cat "${TMPDIR:-/tmp}/quack-sim-$PORT/key" 2>/dev/null || openssl rand -hex 32)}
 kind=iphone; case "${1:-}" in iphone|ipad|duo-closed|duo-open) kind=$1; shift;; esac
 # iPhone Duo has two displays: 1 outside, 3 inside. No command opens it (Xcode 27.3): boot Quack-duo, choose it in Device Hub, and press
 # Open or Closed under the picture. Open, it lies sideways; Rotate Right stands it up. Then film with STAY=1, or it is switched off afterwards.
@@ -54,7 +55,7 @@ for p in camera microphone photos-add speech-recognition; do xcrun simctl privac
 # Plays the takes named. A busy Mac sometimes loses one on the way, so those that broke off are played again.
 play() {
 rm -f "$TALK"/*.{roll,rolling,cut,done,photo,photographed,need,ready} 2>/dev/null
-env TEST_RUNNER_FILM="$TALK" TEST_RUNNER_FILM_TAKES="$*" TEST_RUNNER_QUACK_SIM="http://127.0.0.1:$PORT" \
+env TEST_RUNNER_FILM="$TALK" TEST_RUNNER_FILM_TAKES="$*" TEST_RUNNER_QUACK_SIM="http://127.0.0.1:$PORT" TEST_RUNNER_QUACK_KEY="$QUACK_TEST_KEY" \
   xcodebuild test-without-building -xctestrun "$PLAN" -destination "id=$ID" -parallel-testing-enabled NO -only-testing:Taps/FilmTests > "$TALK/run.log" 2>&1 &
 test=$!
 # The film asks through files and goes on when it finds the answer.

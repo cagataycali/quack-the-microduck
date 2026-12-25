@@ -2,7 +2,8 @@
 # Screenshot screens in a simulator from a shared pool of three.
 #   scripts/shot.sh <screen[,screen…]> [folder] [-- extra launch arguments]
 # Screens: duck drive map talk flock call live agents care moves runs friends settings telemetry pair
-# Shows the demo flock. For a local dashboard:  scripts/shot.sh drive shots -- -demo NO -dashboard http://127.0.0.1:8101
+# Shows the demo flock. For a local dashboard:  scripts/shot.sh drive shots -- -demo NO -dashboard http://127.0.0.1:8101 -token "$(cat <file>)"
+#   scripts/sim.sh 8101 starts one and names the file with its key.
 # DARK=1 dark mode, WAIT=seconds before each picture (default 4), SIZE=accessibility-large for big text.
 set -u
 cd "$(dirname "$0")/.." || exit 1

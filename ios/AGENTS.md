@@ -73,7 +73,7 @@ They stand in the code, in English. The UI tests find buttons by them, so search
 - `scripts/kit.sh [filter]`: package tests, seconds.
 - `scripts/build.sh`: all four targets; prints only errors. `scripts/build.sh watch`: the watch alone.
 - `scripts/shot.sh <screen[,screen…]> [folder]`: screenshots in a simulator from a small shared pool. Look at them, light and `DARK=1`.
-- `scripts/sim.sh <port>`: a private local dashboard with a simulated duck. Use your own port and stop it at the end.
+- `scripts/sim.sh <port>`: a private local dashboard with a simulated duck. It says where its key is. Use your own port and stop it at the end.
 - `scripts/taps.sh [Class[/test]]`: the UI tests, after `build.sh`. They guard letting go of the stick when you leave the app. Nothing runs them but you.
 - `scripts/kit_voice.sh`: calls and live sessions with pretend speech, free of charge.
 - For your own phone, put your team and bundle id into `Config/Local.xcconfig`, which Git ignores. Only the owner uploads builds.

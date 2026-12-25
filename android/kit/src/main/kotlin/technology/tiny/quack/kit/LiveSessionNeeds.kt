@@ -20,7 +20,6 @@ data class LiveSessionNeed(val id: String, val text: String, val way: Way) {
         fun missing(info: AgentsInfo?, duck: Duck, settings: Settings?, whyNot: String?, microphone: Permission, camera: Permission): List<LiveSessionNeed> {
             val thinker = info?.thinkers?.get(duck.id)
             if (info == null || settings == null || thinker == null) return listOf(LiveSessionNeed("loading", "Loading this duck's settings.", Way.none))
-            if (info.locked) return listOf(LiveSessionNeed("locked", "This is a local preview. A live session needs your own dashboard.", Way.none))
             return buildList {
                 fun need(id: String, text: String, way: Way) { add(LiveSessionNeed(id, text, way)) }
 

@@ -17,9 +17,7 @@ struct ModelPage: View {
 
     var body: some View {
         Form {
-            if agent.locked {
-                Section { LabeledContent("Provider", value: "Local commands") } footer: { Text("The local preview always uses local commands.") }
-            } else if let draft {
+            if let draft {
                 Section {
                     Picker("Provider", selection: provider) { ForEach(agent.options) { Text($0.label).tag($0.id) } }.disabled(loading || saving)
                 } footer: {
@@ -33,10 +31,8 @@ struct ModelPage: View {
         .scrollContentBackground(.hidden).background(Theme.stage)
         .navigationTitle("Model").navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if !agent.locked {
-                ToolbarItem(placement: .confirmationAction) {
-                    if saving { ProgressView() } else { Button("Save", systemImage: "checkmark") { save() }.disabled(draft.map { $0.problem != nil || !$0.differs(from: agent) } ?? true) }
-                }
+            ToolbarItem(placement: .confirmationAction) {
+                if saving { ProgressView() } else { Button("Save", systemImage: "checkmark") { save() }.disabled(draft.map { $0.problem != nil || !$0.differs(from: agent) } ?? true) }
             }
         }
         .onAppear { if draft == nil { draft = ModelDraft(agent) } }

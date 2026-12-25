@@ -25,7 +25,7 @@ tasks.test {
     doFirst { reports.junitXml.outputLocation.get().asFile.deleteRecursively() }
     // The live tests need a private dashboard; scripts/kit.sh starts one and names it here.
     // kit_voice.sh names one with pretend speech.
-    for (name in listOf("QUACK_TEST_URL", "QUACK_VOICE_URL", "QUACK_VOICE_KEY", "QUACK_VOICE_ROBOT")) environment(name, System.getenv(name) ?: "")
+    for (name in listOf("QUACK_TEST_URL", "QUACK_TEST_KEY", "QUACK_VOICE_URL", "QUACK_VOICE_KEY", "QUACK_VOICE_ROBOT")) environment(name, System.getenv(name) ?: "")
     // Test classes run side by side in this many processes; each has the dashboard that belongs to its number.
     maxParallelForks = System.getenv("QUACK_TEST_PARTS")?.toIntOrNull() ?: 1
     outputs.upToDateWhen { false }

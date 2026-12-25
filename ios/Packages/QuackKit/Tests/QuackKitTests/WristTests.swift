@@ -408,8 +408,7 @@ struct WristLiveTests {
         @MainActor func end() { watch.close(); flock.stop(); Glance.clear(); Remote.shared = nil }
     }
     static func pair() async throws -> Pair {
-        let url = URL(string: ProcessInfo.processInfo.environment["QUACK_TEST_URL"] ?? "http://127.0.0.1:1")!
-        let dashboard = Dashboard(url: url, token: "", id: "local")
+        let dashboard = Dashboard(url: testDashboard.url, token: testDashboard.token, id: "local")
         let flock = Flock(API(dashboard), open: "duck"), drive = Drive(flock)
         let settings = try await flock.api.settings()
         let relay = WristRelay(.init(flock: { flock }, drive: { drive }, settings: { settings }, choose: { flock.show($0) }))
@@ -491,8 +490,8 @@ struct WristLiveTests {
         try await Task.sleep(for: .seconds(1))
         #expect(try await Remote.run(["look left"], duck: "duck", sure: false, through: pipe, within: 15).finished)
         await watch.loadAgents()
-        // A dashboard for trying things out keeps its agents locked, and the watch says so.
-        #expect(watch.agents?.locked == true && watch.thinkerObstacle == "Not on this dashboard")
+        // Without a model nothing can think, and the watch says what to do.
+        #expect(watch.agents?.model == false && watch.thinkerObstacle == "Choose a model provider on the dashboard first")
         let api = both.flock.api
         #expect(!(try await Glance.load(api)).birds.isEmpty)
         // A simulated duck has no camera, and only a real one can fall. Both must be said in words.

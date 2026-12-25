@@ -21,10 +21,10 @@ struct HomeAgents: View {
             HomeTitle("Agents") { NavigationLinkButton("All agents") { model.go(.agents) } }
             let stack = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
             stack {
-                tile("Voice", "waveform", voiceText, on: model.voice.isOn, live: model.voice.state == .on, enabled: model.voice.isOn || info?.locked == false && info?.voice.ready == true, open: .call) { on in
+                tile("Voice", "waveform", voiceText, on: model.voice.isOn, live: model.voice.state == .on, enabled: model.voice.isOn || info?.voice.ready == true, open: .call) { on in
                     if on { model.voice.start(); model.go(.call) } else { model.voice.stop() }
                 }
-                tile("Thinker", "brain", thinkerText, on: thinker?.on == true, live: thinker?.thinking == true, enabled: !busy && thinker != nil && info?.locked == false && (info?.model == true || thinker?.on == true), open: .agents) { on in
+                tile("Thinker", "brain", thinkerText, on: thinker?.on == true, live: thinker?.thinking == true, enabled: !busy && thinker != nil && (info?.model == true || thinker?.on == true), open: .agents) { on in
                     if on { wantThinker() } else { switchThinker(false) }
                 }
             }
@@ -53,13 +53,11 @@ struct HomeAgents: View {
         default: break
         }
         guard let info else { return trouble.isEmpty ? "Looking…" : trouble }
-        if info.locked { return "Not available in a local preview" }
         if let device = info.voice.devices.first(where: { $0.slug == id }), device.active { return "\(name) is in a call" }
         return info.voice.ready ? "Call and talk" : "Needs a voice key"
     }
     private var thinkerText: String {
         guard let info, let t = thinker else { return trouble.isEmpty ? "Looking…" : trouble }
-        if info.locked { return "Not available in a local preview" }
         if !t.error.isEmpty { return t.error }
         if t.thinking { return "Thinking now" }
         if !t.on { return info.model ? "Off" : "Needs a model" }

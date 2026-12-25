@@ -15,7 +15,7 @@ private let sim = ProcessInfo.processInfo.environment["QUACK_TEST_URL"].flatMap(
 /// Care and Runs against the real dashboard with its simulated duck.
 @MainActor @Suite(.serialized, .enabled(if: sim != nil))
 struct CareLiveTests {
-    let api = API(Dashboard(url: sim ?? URL(string: "http://127.0.0.1:1")!, token: ""))
+    let api = API(testDashboard)
 
     @Test func aSimulatedDuckAnswersWhatItCan() async throws {
         try await connected(api) { flock in

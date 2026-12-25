@@ -61,7 +61,7 @@ private fun company(friends: List<Friend>): String {
     }
 }
 private fun minds(agents: AgentsInfo?): String {
-    if (agents == null || agents.locked) return "Voice, Thinker, memory"
+    if (agents == null) return "Voice, Thinker, memory"
     val thinking = agents.thinkers.values.count { it.on }
     return if (agents.voice.active || agents.voice.devices.any { it.active }) "In a call" else if (thinking > 0) "Thinker on for $thinking" else "Voice, Thinker, memory"
 }

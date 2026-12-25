@@ -111,12 +111,12 @@ internal fun HomeAgents(id: String, modifier: Modifier = Modifier) {
         Heading("Agents") { TextButton({ model.go(Screen.agents) }) { Text("All agents"); Icon(symbol("chevron.right"), null, Modifier.size(18.dp)) } }
         val voice = model.voice
         val both: @Composable (Modifier) -> Unit = { each ->
-            Tile("Voice", "waveform", voiceText(voice, info, minds.trouble, id, name), each, voice.isOn, voice.state == VoiceSession.State.On, voice.isOn || info?.locked == false && info.voice.ready, Screen.call) { on ->
+            Tile("Voice", "waveform", voiceText(voice, info, minds.trouble, id, name), each, voice.isOn, voice.state == VoiceSession.State.On, voice.isOn || info?.voice?.ready == true, Screen.call) { on ->
                 if (on) { voice.start(); model.go(Screen.call) } else voice.stop()
             }
             Tile(
                 "Thinker", "brain", thinkerText(info, thinker, minds.trouble), each, thinker?.on == true, thinker?.thinking == true,
-                !minds.busy && thinker != null && !info.locked && (info.model || thinker.on), Screen.agents,
+                !minds.busy && thinker != null && (info.model || thinker.on), Screen.agents,
             ) { on -> if (on) wantThinker() else turn(false) }
         }
         if (bigText) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { both(Modifier.fillMaxWidth()) }
@@ -135,7 +135,6 @@ internal fun HomeAgents(id: String, modifier: Modifier = Modifier) {
 
 private fun voiceText(voice: VoiceSession, info: AgentsInfo?, trouble: String, id: String, name: String): String = voice.words ?: when {
     info == null -> trouble.ifEmpty { "Looking…" }
-    info.locked -> "Not available in a local preview"
     info.voice.devices.any { it.slug == id && it.active } -> "$name is in a call"
     info.voice.ready -> "Call and talk"
     else -> "Needs a voice key"
@@ -154,7 +153,6 @@ private fun thinkerText(info: AgentsInfo?, thinker: ThinkerInfo?, trouble: Strin
     val clock = DateFormat.getTimeFormat(LocalContext.current)
     return when {
         info == null || thinker == null -> trouble.ifEmpty { "Looking…" }
-        info.locked -> "Not available in a local preview"
         thinker.error.isNotEmpty() -> thinker.error
         thinker.thinking -> "Thinking now"
         !thinker.on -> if (info.model) "Off" else "Needs a model"

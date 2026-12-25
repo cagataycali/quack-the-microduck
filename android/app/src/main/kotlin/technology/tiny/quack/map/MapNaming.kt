@@ -68,7 +68,7 @@ fun NamingSheet(id: String, job: NamingJob, state: MapState, onDismiss: () -> Un
     val scope = rememberCoroutineScope()
     val keys = LocalFocusManager.current
     val removing = job is NamingJob.Remove
-    /** The preview's own command reader cannot name places, so asking it would do nothing. */
+    /** The built-in command reader cannot name places, so asking it would do nothing. */
     val noModel = model.settings?.agent?.current?.id == "local"
     var name by rememberSaveable { mutableStateOf("") }
     var answer by remember { mutableStateOf("") }

@@ -163,22 +163,22 @@ class VoiceLiveTests {
     }
 }
 
-/** Against the dashboard that scripts/kit.sh starts for every run. It has no voice, so it says no to both sockets, in its own words. */
-class VoicePreviewTests {
+/** Against the dashboard that scripts/kit.sh starts for every run. It has no model, so it says no to both sockets, in its own words. */
+class VoiceWithoutModelTests {
     @Test fun bothSocketsAnswerInWords() = alone {
         connected(open(localDashboard())) { flock, id ->
             val call = VoiceCall { VoiceCall.Dial.Call(flock.peer, flock.api.socket("/ws/voice")) }
             call.run()
-            assertEquals(ended("The local preview has no voice."), call.state)
+            assertEquals(ended("Add an API key for OpenAI under Agents."), call.state)
             val link = LiveSessionLink()
             link.run(LiveSessionStart(flock.peer, id, 0, 4), flock.api.socket("/ws/thinker"))
-            assertEquals(LiveSessionLink.State.Ended("The local preview runs only the chat agent"), link.state)
+            assertEquals(LiveSessionLink.State.Ended("Select GPT-6.3 Astra in Settings and start again."), link.state)
             // A start the dashboard cannot read is refused in words too, not by a silent close.
             val wrong = LiveSessionLink()
             wrong.run(LiveSessionStart(flock.peer, id, 0, 5), flock.api.socket("/ws/thinker"))
             assertEquals(LiveSessionLink.State.Ended("Check the selected duck and timing."), wrong.state)
             val granted = LiveSessionNeed.Permission.granted
-            assertEquals(listOf("locked"), LiveSessionNeed.missing(flock.api.agents(), flock.duck(id)!!, flock.api.settings(), flock.whyNot, granted, granted).map { it.id })
+            assertEquals("model", LiveSessionNeed.missing(flock.api.agents(), flock.duck(id)!!, flock.api.settings(), flock.whyNot, granted, granted).first().id)
             val there = VoiceDuckCall(id, flock)
             there.run(0.1)
             assertEquals(ended("Duck audio requires a physical duck and HTTPS."), there.state)

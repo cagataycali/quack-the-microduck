@@ -70,7 +70,6 @@ fun AddDuckSheet(onDismiss: () -> Unit) {
     LaunchedEffect(flock) { reader.read(flock) }
     val book = reader.book
     val real = wantsReal && book != null
-    val preview = model.settings?.preview == true
 
     Sheet(onDismiss, if (real) "Real duck" else "Add a duck") { close ->
         if (real && book != null) { DuckForms(null, book) { close(onDismiss) }; return@Sheet }
@@ -89,8 +88,8 @@ fun AddDuckSheet(onDismiss: () -> Unit) {
                 }
             }) { if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.5.dp) else Icon(symbol("plus.circle.fill"), null, tint = Theme.green) }
             Way(
-                "Real MicroDuck", if (preview) "This local preview runs simulated ducks only. Add real ones on a deployed dashboard." else "Needs its address on your network and the setup code on its card.",
-                null, "qrcode", !preview && book != null, { wantsReal = true },
+                "Real MicroDuck", "Needs its address on your network and the setup code on its card.",
+                null, "qrcode", book != null, { wantsReal = true },
             ) { Icon(symbol("chevron.right"), null, tint = Theme.sub) }
             if (reader.error.isNotEmpty()) Trouble(reader.error)
             Text("People and agents call a duck by its name, so each name is used once.", style = MaterialTheme.typography.bodySmall, color = Theme.sub)

@@ -132,8 +132,8 @@ class WristLiveTests {
             delay(1000)
             assertTrue(remote.run(listOf("look left"), "duck", sure = false, within = 15.0).finished)
             both.watch.loadAgents()
-            // A dashboard for trying things out keeps its agents locked, and the watch says so.
-            assertTrue(both.watch.agents?.locked == true && both.watch.thinkerObstacle == "Not on this dashboard")
+            // Without a model nothing can think, and the watch says what to do.
+            assertTrue(both.watch.agents?.model == false && both.watch.thinkerObstacle == "Choose a model provider on the dashboard first")
             assertTrue(Glance.load(api).birds.isNotEmpty())
             // A simulated duck has no camera, and only a real one can fall. Both must be said in words.
             try { api.snapshot("duck"); fail("A picture from a simulated duck?") } catch (e: QuackError) { assertTrue(e.words.isNotEmpty()) }

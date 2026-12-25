@@ -2,7 +2,8 @@
 # Pictures of screens from an emulator of the shared pool. Builds the app first when its sources are newer.
 #   scripts/shot.sh <screen[,screen…]> [folder] [-- extra arguments for `am start`]
 # Screens: duck drive map talk flock call live agents care moves runs friends settings telemetry pair
-# Shows the demo flock. DASHBOARD=http://127.0.0.1:<port> shows a private local one from scripts/sim.sh instead.
+# Shows the demo flock. DASHBOARD=http://127.0.0.1:<port> shows a private local one from scripts/sim.sh instead,
+# and reads its key from where that script keeps it. For any other: TOKEN=<key>.
 # DARK=1, FONT=2.0 (big text), SIZE=tablet|landscape|new|old|watch, WAIT=seconds after the screen is ready (default 1.5),
 # DUCK=biscuit shows that duck of the demo flock instead of all. new is Android 17, old Android 10. FULL=1 keeps every pixel. SIZE=landscape can also be SIZE=old-landscape or SIZE=tablet-upright.
 set -u
@@ -41,8 +42,9 @@ on "pm uninstall $ID" >/dev/null
 adb install -g -t "$APK" 2>&1 | grep -iE "fail|error" && exit 1
 
 from=(--ez demo true); [ -n "${DASHBOARD:-}" ] && from=(--es dashboard "$DASHBOARD")
-# A local preview only answers to its own address, so the emulator's 127.0.0.1 leads to this computer.
-case ${DASHBOARD:-} in http://127.0.0.1:*|http://localhost:*) port=${DASHBOARD##*:}; port=${port%%/*}; adb reverse "tcp:$port" "tcp:$port" >/dev/null;; esac
+# A dashboard on this computer only answers to its own address, so the emulator's 127.0.0.1 leads to this computer.
+case ${DASHBOARD:-} in http://127.0.0.1:*|http://localhost:*) port=${DASHBOARD##*:}; port=${port%%/*}; adb reverse "tcp:$port" "tcp:$port" >/dev/null
+  key="${TMPDIR:-/tmp}/quack-sim-$port/key"; [ -n "${TOKEN:-}" ] || [ ! -f "$key" ] || TOKEN=$(cat "$key");; esac
 [ -n "${TOKEN:-}" ] && from+=(--es token "$TOKEN")
 more=("$@")
 start() { adb shell am start -S -W -n "$ID/technology.tiny.quack$([ $module = wear ] && echo .wear).MainActivity" "${from[@]}" --es screen "$screen" ${DUCK:+-d "quack://duck/$DUCK/$screen"} ${more[@]+"${more[@]}"} 2>&1 | grep -E "^Error|Exception"; }

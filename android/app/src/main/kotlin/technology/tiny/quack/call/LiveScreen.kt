@@ -137,17 +137,14 @@ private fun LiveStart(duck: Duck, needs: List<LiveSessionNeed>, info: AgentsInfo
         StartWords("Let ${duck.name} look around", "$senses It answers with an expression and a line, and never walks.")
         (live.state as? State.Ended)?.let { if (live.duck == duck.id) Ending(it.reason, "eye.slash.fill", live.denied) }
         if (needs.isNotEmpty()) Missing(duck, needs, info, changed)
-        // On a preview no choice helps, so none is offered.
-        if (needs.none { it.id == "locked" }) {
-            Section {
-                choice("Looks", pace, LiveSessionStart.paces, { if (it == 60) "Every minute" else "Every $it seconds" }) { pace = it }
-                if (!duck.isReal) choice("Camera", live.front, listOf(true, false), { if (it) "Front" else "Back" }) { live.front = it }
-            }
-            Small(
-                if (LocalFlock.current.api.dashboard.isDemo) "The demo only pretends to look and listen. Pictures and sound stay on this device, and nothing is billed."
-                else "Every look costs money. At this pace that is up to ${LiveSessionStart.turns(pace)} a minute. Each sends a 4-second clip to OpenAI and can take several requests billed to your account. It runs until you end it.",
-            )
+        Section {
+            choice("Looks", pace, LiveSessionStart.paces, { if (it == 60) "Every minute" else "Every $it seconds" }) { pace = it }
+            if (!duck.isReal) choice("Camera", live.front, listOf(true, false), { if (it) "Front" else "Back" }) { live.front = it }
         }
+        Small(
+            if (LocalFlock.current.api.dashboard.isDemo) "The demo only pretends to look and listen. Pictures and sound stay on this device, and nothing is billed."
+            else "Every look costs money. At this pace that is up to ${LiveSessionStart.turns(pace)} a minute. Each sends a 4-second clip to OpenAI and can take several requests billed to your account. It runs until you end it.",
+        )
     }
 }
 

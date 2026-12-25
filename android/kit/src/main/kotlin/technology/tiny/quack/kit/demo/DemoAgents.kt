@@ -142,7 +142,7 @@ internal fun DemoWorld.agentsAnswer(r: DemoRequest): JSON {
             return json("ok" to true)
         }
         "PUT agents voice 2" -> {
-            val choice = voices.firstOrNull { it.id == body["provider"].string } ?: throw DemoRefused("Choose a voice provider")
+            val choice = voices.firstOrNull { it.id == body["provider"].string } ?: throw DemoRefused("Check the voice model")
             val same = choice.id == agents.provider
             agents.provider = choice.id
             agents.voiceModel = body["model"].string.orEmpty().ifEmpty { if (same) agents.voiceModel else choice.model }
@@ -156,7 +156,7 @@ internal fun DemoWorld.agentsAnswer(r: DemoRequest): JSON {
         }
         "POST agents telegram 3" -> {
             if (path[2] != "link") throw DemoRefused("Not Found", 404)
-            if (!agents.telegram) throw DemoRefused("Turn Telegram on first")
+            if (!agents.telegram) throw DemoRefused("Turn the bot on first")
             return json("url" to "https://demo.quack.invalid/telegram?start=demo", "minutes" to 10)
         }
         "DELETE agents telegram 4" -> {

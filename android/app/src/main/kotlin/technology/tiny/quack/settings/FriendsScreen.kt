@@ -40,7 +40,6 @@ import technology.tiny.quack.app.LocalPath
 import technology.tiny.quack.app.Loading
 import technology.tiny.quack.app.Page
 import technology.tiny.quack.app.Question
-import technology.tiny.quack.app.RowLine
 import technology.tiny.quack.app.Section
 import technology.tiny.quack.app.Unavailable
 import technology.tiny.quack.kit.About
@@ -61,8 +60,6 @@ fun FriendsScreen() {
     var friends by retain { mutableStateOf<List<Friend>?>(null) }
     var error by remember { mutableStateOf("") }
     var leaving by remember { mutableStateOf<Friend?>(null) }
-    // The local preview answers only its own computer, so nobody else could open a link to it.
-    val preview = model.settings?.preview == true
     val invite = { path.push("invite") { InvitePage() } }
 
     LaunchedEffect(flock.connection == Flock.Connection.open) {
@@ -72,15 +69,14 @@ fun FriendsScreen() {
         }
     }
 
-    Page("Friends", actions = { IconButton(invite, enabled = !preview && flock.about.isNotEmpty()) { Icon(symbol("person.badge.plus"), "Invite a friend") } }) { room ->
+    Page("Friends", actions = { IconButton(invite, enabled = flock.about.isNotEmpty()) { Icon(symbol("person.badge.plus"), "Invite a friend") } }) { room ->
         val all = friends
         when {
-            all == null && error.isEmpty() && !preview -> Loading("Looking who is here…", Modifier.padding(room))
-            all?.isEmpty() == true && error.isEmpty() && !preview -> Unavailable(
+            all == null && error.isEmpty() -> Loading("Looking who is here…", Modifier.padding(room))
+            all?.isEmpty() == true && error.isEmpty() -> Unavailable(
                 "Nobody is invited", "person.2", room = room, text = "A friend sees and drives only the ducks you pick, in a browser. They cannot chat, add moves or change settings.",
             ) { Button(invite, Modifier.padding(top = 8.dp).heightIn(min = 52.dp), enabled = flock.about.isNotEmpty()) { Text("Invite a friend", style = MaterialTheme.typography.titleMedium) } }
             else -> Groups(room) {
-                if (preview) item { Section { item { RowLine("Friends can join a deployed dashboard, not this local preview.", sign = "info.circle", color = Theme.sub) } } }
                 if (error.isNotEmpty()) item {
                     Section {
                         item { Trouble(error) }

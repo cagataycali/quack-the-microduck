@@ -133,7 +133,7 @@ internal suspend fun DemoWorld.runsAnswer(r: DemoRequest): DemoAnswer {
             DemoAnswer(json("ok" to true))
         }
         r.path == listOf("runs", "hub") && r.method == "GET" -> DemoAnswer(json("repo" to "", "total" to 0, "checked" to 0, "changed" to 0, "running" to false, "error" to ""))
-        r.path == listOf("runs", "hub") && r.method == "POST" -> throw DemoRefused("Sync is unavailable in preview", 403)
+        r.path == listOf("runs", "hub") && r.method == "POST" -> throw DemoRefused("The demo flock shares nothing on Hugging Face", 403)
         r.path == listOf("runs", "export") && r.method == "GET" -> {
             val found = runs.filter(::fits)
             if (found.isEmpty()) throw DemoRefused(if (r.query["id"].isNullOrEmpty()) "No runs to export" else "Run unavailable", 404)

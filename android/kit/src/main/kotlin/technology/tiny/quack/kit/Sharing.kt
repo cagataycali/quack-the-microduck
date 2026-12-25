@@ -32,7 +32,7 @@ data class AIService(
         fun of(agent: Settings.Agent?): AIService? {
             // A dashboard that does not say must not count as one that shares nothing.
             val now = agent?.current ?: return AIService("unknown", "an AI service")
-            when (if (agent.locked) "local" else now.id) {
+            when (now.id) {
                 "local" -> return null
                 "openai" -> return openAI
                 "anthropic" -> return anthropic
@@ -141,7 +141,7 @@ data class Sharing(
             val agent = settings.agent
             val chat = AIService.of(agent)
             // Films are always watched by OpenAI's model, when the dashboard has a key for it.
-            val sees = agent != null && !agent.locked && agent.provider != "local" && agent.options.any { it.id == "openai" && it.hasKey }
+            val sees = agent != null && agent.provider != "local" && agent.options.any { it.id == "openai" && it.hasKey }
             val films = if (sees) AIService.openAI else null
             val main = if (kind == SharedKind.voice) voice?.let(AIService::of) ?: return null else chat
             val all = Sharing(kind, main, looks = chat.takeIf { kind == SharedKind.voice && it != main }, films = films.takeIf { it != main })

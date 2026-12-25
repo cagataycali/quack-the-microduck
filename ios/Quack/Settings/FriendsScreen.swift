@@ -11,14 +11,8 @@ struct FriendsScreen: View {
     @State private var inviting = false
     @State private var leaving: Friend?
 
-    /// The local preview answers only its own computer, so nobody else could open a link to it.
-    private var preview: Bool { model.settings?.preview == true }
-
     var body: some View {
         List {
-            if preview {
-                Section { Label("Friends can join a deployed dashboard, not this local preview.", systemImage: "info.circle").foregroundStyle(Theme.sub) }
-            }
             if !error.isEmpty { Section {
                     Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.amberText)
                     if flock.connection == .lost || flock.connection == .signedOut { ScanCodeButton() }
@@ -32,7 +26,7 @@ struct FriendsScreen: View {
         .scrollContentBackground(.hidden)
         .background(Theme.stage)
         .overlay {
-            if friends?.isEmpty == true, error.isEmpty, !preview {
+            if friends?.isEmpty == true, error.isEmpty {
                 ContentUnavailableView {
                     Label("Nobody is invited", systemImage: "person.2")
                 } description: { Text("A friend sees and drives only the ducks you pick, in a browser. They cannot chat, add moves or change settings.") } actions: {
@@ -41,7 +35,7 @@ struct FriendsScreen: View {
             } else if friends == nil, error.isEmpty { ProgressView() }
         }
         .navigationTitle("Friends")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Invite a friend", systemImage: "person.badge.plus") { inviting = true }.disabled(preview || flock.about.isEmpty) } }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Invite a friend", systemImage: "person.badge.plus") { inviting = true }.disabled(flock.about.isEmpty) } }
         .sheet(isPresented: $inviting, onDismiss: { Task { await load() } }) { InviteSheet() }
         .confirmationDialog(leaving.map { $0.joined ? "End \($0.name)'s visit?" : "Take back \($0.name)'s invitation?" } ?? "", isPresented: .init { leaving != nil } set: { if !$0 { leaving = nil } }, titleVisibility: .visible, presenting: leaving) { friend in
             Button(friend.joined ? "End visit" : "Take back", role: .destructive) { end(friend) }

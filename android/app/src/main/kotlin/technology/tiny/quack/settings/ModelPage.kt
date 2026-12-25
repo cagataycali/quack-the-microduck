@@ -104,10 +104,9 @@ fun ModelPage(agent: Settings.Agent) {
         }
     }
 
-    Page("Model", actions = { if (!agent.locked) SaveButton(form.saving, draft != null && draft.problem == null && draft.differs(agent), ::save) }) { room ->
+    Page("Model", actions = { SaveButton(form.saving, draft != null && draft.problem == null && draft.differs(agent), ::save) }) { room ->
         Groups(room) {
-            if (agent.locked) item { Section(footer = "The local preview always uses local commands.") { row("Provider", value = "Local commands") } }
-            else if (draft != null) {
+            if (draft != null) {
                 item {
                     Section(footer = if (draft.isLocal) "Runs on the dashboard's computer without an account. Try a status check, a sound or a gesture." else "") {
                         choice("Provider", draft.saved, agent.options, { it.label }, enabled = !form.loading && !form.saving) { form.choose(it.id) }

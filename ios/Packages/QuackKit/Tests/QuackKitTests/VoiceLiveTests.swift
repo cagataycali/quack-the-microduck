@@ -138,26 +138,26 @@ private final class Volume: @unchecked Sendable {
     var value: Float { get { lock.withLock { now } } set { lock.withLock { now = newValue } } }
 }
 
-/// Against the dashboard that scripts/kit.sh starts for every run. It has no voice, so it says no to both sockets, in its own words.
+/// Against the dashboard that scripts/kit.sh starts for every run. It has no model, so it says no to both sockets, in its own words.
 @MainActor @Suite(.serialized, .enabled(if: place["QUACK_TEST_URL"] != nil))
-struct VoicePreviewTests {
+struct VoiceWithoutModelTests {
     @Test func bothSocketsAnswerInWords() async throws {
-        let flock = Flock(SharingTests.open(Dashboard(url: URL(string: place["QUACK_TEST_URL"]!)!, token: "")))
+        let flock = Flock(SharingTests.open(testDashboard))
         flock.start(); defer { flock.stop() }
         for _ in 0..<200 where flock.connection != .open || flock.about.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
         let id = try #require(flock.about.first?.id)
         let call = VoiceCall { .call(peer: flock.peer, socket: flock.api.socket("/ws/voice")) }
         await call.run()
-        #expect(call.state == .ended("The local preview has no voice."))
+        #expect(call.state == .ended("Add an API key for OpenAI under Agents."))
         let link = LiveSessionLink()
         await link.run(LiveSessionStart(peer: flock.peer, duck: id, epoch: 0, seconds: 4), over: flock.api.socket("/ws/thinker"))
-        #expect(link.state == .ended("The local preview runs only the chat agent"))
+        #expect(link.state == .ended("Select GPT-6.3 Astra in Settings and start again."))
         // A start the dashboard cannot read is refused in words too, not by a silent close.
         let wrong = LiveSessionLink()
         await wrong.run(LiveSessionStart(peer: flock.peer, duck: id, epoch: 0, seconds: 5), over: flock.api.socket("/ws/thinker"))
         #expect(wrong.state == .ended("Check the selected duck and timing."))
         let info = try await flock.api.agents(), settings = try await flock.api.settings(), duck = try #require(flock.duck(id))
-        #expect(LiveSessionNeed.missing(info, duck: duck, settings: settings, whyNot: flock.whyNot, microphone: .granted, camera: .granted).map(\.id) == ["locked"])
+        #expect(LiveSessionNeed.missing(info, duck: duck, settings: settings, whyNot: flock.whyNot, microphone: .granted, camera: .granted).first?.id == "model")
         let there = VoiceDuckCall(id, on: flock)
         await there.run(every: 0.1)
         #expect(there.state == .ended("Duck audio requires a physical duck and HTTPS."))

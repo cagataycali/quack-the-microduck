@@ -152,8 +152,6 @@ class LiveSessionTests {
         fun live(change: Live.() -> Live) { duck = duck.copy(live = duck.live.change()) }
 
         assertEquals(listOf("loading"), LiveSessionNeed.missing(null, duck, settings, null, LiveSessionNeed.Permission.granted, LiveSessionNeed.Permission.granted).map { it.id })
-        assertEquals(listOf("locked"), missing())
-        info = info.copy(locked = false)
         live { copy(control = control.copy(armed = false)) }
         assertEquals(listOf("model", "gestures", "controls"), missing())
         thinker { copy(video = true, gestures = true) }

@@ -12,6 +12,7 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 ROOT=$(pwd -P); HASH=$(echo "$ROOT" | shasum | cut -c1-10); DD="${QUACK_DD:-$HOME/Library/Caches/quack-build/$HASH}"
 BUNDLE=$(cat Config/Local.xcconfig Config/Quack.xcconfig 2>/dev/null | sed -n "s/^QUACK_BUNDLE = //p" | head -1); APP="$DD/Build/Products/${CONFIG:-Debug}-iphonesimulator/Quack.app"
+export QUACK_TEST_KEY=${QUACK_TEST_KEY:-$(openssl rand -hex 32)}
 SIM=${SIM:-8123}; ROBOT=${ROBOT:-$((SIM + 1))}; HAND=${HAND:-$((SIM + 70))}; OUT="$DD/taps"; TESTS="$DD/taps-build"
 [ -d "$APP" ] || { echo "Build first: scripts/build.sh"; exit 1; }
 only=(); for t in "$@"; do only+=("-only-testing:Taps/$t"); done
@@ -45,7 +46,7 @@ scripts/fake_robot.py "$ROBOT" --fast >/dev/null || { echo "The pretend robot di
 python3 Taps/hand.py $HAND "${TMPDIR:-/tmp}/quack-sim-$SIM/pid" & hand=$!; disown
 
 start=$(date +%s)
-env TEST_RUNNER_QUACK_HAND="http://127.0.0.1:$HAND" TEST_RUNNER_QUACK_SIM="http://127.0.0.1:$SIM" TEST_RUNNER_QUACK_ROBOT="http://127.0.0.1:$ROBOT" TEST_RUNNER_ROUNDS="${ROUNDS:-}" TEST_RUNNER_LOOK="${LOOK:-}" TEST_RUNNER_LOOK_ON="${LOOK_ON:-}" TEST_RUNNER_LOOK_ARGS="${LOOK_ARGS:-}" \
+env TEST_RUNNER_QUACK_HAND="http://127.0.0.1:$HAND" TEST_RUNNER_QUACK_SIM="http://127.0.0.1:$SIM" TEST_RUNNER_QUACK_KEY="$(cat "${TMPDIR:-/tmp}/quack-sim-$SIM/key")" TEST_RUNNER_QUACK_ROBOT="http://127.0.0.1:$ROBOT" TEST_RUNNER_ROUNDS="${ROUNDS:-}" TEST_RUNNER_LOOK="${LOOK:-}" TEST_RUNNER_LOOK_ON="${LOOK_ON:-}" TEST_RUNNER_LOOK_ARGS="${LOOK_ARGS:-}" \
   xcodebuild test-without-building -xctestrun "$PLAN" -destination "id=$ID" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 900 -resultBundlePath "$OUT/result.xcresult" ${only[@]+"${only[@]}"} > "$OUT/run.log" 2>&1
 ok=$?
 [ -n "${VERBOSE:-}" ] && cat "$OUT/run.log"

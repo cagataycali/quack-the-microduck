@@ -190,8 +190,6 @@ public struct Note: Codable, Hashable, Sendable, Identifiable {
     public var text: String
 }
 public struct AgentsInfo: Codable, Hashable, Sendable {
-    /// Agents cannot run here, for example in a local preview.
-    public var locked: Bool
     /// A model provider is set up.
     public var model: Bool
     public var voice: VoiceInfo
@@ -199,10 +197,10 @@ public struct AgentsInfo: Codable, Hashable, Sendable {
     public var thinkers: [String: ThinkerInfo]
     public var notes: [Note]
     public var maxNotes: Int
-    enum CodingKeys: String, CodingKey { case locked, model, voice, telegram, thinkers, notes; case maxNotes = "max_notes" }
+    enum CodingKeys: String, CodingKey { case model, voice, telegram, thinkers, notes; case maxNotes = "max_notes" }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        locked = c.get(.locked, false); model = c.get(.model, false)
+        model = c.get(.model, false)
         voice = try c.decode(VoiceInfo.self, forKey: .voice); telegram = try c.decode(TelegramInfo.self, forKey: .telegram)
         thinkers = c.get(.thinkers, [:]); notes = c.get(.notes, []); maxNotes = c.get(.maxNotes, 300)
     }

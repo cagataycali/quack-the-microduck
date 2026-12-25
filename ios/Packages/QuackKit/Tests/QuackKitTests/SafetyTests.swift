@@ -228,7 +228,7 @@ private final class SafetyTransport: Transport, @unchecked Sendable {
 @MainActor @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["QUACK_TEST_URL"] != nil))
 struct SafetyLiveTests {
     @Test func whatFollowsAStopIsNotUndone() async throws {
-        let flock = Flock(API(Dashboard(url: URL(string: ProcessInfo.processInfo.environment["QUACK_TEST_URL"]!)!, token: "")))
+        let flock = Flock(API(testDashboard))
         flock.start(); defer { flock.stop() }
         try await until { flock.connection == .open && flock.ducks.first?.live.online == true }
         let id = flock.ducks[0].id

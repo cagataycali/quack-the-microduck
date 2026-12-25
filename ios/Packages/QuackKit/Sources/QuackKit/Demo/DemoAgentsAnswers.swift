@@ -33,7 +33,7 @@ extension DemoWorld {
             return ["ok": true]
         case ("PUT", "agents", 2) where path[1] == "voice":
             let provider = body["provider"].string ?? ""
-            guard ["openai", "gemini", "nova"].contains(provider) else { throw DemoRefused("Choose a voice provider") }
+            guard ["openai", "gemini", "nova"].contains(provider) else { throw DemoRefused("Check the voice model") }
             if provider != agents.provider { agents.voiceModel = ""; agents.voice = "" }
             agents.provider = provider
             let usual = ["openai": ("gpt-realtime-2.1", "marin"), "gemini": ("gemini-3.8-live", "Puck"), "nova": ("amazon.nova-2-5-sonic", "tiffany")][provider]!
@@ -45,7 +45,7 @@ extension DemoWorld {
             agents.telegram = body["on"].bool ?? false
             store.add("operator", "settings", "Turned telegram \(agents.telegram ? "on" : "off")", "telegram")
         case ("POST", "agents", 3) where path[1] == "telegram" && path[2] == "link":
-            guard agents.telegram else { throw DemoRefused("Turn Telegram on first") }
+            guard agents.telegram else { throw DemoRefused("Turn the bot on first") }
             return ["url": "https://demo.quack.invalid/telegram?start=demo", "minutes": 10]
         case ("DELETE", "agents", 4) where path[1] == "telegram":
             guard let at = agents.people.firstIndex(where: { "\($0.id)" == path[3] }) else { throw DemoRefused("That person is not connected", status: 404) }

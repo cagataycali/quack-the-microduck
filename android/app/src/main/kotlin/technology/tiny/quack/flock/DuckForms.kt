@@ -111,7 +111,6 @@ internal fun ColumnScope.DuckForms(id: String?, book: DuckBook, close: () -> Uni
         Field("Name", form.name, "What you call it", "People and agents call it by this name.", KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Done)) { form = form.copy(name = it.take(32)) }
         when {
             old != null && old.locked -> Locked(old)
-            model.settings?.preview == true -> Section(color = Theme.base) { row("Simulated", value = "Local preview") }
             else -> {
                 if (id != null) Section(color = Theme.base) { choice("Kind", form.mode, listOf(Mode.robot, Mode.sim), { if (it == Mode.robot) "Real MicroDuck" else "Simulated" }) { form = form.copy(mode = it) } }
                 if (form.mode == Mode.robot) {

@@ -38,7 +38,7 @@ class MapLiveTests {
     /** Only an agent with a model can name places, and a camera makes sightings, so the test writes them where the server keeps them. */
     private fun remember(sql: String) {
         val port = testDashboard().toHttpUrl().port
-        val file = File(System.getProperty("java.io.tmpdir"), "quack-sim-$port/data/preview/memory.db")
+        val file = File(System.getProperty("java.io.tmpdir"), "quack-sim-$port/data/local/memory.db")
         assertEquals(0, ProcessBuilder("/usr/bin/sqlite3", "-cmd", ".timeout 3000", file.path, sql).inheritIO().start().waitFor())
     }
 
@@ -91,7 +91,7 @@ class MapLiveTests {
         // The dashboard forgets places at once, and counts the stops with the duck's next reading. A state in between has the old count.
         until("an empty map", 40.0, { flock.duck(id)?.live?.map }) { flock.duck(id)?.live?.map?.let { it.places.isEmpty() && it.sightings.isEmpty() && (it.seen?.keyframes ?: 9) <= 1 } == true }
     }
-    /** The preview's agent has no model and cannot name places. The app has to notice that instead of claiming it worked. */
+    /** An agent without a model cannot name places. The app has to notice that instead of claiming it worked. */
     @Test fun namingAsksTheAgent() = ready { flock, id ->
         assertEquals("local", api.settings().agent?.current?.id)
         api.permit(SharedKind.messages)

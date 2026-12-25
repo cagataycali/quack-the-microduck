@@ -4,7 +4,7 @@ import XCTest
 @MainActor class AppCase: XCTestCase {
     let app = XCUIApplication(bundleIdentifier: "technology.tiny.quack")
     /// The real server with a simulated duck.
-    let sim = Server(env("QUACK_SIM") ?? "http://127.0.0.1:8123")
+    let sim = Server(env("QUACK_SIM") ?? "http://127.0.0.1:8123", key: env("QUACK_KEY") ?? "")
     /// The real server with a pretend real duck.
     let robot = Server(env("QUACK_ROBOT") ?? "http://127.0.0.1:8124", key: "fake-robot-key")
 

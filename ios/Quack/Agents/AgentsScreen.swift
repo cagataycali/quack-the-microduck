@@ -13,12 +13,11 @@ struct AgentsScreen: View {
     var body: some View {
         List {
             if let info = agents.info {
-                if info.locked { locked }
                 Section {
-                    row(.voice, "Voice", "Talk with your voice, here or through a duck.", "waveform", Theme.green, info.voice.words, warn: !info.voice.error.isEmpty, off: info.locked)
-                    row(.thinker, "Thinker", "Lets a duck look around and act by itself.", "lightbulb.fill", Theme.amber, thinkers(info), warn: info.thinkers.values.contains { !$0.error.isEmpty }, off: info.locked)
-                    row(.telegram, "Telegram", "Write to the ducks from anywhere.", "paperplane.fill", Color(hex: 0x2F8FD8), info.telegram.words, warn: info.telegram.on && !info.telegram.error.isEmpty, off: info.locked)
-                    row(.memory, "Memory", "Notes that all of them share.", "brain.head.profile", Color(hex: 0x8A63C9), info.notes.count == 1 ? "1 note" : "\(info.notes.count) notes", warn: false, off: false)
+                    row(.voice, "Voice", "Talk with your voice, here or through a duck.", "waveform", Theme.green, info.voice.words, warn: !info.voice.error.isEmpty)
+                    row(.thinker, "Thinker", "Lets a duck look around and act by itself.", "lightbulb.fill", Theme.amber, thinkers(info), warn: info.thinkers.values.contains { !$0.error.isEmpty })
+                    row(.telegram, "Telegram", "Write to the ducks from anywhere.", "paperplane.fill", Color(hex: 0x2F8FD8), info.telegram.words, warn: info.telegram.on && !info.telegram.error.isEmpty)
+                    row(.memory, "Memory", "Notes that all of them share.", "brain.head.profile", Color(hex: 0x8A63C9), info.notes.count == 1 ? "1 note" : "\(info.notes.count) notes", warn: false)
                 } footer: { Text("They share one memory, the same tools and one conversation.") }
                 Section("Model") { modelRow(info) }
             }
@@ -40,33 +39,22 @@ struct AgentsScreen: View {
         #endif
     }
 
-    private var locked: some View {
-        Section {
-            Label {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("This is a local preview").font(.headline)
-                    Text("Voice, Telegram and the Thinker run on a dashboard that is set up for good. Here you have the chat and its memory.").font(.subheadline).foregroundStyle(Theme.sub)
-                }
-            } icon: { Image(systemName: "lock.fill").foregroundStyle(Theme.amberText) }
-        }
-        .listRowBackground(Theme.cream)
-    }
-    private func row(_ to: Page, _ name: LocalizedStringKey, _ about: LocalizedStringKey, _ symbol: String, _ color: Color, _ state: String, warn: Bool, off: Bool) -> some View {
+    private func row(_ to: Page, _ name: LocalizedStringKey, _ about: LocalizedStringKey, _ symbol: String, _ color: Color, _ state: String, warn: Bool) -> some View {
         Button { page = to } label: {
             HStack(spacing: 14) {
                 Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(.white).frame(width: 40, height: 40)
-                    .background(off ? Theme.sub.opacity(0.5) : color, in: .rect(cornerRadius: 11)).accessibilityHidden(true)
+                    .background(color, in: .rect(cornerRadius: 11)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name).font(.headline).foregroundStyle(Theme.ink)
                     Text(about).font(.subheadline).foregroundStyle(Theme.sub)
-                    Text(off ? "Not in a preview" : state).font(.subheadline.weight(.medium)).foregroundStyle(warn ? Theme.amberText : off ? Theme.sub : Theme.green)
+                    Text(state).font(.subheadline.weight(.medium)).foregroundStyle(warn ? Theme.amberText : Theme.green)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: off ? "lock.fill" : "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub.opacity(0.6)).accessibilityHidden(true)
+                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub.opacity(0.6)).accessibilityHidden(true)
             }
             .padding(.vertical, 4).contentShape(.rect)
         }
-        .buttonStyle(.plain).disabled(off)
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
     }
     private func modelRow(_ info: AgentsInfo) -> some View {

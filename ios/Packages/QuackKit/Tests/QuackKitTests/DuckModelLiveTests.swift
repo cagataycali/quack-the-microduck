@@ -6,7 +6,7 @@ import Testing
 /// Everything the Duck tab reads and sends, against the real dashboard with a simulated duck.
 @MainActor @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["QUACK_TEST_URL"] != nil))
 struct DuckModelLiveTests {
-    let api = API(Dashboard(url: URL(string: ProcessInfo.processInfo.environment["QUACK_TEST_URL"] ?? "http://127.0.0.1:1")!, token: ""))
+    let api = API(testDashboard)
     let rest = DuckModelTests.duck.rest
 
     private func connected(_ body: (Flock, String) async throws -> Void) async throws {
@@ -96,8 +96,8 @@ struct DuckModelLiveTests {
     @Test func agentsAndGlance() async throws {
         let info = try await api.agents()
         let id = try #require(info.thinkers.keys.first)
-        // A preview never spends money: it says so, and the app shows its words.
-        #expect(info.locked && info.thinkers[id]?.on == false)
+        // Without a model nothing can think: the dashboard says so, and the app shows its words.
+        #expect(!info.model && info.thinkers[id]?.on == false)
         var wish = info.thinkers[id]!.settings
         wish.on = true
         await #expect(throws: QuackError.self) { _ = try await api.set(thinker: wish, for: id) }

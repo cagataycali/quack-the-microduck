@@ -69,9 +69,8 @@ fun WatchHome(go: (WatchScreen) -> Unit) {
                 WatchTile("Talk", "text.bubble.fill", { go(WatchScreen.talk) })
             }
         }
-        // A dashboard without agents has nothing to switch.
         val thinker = model.thinker
-        if (thinker != null && model.agents?.locked == false) item("thinker") { WatchThinker(thinker) }
+        if (thinker != null) item("thinker") { WatchThinker(thinker) }
         if (model.ducks.size > 1) item("ducks") {
             WatchRow("All ducks", { go(WatchScreen.ducks) }, detail = "${model.ducks.size} on ${model.dashboardName}", symbol = "square.grid.2x2.fill")
         }

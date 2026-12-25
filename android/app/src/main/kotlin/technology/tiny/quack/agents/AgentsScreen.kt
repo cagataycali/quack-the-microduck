@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,14 +61,12 @@ fun AgentsScreen() {
     LaunchedEffect(Unit) { if (!agents.opened) { agents.opened = true; AgentPage.entries.firstOrNull { it.name == Args.string("agent") }?.let { path.open(it, agents) } } }
 
     AgentsPage("Agents", agents, large = true) { info ->
-        val off = info.locked
-        if (off) part("locked") { Locked() }
         part("agents") {
             Section(footer = "They share one memory, the same tools and one conversation.") {
-                agent("Voice", "Talk with your voice, here or through a duck.", "waveform", Signs.voice, info.voice.words, info.voice.error.isNotEmpty(), off) { path.open(AgentPage.voice, agents) }
-                agent("Thinker", "Lets a duck look around and act by itself.", "lightbulb.fill", Signs.thinker, thinkers(info), info.thinkers.values.any { it.error.isNotEmpty() }, off) { path.open(AgentPage.thinker, agents) }
-                agent("Telegram", "Write to the ducks from anywhere.", "paperplane.fill", Signs.telegram, info.telegram.words, info.telegram.on && info.telegram.error.isNotEmpty(), off) { path.open(AgentPage.telegram, agents) }
-                agent("Memory", "Notes that all of them share.", "brain.head.profile", Signs.memory, if (info.notes.size == 1) "1 note" else "${info.notes.size} notes", warn = false, off = false) { path.open(AgentPage.memory, agents) }
+                agent("Voice", "Talk with your voice, here or through a duck.", "waveform", Signs.voice, info.voice.words, info.voice.error.isNotEmpty()) { path.open(AgentPage.voice, agents) }
+                agent("Thinker", "Lets a duck look around and act by itself.", "lightbulb.fill", Signs.thinker, thinkers(info), info.thinkers.values.any { it.error.isNotEmpty() }) { path.open(AgentPage.thinker, agents) }
+                agent("Telegram", "Write to the ducks from anywhere.", "paperplane.fill", Signs.telegram, info.telegram.words, info.telegram.on && info.telegram.error.isNotEmpty()) { path.open(AgentPage.telegram, agents) }
+                agent("Memory", "Notes that all of them share.", "brain.head.profile", Signs.memory, if (info.notes.size == 1) "1 note" else "${info.notes.size} notes", warn = false) { path.open(AgentPage.memory, agents) }
             }
         }
         part("model") {
@@ -84,27 +81,15 @@ fun AgentsScreen() {
 /** The signs' own colours, the same in light and dark: white stands on all of them. */
 private object Signs { val voice = hex(0x008249); val thinker = hex(0xB26A00); val telegram = hex(0x2378B5); val memory = hex(0x8A63C9) }
 
-@Composable
-private fun Locked() {
-    Surface(Modifier.fillMaxWidth(), RoundedCornerShape(Theme.radius), Theme.cream, Theme.ink) {
-        Row(Modifier.padding(16.dp), Arrangement.spacedBy(14.dp)) {
-            Icon(symbol("lock.fill"), null, tint = Theme.amberText)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("This is a local preview", style = MaterialTheme.typography.titleMedium)
-                Text("Voice, Telegram and the Thinker run on a dashboard that is set up for good. Here you have the chat and its memory.", color = Theme.sub, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-    }
-}
-private fun SectionScope.agent(name: String, about: String, sign: String, color: Color, state: String, warn: Boolean, off: Boolean, open: () -> Unit) = item(open, enabled = !off) {
+private fun SectionScope.agent(name: String, about: String, sign: String, color: Color, state: String, warn: Boolean, open: () -> Unit) = item(open) {
     Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).background(if (off) Theme.sub.copy(alpha = 0.5f) else color, RoundedCornerShape(14.dp)), Alignment.Center) { Icon(symbol(sign), null, tint = Color.White) }
+        Box(Modifier.size(44.dp).background(color, RoundedCornerShape(14.dp)), Alignment.Center) { Icon(symbol(sign), null, tint = Color.White) }
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium)
             Text(about, color = Theme.sub, style = MaterialTheme.typography.bodyMedium)
-            Text(if (off) "Not in a preview" else state, color = if (warn) Theme.amberText else if (off) Theme.sub else Theme.green, style = MaterialTheme.typography.labelLarge)
+            Text(state, color = if (warn) Theme.amberText else Theme.green, style = MaterialTheme.typography.labelLarge)
         }
-        Icon(symbol(if (off) "lock.fill" else "chevron.right"), null, tint = Theme.sub)
+        Icon(symbol("chevron.right"), null, tint = Theme.sub)
     }
 }
 private fun thinkers(info: AgentsInfo): String {

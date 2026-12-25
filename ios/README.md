@@ -23,7 +23,7 @@ From the command line:
 | `scripts/build.sh` | Builds the app, widgets, watch app and its complications for the simulator, and prints only errors |
 | `scripts/kit.sh [filter]` | Tests the package on the Mac, against a dashboard of its own with a simulated duck |
 | `scripts/shot.sh duck,drive [folder]` | Takes pictures of screens. `DARK=1` for dark mode, `SIZE=accessibility-large` for big text |
-| `scripts/sim.sh <port>` | Starts a private local dashboard with a simulated duck. `scripts/sim.sh <port> stop` ends it |
+| `scripts/sim.sh <port>` | Starts a private local dashboard with a simulated duck and says where its key is. `scripts/sim.sh <port> stop` ends it |
 | `scripts/store_shots.sh [iphone\|ipad]` | Takes the App Store pictures from the demo flock |
 | `scripts/phone.sh`, `scripts/archive.sh` | Install on a connected iPhone, and make the build for TestFlight |
 
@@ -35,7 +35,12 @@ The tests and `sim.sh` start the dashboard from this repository, so run `make in
 2. In the app, choose **Scan the dashboard's code** and hold the phone in front of it. The iPhone's own camera app works too.
 3. Without a camera, use **Copy link** on the dashboard and **Use a pairing link** in the app.
 
-A code works once, within five minutes. The phone then keeps a key of its own in the keychain. **Remove** on the dashboard ends it at once. The demo (`make demo` or `scripts/sim.sh`) cannot pair phones.
+A code works once, within five minutes. The phone then keeps a key of its own in the keychain. **Remove** on the dashboard ends it at once. No phone can reach a dashboard on your computer (`make start` or `scripts/sim.sh`). A debug build in the simulator opens it with its key:
+
+```sh
+scripts/sim.sh 8123      # names the file with the key
+scripts/shot.sh drive shots -- -demo NO -dashboard http://127.0.0.1:8123 -token "$(cat <file>)"
+```
 
 ## How it is organised
 

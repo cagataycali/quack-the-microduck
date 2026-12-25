@@ -190,7 +190,7 @@ class ThinkerRulesTests {
         assertEquals("python3 duck_audio.py ws://[fd00::1]:8104/ws/duck-audio/pip", bridge("http://[fd00::1]:8104"))
     }
     private fun agents(thinker: String = "", model: Boolean = true, device: String = "", people: String = "", voice: Boolean = false): AgentsInfo = JSON.parse(
-        """{"locked":false,"model":$model,"voice":{"provider":"openai","active":$voice,"ready":true,"options":[],"devices":[$device]},
+        """{"model":$model,"voice":{"provider":"openai","active":$voice,"ready":true,"options":[],"devices":[$device]},
             "telegram":{"on":true,"state":"on","people":[$people]},"thinkers":{"duck":{"on":true,"state":"on","speak":true,$thinker"minutes":0}},"notes":[]}""",
     )!!.read(AgentsInfo)!!
     private val settings = read("config.json", Settings).copy(agentCamera = true, agentGestures = true, agentMoves = true)

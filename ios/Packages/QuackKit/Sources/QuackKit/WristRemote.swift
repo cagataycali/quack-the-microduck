@@ -40,7 +40,7 @@ extension Remote {
         let duck = try await api.state(wanted ?? Vault.defaults.string(forKey: "lastDuck") ?? "")
         guard duck.live.online else { throw QuackError.refused(duck.live.error.isEmpty ? "\(duck.name) is offline." : duck.live.error) }
         let picture = try await api.snapshot(duck.id), info = try? await api.agents()
-        let words = info?.model == true && info?.locked != true
+        let words = info?.model == true
             ? try await ask(question, duck: duck.id, picture: true, through: phone) : seen(duck.live.sees)
         return Sight(duck: duck.id, name: duck.name, picture: picture, text: words)
     }

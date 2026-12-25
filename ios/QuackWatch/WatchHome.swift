@@ -131,8 +131,7 @@ extension Glance.Bird {
 struct WatchThinker: View {
     @Environment(WristModel.self) private var model
     var body: some View {
-        // A dashboard without agents has nothing to switch.
-        if let thinker = model.thinker, model.agents?.locked == false {
+        if let thinker = model.thinker {
             let blocked = model.thinkerObstacle
             Toggle(isOn: Binding { thinker.on } set: { on in Task { await model.setThinker(on) } }) {
                 VStack(alignment: .leading, spacing: 1) {

@@ -38,7 +38,7 @@ class WristRemote(private val pipe: WristPipe) : RemotePhone {
         Remote.mustBeOnline(one)
         val picture = api.snapshot(one.id)
         val info = maybe { api.agents() }
-        val words = if (info != null && info.model && !info.locked) ask(question, one.id, picture = true) else Remote.seen(one.live.sees)
+        val words = if (info != null && info.model) ask(question, one.id, picture = true) else Remote.seen(one.live.sees)
         return Sight(one.id, one.name, picture, words)
     }
 }

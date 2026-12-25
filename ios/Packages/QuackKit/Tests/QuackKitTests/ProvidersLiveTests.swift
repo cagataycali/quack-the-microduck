@@ -3,8 +3,8 @@ import Foundation
 import Testing
 @testable import QuackKit
 
-/// Ducks, friends, phones and the model settings against the real server. The preview that `scripts/kit.sh` starts refuses
-/// most of these, so this runs a deployed one of its own: simulated ducks, a throwaway owner token, an empty home folder
+/// Ducks, friends, phones and the model settings against the real server. They change what the other tests count on,
+/// so this runs one of its own: simulated ducks, a throwaway owner token, an empty home folder
 /// (so no account of this Mac is found) and no model key. Nothing here reaches a provider.
 @MainActor @Suite(.serialized, .enabled(if: ProvidersDashboard.isThere))
 struct ProvidersLiveTests {
@@ -110,7 +110,7 @@ struct ProvidersLiveTests {
         let api = API(try await place.pair("Test phone"))
         var settings = try await api.settings()
         let agent = try #require(settings.agent)
-        #expect(!agent.locked && agent.provider == "local" && agent.options.count >= 7)
+        #expect(agent.provider == "local" && agent.options.count >= 7)
         settings.personality = "Short and cheerful"; settings.agentGestures = false; settings.agentCamera = true
         settings = try await api.save(Preferences(settings))
         #expect(settings.personality == "Short and cheerful" && !settings.agentGestures && settings.agentCamera)

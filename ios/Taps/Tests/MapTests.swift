@@ -32,7 +32,7 @@ final class MapTests: AppCase {
         try await eventually("it stands") { try await !self.sim.state().walks }
     }
     private func middleTap(right: CGFloat, down: CGFloat) { map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: right, dy: down)).tap() }
-    /// The preview's agent cannot name places, and the page says so instead of doing nothing.
+    /// Without a model the agent cannot name places, and the page says so instead of doing nothing.
     func testNameAPlace() async throws {
         try await open()
         middleTap(right: 50, down: 50); try tap("Name this place")

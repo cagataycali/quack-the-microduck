@@ -109,7 +109,7 @@ suspend fun Remote.see(question: String, duck: String? = null): Sight {
         mustBeOnline(one)
         val picture = flock.api.snapshot(one.id)
         val info = maybe { flock.api.agents() }
-        val words = if (info != null && info.model && !info.locked) ask(question, one.id, picture = true) else seen(flock.duck(one.id)?.live?.sees ?: emptyList())
+        val words = if (info != null && info.model) ask(question, one.id, picture = true) else seen(flock.duck(one.id)?.live?.sees ?: emptyList())
         Sight(one.id, one.name, picture, words)
     }
 }

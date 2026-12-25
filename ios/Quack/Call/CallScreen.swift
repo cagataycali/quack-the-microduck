@@ -66,7 +66,6 @@ private struct CallStart: View {
     private var blocked: (text: String, way: Screen?)? {
         guard flock.connection == .open else { return ("Waiting for the dashboard.", nil) }
         guard let info else { return trouble.isEmpty ? ("Checking the voice.", nil) : (trouble, nil) }
-        if info.locked { return ("This is a local preview. It has no voice.", nil) }
         if !info.voice.ready { return ("Choose a voice and add its key first.", .agents) }
         switch way {
         case .phone: if info.voice.active { return ("Voice is in use on another screen. End that call first.", nil) }

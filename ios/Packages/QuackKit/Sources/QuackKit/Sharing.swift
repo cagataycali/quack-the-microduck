@@ -24,7 +24,7 @@ public struct AIService: Hashable, Sendable, Identifiable {
     init?(_ agent: Settings.Agent?) {
         // A dashboard that does not say must not count as one that shares nothing.
         guard let agent, let now = agent.current else { self.init("unknown", "an AI service"); return }
-        switch agent.locked ? "local" : now.id {
+        switch now.id {
         case "local": return nil
         case "openai": self = .openAI
         case "anthropic": self = .anthropic
@@ -73,7 +73,7 @@ public struct Sharing: Hashable, Sendable, Identifiable {
         if kind == .live { return Sharing(kind: kind, service: .openAI) }
         let chat = AIService(settings.agent), agent = settings.agent
         // Films are always watched by OpenAI's model, when the dashboard has a key for it.
-        let films = agent?.locked != true && agent?.provider != "local" && agent?.options.contains { $0.id == "openai" && $0.hasKey } == true ? AIService.openAI : nil
+        let films = agent?.provider != "local" && agent?.options.contains { $0.id == "openai" && $0.hasKey } == true ? AIService.openAI : nil
         let main = kind == .voice ? voice.flatMap(AIService.init(_:)) : chat
         if kind == .voice, main == nil { return nil }
         let all = Sharing(kind: kind, service: main, looks: kind == .voice && chat != main ? chat : nil, films: films == main ? nil : films)

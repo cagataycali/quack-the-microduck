@@ -2,10 +2,10 @@
 # Test QuackKit on this Mac, without a simulator. The live tests get private dashboards with a simulated duck of their
 # own, started here and stopped at the end, because two test runs on one duck take it from each other.
 #   scripts/kit.sh [filter]        everything, in four parts side by side, or only what matches the filter
-# QUACK_TEST_URL=http://127.0.0.1:<port> uses a running dashboard; OFFLINE=1 leaves the live tests out.
+# QUACK_TEST_URL=http://127.0.0.1:<port> with QUACK_TEST_KEY uses a running dashboard; OFFLINE=1 leaves the live tests out.
 cd "$(dirname "$0")/.." || exit 1
 calm=; if [ -z "${FIRST:-}" ]; then calm="nice -n 10"; . scripts/slot.sh; take_slot work 3; fi
-T=$(mktemp -d); ports=()
+T=$(mktemp -d); ports=(); export QUACK_TEST_KEY=${QUACK_TEST_KEY:-$(openssl rand -hex 32)}
 bye() { for p in "${ports[@]}"; do scripts/sim.sh "$p" stop >/dev/null; rm -rf "${TMPDIR:-/tmp}/quack-sim-$p"; done; rm -rf "$T"; [ -n "${FIRST:-}" ] || give_slot; }
 trap bye EXIT
 kit=(--package-path Packages/QuackKit --scratch-path "${QUACK_KIT_BUILD:-$HOME/Library/Caches/quack-kit/$(pwd -P | shasum | cut -c1-10)}")

@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The real dashboard, set up for good and not as a preview, so its agents are unlocked: private data, a simulated duck
+ * A real dashboard of its own, as its owner deploys it: private data, a simulated duck
  * and a phone key from a real pairing. It inherits nothing from this shell, so no model key can reach it, and no test
  * here switches on anything that would talk to a provider or to Telegram.
  */
@@ -171,7 +171,6 @@ class ConversationLiveTests {
     @Test fun theThinker() = alone {
         val api = api()
         val duck = "duck"
-        assertTrue(!api.agents().locked)
         for (minutes in ThinkerSettings.paces) {
             val on = minutes % 2 == 1
             val wanted = ThinkerSettings(on = false, minutes = minutes, gestures = on, telegram = on, photos = !on, senses = false, speak = !on)
@@ -242,11 +241,5 @@ class ConversationLiveTests {
                 flock.nextState()
             }
         }
-    }
-    @Test fun aPreviewSaysThatItIsLocked() = alone {
-        val api = API(localDashboard())
-        val info = api.agents()
-        assertTrue(info.locked)
-        refused("preview") { api.set(thinker = info.thinkers.getValue("duck").settings, duck = "duck") }
     }
 }

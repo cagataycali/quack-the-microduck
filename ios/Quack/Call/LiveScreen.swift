@@ -92,8 +92,7 @@ private struct LiveStart: View {
                 }
                 if case .ended(let reason) = live.state, live.duck == duck.id { ending(reason) }
                 if !needs.isEmpty { missing(needs) }
-                // On a preview no choice helps, so none is offered.
-                if !needs.contains(where: { $0.id == "locked" }) { VStack(spacing: 0) {
+                VStack(spacing: 0) {
                     paces
                     if !duck.isReal {
                         Divider().padding(.leading, 16)
@@ -101,7 +100,7 @@ private struct LiveStart: View {
                     }
                 }
                 .background(Theme.paper, in: .rect(cornerRadius: Theme.radius))
-                cost }
+                cost
             }
             .frame(maxWidth: 520).frame(maxWidth: .infinity)
             .padding(.horizontal, 20).padding(.bottom, 20)

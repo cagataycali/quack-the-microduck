@@ -11,8 +11,8 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 /**
- * The real server of this repository as its owner deploys it, for as long as one test runs. The preview that
- * scripts/kit.sh starts refuses phones, friends and settings. This one has a simulated duck, an owner made up for the run, an
+ * The real server of this repository as its owner deploys it, for as long as one test runs, for what would disturb the
+ * tests that share the dashboard of scripts/kit.sh: phones, friends and settings. It has a simulated duck, an owner made up for the run, an
  * empty home folder (so no account of this computer is found) and no model key. It listens on this computer only.
  */
 class OwnDashboard private constructor(val url: HttpUrl, val owner: API, private val server: Process, private val folder: File) {

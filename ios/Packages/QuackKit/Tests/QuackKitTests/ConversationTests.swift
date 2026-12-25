@@ -193,7 +193,7 @@ import Testing
     }
     func agents(_ thinker: String = "", model: Bool = true, device: String = "", people: String = "", voice: Bool = false) throws -> AgentsInfo {
         try JSONDecoder().decode(AgentsInfo.self, from: Data("""
-        {"locked":false,"model":\(model),"voice":{"provider":"openai","active":\(voice),"ready":true,"options":[],"devices":[\(device)]},
+        {"model":\(model),"voice":{"provider":"openai","active":\(voice),"ready":true,"options":[],"devices":[\(device)]},
          "telegram":{"on":true,"state":"on","people":[\(people)]},"thinkers":{"duck":{"on":true,"state":"on","speak":true,\(thinker)"minutes":0}},"notes":[]}
         """.utf8))
     }

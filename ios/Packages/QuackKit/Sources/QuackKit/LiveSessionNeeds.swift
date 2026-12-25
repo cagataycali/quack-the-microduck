@@ -23,7 +23,6 @@ public struct LiveSessionNeed: Sendable, Hashable, Identifiable {
     public static func missing(_ info: AgentsInfo?, duck: Duck, settings: Settings?, whyNot: String?,
                                microphone: Permission, camera: Permission) -> [LiveSessionNeed] {
         guard let info, let settings, let thinker = info.thinkers[duck.id] else { return [.init(id: "loading", text: "Loading this duck's settings.", way: .none)] }
-        if info.locked { return [.init(id: "locked", text: "This is a local preview. A live session needs your own dashboard.", way: .none)] }
         var needs: [LiveSessionNeed] = []
         func need(_ id: String, _ text: String, _ way: Way) { needs.append(.init(id: id, text: text, way: way)) }
 

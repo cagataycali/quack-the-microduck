@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import QuackKit
 
-/// The real dashboard, set up for good and not as a preview, so its agents are unlocked: private data, a simulated duck
+/// A real dashboard of its own, as its owner deploys it: private data, a simulated duck
 /// and a phone key from a real pairing. It inherits nothing from this shell, so no model key can reach it, and no test
 /// here switches on anything that would talk to a provider or to Telegram.
 private final class ConversationServer: @unchecked Sendable {
@@ -164,8 +164,6 @@ struct ConversationLiveTests {
     }
     @Test func theThinker() async throws {
         let api = try await api(), duck = "duck"
-        let open = try await api.agents()
-        #expect(!open.locked)
         for minutes in ThinkerSettings.paces {
             let on = minutes % 2 == 1
             let wanted = ThinkerSettings(on: false, minutes: minutes, gestures: on, telegram: on, photos: !on, senses: false, speak: !on)
@@ -236,12 +234,6 @@ struct ConversationLiveTests {
                 await flock.nextState()
             }
         }
-    }
-    @Test func aPreviewSaysThatItIsLocked() async throws {
-        let api = API(Dashboard(url: URL(string: ProcessInfo.processInfo.environment["QUACK_TEST_URL"]!)!, token: ""))
-        let info = try await api.agents()
-        #expect(info.locked)
-        await refused("preview") { _ = try await api.set(thinker: info.thinkers["duck"]!.settings, for: "duck") }
     }
 }
 #endif

@@ -16,7 +16,7 @@ struct NamingSheet: View {
     @FocusState private var typing: Bool
 
     private var duckName: String { flock.about.first { $0.id == id }?.name ?? "The duck" }
-    /// The preview's own command reader cannot name places, so asking it would do nothing.
+    /// The built-in command reader cannot name places, so asking it would do nothing.
     private var noModel: Bool { model.settings?.agent?.current?.id == "local" }
     private var removing: Bool { if case .remove = job { true } else { false } }
 

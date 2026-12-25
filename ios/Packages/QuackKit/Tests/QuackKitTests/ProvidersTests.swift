@@ -45,7 +45,7 @@ import Testing
         #expect(other.problem == "Enter the server's base URL")
     }
     @Test func changes() throws {
-        let agent: QuackKit.Settings.Agent = try JSONDecoder().decode(QuackKit.Settings.Agent.self, from: Data(#"{"provider":"openai","locked":false,"options":[]}"#.utf8))
+        let agent: QuackKit.Settings.Agent = try JSONDecoder().decode(QuackKit.Settings.Agent.self, from: Data(#"{"provider":"openai","options":[]}"#.utf8))
         var draft = ModelDraft(try Self.openai())
         #expect(!draft.differs(from: agent))
         draft.effort = "auto"

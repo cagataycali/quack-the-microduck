@@ -61,7 +61,6 @@ data class Settings(
     val origin: String = "",
     val sounds: List<String> = emptyList(),
     val lights: List<String> = emptyList(),
-    val preview: Boolean = false,
     /** Expressions that also sit the duck down. */
     val withPosture: List<String> = emptyList(),
     val reach: Reach = Reach.usual,
@@ -73,16 +72,16 @@ data class Settings(
     /** Answers NFC tags without being asked. Older dashboards cannot, and leave this out. */
     val agentTags: Boolean? = null,
 ) {
-    data class Agent(val provider: String, val locked: Boolean, val options: List<Provider>) {
+    data class Agent(val provider: String, val options: List<Provider>) {
         val current: Provider? get() = options.firstOrNull { it.id == provider }
         companion object : Reads<Agent> {
-            override fun read(json: JSON): Agent? = Agent(json["provider"].string ?: return null, json["locked"].bool ?: return null, json["options"].every(Provider) ?: return null)
+            override fun read(json: JSON): Agent? = Agent(json["provider"].string ?: return null, json["options"].every(Provider) ?: return null)
         }
     }
     companion object : Reads<Settings> {
         override fun read(json: JSON): Settings? = if (json.fields == null) null else Settings(
             json["name"].string ?: "Quack", json["id"].string ?: "", json["origin"].string ?: "", json["sounds"].strings ?: emptyList(), json["lights"].strings ?: emptyList(),
-            json["preview"].bool ?: false, json["with_posture"].strings ?: emptyList(), json["reach"].read(Reach) ?: Reach.usual, json["agent"].read(Agent),
+            json["with_posture"].strings ?: emptyList(), json["reach"].read(Reach) ?: Reach.usual, json["agent"].read(Agent),
             json["personality"].string ?: "", json["agent_gestures"].bool ?: false, json["agent_moves"].bool ?: false, json["agent_camera"].bool ?: false, json["agent_tags"].bool,
         )
     }

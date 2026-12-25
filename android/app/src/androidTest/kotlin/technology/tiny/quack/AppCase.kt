@@ -36,7 +36,7 @@ abstract class AppCase {
     protected val phone: UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     protected val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     /** The real server with a simulated duck. */
-    protected val sim by lazy { Server(given("sim")!!) }
+    protected val sim by lazy { Server(given("sim")!!, given("key").orEmpty()) }
     /** The real server with a pretend real duck. */
     protected val robot by lazy { Server(given("robot")!!, "fake-robot-key") }
 

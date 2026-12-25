@@ -30,19 +30,6 @@ class DemoShapeTests {
         if (real.ask("GET", "/api/config").body["agent_tags"].isNull) listOf("agent_tags", "scanned", "beak", "depth.seen.at", "head_imu", "found", "talking") else emptyList()
     }
 
-    /**
-     * A local preview refuses a few things that a deployed dashboard does. The demo stands for a deployed one, so there its
-     * answer has to look like `like`, which the real one does show.
-     */
-    private fun compareWithPreview(method: String, path: String, body: JSON? = null, like: String? = null) {
-        val a = real.ask(method, path, body = body)
-        val b = demo.ask(method, path, body = body)
-        val what = "$method $path"
-        if (a.status != 409 || "local preview" !in a.body["detail"].text) wrong += "$what: the real one can answer this now, so compare it directly"
-        if (like == null) { if (b.status != 409 || b.body["detail"].string == null) wrong += "$what: ${b.body.line}"; return }
-        if (b.status != 200) wrong += "$what: ${b.body.line}"
-        wrong += DemoShape.differences(DemoShape.of(real.ask("GET", like).body), DemoShape.of(b.body)).map { "$what as $like · $it" }
-    }
     private fun compare(what: String, a: DemoSide.Answer, b: DemoSide.Answer) {
         // A refusal and an answer have nothing in common that is worth listing.
         if (a.status != b.status) { wrong += "$what · status ${a.status} in the real one, ${b.status} in the demo (${a.body["detail"].text} / ${b.body["detail"].text})"; return }
@@ -87,7 +74,7 @@ class DemoShapeTests {
         fun form(name: String, mode: String = "sim", host: String = "", setup: String = "") = json("name" to name, "color" to "sky", "mode" to mode, "host" to host, "setup" to setup, "allow_motion" to false)
         both("POST", "/api/ducks", body = form("Pepper"))
         for (bad in listOf(form("Pepper"), form("  "), form("stop"))) both("POST", "/api/ducks", body = bad)
-        for (bad in listOf(form("Basil", "robot"), form("Basil", "robot", "no way/"), form("Basil", "robot", "basil.local", "hello"))) compareWithPreview("POST", "/api/ducks", bad)
+        for (bad in listOf(form("Basil", "robot"), form("Basil", "robot", "no way/"), form("Basil", "robot", "basil.local", "hello"))) both("POST", "/api/ducks", body = bad)
         both("PUT", "/api/ducks/pepper", body = form("Thyme"))
         both("PUT", "/api/ducks/nobody", body = form("Thyme"))
         both("DELETE", "/api/ducks/pepper")
@@ -96,7 +83,7 @@ class DemoShapeTests {
     @Test fun friendsAndNotes() {
         fun visit(name: String, vararg ducks: String) = json("name" to name, "ducks" to ducks.toList(), "control" to true, "supervised" to true, "hours" to 24)
         for (bad in listOf(visit("", "nobody"), visit("Ada"))) both("POST", "/api/guests", body = bad)
-        compareWithPreview("POST", "/api/guests", visit("Ada", "nobody"))
+        both("POST", "/api/guests", body = visit("Ada", "nobody"))
         both("DELETE", "/api/guests/99999")
         both("POST", "/api/notes", body = json("text" to ""))
         val made = sides.map { side -> side.ask("POST", "/api/notes", body = json("text" to "The cat sleeps at noon")).also { answer -> side.known["note"] = "${answer.body["notes"].array?.first { it["text"].string == "The cat sleeps at noon" }?.get("id")?.int}" } }
@@ -112,9 +99,16 @@ class DemoShapeTests {
         both("DELETE", "/api/notes/99999")
     }
     @Test fun learning() {
-        compareWithPreview("PUT", "/api/memory", json("reflect" to true), "/api/agents")
+        both("PUT", "/api/memory", body = json("reflect" to false))
         both("PUT", "/api/memory", body = json("reflect" to "often"))
-        compareWithPreview("POST", "/api/memory/past", like = "/api/agents")
+        // Reading needs a model, which the demo has and this dashboard does not. So there only the look of the answer is compared.
+        val like = DemoShape.of(real.ask("GET", "/api/agents").body)
+        for ((method, path, body) in listOf(Triple("PUT", "/api/memory", json("reflect" to true)), Triple("POST", "/api/memory/past", null))) {
+            val a = real.ask(method, path, body = body)
+            val b = demo.ask(method, path, body = body)
+            if (a.status != 409 || "model provider" !in a.body["detail"].text || b.status != 200) wrong += "$method $path: ${a.body.line} / ${b.body.line}"
+            wrong += DemoShape.differences(like, DemoShape.of(b.body)).map { "$method $path · $it" }
+        }
         both("DELETE", "/api/memory/past")
     }
     /** Nothing here switches an agent on, so no model is ever asked. */
@@ -123,13 +117,13 @@ class DemoShapeTests {
         both("PUT", "/api/agents/thinker/{duck}", body = off.with("minutes" to 4))
         both("POST", "/api/agents/device/{duck}/stop")
         both("DELETE", "/api/agents/telegram/people/99999")
-        compareWithPreview("PUT", "/api/agents/thinker/{duck}", off, "/api/agents")
-        compareWithPreview("PUT", "/api/agents/thinker/nobody", off)
-        compareWithPreview("POST", "/api/agents/thinker/{duck}/now")
-        compareWithPreview("PUT", "/api/agents/voice", json("provider" to "gemini", "model" to "", "voice" to ""), "/api/agents")
-        compareWithPreview("PUT", "/api/agents/voice", json("provider" to "nobody", "model" to "", "voice" to ""))
-        compareWithPreview("PUT", "/api/agents/telegram", json("on" to false), "/api/agents")
-        compareWithPreview("POST", "/api/agents/telegram/link")
+        both("PUT", "/api/agents/thinker/{duck}", body = off)
+        both("PUT", "/api/agents/thinker/nobody", body = off)
+        both("POST", "/api/agents/thinker/{duck}/now")
+        for (provider in listOf("gemini", "openai")) both("PUT", "/api/agents/voice", body = json("provider" to provider, "model" to "", "voice" to ""))
+        both("PUT", "/api/agents/voice", body = json("provider" to "nobody", "model" to "", "voice" to ""))
+        both("PUT", "/api/agents/telegram", body = json("on" to false))
+        both("POST", "/api/agents/telegram/link")
     }
     /** What a simulated duck can be asked. The rest exists only on a real one, which a test never touches. */
     @Test fun firmware() {

@@ -228,8 +228,6 @@ data class Note(
     }
 }
 data class AgentsInfo(
-    /** Agents cannot run here, for example in a local preview. */
-    val locked: Boolean,
     /** A model provider is set up. */
     val model: Boolean,
     val voice: VoiceInfo,
@@ -240,7 +238,7 @@ data class AgentsInfo(
 ) {
     companion object : Reads<AgentsInfo> {
         override fun read(json: JSON): AgentsInfo? = AgentsInfo(
-            json["locked"].bool ?: false, json["model"].bool ?: false, json["voice"].read(VoiceInfo) ?: return null, json["telegram"].read(TelegramInfo) ?: return null,
+            json["model"].bool ?: false, json["voice"].read(VoiceInfo) ?: return null, json["telegram"].read(TelegramInfo) ?: return null,
             json["thinkers"].dictionary(ThinkerInfo) ?: emptyMap(), json["notes"].list(Note) ?: emptyList(), json["max_notes"].int ?: 300,
         )
     }

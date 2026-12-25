@@ -18,7 +18,7 @@ import technology.tiny.quack.kit.Vault
  *     adb shell am broadcast -n technology.tiny.quack/.system.Lab --es end call --es line "The dashboard hung up"
  *
  * `--es do "make sound:chirp"` opens the small window for a command.
- * `--es pair http://10.0.2.2:8123` keeps a dashboard without a key, for commands while the app does not run, and
+ * `--es pair http://10.0.2.2:8123 --es token <key>` keeps a dashboard, for commands while the app does not run, and
  * `--ez outside true` lets other apps in with the key "lab"; `--ez walks true` also for a real duck.
  */
 class Lab : BroadcastReceiver() {
@@ -32,7 +32,7 @@ class Lab : BroadcastReceiver() {
             else cards[kind] = CallActivity(kind, "lab", intent.getStringExtra("name") ?: "Pip", line, 86, intent.getBooleanExtra("microphone", false))
         }
         DuckActivity.Kind.named(intent.getStringExtra("end"))?.let { cards.remove(it)?.end(intent.getStringExtra("line").orEmpty()) }
-        intent.getStringExtra("pair")?.let { Vault.save(Dashboard(it.toHttpUrl(), "")) }
+        intent.getStringExtra("pair")?.let { Vault.save(Dashboard(it.toHttpUrl(), intent.getStringExtra("token").orEmpty())) }
         if (intent.hasExtra("outside")) Outside(intent.getBooleanExtra("outside", false), "lab", intent.getBooleanExtra("walks", false)).save()
         // While the app is on the screen: the small window, as from a widget or the launcher.
         intent.getStringExtra("do")?.split(" ", limit = 2)?.let { (kind, what) -> context.startActivity(OrderActivity.intent(context, Order(Order.Kind.valueOf(kind), what = what))) }

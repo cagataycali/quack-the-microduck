@@ -103,7 +103,7 @@ class ProvidersLiveTests {
         val api = API(place.pair("Test phone"))
         var settings = api.settings()
         val agent = settings.agent!!
-        assertTrue(!agent.locked && agent.provider == "local" && agent.options.size >= 7)
+        assertTrue(agent.provider == "local" && agent.options.size >= 7)
         settings = api.save(Preferences(settings).copy(personality = "Short and cheerful", agentGestures = false, agentCamera = true))
         assertTrue(settings.personality == "Short and cheerful" && !settings.agentGestures && settings.agentCamera)
 

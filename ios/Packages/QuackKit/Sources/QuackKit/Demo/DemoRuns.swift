@@ -198,7 +198,7 @@ extension DemoWorld {
             if !on { for d in ducks { endRun(d, "paused") } }
             return DemoAnswer(["ok": true])
         case ("GET", "hub", 2): return DemoAnswer(["repo": "", "total": 0, "checked": 0, "changed": 0, "running": false, "error": ""])
-        case ("POST", "hub", 2): throw DemoRefused("Sync is unavailable in preview", status: 403)
+        case ("POST", "hub", 2): throw DemoRefused("The demo flock shares nothing on Hugging Face", status: 403)
         case ("GET", "export", 2):
             let found = runs.filter(fits)
             guard !found.isEmpty else { throw DemoRefused(r.query["id"].map { $0.isEmpty } ?? true ? "No runs to export" : "Run unavailable", status: 404) }

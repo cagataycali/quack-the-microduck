@@ -14,12 +14,12 @@ class SharingTests {
     private val home = Dashboard("https://home.example.com".toHttpUrl(), "t", "p1")
     private val other = Dashboard("https://friend.example.com".toHttpUrl(), "u", "p2")
     private fun store() = Consent(MemoryDefaults())
-    private fun settings(provider: String, vararg more: Pair<String, Any?>, keys: List<String> = emptyList(), locked: Boolean = false): Settings {
+    private fun settings(provider: String, vararg more: Pair<String, Any?>, keys: List<String> = emptyList()): Settings {
         val options = listOf("local", "anthropic", "openai", "gemini", "bedrock", "ollama", "compatible").map { id ->
             val one = mapOf("id" to id, "label" to id.titled, "model" to "m", "key" to "", "has_key" to (id in keys), "generation" to json())
             if (id == provider) one + more else one
         }
-        return json("agent" to mapOf("provider" to provider, "locked" to locked, "options" to options)).read(Settings)!!
+        return json("agent" to mapOf("provider" to provider, "options" to options)).read(Settings)!!
     }
     private fun voice(provider: String, ready: Boolean = true) = json("provider" to provider, "ready" to ready).read(VoiceInfo)!!
     private fun messages(settings: Settings) = Sharing.made(SharedKind.messages, settings, null)
@@ -33,7 +33,6 @@ class SharingTests {
     }
     @Test fun nothingToAskWhenNothingLeavesHome() {
         assertNull(messages(settings("local", keys = listOf("openai"))))
-        assertNull(messages(settings("anthropic", locked = true)))
         for (url in listOf(
             "http://127.0.0.1:11434", "http://10.0.7.2:1234/v1", "http://mac.local:1234", "http://ollama:11434", "http://box.lan/v1", "http://host.docker.internal:11434", "http://[::1]:11434",
         )) {

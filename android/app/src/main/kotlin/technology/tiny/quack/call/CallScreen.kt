@@ -89,7 +89,6 @@ private class CallPlan(private val flock: Flock, val info: AgentsInfo?, private 
     val blocked: Blocked? get() {
         if (flock.connection != Flock.Connection.open) return Blocked("Waiting for the dashboard.")
         if (info == null) return Blocked(trouble.ifEmpty { "Checking the voice." })
-        if (info.locked) return Blocked("This is a local preview. It has no voice.")
         if (!info.voice.ready) return Blocked("Choose a voice and add its key first.", Screen.agents)
         if (way !is Through.Duck) return if (info.voice.active) Blocked("Voice is in use on another screen. End that call first.") else null
         val device = devices.firstOrNull { it.slug == way.id } ?: return null

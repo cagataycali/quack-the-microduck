@@ -262,7 +262,7 @@ let movesOne = Move(name: "one", label: "One", source: "ada/one#policy.onnx@v1")
 /// Against a local dashboard with a simulated duck; it reads the public Hub. Set QUACK_TEST_URL.
 @MainActor @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["QUACK_TEST_URL"] != nil))
 struct MovesLiveTests {
-    let api = API(Dashboard(url: URL(string: ProcessInfo.processInfo.environment["QUACK_TEST_URL"] ?? "http://127.0.0.1:1")!, token: ""))
+    let api = API(testDashboard)
 
     @Test func theWholeGallery() async throws {
         let start = ContinuousClock.now

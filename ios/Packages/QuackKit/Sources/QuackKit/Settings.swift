@@ -37,7 +37,6 @@ public struct Provider: Codable, Hashable, Sendable, Identifiable {
 public struct Settings: Codable, Hashable, Sendable {
     public struct Agent: Codable, Hashable, Sendable {
         public var provider: String
-        public var locked: Bool
         public var options: [Provider]
         public var current: Provider? { options.first { $0.id == provider } }
     }
@@ -47,7 +46,6 @@ public struct Settings: Codable, Hashable, Sendable {
     }
     public var name, id, origin: String
     public var sounds, lights: [String]
-    public var preview: Bool
     /// Expressions that also sit the duck down.
     public var withPosture: [String]
     public var reach: Reach
@@ -61,13 +59,13 @@ public struct Settings: Codable, Hashable, Sendable {
     public var guest: Guest?
     public func can(_ feature: String) -> Bool { guest?.features.contains(feature) ?? true }
     enum CodingKeys: String, CodingKey {
-        case name, id, origin, sounds, lights, preview, reach, agent, personality, guest
+        case name, id, origin, sounds, lights, reach, agent, personality, guest
         case withPosture = "with_posture", agentGestures = "agent_gestures", agentMoves = "agent_moves", agentCamera = "agent_camera", agentTags = "agent_tags"
     }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         name = c.get(.name, "Quack"); id = c.get(.id, ""); origin = c.get(.origin, "")
-        sounds = c.get(.sounds, []); lights = c.get(.lights, []); preview = c.get(.preview, false)
+        sounds = c.get(.sounds, []); lights = c.get(.lights, [])
         withPosture = c.get(.withPosture, []); reach = c.get(.reach, .usual); agent = c.get(.agent)
         personality = c.get(.personality, ""); agentGestures = c.get(.agentGestures, false)
         agentMoves = c.get(.agentMoves, false); agentCamera = c.get(.agentCamera, false); agentTags = c.get(.agentTags); guest = c.get(.guest)

@@ -26,7 +26,6 @@ struct DuckForms: View {
     }
     private var old: DuckRecord? { book?.ducks.first { $0.id == id } }
     private var problem: String? { book.flatMap { form.problem(in: $0, id: id) } }
-    private var preview: Bool { model.settings?.preview == true }
 
     var body: some View {
         if let added { NewDuckStatus(id: added, name: form.name, hasAddress: !form.host.isEmpty, close: close) } else { editor }
@@ -48,9 +47,7 @@ struct DuckForms: View {
                     .submitLabel(.done)
                     .onChange(of: form.name) { _, now in if now.count > 32 { form.name = String(now.prefix(32)) } }
             } header: { Text("Name") } footer: { Text("People and agents call it by this name.") }
-            if let old, old.locked { locked(old) } else if preview {
-                Section("Kind") { LabeledContent("Simulated", value: "Local preview") }
-            } else {
+            if let old, old.locked { locked(old) } else {
                 if id != nil {
                     Section {
                         Picker("Kind", selection: $form.mode) {

@@ -202,7 +202,7 @@ private struct BrowseTiles: View {
         return friends.isEmpty ? "Invite someone" : "\(friends.count) invited"
     }
     private var minds: String {
-        guard let agents, !agents.locked else { return "Voice, Thinker, memory" }
+        guard let agents else { return "Voice, Thinker, memory" }
         let thinking = agents.thinkers.values.count(where: \.on)
         if agents.voice.active || agents.voice.devices.contains(where: \.active) { return "In a call" }
         return thinking > 0 ? "Thinker on for \(thinking)" : "Voice, Thinker, memory"

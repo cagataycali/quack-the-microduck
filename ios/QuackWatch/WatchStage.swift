@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Launch arguments for pictures and checks in a simulator, which has no phone beside it; see `scripts/watch-shot.sh`.
 ///   -demo YES               the demo flock, with this app also playing the phone's part, so walking and actions work
-///   -dashboard <address>    the same with a local dashboard
+///   -dashboard <address>    the same with a local dashboard, and -token <key> for its key
 ///   -near NO                without a phone in reach
 ///   -screen <name>          a `WatchScreen`, or enable
 ///   -ask <words>            asks the agent
@@ -19,7 +19,7 @@ final class WatchStage: WristPipe {
     private static let args = UserDefaults.standard
     static let shared: WatchStage? = {
         if args.bool(forKey: "demo") { return WatchStage(.demo) }
-        return args.string(forKey: "dashboard").flatMap(URL.init(string:)).map { WatchStage(Dashboard(url: $0, token: "", id: "local", dashboard: "Local")) }
+        return args.string(forKey: "dashboard").flatMap(URL.init(string:)).map { WatchStage(Dashboard(url: $0, token: args.string(forKey: "token") ?? "", id: "local", dashboard: "Local")) }
     }()
     static let screen = args.string(forKey: "screen")
     static let path = screen.flatMap(WatchScreen.init(rawValue:)).map { [$0] } ?? []

@@ -47,7 +47,7 @@ take_emu "${SIZE:-phone}" || exit 1
 # Nobody else has this emulator now, so nobody else counts from the same number. What answers there already is not ours.
 free=$((10300 + (${ANDROID_SERIAL#emulator-} - 5554) * 5))
 while nc -z 127.0.0.1 $free || nc -z 127.0.0.1 $((free + 1)) || nc -z 127.0.0.1 $((free + 2)); do free=$((free + 3)); done 2>/dev/null
-port=$free
+port=$free; export QUACK_TEST_KEY=${QUACK_TEST_KEY:-$(openssl rand -hex 32)}
 scripts/sim.sh $port >/dev/null || { echo "The private dashboard did not start"; exit 1; }
 "$IOS/scripts/fake_robot.py" $((port + 1)) --fast >/dev/null || { echo "The pretend robot did not start"; exit 1; }
 python3 "$SCRIPTS/hand.py" $((port + 2)) "${TMPDIR:-/tmp}/quack-sim-$port/pid" >/dev/null 2>&1 & hand=$!; disown
@@ -61,7 +61,7 @@ adb install -g -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 for p in $port $((port + 1)) $((port + 2)); do adb reverse tcp:$p tcp:$p >/dev/null || exit 1; done
 curl -sf -m 5 "http://127.0.0.1:$((port + 2))/wake" >/dev/null || { echo "The helper for the tests does not answer"; exit 1; }
 start=$(date +%s); at=http://127.0.0.1
-adb shell am instrument -w -r ${only:+-e class "'$only'"} -e sim $at:$port -e robot $at:$((port + 1)) -e hand $at:$((port + 2)) "$ID.test/androidx.test.runner.AndroidJUnitRunner" > "$L" 2>&1
+adb shell am instrument -w -r ${only:+-e class "'$only'"} -e sim $at:$port -e key "$QUACK_TEST_KEY" -e robot $at:$((port + 1)) -e hand $at:$((port + 2)) "$ID.test/androidx.test.runner.AndroidJUnitRunner" > "$L" 2>&1
 [ -n "${VERBOSE:-}" ] && cat "$L"
 python3 - "$L" <<'P'
 import re, sys
