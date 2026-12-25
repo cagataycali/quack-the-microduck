@@ -85,7 +85,11 @@ async function run(name, test) {
   })
   const service = await bridge(page, name)
   const button = label => page.getByRole('button', { name: label, exact: true })
-  const click = label => button(label).click()
+  // On a slow computer something could still slide away under the pointer, between its going down and up.
+  const click = async label => {
+    await still(page)
+    await button(label).click()
+  }
   const starts = label => new RegExp('^' + label.replace(/[^\w ]/g, '\\$&') + '\\b')
   const openMenu = () => page.getByRole('button', { name: /^Menu/ }).click()
   /** Opens something from the menu, by its name there. */
