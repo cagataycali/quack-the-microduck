@@ -90,7 +90,7 @@ See, drive, talk and stop, from the sofa or from the train. The apps are free, n
     <td width="50%" align="center"><a href="docs/android-app.md"><img src="docs/media/android-screens.webp" alt="Quack on four Android phones and a round watch: a duck, driving, the map and a chat"></a></td>
   </tr>
   <tr>
-    <td align="center"><b>iPhone, iPad and Apple Watch</b><br><a href="https://testflight.apple.com/join/SHYrvmfY"><b>Get it on TestFlight</b></a> · <a href="docs/ios-app.md">Guide</a><br><sub>The App Store version is with Apple for review.</sub></td>
+    <td align="center"><b>iPhone, iPad and Apple Watch</b><br><a href="https://apps.apple.com/us/app/quack-microduck-control/id6850831330"><b>Download on the App Store</b></a> · <a href="docs/ios-app.md">Guide</a><br><sub>iOS 26, iPadOS 26 and watchOS 26 or later.</sub></td>
     <td align="center"><b>Android and Wear OS</b><br><a href="https://github.com/cagataycali/quack-the-microduck/releases/latest/download/Quack.apk"><b>Download Quack.apk</b></a> · <a href="docs/android-app.md">Guide</a><br><sub>Android 9 or later, no Google services needed.</sub></td>
   </tr>
 </table>

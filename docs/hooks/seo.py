@@ -168,7 +168,7 @@ def graph(page: str, url: str, short: str, seo: dict, html: str, base: str, repo
         }
     ]
     if page == "ios-app.md":
-        install = {"installUrl": "https://testflight.apple.com/join/SHYrvmfY"}
+        install = {"installUrl": "https://apps.apple.com/us/app/quack-microduck-control/id6850831330"}
         name, systems = "Quack: MicroDuck Control", "iOS 26, iPadOS 26, watchOS 26"
         things.append(app("MobileApplication", name, systems, about, url, image, **install))
     elif page == "android-app.md":
