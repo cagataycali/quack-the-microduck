@@ -149,7 +149,7 @@ export async function loadDuck(url = '/duck.bin') {
     const [height, w, x, y, z] = body ?? [null, 1, 0, 0, 0]
     root.quaternion.set(x, y, z, w).normalize().premultiply(turn.setFromAxisAngle(up, heading))
     for (const [j, hinge] of hinges.entries()) {
-      if (j === 9) hinge.rotation.y = -angles[j]
+      if (j === 9) hinge.rotation.y = angles[j]
       else hinge.rotation.z = angles[j]
     }
     if (height != null) {

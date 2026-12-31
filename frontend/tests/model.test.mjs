@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { Vector3 } from 'three'
+import { loadDuck } from '../src/model.ts'
 
 const file = readFileSync(new URL('../public/duck.bin', import.meta.url))
 const offset = 8 + file.readUInt32LE(4)
@@ -44,4 +46,22 @@ test('packed geometry is complete, aligned and bounded', () => {
     for (let i = start; i < pos; i += 2) assert(file.readUInt16LE(i) < mesh.vertices)
   }
   assert.equal(pos, file.length)
+})
+
+test('the beak opens downwards', async () => {
+  const duck = await loadDuck('data:application/octet-stream;base64,' + file.toString('base64'))
+  const jaw = duck.root.getObjectByName('jaw')
+  const points = jaw.geometry.getAttribute('position')
+  // Where each point of the lower half is, with the beak this far open, in radians.
+  const at = open => {
+    duck.pose(duck.rest.map((angle, joint) => (joint === 9 ? open : angle)))
+    duck.root.updateMatrixWorld(true)
+    return Array.from({ length: points.count }, (_, i) =>
+      new Vector3().fromBufferAttribute(points, i).applyMatrix4(jaw.matrixWorld),
+    )
+  }
+  const shut = at(0)
+  const tip = shut.reduce((best, p, i) => (p.x > shut[best].x ? i : best), 0)
+  const sinks = shut[tip].z - at(0.5)[tip].z
+  assert(sinks > 0.01, `its tip sinks ${(sinks * 100).toFixed(1)} cm`)
 })
