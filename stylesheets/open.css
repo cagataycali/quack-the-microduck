@@ -1,0 +1,219 @@
+/* open.css: how the main pages open (docs/hooks/opener.py), on the tokens in duck.css.
+
+   A shot is the landing page's own duck, going on where that page left it. The picture stands still while the reader
+   scrolls, frontend/src/docs/opening.ts flies the camera and writes how far the reader is into --p (0 to 1), and the
+   title makes room for the first thing to do. Without the script, and under reduced motion, nothing is pinned: the
+   title, the picture and the first thing stand there one after the other.
+   Films, pictures and the drawing are simpler: a title with something large under or beside it. */
+
+/* ------------------------------------------------------------------ 1. a shot, standing */
+.open--shot { --p: 0; --head: 2.4rem; --foot: 0rem; position: relative; margin-top: calc(-1 * var(--head)); overflow-x: clip; }
+.open__stick { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); padding-top: var(--head); }
+.open__stage { position: relative; overflow: hidden; }
+.open__stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .7s var(--ease); }
+.open__stage canvas.dragging { cursor: grabbing; }
+.is-live > .open__stick canvas { opacity: 1; }
+.is-taken > .open__stick canvas { transition: none; } /* it came along from the last page */
+.open__still { position: absolute; left: 50%; top: 50%; width: auto; height: 92%; translate: -50% -50%; transition: opacity .7s var(--ease); }
+.is-live > .open__stick .open__still { opacity: 0; } .is-taken > .open__stick .open__still { transition: none; }
+.open__text > *, .open__first > * { max-width: none; }
+.md-typeset.open__text h1 { margin: 0 0 .8rem; font-size: clamp(2.3rem, 11.6vw, 3rem); line-height: .98; letter-spacing: -.055em; }
+.open__first > p { margin: 0; }
+.open__first > p > strong:first-child { display: block; margin-bottom: .7rem; font-size: clamp(1.7rem, 8.4vw, 2.3rem); font-weight: 680; line-height: 1.04; letter-spacing: -.05em; text-wrap: balance; }
+.open__first > p > strong:first-child a { color: var(--green); }
+.md-typeset.open__text .highlight { margin: 1.2rem 0 0; }
+.md-typeset.open__text .highlight + p { margin: .8rem 0 0; font-size: .74rem; line-height: 1.45; color: var(--sub); }
+
+.open__ways { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.6rem; margin: 1.4rem 0 0; font-weight: 600; } .open__ways a:not(.md-button) { color: var(--green); text-decoration: none; } .open__ways a:not(.md-button):hover { text-decoration: underline; }
+
+/* what moved the duck: the keys, or the chat */
+.open__cue { margin-top: 1.1rem; }
+.open__cue .scene__keys { position: static; display: inline-grid; grid-template-columns: repeat(3, 2.9rem); gap: .4rem; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.open__cue .scene__keys kbd { height: 2.6rem; padding: 0; border: 0; border-radius: .7rem; font: 650 .85rem var(--sans); color: var(--ink); background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 2px 0 var(--edge); }
+.is-told .open__cue .scene__keys kbd { cursor: pointer; }
+.open__cue .scene__keys kbd.is-down { color: var(--on-green); background: var(--green); box-shadow: 0 0 0 5px var(--glow); transform: translateY(2px); }
+.open__cue ol.scene__log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
+.open__cue ol.scene__log > li { margin: 0; padding: 0; font-size: .85rem; line-height: 1.4; }
+.is-told.is-live .open__cue .scene__log > li { transition: opacity .3s; } .is-told.is-live .open__cue .scene__log > li:not(.is-shown) { opacity: 0; }
+.is-told.is-live .open__cue .scene__log > li.is-shown { animation: scene-pop .34s var(--ease) both; }
+.open__cue .scene__you { justify-content: flex-start; }
+.open__cue :is(.scene__you, .scene__duck) span { max-width: 100%; padding: .55rem .9rem; border: 0; border-radius: 1.1rem; border-bottom-left-radius: .35rem; letter-spacing: -.01em; }
+.open__cue .scene__you span { background: var(--green); color: var(--on-green); }
+.open__cue .scene__duck span { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); color: var(--ink); }
+.open__cue .scene__tool { gap: .4rem; font-size: .76rem !important; color: var(--sub); }
+.open__cue .scene__tool b { color: var(--sub); } .open__cue .scene__tool em { margin: 0; font: inherit; } .open__cue .scene__tool i { display: none; }
+.open__stage .scene__btn { position: absolute; z-index: 2; right: .5rem; top: .5rem; width: 2.2rem; height: 2.2rem; border: 0; background: none; box-shadow: none; color: var(--sub); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.open__stage .scene__btn:hover { color: var(--ink); }
+.open--shot:not(.is-live) .scene__btn { display: none; }
+
+/* the measures of "What is MicroDuck?", around a box as high as the duck: opening.ts says where it stands */
+.open__facts { position: absolute; left: 50%; top: 50%; height: var(--tall, 77%); aspect-ratio: .62; translate: -50% -50%; pointer-events: none; font-size: .74rem; font-weight: 640; line-height: 1.15; letter-spacing: -.02em; color: var(--ink); transition: opacity .3s; }
+.is-live .open__facts { left: 0; top: 0; translate: calc(var(--tall-x) - 50%) calc(var(--tall-y) - 50%); }
+.open__stage:has(.dragging) .open__facts { opacity: 0; }
+.open__facts > * { position: absolute; --shown: 1; }
+.open__facts > i { left: -.9rem; top: -2.5%; bottom: -2.5%; width: .7rem; border: solid currentColor; border-width: 2px 0; background: linear-gradient(currentColor, currentColor) 50% / 2px 100% no-repeat; transform: scaleY(var(--shown)); transform-origin: 50% 100%; }
+.open__facts > b { right: calc(100% + 1.2rem); top: 50%; translate: 0 -50%; font-weight: inherit; white-space: nowrap; opacity: var(--shown); }
+.open__facts > span { display: flex; align-items: center; gap: .5rem; left: 100%; width: max-content; max-width: 7rem; opacity: var(--shown); transform: translateX(calc((1 - var(--shown)) * -1rem)); }
+.open__facts > span::before { content: ""; flex: none; width: 1rem; height: 2px; background: currentColor; }
+.open__facts > .is-head { top: 10%; } .open__facts > .is-legs { top: 60%; } .open__facts > .is-feet { top: 89%; }
+
+@media (max-width: 59.9375em) {
+  .open__stick > :is(.open__text, .open__first) { padding-inline: var(--gutter); }
+  .open__text { order: 1; padding-top: 1.5rem; } .open__stage { order: 2; height: clamp(15rem, 48svh, 26rem); } .open__first { order: 3; }
+}
+@media (min-width: 60em) {
+  .open--shot { --head: 2.4rem; }
+  .open__stick { min-height: min(40rem, 100svh); align-content: center; }
+  .open__stick > :is(.open__text, .open__first) { width: 100%; max-width: 64rem; margin: 0 auto; padding: 0 1.6rem; }
+  .open__stick > :is(.open__text, .open__first) > * { max-width: min(23rem, 44%); }
+  .open--quickstart > .open__stick > :is(.open__text, .open__first) > * { max-width: min(27.5rem, 50%); }
+  .open__stage { position: absolute; inset: 0; }
+  .open__still { left: 68%; height: 74%; } .open--shot:not(.is-live) .open__facts { left: 68%; } .open__facts { height: var(--tall, 62%); font-size: 1rem; } .open__facts > span { max-width: 11rem; } .open__facts > span::before { width: 2.4rem; }
+  .open__text { padding-bottom: 2rem !important; }
+  .md-typeset.open__text h1 { font-size: clamp(3rem, 5.6vw, 4.3rem); }
+  .md-typeset.open__text .dek { font-size: 1.15rem; }
+  .open__first > p > strong:first-child { font-size: clamp(2rem, 3.4vw, 2.6rem); }
+  .open__stage .scene__btn { top: auto; bottom: 1rem; right: 1.2rem; }
+  .open__first > .open__cue { margin-top: 1.4rem; }
+}
+@media (min-width: 76.25em) { .open--shot { --head: 2.8rem; } }
+
+/* ------------------------------------------------------------------ 2. a shot, played by the scrolling */
+@media screen and (prefers-reduced-motion: no-preference) {
+  html:not(.no-js) .open--shot:not(.is-failed) {
+    --p: 0;
+    --in: clamp(0, (var(--p) - .36) * 5, 1); --out: clamp(0, (.34 - var(--p)) * 5, 1); --hold: 90svh;
+    height: calc(100svh + var(--hold));
+    &.open--quickstart { --hold: 130svh; }
+    &:is(.open--roam, .open--about) { --hold: 120svh; }
+    &.open--lost { --hold: 0svh; height: calc(100svh - 0rem); }
+    .open__stick { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 0; }
+    .open__stage { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; }
+    /* The picture runs out into paper where the words are, and into the page below. */
+    .open__stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+    .open__text, .open__first { z-index: 1; grid-area: 1 / 1; pointer-events: none; }
+    .open__text > *, .open__first > * { pointer-events: auto; }
+    .open__text { opacity: var(--out); transform: translateY(calc((1 - var(--out)) * -2.6rem)); }
+    .open__first { opacity: var(--in); transform: translateY(calc((1 - var(--in)) * 3rem)); }
+    &.is-first .open__text > *, &:not(.is-first) .open__first > * { pointer-events: none; }
+    &.open--lost .open__text { opacity: 1; transform: none; }
+    &:not(.is-first) .open__facts { visibility: hidden; }
+    .open__facts > i { --shown: clamp(0, (var(--p) - .34) * 5, 1); } .open__facts > b { --shown: clamp(0, (var(--p) - .46) * 7, 1); }
+    .open__facts > .is-head { --shown: clamp(0, (var(--p) - .56) * 7, 1); } .open__facts > .is-legs { --shown: clamp(0, (var(--p) - .66) * 7, 1); } .open__facts > .is-feet { --shown: clamp(0, (var(--p) - .76) * 7, 1); }
+  }
+  @media (max-width: 59.9375em) {
+    html:not(.no-js) .open--shot:not(.is-failed) {
+      --foot: calc(3.6rem + env(safe-area-inset-bottom));
+      .open__text { align-self: start; } .open__text h1 { padding-right: 2rem; } /* beside the pause button */
+      .open__first { align-self: end; padding-bottom: calc(var(--foot) + .6rem); }
+      .open__stage::after { background: linear-gradient(transparent calc(100% - var(--words, 17rem) - 3rem), color-mix(in srgb, var(--paper) 94%, transparent) calc(100% - var(--words, 17rem) + .6rem)); opacity: var(--in); }
+      .open__stage .scene__btn { top: calc(var(--head) + .3rem); right: .5rem; }
+      .open__first > p { font-size: .82rem; line-height: 1.45; }
+      .open__first > p > strong:first-child { margin-bottom: .5rem; font-size: clamp(1.55rem, 7.8vw, 2.2rem); }
+      /* The chat floats around the duck, as on the phone itself: the request over it, the answer under its beak. */
+      .open__cue:has(.scene__log) { position: absolute; inset: calc(-1 * var(--room, 14rem)) var(--gutter) auto; height: calc(var(--room, 14rem) - .8rem); margin: 0; pointer-events: none; }
+      .open__cue ol.scene__log { height: 100%; padding-right: 2rem; }
+      .open__cue .scene__you { justify-content: flex-end; } .open__cue .scene__you span { max-width: 15rem; border-radius: 1.1rem 1.1rem .35rem; box-shadow: var(--shadow-1); font-size: .8rem; }
+      .open__cue .scene__tool { justify-content: flex-end; }
+      .open__cue li.scene__duck { margin-top: auto !important; } .open__cue .scene__duck span { background: var(--panel); box-shadow: var(--shadow-1); font-size: .8rem; }
+      .open__still { height: 42%; top: 66%; } &:has(.needs) .open__still { height: 35%; top: 70%; }
+    }
+  }
+  @media (max-width: 59.9375em) and (max-height: 37em) { html:not(.no-js) .open--shot:not(.is-failed) .needs { display: none; } }
+  @media (max-width: 22em) { .open__facts { font-size: .66rem; } }
+  @media (min-width: 60em) {
+    html:not(.no-js) .open--shot:not(.is-failed) {
+      .open__stick { align-content: stretch; }
+      .open__text, .open__first { align-self: center; padding-bottom: 0 !important; }
+      .open__stage::after { background: linear-gradient(90deg, var(--paper) calc(50% - 16rem), transparent calc(50% + 2rem)), linear-gradient(0deg, var(--paper), transparent 7rem); }
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ 3. a film, a picture or the drawing */
+.open:not(.open--shot) { overflow-x: clip; }
+.open:not(.open--shot) .open__text { padding: 1.7rem var(--gutter) 0; }
+.open .picture, .open .drawing, .open .clip { margin: 1.4rem 0 0; }
+.open .picture img { display: block; width: 100%; height: auto; }
+.open .picture img[src*="flock"] { width: 155%; max-width: none; margin-left: -27.5%; }
+.open .picture img[src*="header"] { aspect-ratio: 1; object-fit: cover; }
+/* the app on the green of its own header picture */
+.open .picture:has(img[src*="android-screens"]) { padding: 1.6rem 0; overflow: hidden; background: linear-gradient(#2bb871, #1da35f 40%, #0c7340); }
+.open .picture img[src*="android-screens"] { width: 215%; max-width: none; margin-left: -2%; }
+.open .needs { margin-top: 1rem; }
+.open + .md-main .md-content__inner { padding-top: 1.6rem; }
+@media (max-width: 44.9375em) {
+  /* The picture comes right after the sentence, so that both are on the first screen; what you need stands below it. */
+  .open:not(.open--shot) { display: flex; flex-direction: column;
+    .open__text { display: contents; }
+    .open__text > * { margin-inline: var(--gutter) !important; }
+    .open__text h1 { padding-top: 1.5rem; }
+    > figure { order: 1; }
+    .needs { order: 2; margin-top: 1.1rem; }
+  }
+}
+@media screen and (min-width: 60em) {
+  .open:not(.open--shot) .open__text { padding: 3.4rem 0 0; }
+  .open--drawing { max-width: 76rem; margin: 0 auto; padding: 0 max(var(--side), 1.2rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: center; }
+  .open--drawing .open__text { padding: 1.6rem 0 2.4rem !important; }
+  .open:is(.open--picture, .open--clip) { text-align: center; }
+  .open:is(.open--picture, .open--clip) .dek { margin-inline: auto; }
+  .open .clip { width: min(56rem, 100% - 4rem); margin: 2rem auto 0; }
+  .open .picture { margin-top: 2rem; }
+  .open .picture img[src*="flock"] { width: min(62rem, 100%); margin: 0 auto; }
+  .open .picture img[src*="header"] { aspect-ratio: auto; max-height: 36rem; }
+  .open .picture img[src*="android-screens"] { width: min(58rem, 92%); margin: 0 auto; }
+  .open .drawing { width: min(100%, 40rem); margin: 0 auto; }
+  .open + .md-main .md-content__inner { padding-top: 3rem; }
+  .open + .md-main .md-sidebar__scrollwrap { min-height: 70vh; } /* it begins below the picture, so do not squeeze it into what is left of the screen */
+}
+
+/* ------------------------------------------------------------------ 4. a drawing, and the steps it grows with */
+.drawing { position: relative; aspect-ratio: 640 / 430; }
+.drawing svg { display: block; width: 100%; height: 100%; }
+.drawing img { position: absolute; height: auto; }
+.drawing__line, .drawing__way { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.drawing__way { stroke: var(--green); stroke-dasharray: 1 14; } .drawing__light { fill: var(--green); }
+.drawing__sign { fill: var(--ink); font: 640 14.5px/1 var(--sans); letter-spacing: -.02em; }
+.drawing .is-off { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Lines are drawn, the way runs out to the phone, everything else pops up. In an opening the parts follow each other;
+     beside the steps each one waits for its step. */
+  .drawing :is([data-part], .drawing__line > path):not(.is-off) { --wait: calc(var(--n, 0) * .28s + .15s); }
+  .setup .drawing :is([data-part], .drawing__line > path):not(.is-off) { --wait: 0s; }
+  .drawing .drawing__line :is(path, rect) { animation: drawing-line .9s cubic-bezier(.6, 0, .3, 1) var(--wait) backwards; }
+  .drawing .drawing__way { animation: drawing-way 1.1s cubic-bezier(.5, 0, .4, 1) var(--wait) backwards; }
+  .drawing :is(img, circle, text)[data-part] { animation: drawing-pop .5s cubic-bezier(.3, 1.5, .5, 1) calc(var(--wait) + .25s) backwards; transform-origin: 50% 80%; transform-box: fill-box; }
+  .drawing [data-part="1"] { --n: 1; } .drawing [data-part="2"] { --n: 2; } .drawing [data-part="3"] { --n: 3; } .drawing [data-part="4"] { --n: 4; } .drawing [data-part="5"] { --n: 6; } .drawing [data-part="6"] { --n: 7; }
+  .drawing .is-off, .drawing .is-off * { animation: none !important; }
+}
+@keyframes drawing-line { from { stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; } 5% { opacity: 1; } to { stroke-dasharray: 1 1; stroke-dashoffset: 0; } }
+@keyframes drawing-way { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px); } }
+@keyframes drawing-pop { from { opacity: 0; transform: scale(.7); } }
+
+/* One step at a time: its number, one command, what it answers. The house stays in view. */
+.setup { position: relative; margin: 1.6rem 0 3rem; }
+.md-typeset .setup__house { position: sticky; top: 2.4rem; z-index: 3; width: auto; max-width: none; margin: 0 calc(var(--gutter) * -1); padding: .6rem 0 1.6rem; background: linear-gradient(var(--paper) 88%, transparent); }
+.setup__house .drawing { width: min(72vw, 42svh); margin: 0 auto; }
+.md-typeset .setup > ol { list-style: none; counter-reset: step; margin: 0; padding: 0; }
+.md-typeset .setup > ol > li { position: relative; counter-increment: step; margin: 0; padding: 0 0 3.4rem 3rem; }
+.md-typeset .setup > ol > li:last-child { padding-bottom: 24svh; }
+.setup > ol > li::before { content: counter(step); position: absolute; left: 0; top: -.15rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; font-size: .9rem; font-weight: 680; color: var(--ink); background: var(--paper); box-shadow: inset 0 0 0 2px var(--edge); transition: background .3s, color .3s, box-shadow .3s; }
+.setup > ol > li::after { content: ""; position: absolute; left: calc(1rem - 1px); top: 2.3rem; bottom: .6rem; width: 2px; border-radius: 1px; background: linear-gradient(var(--green), var(--green)) 0 0 / 100% 0% no-repeat var(--line); transition: background-size .6s var(--ease); }
+.setup > ol > li:last-child::after { display: none; }
+.setup > ol > li.is-here::before, .setup > ol > li.is-done::before { background: var(--green); color: var(--on-green); box-shadow: none; }
+.setup > ol > li.is-done::after { background-size: 100% 100%; }
+.md-typeset .setup > ol > li > p { margin: 0 0 .9rem; }
+.md-typeset .setup > ol > li > p > strong:first-child { display: block; margin-bottom: .35rem; font-size: 1.3rem; font-weight: 680; line-height: 1.2; letter-spacing: -.035em; }
+/* what a command answers: quieter than the command, and nothing to copy */
+.md-typeset .setup .language-text { margin: 0 0 1rem; } .md-typeset .setup .language-text pre > code { padding: .1rem 0; white-space: pre-wrap; overflow-wrap: anywhere; background: none; color: var(--sub); box-shadow: none; }
+.setup .language-text :is(.md-code__nav, .md-clipboard) { display: none; }
+@media screen and (min-width: 60em) {
+  .setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 0 4.5rem; align-items: start; margin-top: 2.6rem; }
+  .md-typeset .setup > h2 { grid-area: 1 / 1; margin: 0 0 2rem; }
+  .md-typeset .setup__house { grid-area: 1 / 2 / span 2; top: calc(50vh - 11rem); margin: 0; padding: 0; background: none; }
+  .setup__house .drawing { width: 100%; }
+  .md-typeset .setup > ol { grid-area: 2 / 1; }
+  .md-typeset .setup > ol > li { padding-bottom: 5rem; } .md-typeset .setup > ol > li:last-child { padding-bottom: 34svh; }
+}
+@media screen and (min-width: 60em) and (max-width: 76.1875em) { .setup { gap: 0 2.5rem; } }

@@ -1,0 +1,60 @@
+# Quack the MicroDuck
+
+> Drive, talk to and teach your MicroDuck, the small walking robot from Pollen Robotics. Free and open source, with phone apps and a simulator.
+
+MicroDuck is a robot by Pollen Robotics. Quack is an independent, MIT licensed project: a dashboard that people run themselves (`make start` opens it with a simulated duck), apps for iPhone and Android, and agents that drive the duck. A dashboard has an HTTP API of its own and no public server.
+
+Every page is also in one file: https://cagataycali.github.io/quack-the-microduck/llms-full.txt
+
+## Home
+
+- [Home](https://cagataycali.github.io/quack-the-microduck/index.md): Drive, talk to and teach your MicroDuck, the small walking robot from Pollen Robotics. Free and open source, with phone apps and a simulator.
+
+## Get started
+
+- [What is MicroDuck?](https://cagataycali.github.io/quack-the-microduck/what-is-microduck/index.md): MicroDuck is a 25 cm robot duck that walks on two legs. Who makes it, what it costs, what Quack adds, and how to try both without a robot.
+- [Quickstart](https://cagataycali.github.io/quack-the-microduck/quickstart/index.md): Start Quack with three commands on macOS or Linux and drive a simulated MicroDuck in your browser. No robot, account or AI model needed.
+- [Give your duck a home](https://cagataycali.github.io/quack-the-microduck/deployment/index.md): Run your MicroDuck dashboard day and night on a small Linux computer. Docker, a Cloudflare Tunnel, sign-in with passkeys, and your first real duck.
+- [Prepare a MicroDuck](https://cagataycali.github.io/quack-the-microduck/microduck-setup/index.md): Log in to your MicroDuck over SSH once, then allow community moves, switch on its map and give it a voice. Each step is optional and can be undone.
+- [Pair a phone](https://cagataycali.github.io/quack-the-microduck/phones/index.md): Scan a QR code to connect the Quack app for iPhone or Android to your MicroDuck dashboard. Each phone gets a key of its own that you can remove.
+
+## Use
+
+- [Drive](https://cagataycali.github.io/quack-the-microduck/dashboard/index.md): Walk your MicroDuck with the keyboard, a gamepad or two sticks on your phone. See its camera, map and distance sensor in the browser while it goes.
+- [Talk](https://cagataycali.github.io/quack-the-microduck/agents/index.md): Tell your MicroDuck what to do in plain words, by chat, voice or Telegram. An agent turns them into steps, with the AI model that you choose.
+- [Teach](https://cagataycali.github.io/quack-the-microduck/moves/index.md): Find moves that people trained for MicroDuck, watch each one rehearsed in a physics simulator, and teach it to your duck. Nine moves to begin with.
+- [Roam](https://cagataycali.github.io/quack-the-microduck/roam/index.md): Your MicroDuck maps your home, remembers where it saw things, walks to the place you name and plays ball. Its Thinker lets it decide for itself.
+- [Ducks and friends](https://cagataycali.github.io/quack-the-microduck/flock/index.md): Add as many MicroDucks as you like, real or simulated, drive them one by one or all at once, and lend one to a friend with an invitation link.
+- [Runs](https://cagataycali.github.io/quack-the-microduck/dataset/index.md): The dashboard records what your MicroDuck did, with sensors, camera and sound. Replay a run in 3D, rate it, and export it as a robot learning dataset.
+- [Team arena](https://cagataycali.github.io/quack-the-microduck/arena/index.md): Four simulated MicroDucks share one MuJoCo world and trade places without touching. Move their targets, switch the controller and play a round again.
+
+## Apps
+
+- [The iPhone app](https://cagataycali.github.io/quack-the-microduck/ios-app/index.md): The free, open-source iPhone app for MicroDuck. See through its camera, drive with two sticks, talk to it and stop it, or try the demo without a robot.
+- [Help](https://cagataycali.github.io/quack-the-microduck/ios-support/index.md): Answers for the MicroDuck app on iPhone, iPad and Apple Watch, such as pairing, camera, a duck that does not move, Siri and widgets. And how to reach us.
+- [Privacy](https://cagataycali.github.io/quack-the-microduck/ios-privacy/index.md): What the MicroDuck app for iPhone, iPad and Apple Watch keeps, which AI services your dashboard may use, and how to delete it all. No ads, no tracking.
+- [The Android app](https://cagataycali.github.io/quack-the-microduck/android-app/index.md): Download the free, open-source Android app for MicroDuck. Camera, two sticks, map, chat, widgets and a watch app, without an account or Google services.
+- [Help](https://cagataycali.github.io/quack-the-microduck/android-support/index.md): Answers for the MicroDuck app on Android and Wear OS, such as installing the APK, pairing, camera, widgets and the watch. And how to reach us.
+- [Privacy](https://cagataycali.github.io/quack-the-microduck/android-privacy/index.md): What the MicroDuck app for Android and Wear OS keeps, which AI services your dashboard may use, and how to delete it all. No ads and no tracking.
+- [Connect an AI app](https://cagataycali.github.io/quack-the-microduck/mcp/index.md): Let any AI app that speaks MCP use your MicroDuck, with the same tools as the agent in your dashboard. Make a key, paste the set-up, say something.
+
+## Real ducks
+
+- [Everything it can do](https://cagataycali.github.io/quack-the-microduck/robot/index.md): Every control of a MicroDuck on one page: how fast it walks, how far its head turns, its sounds and lights, how to look after it, and what stays out.
+- [Its voice](https://cagataycali.github.io/quack-the-microduck/duck-audio/index.md): Talk to a real MicroDuck through its own microphone and speaker. Install the audio bridge, make a call, and let the Thinker speak up by itself.
+- [Firmware](https://cagataycali.github.io/quack-the-microduck/research/index.md): Which versions of the MicroDuck firmware the dashboard is tested with, how it talks to the robot, and how to check a version of your own.
+- [Troubleshooting](https://cagataycali.github.io/quack-the-microduck/troubleshooting/index.md): Your MicroDuck does not move, has fallen over, shows as offline or its map stays empty? Find what you see, and what to do about it.
+
+## Reference
+
+- [How it works](https://cagataycali.github.io/quack-the-microduck/architecture/index.md): How Quack is built, for people who change it. The server, the link to the MicroDuck, the safety checks, the agents, their memory and the tests.
+- [Agent tools](https://cagataycali.github.io/quack-the-microduck/reference/tools/index.md): Every tool that Quack's agents can use on a MicroDuck, with its arguments and the words that the model reads. Read from the code at every build.
+- [MCP specification](https://cagataycali.github.io/quack-the-microduck/mcp-spec/index.md): How the Quack dashboard serves a MicroDuck over MCP, for people who write AI apps. Transport, keys, access levels, tools, limits, errors and threats.
+- [HTTP API](https://cagataycali.github.io/quack-the-microduck/reference/api/index.md): Every HTTP and WebSocket route of the MicroDuck dashboard, what it takes and who may call it. Read from the code at every build.
+- [Settings](https://cagataycali.github.io/quack-the-microduck/reference/settings/index.md): Every environment variable that the MicroDuck dashboard and its scripts read, with its default, and the fields of a profile for a home computer.
+
+## Project
+
+- [Contributing](https://cagataycali.github.io/quack-the-microduck/project/contributing/index.md): Help build the open-source home for MicroDuck. Set up Quack, find your way around the code, run the tests without a robot, and send a change.
+- [Security](https://cagataycali.github.io/quack-the-microduck/project/security/index.md): How to report a security problem in Quack privately, and what to know before you put a MicroDuck dashboard with a camera on the internet.
+- [Credits](https://cagataycali.github.io/quack-the-microduck/project/credits/index.md): Who made what Quack builds on, from Pollen Robotics' MicroDuck firmware, walking policies and 3D shape to the fonts, each with its license.
